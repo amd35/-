@@ -156,6 +156,65 @@ async function assignRoyalId(userId: string, level: number): Promise<string> {
 }
 
 /**
+ * Level 50 is the highest VIP rank: reaching it grants VIP 5 permanently, so the
+ * crown and title show everywhere. Every other VIP rank still comes only from a
+ * recharge (purchase) or an admin grant. Idempotent, so it is safe to re-check.
+ */
+async function grantTopVip(userId: string): Promise<void> {
+  const tier = await one<{ tier: number }>('SELECT tier FROM vip_tiers WHERE tier = 5 AND is_active = true');
+  if (!tier) return;
+  const applied = await tx(async (c) => {
+    const active = await c.query<{ id: string; tier: number; source: string }>(
+      'SELECT id, tier, source FROM user_vips WHERE user_id = $1 AND is_active FOR UPDATE',
+      [userId]
+    );
+    const current = active.rows[0];
+    if (current && Number(current.tier) === 5 && current.source === 'royal_level') return false;
+    if (current) {
+      await c.query('UPDATE user_vips SET is_active = false, revoked_at = now() WHERE id = $1', [
+        current.id,
+      ]);
+    }
+    await c.query(
+      `INSERT INTO user_vips (user_id, tier, source, expires_at)
+       VALUES ($1, 5, 'royal_level', NULL)`,
+      [userId]
+    );
+    await c.query(
+      `INSERT INTO vip_history (user_id, tier, action, actor_kind, coins, expires_at, note)
+       VALUES ($1, 5, 'grant', 'system', 0, NULL, 'المستوى الملكي 50 — أعلى رتبة VIP')`,
+      [userId]
+    );
+    return true;
+  });
+  if (applied) {
+    await notify(
+      userId,
+      'vip_granted',
+      'أعلى رتبة VIP 👑',
+      'وصلت إلى المستوى الملكي 50 وحصلت على رتبة VIP 5 مع التاج الملكي',
+      { tier: 5 }
+    );
+  }
+}
+
+/** Drops the level-50 VIP when an admin lowers the account below 50. */
+async function revokeTopVip(userId: string): Promise<void> {
+  const row = await one<{ id: string; tier: number }>(
+    `SELECT id, tier FROM user_vips
+      WHERE user_id = $1 AND is_active AND source = 'royal_level'`,
+    [userId]
+  );
+  if (!row) return;
+  await q('UPDATE user_vips SET is_active = false, revoked_at = now() WHERE id = $1', [row.id]);
+  await q(
+    `INSERT INTO vip_history (user_id, tier, action, actor_kind, coins, note)
+     VALUES ($1, $2, 'revoke', 'system', 0, 'انخفض المستوى الملكي عن 50')`,
+    [userId, row.tier]
+  );
+}
+
+/**
  * Brings the stored level in line with the ledger. Promotion jumps to whatever
  * the total now qualifies for; it never demotes (only the monthly cycle does).
  */
@@ -164,6 +223,8 @@ export async function syncRoyalLevel(userId: string): Promise<RoyalStateRow> {
   const levels = await getRoyalLevels();
   const totals = await royalTotals(userId);
   const desired = levelForTotal(totals.total, levels);
+  // Accounts already at 50 keep the top VIP even when nothing changed now.
+  if (Math.max(state.level, desired) >= 50) await grantTopVip(userId);
   if (state.pinned || desired <= state.level) return state;
 
   await tx(async (c) => {
@@ -451,6 +512,8 @@ export async function setUserRoyalLevel(input: {
     );
   });
   if (level >= 40 && level < 50) await assignRoyalId(input.userId, level);
+  if (level >= 50) await grantTopVip(input.userId);
+  else await revokeTopVip(input.userId);
   await notify(input.userId, 'royal_level', 'تحديث المستوى الملكي 👑', `تم تعيين مستواك الملكي إلى ${level}`, {
     level,
   });
