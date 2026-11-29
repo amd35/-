@@ -292,13 +292,22 @@ export interface RoyalStateView {
     createdAt: string;
   }[];
   pendingRequest: { id: string; royalId: string; createdAt: string } | null;
+  /** Gifts that a royal level unlocks in the gift shop, with their level. */
+  levelGifts: {
+    id: string;
+    name: string;
+    coverUrl: string | null;
+    design: string | null;
+    price: number;
+    minRoyalLevel: number;
+  }[];
   cycleDays: number;
 }
 
 export async function royalState(userId: string): Promise<RoyalStateView> {
   const { enabled, cycleDays } = await getRoyalSettings();
   const state = enabled ? await syncRoyalLevel(userId) : await ensureState(userId);
-  const [levels, privileges, totals, history, pending] = await Promise.all([
+  const [levels, privileges, totals, history, pending, levelGiftRows] = await Promise.all([
     getRoyalLevels(),
     getRoyalPrivileges(),
     royalTotals(userId),
@@ -311,6 +320,18 @@ export async function royalState(userId: string): Promise<RoyalStateView> {
       `SELECT id, royal_id, created_at FROM royal_id_requests
         WHERE user_id = $1 AND status = 'pending' ORDER BY created_at DESC LIMIT 1`,
       [userId]
+    ),
+    q<{
+      id: string;
+      name: string;
+      cover_url: string | null;
+      design: string | null;
+      price: string;
+      min_royal_level: number;
+    }>(
+      `SELECT id, name, cover_url, design, price, min_royal_level FROM gifts
+        WHERE is_active = true AND min_royal_level > 1
+        ORDER BY min_royal_level, sort_order, price`
     ),
   ]);
 
@@ -352,6 +373,14 @@ export async function royalState(userId: string): Promise<RoyalStateView> {
     pendingRequest: pending
       ? { id: pending.id, royalId: pending.royal_id, createdAt: pending.created_at }
       : null,
+    levelGifts: levelGiftRows.map((row) => ({
+      id: row.id,
+      name: row.name,
+      coverUrl: row.cover_url,
+      design: row.design,
+      price: Number(row.price),
+      minRoyalLevel: Number(row.min_royal_level),
+    })),
     cycleDays,
   };
 }

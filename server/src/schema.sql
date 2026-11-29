@@ -2068,6 +2068,10 @@ ALTER TABLE gifts ADD COLUMN IF NOT EXISTS is_daily boolean NOT NULL DEFAULT fal
 -- never pick the currency, so gold only reaches a gift the admin chose.
 ALTER TABLE gifts ADD COLUMN IF NOT EXISTS currency text NOT NULL DEFAULT 'diamond';
 
+-- «هدايا المستويات»: the royal level a gift needs. Below it the gift is hidden
+-- from the gift shop and the send routes refuse it; 1 = open to every member.
+ALTER TABLE gifts ADD COLUMN IF NOT EXISTS min_royal_level integer NOT NULL DEFAULT 1;
+
 -- One free daily gift per user per Baghdad day. The primary key is the idempotency
 -- guard, so a double tap can never hand out two gifts.
 CREATE TABLE IF NOT EXISTS daily_gift_claims (

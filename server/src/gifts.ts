@@ -20,8 +20,35 @@ export interface GiftRow {
   is_daily: boolean;
   /** `diamond` (default) or `gold` — set by the admin per gift. */
   currency: string;
+  /** Royal level needed to see and send this gift (1 = open to everyone). */
+  min_royal_level: number;
   sort_order: number;
   created_at: string;
+}
+
+/** The viewer's royal level (1 when they never had one). */
+export async function currentRoyalLevel(userId: string): Promise<number> {
+  const row = await one<{ level: number }>('SELECT level FROM user_royal_state WHERE user_id = $1', [
+    userId,
+  ]);
+  return Number(row?.level ?? 1);
+}
+
+/**
+ * A gift stays locked until the sender reaches its royal level. Runs on the
+ * caller's connection so the level read matches the transaction.
+ */
+export async function assertGiftLevel(c: PoolClient, gift: GiftRow, senderId: string): Promise<void> {
+  const min = Number(gift.min_royal_level ?? 1);
+  if (min <= 1) return;
+  const { rows } = await c.query<{ level: number }>(
+    'SELECT level FROM user_royal_state WHERE user_id = $1',
+    [senderId]
+  );
+  const level = Number(rows[0]?.level ?? 1);
+  if (level < min) {
+    throw new HttpError(403, `هذه الهدية تُفتح في المستوى الملكي ${min}`, 'gift_level_locked');
+  }
 }
 
 export const GIFT_RARITIES = ['common', 'rare', 'epic', 'legendary', 'vip'] as const;
@@ -43,6 +70,7 @@ export function serializeGift(row: GiftRow) {
     isActive: row.is_active,
     isDaily: row.is_daily,
     currency: row.currency === 'gold' ? 'gold' : 'diamond',
+    minRoyalLevel: Number(row.min_royal_level ?? 1),
     sortOrder: row.sort_order,
     createdAt: row.created_at,
   };

@@ -151,6 +151,16 @@
 - Client: `web/src/components/GiftBag.tsx` (`GiftBagGrid`, `GiftPackagesGrid`) is shared by `GiftShop`
   (chat: الهدايا / الباقات / الجنطة) and `RoomGiftSheet` (الهدايا / الجنطة / هدايا الحظ).
 
+## Level gifts (هدايا المستويات) and royal level badges
+- `gifts.min_royal_level` (1 = open to everyone) gates a gift by the member's **royal** level:
+  `GET /api/gifts` filters the catalog with `currentRoyalLevel()`, and both send routes
+  (`POST /api/gifts/send`, `POST /api/rooms/:id/gifts`) call `assertGiftLevel()` → `403 gift_level_locked`.
+  The admin sets it per gift in the gifts tab («المستوى الملكي المطلوب», 1–50).
+- `GET /api/royal` now returns `levels` (all active levels) and `levelGifts`, so the levels page lists
+  every level 1..50 with its own inline-SVG badge (`web/src/components/profile/RoyalLevelBadge.tsx`,
+  ornament grows by band: dots → laurel → wings → wings+crown → crown+rays → emperor crown) and the
+  gifts it unlocks.
+
 ## Room ads (إعلانات الغرفة)
 - `room_ads` is admin content: one row per horizontal banner (`title`, `gift_id`, `price`, `is_active`,
   `sort_order`). Three starter banners are seeded only when the table is empty.

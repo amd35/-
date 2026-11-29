@@ -1461,6 +1461,13 @@ function readGiftBody(body: Record<string, unknown>): Partial<GiftRow> {
     out.design = design || null;
   }
   if (body.videoUrl !== undefined) out.video_url = String(body.videoUrl).trim().slice(0, 500) || null;
+  if (body.minRoyalLevel !== undefined) {
+    const level = Math.round(Number(body.minRoyalLevel));
+    if (!Number.isFinite(level) || level < 1 || level > 50) {
+      throw new HttpError(400, 'Invalid royal level', 'invalid_gift');
+    }
+    out.min_royal_level = level;
+  }
   if (body.coverUrl !== undefined) out.cover_url = String(body.coverUrl).trim().slice(0, 500) || null;
   if (body.price !== undefined) {
     const price = Math.round(Number(body.price));
@@ -1572,8 +1579,9 @@ router.post(
     const created = await one<GiftRow>(
       `INSERT INTO gifts
          (slug, name, name_en, description, design, video_url, cover_url, price,
-          recipient_percent, rarity, is_active, sort_order, host_percent, is_daily, currency)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
+          recipient_percent, rarity, is_active, sort_order, host_percent, is_daily, currency,
+          min_royal_level)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
        ON CONFLICT (slug) DO NOTHING
        RETURNING *`,
       [
@@ -1592,6 +1600,7 @@ router.post(
         fields.host_percent ?? null,
         fields.is_daily ?? false,
         fields.currency ?? 'diamond',
+        fields.min_royal_level ?? 1,
       ]
     );
     if (!created) throw new HttpError(409, 'A gift with this slug already exists', 'gift_slug_taken');
@@ -1613,7 +1622,8 @@ router.patch(
       `UPDATE gifts SET
          name = $2, name_en = $3, description = $4, design = $5, video_url = $6,
          cover_url = $7, price = $8, recipient_percent = $9, rarity = $10,
-         is_active = $11, sort_order = $12, host_percent = $13, is_daily = $14, currency = $15
+         is_active = $11, sort_order = $12, host_percent = $13, is_daily = $14, currency = $15,
+         min_royal_level = $16
        WHERE id = $1 RETURNING *`,
       [
         existing.id,
@@ -1631,6 +1641,7 @@ router.patch(
         merged.host_percent,
         merged.is_daily,
         merged.currency === 'gold' ? 'gold' : 'diamond',
+        merged.min_royal_level ?? 1,
       ]
     );
     res.json({ gift: updated ? serializeGift(updated) : null });

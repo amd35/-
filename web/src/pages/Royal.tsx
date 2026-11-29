@@ -32,6 +32,14 @@ interface RoyalState {
   current: RoyalLevelInfo | null;
   next: RoyalLevelInfo | null;
   levels: RoyalLevelInfo[];
+  levelGifts: {
+    id: string;
+    name: string;
+    coverUrl: string | null;
+    design: string | null;
+    price: number;
+    minRoyalLevel: number;
+  }[];
   totals: { recharge: number; consumption: number; total: number };
   progress: number;
   remaining: number;
@@ -268,6 +276,7 @@ export default function Royal() {
             {state.levels.map((row) => {
               const owned = state.level >= row.level;
               const rowPrivs = state.privileges.filter((item) => item.level === row.level);
+              const rowGifts = state.levelGifts.filter((gift) => gift.minRoyalLevel === row.level);
               return (
                 <div
                   key={row.level}
@@ -282,11 +291,21 @@ export default function Royal() {
                     {row.titleAr && row.titleAr !== row.nameAr ? (
                       <span className="tiny muted">{row.titleAr}</span>
                     ) : null}
-                    {rowPrivs.length ? (
+                    {rowPrivs.length || rowGifts.length ? (
                       <span className="royal-level-chips">
                         {rowPrivs.map((item) => (
                           <span key={item.key} className="royal-level-chip">
                             <Icon name={PRIV_ICONS[item.kind] ?? 'star'} size={11} /> {item.nameAr}
+                          </span>
+                        ))}
+                        {rowGifts.map((gift) => (
+                          <span key={gift.id} className="royal-level-gift">
+                            {gift.coverUrl ? (
+                              <img src={assetUrl(gift.coverUrl)} alt="" />
+                            ) : (
+                              <Icon name="gift" size={11} />
+                            )}
+                            {gift.name}
                           </span>
                         ))}
                       </span>

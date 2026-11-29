@@ -12,7 +12,7 @@ import {
   type RoomRow,
 } from '../rooms';
 import { notify } from '../notify';
-import { GiftRow, moveProfit } from '../gifts';
+import { GiftRow, assertGiftLevel, moveProfit } from '../gifts';
 import { bagQuantity, takeFromBag } from '../giftBag';
 import { cupSnapshot, ensureCompetition, recordCupGift } from '../roomCup';
 import { ROOM_FRAME_DURATION_SECONDS, listRoomFrames, type RoomFrameRow } from '../roomFrames';
@@ -390,6 +390,7 @@ router.post(
       ]);
       const gift = giftResult.rows[0];
       if (!gift) throw new HttpError(404, 'Gift not found', 'gift_not_found');
+      await assertGiftLevel(c, gift, me);
       // The admin prices each gift: diamonds unless he marked this one as gold.
       const currency = gift.currency === 'gold' ? 'gold' : 'diamond';
       if (currency === 'gold' && !settings.gold_gifts_enabled) {

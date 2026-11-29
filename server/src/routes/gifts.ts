@@ -4,6 +4,8 @@ import { reqUser, requireAuth } from '../auth';
 import {
   GiftMessageInfo,
   GiftRow,
+  assertGiftLevel,
+  currentRoyalLevel,
   getProfitWallet,
   listActiveGifts,
   moveProfit,
@@ -66,7 +68,11 @@ router.get(
   asyncHandler(async (req, res) => {
     const me = reqUser(req).id;
     const settings = await getSettings();
-    const gifts = await listActiveGifts();
+    // «هدايا المستويات»: a gift stays hidden until the member reaches its level.
+    const royalLevel = await currentRoyalLevel(me);
+    const gifts = (await listActiveGifts()).filter(
+      (gift) => Number(gift.min_royal_level ?? 1) <= royalLevel
+    );
     const [wallet, bag, packages] = await Promise.all([
       one<{ balance: number; gold: number }>(
         'SELECT balance, gold FROM wallets WHERE user_id = $1',
@@ -349,6 +355,7 @@ router.post(
       );
       const gift = giftResult.rows[0];
       if (!gift) throw new HttpError(404, 'Gift not found', 'gift_not_found');
+      await assertGiftLevel(c, gift, me);
       // The admin prices each gift: diamonds unless he marked this one as gold.
       const currency = gift.currency === 'gold' ? 'gold' : 'diamond';
       if (currency === 'gold' && !settings.gold_gifts_enabled) {

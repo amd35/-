@@ -15899,6 +15899,26 @@ button.ad-hit {
   background: rgba(255, 210, 74, 0.08);
 }
 
+.royal-level-gift {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px 2px 3px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  color: #ffe0f0;
+  border: 1px solid rgba(244, 114, 182, 0.35);
+  background: rgba(244, 114, 182, 0.1);
+}
+
+.royal-level-gift img {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
 .royal-level-side {
   display: flex;
   flex-direction: column;

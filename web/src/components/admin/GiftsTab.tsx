@@ -20,6 +20,8 @@ interface AdminGift {
   isDaily: boolean;
   /** `diamond` (default) or `gold` — only the admin picks it, per gift. */
   currency: string;
+  /** Royal level needed to see and send the gift (1 = open to everyone). */
+  minRoyalLevel: number;
   sortOrder: number;
   sends: number;
   revenue: number;
@@ -68,6 +70,7 @@ const EMPTY_FORM = {
   isActive: true,
   isDaily: false,
   currency: 'diamond' as 'diamond' | 'gold',
+  minRoyalLevel: 1,
 };
 
 export default function GiftsTab() {
@@ -110,6 +113,7 @@ export default function GiftsTab() {
       isActive: gift.isActive,
       isDaily: Boolean(gift.isDaily),
       currency: gift.currency === 'gold' ? 'gold' : 'diamond',
+      minRoyalLevel: gift.minRoyalLevel ?? 1,
     });
   };
 
@@ -138,6 +142,7 @@ export default function GiftsTab() {
         isActive: form.isActive,
         isDaily: form.isDaily,
         currency: form.currency,
+        minRoyalLevel: Number(form.minRoyalLevel) || 1,
       };
       if (form.id) {
         await api(`/admin/gifts/${form.id}`, { method: 'PATCH', admin: true, body });
@@ -298,6 +303,20 @@ export default function GiftsTab() {
               <option value="diamond">ماس 💎</option>
               <option value="gold">ذهب 🥇</option>
             </select>
+          </Field>
+          <Field
+            label="المستوى الملكي المطلوب"
+            hint="1 = مفتوحة للجميع • من 2 إلى 50 = تظهر في المتجر فقط لمن وصل هذا المستوى"
+          >
+            <input
+              className="input"
+              type="number"
+              min={1}
+              max={50}
+              dir="ltr"
+              value={form.minRoyalLevel}
+              onChange={(event) => setForm({ ...form, minRoyalLevel: Number(event.target.value) })}
+            />
           </Field>
           <Field label="نسبة أرباح المستلم %" hint="اتركها فارغة لاستخدام النسبة العامة من إعدادات الأسعار">
             <input
