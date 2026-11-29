@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { api, assetUrl } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { Avatar, formatCoins, Icon, Spinner, useToast } from '../lib/ui';
@@ -90,7 +90,10 @@ export default function Activities() {
   const toast = useToast();
   const { refresh } = useAuth();
   const [data, setData] = useState<ActivitiesResponse | null>(null);
-  const [tab, setTab] = useState<'recharge' | 'consumption'>('recharge');
+  const [params] = useSearchParams();
+  const [tab, setTab] = useState<'recharge' | 'consumption'>(
+    params.get('tab') === 'consumption' ? 'consumption' : 'recharge'
+  );
   const [busyChest, setBusyChest] = useState<string | null>(null);
 
   const load = useCallback(async () => {

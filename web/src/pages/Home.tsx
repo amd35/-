@@ -113,6 +113,30 @@ export default function Home() {
     >
       <div className="page">
         <HomeCover />
+        <div className="home-hub-grid">
+          <button
+            type="button"
+            className="home-hub-card gold"
+            onClick={() => navigate('/activities?tab=recharge')}
+          >
+            <span className="home-hub-icon">
+              <Icon name="card" size={20} />
+            </span>
+            <b>نشاط الشحن</b>
+            <span className="tiny muted">اشحن .. وافتح الصناديق</span>
+          </button>
+          <button
+            type="button"
+            className="home-hub-card violet"
+            onClick={() => navigate('/activities?tab=consumption')}
+          >
+            <span className="home-hub-icon">
+              <Icon name="gift" size={20} />
+            </span>
+            <b>نشاط الاستهلاك</b>
+            <span className="tiny muted">ادعم .. واكسب الجوائز</span>
+          </button>
+        </div>
         <button type="button" className="room-card" onClick={() => navigate('/rooms')}>
           <span className="room-cover">
             <Icon name="mic" size={24} />
