@@ -34,6 +34,7 @@ import Agents from './pages/Agents';
 import Games from './pages/Games';
 import RechargeActivity from './pages/RechargeActivity';
 import SpendActivity from './pages/SpendActivity';
+import Rankings from './pages/Rankings';
 import Families from './pages/Families';
 import FamilyDetail from './pages/FamilyDetail';
 import Game from './pages/Game';
@@ -120,6 +121,14 @@ export default function App() {
           element={
             <Protected>
               <SpendActivity />
+            </Protected>
+          }
+        />
+        <Route
+          path="/rankings"
+          element={
+            <Protected>
+              <Rankings />
             </Protected>
           }
         />

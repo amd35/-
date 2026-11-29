@@ -41,7 +41,7 @@ export interface PublicUser {
   isAgent: boolean;
 }
 
-interface VipColumns {
+export interface VipColumns {
   vip_tier?: number | null;
   vip_name_ar?: string | null;
   vip_name_en?: string | null;

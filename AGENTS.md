@@ -276,3 +276,16 @@
 - Seed: five chests at 1M / 5M / 10M / 20M / 50M diamonds with their exclusive frames/effects.
 - Test: `docker compose exec -T api npx tsx src/tests/spendActivity.ts` (registers accounts, sends a paid room gift,
   checks total/claim/once-only/leaderboard/admin, then deletes its accounts).
+
+## Rankings page (التصنيفات والترتيب)
+- `GET /api/rankings/supporters?period=daily|weekly|monthly|total` and
+  `GET /api/rankings/rooms?period=…&sort=activity|members|gifts` are read-only and recompute every number
+  from the ledgers on each request (`server/src/rankings.ts`), so a ranking can never be posted by the client.
+  Page: `/rankings` (`web/src/pages/Rankings.tsx`), reached from the Home card; it polls every 30 s.
+- Supporters = `transactions` rows `type = 'gift_send'`, `amount < 0` (the diamond ledger; gold gifts are in
+  `gold_transactions`). The board is capped at 100 and bots are excluded.
+- Rooms: activity = `room_xp_events.xp`, members = `room_members` joined in the window, gifts =
+  `gift_sends.coins` with `currency = 'diamond'`; «الموجودون» is the occupied mic count.
+- Period windows reuse `cupPeriodBounds()` (Baghdad time, Monday-start week); `total` has no bounds.
+- Test: `docker compose exec -T api npx tsx src/tests/rankings.ts` (auth gate, real paid gift, every period,
+  both room sorts, room/profile navigation targets, then deletes its room and accounts).

@@ -146,6 +146,17 @@ export default function Home() {
           <Icon name="arrowLeft" size={18} />
         </button>
 
+        <button type="button" className="home-spend-card home-rank-card" onClick={() => navigate('/rankings')}>
+          <span className="home-spend-mark">
+            <Icon name="chart" size={22} />
+          </span>
+          <span className="home-spend-main">
+            <b>التصنيفات والترتيب</b>
+            <span>أفضل الداعمين والغرف الصوتية — يومي وأسبوعي وشهري وإجمالي</span>
+          </span>
+          <Icon name="arrowLeft" size={18} />
+        </button>
+
         <div className="search">
           <Icon name="search" size={18} />
           <input
