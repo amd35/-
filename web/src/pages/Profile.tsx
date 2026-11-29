@@ -221,6 +221,14 @@ export function Profile() {
             </div>
             <Icon name="arrowLeft" size={17} />
           </div>
+          <div className="row activity-entry-row" onClick={() => navigate('/royal')}>
+            <span className="rank-entry-icon" aria-hidden="true">👑</span>
+            <div className="row-main">
+              <div className="row-title">التميّز الملكي</div>
+              <div className="row-sub">المستوى الملكي والامتيازات والهوية</div>
+            </div>
+            <Icon name="arrowLeft" size={17} />
+          </div>
           <div className="row activity-entry-row" onClick={() => navigate('/activities')}>
             <Icon name="gift" size={19} />
             <div className="row-main">

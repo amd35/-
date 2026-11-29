@@ -2329,3 +2329,136 @@ CREATE TABLE IF NOT EXISTS family_events (
   created_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS family_events_idx ON family_events (family_id, created_at DESC);
+
+-- ============================================================================
+-- ROYAL LEVEL SYSTEM (نظام الأرستقراطية الملكية — 50 مستوى)
+-- ----------------------------------------------------------------------------
+-- The royal level is never stored as "the truth": it is derived from the real
+-- ledger (paid recharge + diamond consumption). user_royal_state only caches the
+-- last applied level (so the monthly decay can step it down one level), the
+-- pin flag an admin can set, and the current royal ID.
+-- ============================================================================
+CREATE TABLE IF NOT EXISTS royal_levels (
+  level integer PRIMARY KEY CHECK (level BETWEEN 1 AND 50),
+  name_ar text NOT NULL,
+  name_en text NOT NULL DEFAULT '',
+  color text NOT NULL DEFAULT '#ffd75e',
+  title_ar text,
+  -- Total diamonds (paid recharge + real consumption) needed to reach this level.
+  required_diamonds bigint NOT NULL DEFAULT 0 CHECK (required_diamonds >= 0),
+  privileges jsonb NOT NULL DEFAULT '[]'::jsonb,
+  is_active boolean NOT NULL DEFAULT true,
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+INSERT INTO royal_levels (level, name_ar, name_en, color, title_ar, required_diamonds, privileges)
+SELECT n,
+       CASE n
+         WHEN 1 THEN 'مبتدئ ملكي' WHEN 5 THEN 'فارس' WHEN 10 THEN 'نبيل ذهبي'
+         WHEN 20 THEN 'كونت' WHEN 30 THEN 'دوق VIP' WHEN 40 THEN 'أمير'
+         WHEN 45 THEN 'ملك الأساطير' WHEN 49 THEN 'سلطان العروش'
+         WHEN 50 THEN 'الإمبراطور الخالد'
+         ELSE 'المستوى ' || n
+       END,
+       'Royal Level ' || n,
+       CASE
+         WHEN n = 50 THEN '#ffd700'
+         WHEN n >= 40 THEN '#e0399a'
+         WHEN n >= 30 THEN '#a855f7'
+         WHEN n >= 20 THEN '#3b82f6'
+         WHEN n >= 10 THEN '#22c55e'
+         ELSE '#ffc107'
+       END,
+       CASE n
+         WHEN 10 THEN 'النبيل الذهبي' WHEN 20 THEN 'الكونت' WHEN 30 THEN 'دوق VIP'
+         WHEN 40 THEN 'اللقب الملكي' WHEN 45 THEN 'ملك الأساطير'
+         WHEN 49 THEN 'سلطان العروش' WHEN 50 THEN 'الأبدي — الإمبراطور الخالد'
+         ELSE NULL
+       END,
+       (n - 1)::bigint * (n - 1) * 10000000,
+       '[]'::jsonb
+FROM generate_series(1, 50) AS n
+ON CONFLICT (level) DO NOTHING;
+
+CREATE TABLE IF NOT EXISTS royal_privileges (
+  key text PRIMARY KEY,
+  name_ar text NOT NULL,
+  kind text NOT NULL DEFAULT 'badge',
+  icon text NOT NULL DEFAULT 'star',
+  level integer NOT NULL DEFAULT 1,
+  description text NOT NULL DEFAULT '',
+  is_active boolean NOT NULL DEFAULT true
+);
+
+INSERT INTO royal_privileges (key, name_ar, kind, icon, level, description) VALUES
+  ('badge',        'شارات بجانب الاسم',            'badge',      'star',   3,  'شارة ملكية تظهر بجانب اسمك'),
+  ('frame',        'إطارات الصور الشخصية',         'frame',      'frame',  5,  'إطار خاص للملف الشخصي'),
+  ('name_color',   'ألوان أسماء مميزة',            'color',      'sparkle',8,  'لون اسم خاص في الدردشة والغرف'),
+  ('name_card',    'بطاقات شخصية فاخرة',           'card',       'card',   12, 'بطاقة اسم ملكية'),
+  ('profile_bg',   'خلفيات خاصة للملف الشخصي',     'background', 'image',  15, 'خلفية ملكية لملفك'),
+  ('entry_effect', 'مؤثرات دخول الغرف',            'entry',      'play',   18, 'تأثير ظهور عند دخول الغرفة'),
+  ('entry_sound',  'مؤثرات صوتية للدخول',          'sound',      'bell',   20, 'صوت خاص مع دخوليتك'),
+  ('entry_anim',   'دخوليات متحركة',               'entry',      'sparkle',22, 'دخولية متحركة كاملة'),
+  ('bubble',       'فقاعات دردشة مميزة',           'bubble',     'chat',   25, 'فقاعة دردشة ملكية'),
+  ('sticker',      'ملصقات وإيموجيات حصرية',       'sticker',    'smile',  27, 'حزمة ملصقات ملكية'),
+  ('royal_gift',   'هدايا خاصة بالمستويات',        'gift',       'gift',   30, 'هدايا تُفتح في متجر الهدايا'),
+  ('royal_box',    'صناديق ومكافآت خاصة',          'box',        'package',32, 'صندوق مكافآت ملكي'),
+  ('crown',        'تيجان وألقاب ملكية',           'crown',      'crown',  35, 'تاج ولقب ملكي'),
+  ('gift_effect',  'تأثيرات بصرية عند إرسال الهدايا','effect',   'sparkle',38, 'تأثير خاص عند إرسال هدية'),
+  ('room_list',    'ظهور مميز في قوائم الغرف',     'list',       'rooms',  40, 'غرفتك تظهر أولاً'),
+  ('supporters',   'امتيازات ترتيب الداعمين',      'supporters', 'chart',  45, 'أولوية في ترتيب الداعمين')
+ON CONFLICT (key) DO NOTHING;
+
+CREATE TABLE IF NOT EXISTS user_royal_state (
+  user_id uuid PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  level integer NOT NULL DEFAULT 1 CHECK (level BETWEEN 1 AND 50),
+  -- An admin can pin a level: the monthly decay never touches a pinned account.
+  pinned boolean NOT NULL DEFAULT false,
+  cycle_start date NOT NULL DEFAULT (now() AT TIME ZONE 'Asia/Baghdad')::date,
+  royal_id text,
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE UNIQUE INDEX IF NOT EXISTS user_royal_state_id_idx
+  ON user_royal_state (royal_id) WHERE royal_id IS NOT NULL;
+
+CREATE TABLE IF NOT EXISTS royal_level_history (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  level integer NOT NULL,
+  previous_level integer,
+  source text NOT NULL DEFAULT 'auto',
+  actor_admin uuid REFERENCES admin_users(id) ON DELETE SET NULL,
+  details jsonb NOT NULL DEFAULT '{}'::jsonb,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS royal_level_history_user_idx
+  ON royal_level_history (user_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS royal_id_history (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  royal_id text NOT NULL,
+  level integer,
+  status text NOT NULL DEFAULT 'active',
+  created_at timestamptz NOT NULL DEFAULT now(),
+  replaced_at timestamptz
+);
+CREATE INDEX IF NOT EXISTS royal_id_history_user_idx ON royal_id_history (user_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS royal_id_requests (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  royal_id text NOT NULL CHECK (royal_id ~ '^[0-9]{4}$'),
+  status text NOT NULL DEFAULT 'pending',
+  note text,
+  admin_note text,
+  reviewed_by uuid REFERENCES admin_users(id) ON DELETE SET NULL,
+  reviewed_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS royal_id_requests_status_idx ON royal_id_requests (status, created_at DESC);
+
+INSERT INTO app_settings (key, value) VALUES
+  ('royal_system_enabled', 'true'::jsonb),
+  ('royal_cycle_days',     '30'::jsonb)
+ON CONFLICT (key) DO NOTHING;

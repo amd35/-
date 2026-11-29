@@ -18,6 +18,7 @@ export const ADMIN_HUB_MODULES: AdminHubModule[] = [
   { tab: 'users', label: 'إدارة المستخدمين', hint: 'حسابات، حظر وتعديل', icon: 'users' },
   { tab: 'rooms', label: 'إدارة الغرف الصوتية', hint: 'الغرف والمايكات', icon: 'mic' },
   { tab: 'ranks', label: 'الرتب والصلاحيات', hint: 'منح وسحب وسجل الإدارة', icon: 'star' },
+  { tab: 'royal', label: 'النظام الملكي', hint: '50 مستوى وهويات ملكية', icon: 'star' },
   { tab: 'agents', label: 'وكلاء الشحن', hint: 'الوكلاء والعمولات', icon: 'card' },
   { tab: 'support', label: 'خدمة العملاء', hint: 'طلبات الدعم', icon: 'shield' },
   { tab: 'reports', label: 'الشكاوى والتبليغات', hint: 'بلاغات المستخدمين', icon: 'alert' },

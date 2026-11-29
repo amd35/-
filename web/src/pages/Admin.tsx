@@ -40,6 +40,7 @@ import GameTab from '../components/admin/GameTab';
 import ActivitiesTab from '../components/admin/ActivitiesTab';
 import FamiliesTab from '../components/admin/FamiliesTab';
 import { AdminHub } from '../components/admin/AdminHub';
+import RoyalTab from '../components/admin/RoyalTab';
 
 const TABS = [
   { id: 'hub', label: 'اللوحة المركزية', icon: 'shield' },
@@ -66,6 +67,7 @@ const TABS = [
   { id: 'gift-announcements', label: 'إعلانات الهدايا', icon: 'sparkle' },
   { id: 'lucky-gifts', label: 'هدايا الحظ 🍀', icon: 'sparkle' },
   { id: 'activities', label: 'نشاط الشحن والاستهلاك 🎁', icon: 'gift' },
+  { id: 'royal', label: 'النظام الملكي 👑', icon: 'star' },
   { id: 'families', label: 'العائلات وألعاب الرهن 👑', icon: 'users' },
   { id: 'rooms', label: 'غرف الدردشة والمايكات', icon: 'mic' },
   { id: 'room-upgrades', label: 'متجر ترقيات الغرف', icon: 'package' },
@@ -244,6 +246,7 @@ export default function Admin() {
         {tab === 'gift-announcements' ? <GiftAnnouncementsTab /> : null}
         {tab === 'lucky-gifts' ? <LuckyGiftsTab /> : null}
         {tab === 'activities' ? <ActivitiesTab /> : null}
+        {tab === 'royal' ? <RoyalTab /> : null}
         {tab === 'families' ? <FamiliesTab /> : null}
         {tab === 'rooms' ? <RoomsTab /> : null}
         {tab === 'room-upgrades' ? <RoomUpgradesTab /> : null}

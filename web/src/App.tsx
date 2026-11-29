@@ -25,6 +25,7 @@ import Frames from './pages/Frames';
 import Ranks from './pages/Ranks';
 import Levels from './pages/Levels';
 import Activities from './pages/Activities';
+import Royal from './pages/Royal';
 import Rooms from './pages/Rooms';
 import Room from './pages/Room';
 import Ads from './pages/Ads';
@@ -168,6 +169,14 @@ export default function App() {
           element={
             <Protected>
               <Activities />
+            </Protected>
+          }
+        />
+        <Route
+          path="/royal"
+          element={
+            <Protected>
+              <Royal />
             </Protected>
           }
         />

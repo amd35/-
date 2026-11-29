@@ -113,6 +113,14 @@ export default function Home() {
     >
       <div className="page">
         <HomeCover />
+        <button type="button" className="royal-home-card" onClick={() => navigate('/royal')}>
+          <span className="royal-home-crown" aria-hidden="true">👑</span>
+          <span className="royal-home-main">
+            <b>التميّز الملكي</b>
+            <span className="tiny muted">50 مستوى • امتيازات • هوية ملكية</span>
+          </span>
+          <Icon name="arrowLeft" size={18} />
+        </button>
         <div className="home-hub-grid">
           <button
             type="button"
