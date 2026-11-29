@@ -213,6 +213,19 @@
   (member list) in one scroll ending with «حفظ التغييرات»; tab «ملاحظات» keeps the notes panel on its own. ملاحظات is shown only to members and room staff and reads
   `GET /api/rooms/:id/notes` (room upgrades + gifts sent in the room); a visitor gets `403 not_member`.
 
+## Activities: «نشاط الشحن» و«نشاط دعم الاستهلاك»
+- `activity_chests` (`activity` = `recharge` | `consumption`) + `activity_rewards` + `activity_claims`
+  (unique per user/chest, keeps a snapshot) + `user_activity_rewards` (every granted reward stays on the account).
+- Progress is always read from the real ledger, never stored: recharge = `SUM(payment_orders.coins)` where
+  `status = 'paid'`; consumption = `SUM(-transactions.amount)` of `gift_send` rows whose `gift_sends` row is
+  `currency = 'diamond'` and `room_id` is set (a bag send writes no ledger row, gold gifts are excluded).
+  Editing a chest's price never changes a user's progress or an existing claim.
+- `POST /api/activities/chests/:id/claim` grants frame (`user_avatar_frames`, equipped when none), title
+  (`users.title`, shown under the seat name in rooms via `MIC_SELECT`), and badge/effect (kept in
+  `user_activity_rewards`). `GET /api/activities` returns both ladders + the top spenders.
+- Admin: «نشاط الشحن والاستهلاك 🎁» tab; chest/reward images upload through `/api/admin/frames/upload`.
+  Chests are disabled, never deleted, so user claims are never lost by an edit.
+
 ## Official recharge agents (وكلاء الشحن)
 - `agents` is the single source of truth for an agency: `status` (`active` | `suspended` | `revoked`),
   commission rate, and the coins/gold stock. The admin panel (`/admin` → إدارة الوكلاء) is the only writer;

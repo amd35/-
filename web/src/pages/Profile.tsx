@@ -221,6 +221,14 @@ export function Profile() {
             </div>
             <Icon name="arrowLeft" size={17} />
           </div>
+          <div className="row activity-entry-row" onClick={() => navigate('/activities')}>
+            <Icon name="gift" size={19} />
+            <div className="row-main">
+              <div className="row-title">نشاط الشحن والصناديق الملكية</div>
+              <div className="row-sub">ماسات الشحن والاستهلاك .. وافتح صناديقك</div>
+            </div>
+            <Icon name="arrowLeft" size={17} />
+          </div>
           {me.agent?.status === 'active' ? (
             <div className="row agent-entry-row" onClick={() => navigate('/agent')}>
               <Icon name="shield" size={19} />

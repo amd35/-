@@ -13,6 +13,8 @@ export interface SeatUser {
   rank?: RankInfo | null;
   level?: number;
   vip?: VipInfo | null;
+  /** Royal title earned from an activity chest. */
+  title?: string | null;
 }
 
 export interface RoomMic {
@@ -108,6 +110,7 @@ export function MicSeat({
           <VipBadge vip={mic.user?.vip} size={10} />
           <span className="seat-name-text">{mic.user ? mic.user.displayName : `مايك ${mic.position}`}</span>
         </span>
+        {mic.user?.title ? <span className="seat-title">{mic.user.title}</span> : null}
       </button>
     </div>
   );

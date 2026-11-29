@@ -2077,3 +2077,121 @@ CREATE TABLE IF NOT EXISTS daily_gift_claims (
   created_at timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (user_id, claim_day)
 );
+
+-- ============================================================================
+-- Activities: «نشاط الشحن» and «نشاط دعم الاستهلاك»
+-- ----------------------------------------------------------------------------
+-- Two independent loyalty activities, each with its own chest ladder:
+--   recharge    → diamonds the user actually paid for (payment_orders.status = 'paid')
+--   consumption → diamonds actually spent on gifts sent inside voice rooms
+--                 (the gift_send ledger row, so bag sends and gold gifts never count)
+-- Progress is always computed from the real ledger — nothing is stored twice, so
+-- editing a chest's threshold never rewrites a user's history. A claim is stored
+-- once per (user, chest) and keeps a snapshot of what was granted.
+CREATE TABLE IF NOT EXISTS activity_chests (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  activity text NOT NULL CHECK (activity IN ('recharge', 'consumption')),
+  slug text NOT NULL UNIQUE,
+  name text NOT NULL,
+  name_en text NOT NULL DEFAULT '',
+  subtitle text NOT NULL DEFAULT '',
+  threshold bigint NOT NULL CHECK (threshold > 0),
+  image_url text,
+  accent text NOT NULL DEFAULT '#ffd75e',
+  is_active boolean NOT NULL DEFAULT true,
+  sort_order integer NOT NULL DEFAULT 0,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS activity_chests_activity_idx ON activity_chests (activity, sort_order, threshold);
+
+CREATE TABLE IF NOT EXISTS activity_rewards (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  chest_id uuid NOT NULL REFERENCES activity_chests(id) ON DELETE CASCADE,
+  kind text NOT NULL CHECK (kind IN ('frame', 'badge', 'title', 'effect')),
+  name text NOT NULL,
+  image_url text,
+  -- Frame rewards are granted for real: the claim adds the frame to the user.
+  frame_id uuid REFERENCES avatar_frames(id) ON DELETE SET NULL,
+  sort_order integer NOT NULL DEFAULT 0,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS activity_rewards_chest_idx ON activity_rewards (chest_id, sort_order);
+
+CREATE TABLE IF NOT EXISTS activity_claims (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  chest_id uuid NOT NULL REFERENCES activity_chests(id) ON DELETE CASCADE,
+  activity text NOT NULL,
+  threshold bigint NOT NULL,
+  progress bigint NOT NULL,
+  rewards jsonb NOT NULL DEFAULT '[]'::jsonb,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (user_id, chest_id)
+);
+CREATE INDEX IF NOT EXISTS activity_claims_user_idx ON activity_claims (user_id, created_at DESC);
+
+-- Every granted reward is kept on the user's account (title, badge, frame, effect).
+CREATE TABLE IF NOT EXISTS user_activity_rewards (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  chest_id uuid REFERENCES activity_chests(id) ON DELETE SET NULL,
+  activity text NOT NULL,
+  kind text NOT NULL,
+  name text NOT NULL,
+  image_url text,
+  frame_id uuid REFERENCES avatar_frames(id) ON DELETE SET NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS user_activity_rewards_user_idx ON user_activity_rewards (user_id, created_at DESC);
+
+-- The royal title a member earned from an activity chest; shown in voice rooms.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS title text;
+
+-- Seed the two ladders only while the table is empty, so admin edits (names,
+-- thresholds, images, enable/disable) are never overwritten by a boot.
+INSERT INTO activity_chests (activity, slug, name, name_en, subtitle, threshold, accent, sort_order)
+SELECT * FROM (VALUES
+  ('recharge', 'recharge-gold', 'الصندوق الذهبي', 'Gold Chest', 'شحن 1,000,000 ماسة', 1000000::bigint, '#ffd75e', 10),
+  ('recharge', 'recharge-royal', 'الصندوق الملكي', 'Royal Chest', 'شحن 5,000,000 ماسة', 5000000::bigint, '#ff5d7a', 20),
+  ('recharge', 'recharge-legendary', 'الصندوق الأسطوري', 'Legendary Chest', 'شحن 10,000,000 ماسة', 10000000::bigint, '#a855f7', 30),
+  ('consumption', 'support-gold', 'صندوق الداعم الذهبي', 'Gold Supporter', 'استهلاك 1,000,000 ماسة', 1000000::bigint, '#ffd75e', 10),
+  ('consumption', 'support-royal', 'صندوق الداعم الملكي', 'Royal Supporter', 'استهلاك 5,000,000 ماسة', 5000000::bigint, '#ff5d7a', 20),
+  ('consumption', 'support-legendary', 'صندوق الداعم الأسطوري', 'Legendary Supporter', 'استهلاك 10,000,000 ماسة', 10000000::bigint, '#a855f7', 30),
+  ('consumption', 'support-diamond', 'صندوق الداعم الماسي', 'Diamond Supporter', 'استهلاك 20,000,000 ماسة', 20000000::bigint, '#38bdf8', 40),
+  ('consumption', 'support-imperial', 'صندوق الداعم الإمبراطوري', 'Imperial Supporter', 'استهلاك 50,000,000 ماسة', 50000000::bigint, '#f59e0b', 50)
+) AS seed(activity, slug, name, name_en, subtitle, threshold, accent, sort_order)
+WHERE NOT EXISTS (SELECT 1 FROM activity_chests);
+
+INSERT INTO activity_rewards (chest_id, kind, name, sort_order)
+SELECT c.id, r.kind, r.name, r.sort_order
+FROM activity_chests c
+JOIN (VALUES
+  ('recharge-gold', 'frame', 'إطار دخول ذهبي حصري', 10),
+  ('recharge-gold', 'badge', 'شارة VIP ذهبية', 20),
+  ('recharge-gold', 'title', 'لقب مليونير', 30),
+  ('recharge-royal', 'frame', 'إطار دخول ملكي متحرك', 10),
+  ('recharge-royal', 'badge', 'شارة VIP ملكية', 20),
+  ('recharge-royal', 'effect', 'تأثير دخول خاص', 30),
+  ('recharge-legendary', 'frame', 'إطار دخول أسطوري', 10),
+  ('recharge-legendary', 'title', 'لقب VIP أسطوري', 20),
+  ('recharge-legendary', 'effect', 'تأثير دخول مميز', 30),
+  ('recharge-legendary', 'badge', 'شارة أسطورية حصرية', 40),
+  ('support-gold', 'frame', 'إطار داعم ذهبي', 10),
+  ('support-gold', 'badge', 'شارة الداعم الذهبي', 20),
+  ('support-gold', 'title', 'لقب داعم ذهبي', 30),
+  ('support-royal', 'frame', 'إطار داعم ملكي متحرك', 10),
+  ('support-royal', 'title', 'لقب داعم ملكي', 20),
+  ('support-royal', 'effect', 'تأثير دخول خاص', 30),
+  ('support-legendary', 'frame', 'إطار داعم أسطوري', 10),
+  ('support-legendary', 'title', 'لقب ملك الاستهلاك', 20),
+  ('support-legendary', 'badge', 'شارة أسطورية حصرية', 30),
+  ('support-diamond', 'frame', 'إطار داعم ماسي', 10),
+  ('support-diamond', 'title', 'لقب داعم الماس', 20),
+  ('support-diamond', 'badge', 'شارة الداعم الماسي', 30),
+  ('support-imperial', 'frame', 'إطار داعم إمبراطوري', 10),
+  ('support-imperial', 'title', 'لقب الإمبراطور', 20),
+  ('support-imperial', 'badge', 'شارة الداعم الإمبراطوري', 30),
+  ('support-imperial', 'effect', 'تأثير دخول إمبراطوري', 40)
+) AS r(slug, kind, name, sort_order) ON r.slug = c.slug
+WHERE NOT EXISTS (SELECT 1 FROM activity_rewards ar WHERE ar.chest_id = c.id);

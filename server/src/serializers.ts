@@ -35,6 +35,8 @@ export interface PublicUser {
   level: number;
   /** Active VIP subscription, or null. Independent of the level. */
   vip: VipInfo | null;
+  /** Royal title earned from an activity chest (shown in voice rooms). */
+  title: string | null;
   /** The official support account — shows the verified support badge. */
   isSupport: boolean;
   /** Approved recharge agency — shows the official agent badge. */
@@ -89,6 +91,7 @@ interface UserLike extends FrameColumns, RankColumns, VipColumns {
   email_verified?: boolean | null;
   is_support?: boolean | null;
   agent_status?: string | null;
+  title?: string | null;
 }
 
 /** Resolves the live agency status so the badge disappears the moment it is revoked. */
@@ -231,13 +234,14 @@ export function toPublicUser(row: UserLike): PublicUser {
     vip: vipFromRow(row),
     isSupport: Boolean(row.is_support),
     isAgent: row.agent_status === 'active',
+    title: row.title ?? null,
   };
 }
 
 export async function getPublicUser(userId: string): Promise<PublicUser | null> {
   const row = await one<UserLike>(
     `SELECT u.id, u.username, u.level, u.display_name, u.avatar_url, u.bio, u.gender, u.country, u.age,
-            u.last_seen_at, u.created_at, u.phone_verified, u.email_verified, u.is_support,
+            u.last_seen_at, u.created_at, u.phone_verified, u.email_verified, u.is_support, u.title,
             ${FRAME_FIELDS}, ${RANK_FIELDS}, ${VIP_FIELDS}, ${AGENT_FIELD}
      FROM users u ${frameJoins('u')} ${rankJoins('u')} ${vipJoins('u')} ${agentJoins('u')}
      WHERE u.id = $1`,

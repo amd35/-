@@ -45,6 +45,8 @@ import adminSecurityRoutes from './routes/adminSecurity';
 import gameRoutes from './routes/game';
 import adminGameRoutes from './routes/adminGame';
 import loginRewardRoutes from './routes/loginRewards';
+import activityRoutes from './routes/activities';
+import adminActivityRoutes from './routes/adminActivities';
 import { registerGameSocket, startGameLoop } from './game';
 
 const PORT = Number(process.env.PORT || 4000);
@@ -117,6 +119,8 @@ app.use('/api/admin', adminSupportRoutes);
 app.use('/api', agentRoutes);
 app.use('/api/admin', adminAgentRoutes);
 app.use('/api/login-rewards', loginRewardRoutes);
+app.use('/api/activities', activityRoutes);
+app.use('/api/admin', adminActivityRoutes);
 app.use('/api/game', gameRoutes);
 app.use('/api/admin/game', adminGameRoutes);
 app.use('/api/security', securityRoutes);

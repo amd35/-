@@ -74,6 +74,7 @@ export interface MicRow {
   rank_color?: string | null;
   rank_badge_url?: string | null;
   level?: number | null;
+  user_title?: string | null;
   vip_tier?: number | null;
   vip_name_ar?: string | null;
   vip_name_en?: string | null;
@@ -97,6 +98,8 @@ export interface SeatUser {
   rank: RankInfo | null;
   level: number;
   vip: import('./progression').VipInfo | null;
+  /** Royal title earned from an activity chest (shown under the seat name). */
+  title: string | null;
 }
 
 /** Short numeric room code shown in the stage header (stable, derived from the id). */
@@ -140,6 +143,7 @@ export function serializeMic(row: MicRow, meId: string) {
         rank: rankFromRow(row),
         level: Number(row.level ?? 1) || 1,
         vip: vipFromRow(row),
+        title: row.user_title ?? null,
       }
     : null;
   return {
@@ -156,7 +160,8 @@ export function serializeMic(row: MicRow, meId: string) {
 
 const MIC_SELECT = `
   SELECT m.id, m.room_id, m.position, m.label, m.kind, m.is_locked, m.muted, m.user_id, m.joined_at,
-         u.username, u.level, u.display_name, u.avatar_url, ${FRAME_FIELDS}, ${RANK_FIELDS}, ${VIP_FIELDS}
+         u.username, u.level, u.display_name, u.avatar_url, u.title AS user_title,
+         ${FRAME_FIELDS}, ${RANK_FIELDS}, ${VIP_FIELDS}
   FROM room_mics m
   LEFT JOIN users u ON u.id = m.user_id
   ${frameJoins('u')}
