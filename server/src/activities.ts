@@ -294,12 +294,49 @@ export async function claimChest(userId: string, chestId: string) {
   };
 }
 
+/** The three sections shown on the activities screen, in display order. */
+export type SectionKey = ActivityKey | 'leaderboards';
+
+export const SECTION_KEYS: SectionKey[] = ['recharge', 'leaderboards', 'consumption'];
+
+export const SECTION_DEFAULTS: Record<SectionKey, { title: string; subtitle: string }> = {
+  recharge: ACTIVITY_META.recharge,
+  leaderboards: { title: 'التصنيفات والترتيب', subtitle: 'أفضل الداعمين وأقوى الغرف' },
+  consumption: ACTIVITY_META.consumption,
+};
+
+export interface ActivitySection {
+  key: SectionKey;
+  title: string;
+  subtitle: string;
+  imageUrl: string | null;
+}
+
+/** Admin-edited header of each section (falls back to the built-in copy). */
+export async function activitySections(): Promise<ActivitySection[]> {
+  const rows = await q<{ activity: SectionKey; title: string; subtitle: string; image_url: string | null }>(
+    'SELECT activity, title, subtitle, image_url FROM activity_sections'
+  );
+  const byKey = new Map(rows.map((row) => [row.activity, row]));
+  return SECTION_KEYS.map((key) => {
+    const row = byKey.get(key);
+    const fallback = SECTION_DEFAULTS[key];
+    return {
+      key,
+      title: row?.title || fallback.title,
+      subtitle: row?.subtitle || fallback.subtitle,
+      imageUrl: row?.image_url ?? null,
+    };
+  });
+}
+
 /** Everything the activity screen needs, in one read. */
 export async function activitiesOverview(userId: string) {
-  const [recharge, consumption, leaders] = await Promise.all([
+  const [recharge, consumption, leaders, sections] = await Promise.all([
     activityState(userId, 'recharge'),
     activityState(userId, 'consumption'),
     consumptionLeaders(10),
+    activitySections(),
   ]);
-  return { recharge, consumption, leaders };
+  return { recharge, consumption, leaders, sections };
 }

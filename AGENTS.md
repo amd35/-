@@ -239,6 +239,15 @@
 - Admin: «نشاط الشحن والاستهلاك 🎁» tab; chest/reward images upload through `/api/admin/frames/upload`.
   Chests are disabled, never deleted, so user claims are never lost by an edit.
 
+## Activities screen sections (نشاط الشحن / التصنيفات والترتيب / نشاط دعم الاستهلاك)
+- `activity_sections` (one row per key: `recharge`, `leaderboards`, `consumption`) holds the header title,
+  subtitle and artwork of each of the three equal tabs on `/activities`; seeded once with `ON CONFLICT DO NOTHING`.
+- `GET /api/activities` returns `sections`; admin edits them in «نشاط الشحن والاستهلاك 🎁» →
+  «صور وعناوين الأقسام الثلاثة» via `PATCH /api/admin/activities/sections/:activity`
+  (`imageUrl: ''` clears the artwork, omitting it keeps it).
+- The middle tab reads the public boards live from `/api/leaderboards/supporters|rooms` (period chips), so no
+  ranking is stored twice. The old «أكثر الداعمين» card inside the consumption tab moved there.
+
 ## Official recharge agents (وكلاء الشحن)
 - `agents` is the single source of truth for an agency: `status` (`active` | `suspended` | `revoked`),
   commission rate, and the coins/gold stock. The admin panel (`/admin` → إدارة الوكلاء) is the only writer;

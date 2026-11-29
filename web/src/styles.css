@@ -13727,6 +13727,77 @@ button.ad-hit {
   gap: 8px;
 }
 
+/* Three equal sections: «نشاط الشحن» / «التصنيفات والترتيب» / «دعم الاستهلاك». */
+.act-tabs-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.act-tabs-3 .act-tab {
+  min-width: 0;
+  padding: 9px 6px;
+  font-size: 10.5px;
+  line-height: 1.25;
+  text-align: center;
+}
+
+.act-tabs-3 .act-tab svg {
+  flex: none;
+}
+
+.act-hero-img {
+  display: block;
+  width: 100%;
+  max-height: 128px;
+  object-fit: cover;
+  margin: 0 auto 8px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 215, 94, 0.35);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
+}
+
+.act-periods {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 12px;
+}
+
+.act-period {
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 215, 94, 0.3);
+  background: rgba(255, 255, 255, 0.06);
+  color: #e8dcff;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.act-period.active {
+  color: #2a1400;
+  border-color: transparent;
+  background: linear-gradient(135deg, #ffd75e, #ffa42a);
+}
+
+.act-board-thumb {
+  width: 30px;
+  height: 30px;
+  flex: none;
+  border-radius: 9px;
+  object-fit: cover;
+  border: 1px solid rgba(255, 215, 94, 0.3);
+}
+
+.act-board-thumb-empty {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #cbb8ee;
+  background: rgba(255, 255, 255, 0.07);
+}
+
 .act-tab {
   flex: 1;
   display: inline-flex;

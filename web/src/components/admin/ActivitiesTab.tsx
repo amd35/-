@@ -41,12 +41,28 @@ interface FrameOption {
   kind: string;
 }
 
+type SectionKey = 'recharge' | 'leaderboards' | 'consumption';
+
+interface Section {
+  key: SectionKey;
+  title: string;
+  subtitle: string;
+  imageUrl: string | null;
+}
+
 interface Overview {
   chests: Chest[];
   frames: FrameOption[];
   progress: { recharge: ProgressRow[]; consumption: ProgressRow[] };
   leaders: { rank: number; userId: string; displayName: string; total: number }[];
+  sections: Section[];
 }
+
+const SECTION_LABELS: Record<SectionKey, string> = {
+  recharge: 'نشاط الشحن',
+  leaderboards: 'التصنيفات والترتيب',
+  consumption: 'نشاط دعم الاستهلاك',
+};
 
 const KIND_LABELS: Record<string, string> = {
   frame: 'إطار دخول',
@@ -75,12 +91,16 @@ export default function ActivitiesTab() {
     frameId: '',
   });
   const [busy, setBusy] = useState(false);
+  const [sectionDrafts, setSectionDrafts] = useState<Record<string, Section>>({});
 
   useEffect(() => {
     if (!data) return;
     const next: Record<string, Partial<Chest>> = {};
     for (const chest of data.chests) next[chest.id] = { ...chest };
     setDrafts(next);
+    const nextSections: Record<string, Section> = {};
+    for (const section of data.sections ?? []) nextSections[section.key] = { ...section };
+    setSectionDrafts(nextSections);
   }, [data]);
 
   if (loading && !data) return <Empty text="جارٍ تحميل الأنشطة…" />;
@@ -97,6 +117,27 @@ export default function ActivitiesTab() {
     form.append('file', file);
     const response = await api<{ url: string }>('/admin/frames/upload', { admin: true, method: 'POST', form });
     return response.url;
+  };
+
+  const patchSection = (key: SectionKey, changes: Partial<Section>) =>
+    setSectionDrafts((current) => ({ ...current, [key]: { ...current[key], ...changes } }));
+
+  const saveSection = async (section: Section) => {
+    const draft = sectionDrafts[section.key] ?? section;
+    setBusy(true);
+    try {
+      await api(`/admin/activities/sections/${section.key}`, {
+        admin: true,
+        method: 'PATCH',
+        body: { title: draft.title, subtitle: draft.subtitle, imageUrl: draft.imageUrl ?? null },
+      });
+      toast.push(`تم حفظ ${SECTION_LABELS[section.key]}`, 'success');
+      void reload();
+    } catch (error) {
+      toast.push(adminError(error), 'error');
+    } finally {
+      setBusy(false);
+    }
   };
 
   const saveChest = async (chest: Chest) => {
@@ -194,6 +235,70 @@ export default function ActivitiesTab() {
 
   return (
     <div className="stack">
+      <AdminCard
+        title="صور وعناوين الأقسام الثلاثة"
+        subtitle="نشاط الشحن • التصنيفات والترتيب • نشاط دعم الاستهلاك — الصورة تظهر أعلى قسمها في صفحة الأنشطة"
+      >
+        <div className="stack">
+          {(data.sections ?? []).map((section) => {
+            const draft = { ...section, ...(sectionDrafts[section.key] ?? {}) };
+            return (
+              <div key={section.key} className="grid-2" style={{ alignItems: 'end' }}>
+                <Field label={`عنوان ${SECTION_LABELS[section.key]}`}>
+                  <input
+                    value={draft.title ?? ''}
+                    onChange={(event) => patchSection(section.key, { title: event.target.value })}
+                  />
+                </Field>
+                <Field label="العنوان الفرعي">
+                  <input
+                    value={draft.subtitle ?? ''}
+                    onChange={(event) => patchSection(section.key, { subtitle: event.target.value })}
+                  />
+                </Field>
+                <Field label="صورة القسم (PNG/WebP)">
+                  <div className="inline" style={{ gap: 8 }}>
+                    <label className="btn btn-outline btn-xs">
+                      <Icon name="image" size={13} /> رفع صورة
+                      <input
+                        type="file"
+                        accept="image/png,image/webp,image/gif"
+                        hidden
+                        onChange={async (event) => {
+                          const file = event.target.files?.[0];
+                          if (!file) return;
+                          try {
+                            patchSection(section.key, { imageUrl: await upload(file) });
+                            toast.push('تم رفع الصورة — اضغط حفظ', 'success');
+                          } catch (error) {
+                            toast.push(adminError(error), 'error');
+                          }
+                        }}
+                      />
+                    </label>
+                    {draft.imageUrl ? (
+                      <>
+                        <img src={assetUrl(draft.imageUrl)} alt="" style={{ height: 34, borderRadius: 8 }} />
+                        <button
+                          type="button"
+                          className="btn btn-outline btn-xs"
+                          onClick={() => patchSection(section.key, { imageUrl: null })}
+                        >
+                          إزالة
+                        </button>
+                      </>
+                    ) : null}
+                  </div>
+                </Field>
+                <button className="btn btn-primary btn-sm" disabled={busy} onClick={() => void saveSection(section)}>
+                  حفظ القسم
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      </AdminCard>
+
       <div className="inline" style={{ gap: 8 }}>
         <button
           type="button"

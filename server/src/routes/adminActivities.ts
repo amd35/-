@@ -1,7 +1,17 @@
 import { Router } from 'express';
 import { one, q } from '../db';
 import { requireAdmin } from '../auth';
-import { ACTIVITY_KEYS, consumptionLeaders, serializeChest, serializeReward, type ChestRow, type RewardRow } from '../activities';
+import {
+  ACTIVITY_KEYS,
+  SECTION_KEYS,
+  activitySections,
+  consumptionLeaders,
+  serializeChest,
+  serializeReward,
+  type ChestRow,
+  type RewardRow,
+  type SectionKey,
+} from '../activities';
 import { HttpError, asyncHandler } from '../utils';
 
 const router = Router();
@@ -31,7 +41,7 @@ const REWARD_KINDS = ['frame', 'badge', 'title', 'effect'] as const;
 router.get(
   '/activities',
   asyncHandler(async (_req, res) => {
-    const [chests, rewards, frames, rechargeProgress, consumptionProgress, leaders] = await Promise.all([
+    const [chests, rewards, frames, rechargeProgress, consumptionProgress, leaders, sections] = await Promise.all([
       q<ChestRow>('SELECT * FROM activity_chests ORDER BY activity ASC, sort_order ASC, threshold ASC'),
       q<RewardRow>('SELECT * FROM activity_rewards ORDER BY sort_order ASC, created_at ASC'),
       q<{ id: string; name: string; image_url: string | null; kind: string }>(
@@ -64,6 +74,7 @@ router.get(
           LIMIT 100`
       ),
       consumptionLeaders(10),
+      activitySections(),
     ]);
     res.json({
       chests: chests.map((chest) => ({
@@ -88,6 +99,40 @@ router.get(
         })),
       },
       leaders,
+      sections,
+    });
+  })
+);
+
+/** Edits the header (title, subtitle, artwork) of one of the three sections. */
+router.patch(
+  '/activities/sections/:activity',
+  asyncHandler(async (req, res) => {
+    const key = String(req.params.activity ?? '');
+    if (!SECTION_KEYS.includes(key as SectionKey)) {
+      throw new HttpError(400, 'قسم غير معروف', 'invalid_section');
+    }
+    const body = (req.body ?? {}) as Record<string, unknown>;
+    // An explicit empty imageUrl clears the artwork; omitting it keeps the current one.
+    const row = await one<{ activity: SectionKey; title: string; subtitle: string; image_url: string | null }>(
+      `UPDATE activity_sections SET
+         title = COALESCE($2, title),
+         subtitle = COALESCE($3, subtitle),
+         image_url = CASE WHEN $5::boolean THEN $4 ELSE image_url END,
+         updated_at = now()
+       WHERE activity = $1
+       RETURNING activity, title, subtitle, image_url`,
+      [
+        key,
+        body.title === undefined ? null : text(body.title, 80) || null,
+        body.subtitle === undefined ? null : text(body.subtitle, 160) || null,
+        text(body.imageUrl, 400) || null,
+        body.imageUrl !== undefined,
+      ]
+    );
+    if (!row) throw new HttpError(404, 'القسم غير موجود', 'section_missing');
+    res.json({
+      section: { key: row.activity, title: row.title, subtitle: row.subtitle, imageUrl: row.image_url },
     });
   })
 );

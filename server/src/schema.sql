@@ -2149,6 +2149,22 @@ CREATE TABLE IF NOT EXISTS user_activity_rewards (
 );
 CREATE INDEX IF NOT EXISTS user_activity_rewards_user_idx ON user_activity_rewards (user_id, created_at DESC);
 
+-- Header (title, subtitle, artwork) of the three sections on the activities screen:
+-- «نشاط الشحن» / «التصنيفات والترتيب» / «نشاط دعم الاستهلاك». Admin-editable.
+CREATE TABLE IF NOT EXISTS activity_sections (
+  activity text PRIMARY KEY CHECK (activity IN ('recharge', 'leaderboards', 'consumption')),
+  title text NOT NULL DEFAULT '',
+  subtitle text NOT NULL DEFAULT '',
+  image_url text,
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+INSERT INTO activity_sections (activity, title, subtitle) VALUES
+  ('recharge', 'نشاط الشحن', 'الشحن أكثر .. واحصل على مكافآت مميزة'),
+  ('leaderboards', 'التصنيفات والترتيب', 'أفضل الداعمين وأقوى الغرف'),
+  ('consumption', 'نشاط دعم الاستهلاك', 'استهلك أكثر .. واحصل على مكافآت أروع')
+ON CONFLICT (activity) DO NOTHING;
+
 -- The royal title a member earned from an activity chest; shown in voice rooms.
 ALTER TABLE users ADD COLUMN IF NOT EXISTS title text;
 
