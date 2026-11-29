@@ -15831,6 +15831,92 @@ button.ad-hit {
   color: #cfc6dd;
 }
 
+/* One badge per royal level (1..50), drawn as inline SVG. */
+.royal-medal-badge {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+}
+
+.royal-level-badge.is-locked {
+  opacity: 0.42;
+  filter: grayscale(0.65);
+}
+
+.royal-level-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.royal-level-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 11px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.03);
+  opacity: 0.62;
+}
+
+.royal-level-row.is-owned {
+  opacity: 1;
+  border-color: rgba(255, 210, 74, 0.32);
+  background: linear-gradient(160deg, rgba(40, 22, 58, 0.9), rgba(14, 8, 24, 0.94));
+}
+
+.royal-level-row.is-current {
+  border-color: var(--royal, #ffd24a);
+  box-shadow: inset 0 0 0 1px var(--royal, #ffd24a), 0 0 22px -14px var(--royal, #ffd24a);
+}
+
+.royal-level-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.royal-level-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 3px;
+}
+
+.royal-level-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  color: #ffe9a8;
+  border: 1px solid rgba(255, 210, 74, 0.3);
+  background: rgba(255, 210, 74, 0.08);
+}
+
+.royal-level-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
+  flex: none;
+}
+
+.royal-level-state {
+  font-size: 10px;
+  font-weight: 800;
+  color: #8f86a3;
+}
+
+.royal-level-state.is-owned {
+  color: #7ee2a8;
+}
+
 .royal-title {
   padding: 2px 12px;
   border-radius: 999px;

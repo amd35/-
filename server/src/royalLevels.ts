@@ -270,6 +270,8 @@ export interface RoyalStateView {
   royalId: string | null;
   current: ReturnType<typeof serializeRoyalLevel> | null;
   next: ReturnType<typeof serializeRoyalLevel> | null;
+  /** Every active level, so the app can show all 50 with their own badge. */
+  levels: ReturnType<typeof serializeRoyalLevel>[];
   totals: { recharge: number; consumption: number; total: number };
   progress: number;
   remaining: number;
@@ -325,6 +327,7 @@ export async function royalState(userId: string): Promise<RoyalStateView> {
     royalId: state.royal_id,
     current: current ? serializeRoyalLevel(current) : null,
     next: next ? serializeRoyalLevel(next) : null,
+    levels: levels.filter((row) => row.is_active).map(serializeRoyalLevel),
     totals,
     progress,
     remaining: next ? Math.max(0, target - totals.total) : 0,

@@ -4,6 +4,7 @@ import { api, assetUrl } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { Avatar, formatCoins, Icon, Spinner, useToast } from '../lib/ui';
 import { AppShell } from '../components/AppShell';
+import { RoyalLevelBadge } from '../components/profile/RoyalLevelBadge';
 
 interface RoyalLevelInfo {
   level: number;
@@ -30,6 +31,7 @@ interface RoyalState {
   royalId: string | null;
   current: RoyalLevelInfo | null;
   next: RoyalLevelInfo | null;
+  levels: RoyalLevelInfo[];
   totals: { recharge: number; consumption: number; total: number };
   progress: number;
   remaining: number;
@@ -152,9 +154,9 @@ export default function Royal() {
       <div className="page page-tight royal-page">
         <section className="royal-hero" style={{ ['--royal' as string]: color }}>
           <span className="royal-crown" aria-hidden="true">👑</span>
-          <div className="royal-medal">
-            <span className="royal-medal-level">{state.level}</span>
-            <span className="royal-medal-total">من 50</span>
+          <div className="royal-medal-badge">
+            <RoyalLevelBadge level={state.level} color={color} size={104} />
+            <span className="royal-medal-total">المستوى {state.level} من 50</span>
           </div>
           <h2>{state.current?.nameAr ?? `المستوى ${state.level}`}</h2>
           {state.current?.titleAr ? <span className="royal-title">{state.current.titleAr}</span> : null}
@@ -257,6 +259,53 @@ export default function Royal() {
 
         <section className="stack">
           <div className="section-head">
+            <h2>كل المستويات</h2>
+            <span className="tiny muted">
+              {state.level} / {state.levels.length}
+            </span>
+          </div>
+          <div className="royal-level-list">
+            {state.levels.map((row) => {
+              const owned = state.level >= row.level;
+              const rowPrivs = state.privileges.filter((item) => item.level === row.level);
+              return (
+                <div
+                  key={row.level}
+                  className={`royal-level-row${owned ? ' is-owned' : ''}${
+                    row.level === state.level ? ' is-current' : ''
+                  }`}
+                  style={{ ['--royal' as string]: row.color }}
+                >
+                  <RoyalLevelBadge level={row.level} color={row.color} size={46} locked={!owned} />
+                  <div className="royal-level-main">
+                    <b>{row.nameAr}</b>
+                    {row.titleAr && row.titleAr !== row.nameAr ? (
+                      <span className="tiny muted">{row.titleAr}</span>
+                    ) : null}
+                    {rowPrivs.length ? (
+                      <span className="royal-level-chips">
+                        {rowPrivs.map((item) => (
+                          <span key={item.key} className="royal-level-chip">
+                            <Icon name={PRIV_ICONS[item.kind] ?? 'star'} size={11} /> {item.nameAr}
+                          </span>
+                        ))}
+                      </span>
+                    ) : null}
+                  </div>
+                  <div className="royal-level-side">
+                    <span className="tiny">{formatCoins(row.requiredDiamonds)} 💎</span>
+                    <span className={`royal-level-state${owned ? ' is-owned' : ''}`}>
+                      {row.level === state.level ? 'مستواك' : owned ? 'مفتوح' : 'مغلق'}
+                    </span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
+        <section className="stack">
+          <div className="section-head">
             <h2>لوحة الشرف</h2>
             <span className="tiny muted">أعلى 50</span>
           </div>
@@ -276,7 +325,7 @@ export default function Royal() {
                     {row.titleAr ?? row.levelName ?? ''} {row.royalId ? `• ID ${row.royalId}` : ''}
                   </span>
                 </span>
-                <span className="royal-hall-level">{row.level}</span>
+                <RoyalLevelBadge level={row.level} color={row.color} size={30} />
               </button>
             ))}
             {hall && hall.top.length === 0 ? (
@@ -304,6 +353,7 @@ export default function Royal() {
                   ) : (
                     <span className="royal-palace-initial">{row.displayName.slice(0, 1)}</span>
                   )}
+                  <RoyalLevelBadge level={50} size={38} />
                   <b>{row.displayName}</b>
                   <span className="tiny muted">{row.titleAr ?? 'الإمبراطور الخالد'}</span>
                   <span className="tiny royal-palace-id" dir="ltr">
