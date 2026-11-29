@@ -259,18 +259,20 @@ export default function Activities() {
           </button>
         </div>
 
-        <section className="act-hero">
+        <section className={`act-hero${section.imageUrl ? ' with-image' : ''}`}>
           {section.imageUrl ? (
-            <img className="act-hero-img" src={assetUrl(section.imageUrl)} alt={section.title} />
-          ) : (
-            <span className="act-hero-crown" aria-hidden="true">
-              {tab === 'leaderboards' ? '🏆' : '👑'}
-            </span>
-          )}
-          <h2>{section.title}</h2>
-          <p className="tiny">{section.subtitle}</p>
+            <img className="act-hero-img" src={assetUrl(section.imageUrl)} alt="" />
+          ) : null}
+          <div className="act-hero-content">
+            {section.imageUrl ? null : (
+              <span className="act-hero-crown" aria-hidden="true">
+                {tab === 'leaderboards' ? '🏆' : '👑'}
+              </span>
+            )}
+            <h2>{section.title}</h2>
+            <p className="tiny">{section.subtitle}</p>
 
-          {tab === 'leaderboards' ? (
+            {tab === 'leaderboards' ? (
             <>
               <div className="act-total">
                 <span className="tiny muted">إجمالي الماس الداعم</span>
@@ -309,6 +311,7 @@ export default function Activities() {
               )}
             </>
           )}
+          </div>
         </section>
 
         {tab === 'leaderboards' ? (

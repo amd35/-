@@ -2,7 +2,8 @@ import { useEffect, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import { assetUrl } from '../../lib/api';
 import { playGiftSound } from '../../lib/giftSound';
-import { formatCoins, Icon } from '../../lib/ui';
+import { formatCoins } from '../../lib/ui';
+import { CurrencyIcon } from '../CurrencyIcon';
 import { GiftAnimation } from '../GiftAnimation';
 import type { RoomGiftInfo } from '../RoomGiftSheet';
 
@@ -100,7 +101,8 @@ export function RoomGiftAnnouncement({
           {quantity > 1 ? ` × ${quantity}` : ''}
         </span>
         <span className="room-gift-announce-coins">
-          <Icon name="coins" size={12} /> {formatCoins(item.coins)}
+          <CurrencyIcon code={item.gift.currency === 'gold' ? 'GOLD' : 'DIAMOND'} size={12} />{' '}
+          {formatCoins(item.coins)}
         </span>
       </div>
     </div>,

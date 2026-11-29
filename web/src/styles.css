@@ -13746,15 +13746,50 @@ button.ad-hit {
   flex: none;
 }
 
+/* A section with admin artwork: the image fills the whole header and the
+   section name is written inside it, over a bottom scrim for legibility. */
+.act-hero.with-image {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 230px;
+  padding: 0;
+  border-color: rgba(255, 215, 94, 0.45);
+}
+
 .act-hero-img {
-  display: block;
+  position: absolute;
+  inset: 0;
   width: 100%;
-  max-height: 128px;
+  height: 100%;
   object-fit: cover;
-  margin: 0 auto 8px;
-  border-radius: 14px;
-  border: 1px solid rgba(255, 215, 94, 0.35);
-  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
+  object-position: center;
+}
+
+.act-hero.with-image::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(8, 3, 14, 0.08) 0%, rgba(8, 3, 14, 0.5) 48%, rgba(8, 3, 14, 0.93) 100%);
+}
+
+.act-hero-content {
+  position: relative;
+  z-index: 1;
+}
+
+.act-hero.with-image .act-hero-content {
+  padding: 18px 16px 16px;
+}
+
+.act-hero.with-image h2 {
+  color: #fff3c9;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.85), 0 0 18px rgba(255, 200, 60, 0.45);
+}
+
+.act-hero.with-image p.tiny {
+  color: #f1e6ff;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.85);
 }
 
 .act-periods {

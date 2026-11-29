@@ -156,7 +156,7 @@ export function RoomCup({ roomId }: { roomId: string }) {
               </span>
               <span className="cup-hero-stats">
                 <span>
-                  إجمالي الذهب <b>{formatCoins(data.totalCoins)}</b>
+                  إجمالي الماس <b>{formatCoins(data.totalCoins)}</b>
                 </span>
                 <span>
                   الهدايا <b>{formatCoins(data.totalGifts)}</b>
@@ -175,7 +175,7 @@ export function RoomCup({ roomId }: { roomId: string }) {
               <div key={index} className={`cup-prize cup-prize-${index + 1}`}>
                 <span className="cup-prize-art">{RANK_ART[index]}</span>
                 <span className="cup-prize-label">المركز {['الأول', 'الثاني', 'الثالث'][index]}</span>
-                <span className="cup-prize-value">{formatCoins(data.prizes[index] ?? 0)} ذهب</span>
+                <span className="cup-prize-value">{formatCoins(data.prizes[index] ?? 0)} ماسة</span>
               </div>
             ))}
           </div>
@@ -193,7 +193,7 @@ export function RoomCup({ roomId }: { roomId: string }) {
                     <>
                       <Avatar user={entry} size={44} />
                       <span className="cup-podium-name">{entry.displayName}</span>
-                      <span className="cup-podium-coins">{formatCoins(entry.coins)} ذهب</span>
+                      <span className="cup-podium-coins">{formatCoins(entry.coins)} ماسة</span>
                     </>
                   ) : (
                     <span className="cup-podium-empty">بانتظار المتسابقين</span>
@@ -205,7 +205,7 @@ export function RoomCup({ roomId }: { roomId: string }) {
 
           <div className="cup-section">
             <div className="cup-section-head">
-              <h4>ترتيب إنفاق الذهب</h4>
+              <h4>ترتيب إنفاق الماس</h4>
               {data.myRank ? <span className="cup-my-rank">مركزك: {data.myRank}</span> : null}
             </div>
             {data.standings.length ? (
@@ -220,12 +220,12 @@ export function RoomCup({ roomId }: { roomId: string }) {
                     <span className="cup-list-rank">{RANK_ART[entry.rank - 1] ?? entry.rank}</span>
                     <Avatar user={entry} size={34} />
                     <span className="cup-list-name">{entry.displayName}</span>
-                    <span className="cup-list-coins">{formatCoins(entry.coins)} ذهب</span>
+                    <span className="cup-list-coins">{formatCoins(entry.coins)} ماسة</span>
                   </li>
                 ))}
               </ul>
             ) : (
-              <p className="cup-empty">لا يوجد إنفاق ذهب في هذه المسابقة بعد — أرسل هدية لدخول الترتيب.</p>
+              <p className="cup-empty">لا يوجد إنفاق ماس في هذه المسابقة بعد — أرسل هدية لدخول الترتيب.</p>
             )}
           </div>
 

@@ -7,6 +7,7 @@ import { useI18n } from '../lib/i18n';
 import { useRealtime } from '../lib/realtime';
 import { Avatar, EmptyState, formatClock, formatCoins, Icon, Sheet, Spinner, useToast } from '../lib/ui';
 import { GiftReveal, GiftAnimation, type GiftVisual } from '../components/GiftAnimation';
+import { CurrencyIcon } from '../components/CurrencyIcon';
 import { RankBadge, type RankInfo } from '../components/RankBadge';
 import { ADMIN_BADGE_BY_RANK, AdminBubbleDecor } from '../components/AdminRoyal';
 import { LevelBadge, VipBadge, type VipInfo } from '../components/ProgressionBadges';
@@ -391,7 +392,8 @@ export default function ChatRoom() {
                 <span className="msg-gift-copy">
                   <b>{message.gift.name}</b>
                   <span className="tiny">
-                    <Icon name="coins" size={12} /> {formatCoins(message.gift.price)}
+                    <CurrencyIcon code={message.gift.currency === 'gold' ? 'GOLD' : 'DIAMOND'} size={12} />{' '}
+                    {formatCoins(message.gift.price)}
                   </span>
                 </span>
                 <span className="msg-gift-play">

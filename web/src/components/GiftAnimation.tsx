@@ -2,7 +2,8 @@ import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { assetUrl } from '../lib/api';
 import { playGiftSound } from '../lib/giftSound';
-import { formatCoins, Icon } from '../lib/ui';
+import { formatCoins } from '../lib/ui';
+import { CurrencyIcon } from './CurrencyIcon';
 import { FlagScene, isFlagGift } from './FlagGift';
 
 export interface GiftVisual {
@@ -12,6 +13,8 @@ export interface GiftVisual {
   coverUrl?: string | null;
   rarity?: string;
   price?: number;
+  /** `gold` only for the gifts the admin priced in gold; diamonds otherwise. */
+  currency?: string | null;
 }
 
 const GOLD = '#ffd75e';
@@ -592,7 +595,8 @@ export function GiftReveal({
         </p>
         {gift.price ? (
           <span className="gift-reveal-price">
-            <Icon name="coins" size={15} /> {formatCoins(gift.price)}
+            <CurrencyIcon code={gift.currency === 'gold' ? 'GOLD' : 'DIAMOND'} size={15} />{' '}
+            {formatCoins(gift.price)}
           </span>
         ) : null}
       </div>

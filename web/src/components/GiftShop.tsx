@@ -51,6 +51,8 @@ export interface GiftMessage {
     rarity: string;
     price: number;
     recipientCoins: number;
+    /** Currency the sender paid in: `diamond` or `gold`. */
+    currency?: string | null;
   };
 }
 

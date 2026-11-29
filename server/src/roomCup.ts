@@ -247,7 +247,7 @@ async function settleCompetition(
       standing.userId,
       'room_cup_win',
       `فوز بكأس الغرفة — المركز ${standing.rank}`,
-      `حصلت على المركز ${standing.rank} في مسابقة كأس الغرفة بإنفاق ${standing.coins} ذهب.`,
+      `حصلت على المركز ${standing.rank} في مسابقة كأس الغرفة بإنفاق ${standing.coins} ماسة.`,
       { roomId: competition.room_id, rank: standing.rank, prize, coins: standing.coins }
     );
     winners.push({ ...standing, prize });
@@ -267,7 +267,7 @@ async function settleCompetition(
     if (ownerId) {
       const medals = ['🏆', '🥈', '🥉'];
       const body = `انتهت مسابقة كأس الغرفة! ${winners
-        .map((winner) => `${medals[winner.rank - 1] ?? ''} ${winner.displayName} — ${winner.coins} ذهب`)
+        .map((winner) => `${medals[winner.rank - 1] ?? ''} ${winner.displayName} — ${winner.coins} ماسة`)
         .join(' • ')}`;
       await c.query(
         `INSERT INTO room_messages (room_id, user_id, body, type, is_announcement)

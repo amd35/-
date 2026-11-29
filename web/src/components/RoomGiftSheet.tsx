@@ -23,6 +23,8 @@ export interface RoomGiftInfo {
   price: number;
   recipientCoins: number;
   quantity?: number;
+  /** Currency the sender paid in: `diamond` or `gold`. */
+  currency?: string | null;
 }
 
 export interface RoomMessageData {
