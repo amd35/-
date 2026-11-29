@@ -2493,3 +2493,22 @@ CREATE TABLE IF NOT EXISTS referrals (
   created_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS referrals_referrer_idx ON referrals (referrer_id, created_at DESC);
+
+-- «رابط الحالة» short code: 4 letters + 4 digits (e.g. YALA4821), one per account.
+-- It is separate from `username` (the login ID), so the link never exposes the account ID.
+CREATE OR REPLACE FUNCTION gen_referral_code() RETURNS text AS $$
+DECLARE
+  letters text := 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+  code text := '';
+BEGIN
+  FOR i IN 1..4 LOOP
+    code := code || substr(letters, 1 + floor(random() * length(letters))::integer, 1);
+  END LOOP;
+  RETURN code || lpad(floor(random() * 10000)::integer::text, 4, '0');
+END;
+$$ LANGUAGE plpgsql VOLATILE;
+
+ALTER TABLE users ADD COLUMN IF NOT EXISTS referral_code text;
+UPDATE users SET referral_code = gen_referral_code() WHERE referral_code IS NULL;
+ALTER TABLE users ALTER COLUMN referral_code SET DEFAULT gen_referral_code();
+CREATE UNIQUE INDEX IF NOT EXISTS users_referral_code_key ON users (referral_code);

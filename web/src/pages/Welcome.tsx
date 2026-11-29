@@ -5,6 +5,7 @@ import { useI18n } from '../lib/i18n';
 import { useToast } from '../lib/ui';
 import { api } from '../lib/api';
 import { googleCredential } from '../lib/google';
+import { clearStatusRef, getStatusRef } from '../lib/statusLink';
 import { Icon } from '../lib/ui';
 
 interface Providers {
@@ -119,9 +120,13 @@ export default function Welcome() {
       const credential = await googleCredential(providers.googleClientId);
       const response = await api<{ token: string }>('/auth/google', {
         method: 'POST',
-        body: credential,
+        // A brand-new Google account still pays the «رابط الحالة» bonus it arrived through.
+        body: { ...credential, ref: getStatusRef() || undefined },
       });
-      if (response.token) applyAuth(response as never);
+      if (response.token) {
+        clearStatusRef();
+        applyAuth(response as never);
+      }
     } catch (error) {
       toast.push((error as Error).message, 'error');
     } finally {

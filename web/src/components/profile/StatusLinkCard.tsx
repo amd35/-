@@ -82,6 +82,13 @@ export function StatusLinkCard() {
         <Icon name="sparkle" size={18} />
       </div>
 
+      <div className="inline" style={{ gap: 8, justifyContent: 'space-between' }}>
+        <span className="tiny muted">{ar ? 'كود حالتك' : 'Your code'}</span>
+        <b dir="ltr" style={{ letterSpacing: 2, fontSize: 18, color: '#ffd75e' }}>
+          {stats.code}
+        </b>
+      </div>
+
       <div className="field">
         <input className="input" value={link} readOnly dir="ltr" onFocus={(event) => event.target.select()} />
       </div>
@@ -93,6 +100,12 @@ export function StatusLinkCard() {
         <button className="btn btn-outline btn-sm grow" type="button" onClick={() => void share()}>
           <Icon name="send" size={15} /> {ar ? 'مشاركة' : 'Share'}
         </button>
+      </div>
+
+      <div className="tiny muted center">
+        {ar
+          ? 'الماس يوصل لحسابك بعد ما العضو الجديد يكمّل إنشاء حسابه من رابطك'
+          : 'Diamonds arrive once the new member finishes signing up through your link'}
       </div>
 
       <div className="inline" style={{ gap: 18, justifyContent: 'center' }}>

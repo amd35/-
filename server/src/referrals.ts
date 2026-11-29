@@ -9,9 +9,15 @@ import { moveCoins } from './wallet';
  */
 export const REFERRAL_REWARD = 50_000;
 
-/** The link code is the account ID kept in `users.username` (numeric only). */
+/**
+ * The link code is the account's own short code kept in `users.referral_code`:
+ * 4 letters + 4 digits (e.g. `YALA4821`), case-insensitive. Legacy numeric
+ * account IDs are still accepted so links shared before the short code existed
+ * keep working.
+ */
 export function normalizeReferralCode(value: unknown): string {
   const code = String(value ?? '').trim();
+  if (/^[A-Za-z]{4}[0-9]{4}$/.test(code)) return code.toUpperCase();
   return /^[0-9]{1,12}$/.test(code) ? code : '';
 }
 
@@ -19,6 +25,13 @@ export function normalizeReferralCode(value: unknown): string {
 export async function findReferrer(code: string) {
   const clean = normalizeReferralCode(code);
   if (!clean) return null;
+  const byCode = await one<{ id: string; display_name: string }>(
+    'SELECT id, display_name FROM users WHERE referral_code = $1 AND is_bot = false',
+    [clean]
+  );
+  if (byCode) return byCode;
+  // Legacy links carried the numeric account ID in `username`.
+  if (!/^[0-9]{1,12}$/.test(clean)) return null;
   return one<{ id: string; display_name: string }>(
     'SELECT id, display_name FROM users WHERE username = $1 AND is_bot = false',
     [clean]
