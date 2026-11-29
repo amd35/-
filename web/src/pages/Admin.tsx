@@ -39,8 +39,10 @@ import AiSecurityTab from '../components/admin/AiSecurityTab';
 import GameTab from '../components/admin/GameTab';
 import ActivitiesTab from '../components/admin/ActivitiesTab';
 import FamiliesTab from '../components/admin/FamiliesTab';
+import { AdminHub } from '../components/admin/AdminHub';
 
 const TABS = [
+  { id: 'hub', label: 'اللوحة المركزية', icon: 'shield' },
   { id: 'overview', label: 'نظرة عامة', icon: 'chart' },
   { id: 'support', label: 'الدعم الفني', icon: 'shield' },
   { id: 'agents', label: 'إدارة الوكلاء', icon: 'users' },
@@ -146,7 +148,7 @@ function AdminLogin({ onDone }: { onDone: (token: string) => void }) {
 
 export default function Admin() {
   const [token, setTokenState] = useState<string | null>(getAdminToken());
-  const [tab, setTab] = useState<TabId>('overview');
+  const [tab, setTab] = useState<TabId>('hub');
   const [nonce, setNonce] = useState(0);
 
   useEffect(() => {
@@ -218,6 +220,7 @@ export default function Admin() {
           </a>
         </div>
 
+        {tab === 'hub' ? <AdminHub onNavigate={(next) => setTab(next as TabId)} /> : null}
         {tab === 'overview' ? <Overview /> : null}
         {tab === 'support' ? <SupportTab /> : null}
         {tab === 'agents' ? <AgentsTab /> : null}

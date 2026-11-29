@@ -15624,3 +15624,126 @@ button.ad-hit {
   background: linear-gradient(135deg, #fff3c2, #ffd24a 55%, #d99a12);
   box-shadow: 0 0 12px rgba(255, 210, 74, 0.5);
 }
+
+/* ---- Central administration hub (لوحة التحكم المركزية) ---- */
+.admin-hub {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.admin-hub-hero {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 20px 16px 16px;
+  border-radius: 22px;
+  border: 1px solid rgba(255, 210, 74, 0.35);
+  background:
+    radial-gradient(120% 90% at 50% 0%, rgba(255, 210, 74, 0.18), transparent 60%),
+    linear-gradient(160deg, rgba(38, 18, 6, 0.95), rgba(16, 8, 26, 0.98));
+  text-align: center;
+}
+
+.admin-hub-hero h2 {
+  font-size: 19px;
+  font-weight: 800;
+}
+
+.admin-hub-crown {
+  font-size: 26px;
+  line-height: 1;
+  filter: drop-shadow(0 6px 14px rgba(255, 210, 74, 0.45));
+}
+
+.admin-hub-role {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  margin-top: 8px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 210, 74, 0.3);
+  background: rgba(255, 210, 74, 0.08);
+  text-align: start;
+}
+
+.admin-hub-role-icon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  color: #241002;
+  background: linear-gradient(135deg, #fff3c2, #ffd24a 55%, #d99a12);
+}
+
+.admin-hub-role-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+
+.admin-hub-vip {
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 800;
+  color: #241002;
+  background: linear-gradient(135deg, #fff3c2, #ffd24a);
+}
+
+.admin-hub-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin-top: 10px;
+}
+
+.admin-hub-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+}
+
+.admin-hub-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  padding: 13px;
+  border-radius: 18px;
+  border: 1px solid rgba(139, 92, 246, 0.35);
+  background: linear-gradient(160deg, rgba(44, 22, 78, 0.75), rgba(14, 8, 24, 0.95));
+  color: var(--text);
+  font-family: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition: transform 0.15s ease, border-color 0.2s ease;
+}
+
+.admin-hub-card:hover {
+  border-color: rgba(224, 57, 154, 0.55);
+  transform: translateY(-2px);
+}
+
+.admin-hub-card-icon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  color: #f5eaff;
+  background: linear-gradient(135deg, #a855f7, #6d28d9 60%, #4c1d95);
+  margin-bottom: 4px;
+}
+
+.admin-hub-card b {
+  font-size: 13px;
+}

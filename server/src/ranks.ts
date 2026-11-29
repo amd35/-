@@ -231,11 +231,20 @@ export async function grantRank(input: {
       'insufficient_authority'
     );
   }
-  const target = await one<{ id: string; is_bot: boolean }>(
-    'SELECT id, is_bot FROM users WHERE id = $1',
+  const target = await one<{ id: string; is_bot: boolean; is_admin: boolean }>(
+    'SELECT id, is_bot, is_admin FROM users WHERE id = $1',
     [input.userId]
   );
   if (!target || target.is_bot) throw new HttpError(404, 'User not found', 'user_not_found');
+  // The General Admin's own account is untouchable from inside the app: only the
+  // General Admin panel (an admin session) may change its rank.
+  if (target.is_admin && input.actor.kind !== 'admin') {
+    throw new HttpError(
+      403,
+      'The General Admin rank can only be changed from the General Admin panel',
+      'general_admin_protected'
+    );
+  }
 
   const days =
     input.durationDays === undefined ? Number(rank.duration_days) : Math.max(0, Number(input.durationDays));
@@ -292,6 +301,16 @@ export async function revokeRank(input: {
 }): Promise<RankRow> {
   const current = await activeRankFor(input.userId);
   if (!current) throw new HttpError(404, 'This user has no active rank', 'no_rank');
+  const target = await one<{ is_admin: boolean }>('SELECT is_admin FROM users WHERE id = $1', [
+    input.userId,
+  ]);
+  if (target?.is_admin && input.actor.kind !== 'admin') {
+    throw new HttpError(
+      403,
+      'The General Admin rank can only be changed from the General Admin panel',
+      'general_admin_protected'
+    );
+  }
   if (input.actor.kind === 'user' && !input.actor.isSuper && Number(current.power) >= input.actor.power) {
     throw new HttpError(403, 'You cannot revoke a rank at or above your own authority', 'insufficient_authority');
   }
