@@ -479,35 +479,67 @@ router.post(
         if (!moved.applied) throw new HttpError(409, 'This gift was already sent', 'duplicate_request');
       }
 
+      // The gift pays in the currency it was sent in: a diamond gift credits the
+      // diamond earnings wallet, a gold gift credits the gold balance.
       if (recipientCoins > 0) {
-        await moveProfit(c, {
-          userId: recipientId,
-          type: 'gift_earning',
-          amount: recipientCoins,
-          earned: recipientCoins,
-          refType: 'gift_send',
-          refId: send.id,
-          meta: { giftId: gift.id, giftName: gift.name, senderId: me, percent: recipientPercent, roomId },
-        });
+        const meta = {
+          giftId: gift.id,
+          giftName: gift.name,
+          senderId: me,
+          percent: recipientPercent,
+          roomId,
+        };
+        if (currency === 'gold') {
+          await moveGold(c, {
+            userId: recipientId,
+            amount: recipientCoins,
+            type: 'gift_earning',
+            refType: 'gift_send',
+            refId: send.id,
+            meta,
+          });
+        } else {
+          await moveProfit(c, {
+            userId: recipientId,
+            type: 'gift_earning',
+            amount: recipientCoins,
+            earned: recipientCoins,
+            refType: 'gift_send',
+            refId: send.id,
+            meta,
+          });
+        }
       }
 
       if (hostId && hostCoins > 0) {
-        await moveProfit(c, {
-          userId: hostId,
-          type: 'gift_host_earning',
-          amount: hostCoins,
-          earned: hostCoins,
-          refType: 'gift_send',
-          refId: send.id,
-          meta: {
-            giftId: gift.id,
-            giftName: gift.name,
-            senderId: me,
-            recipientId,
-            percent: hostPercent,
-            roomId,
-          },
-        });
+        const hostMeta = {
+          giftId: gift.id,
+          giftName: gift.name,
+          senderId: me,
+          recipientId,
+          percent: hostPercent,
+          roomId,
+        };
+        if (currency === 'gold') {
+          await moveGold(c, {
+            userId: hostId,
+            amount: hostCoins,
+            type: 'gift_host_earning',
+            refType: 'gift_send',
+            refId: send.id,
+            meta: hostMeta,
+          });
+        } else {
+          await moveProfit(c, {
+            userId: hostId,
+            type: 'gift_host_earning',
+            amount: hostCoins,
+            earned: hostCoins,
+            refType: 'gift_send',
+            refId: send.id,
+            meta: hostMeta,
+          });
+        }
       }
 
       // Room cup: one ledger row per send splits the spent gold between the room
@@ -652,8 +684,10 @@ router.post(
     }
 
     emitToUser(me, 'wallet:update', {});
-    emitToUser(recipientId, 'profit:update', {});
-    if (outcome.hostId && outcome.hostCoins > 0) emitToUser(outcome.hostId, 'profit:update', {});
+    emitToUser(recipientId, outcome.currency === 'gold' ? 'wallet:update' : 'profit:update', {});
+    if (outcome.hostId && outcome.hostCoins > 0) {
+      emitToUser(outcome.hostId, outcome.currency === 'gold' ? 'wallet:update' : 'profit:update', {});
+    }
     if (outcome.cup?.ownerId) emitToUser(outcome.cup.ownerId, 'profit:update', {});
     if (settings.cup_enabled) broadcast('room_cup', { roomId });
     res.status(201).json({

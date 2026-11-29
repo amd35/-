@@ -440,22 +440,35 @@ router.post(
         }
       }
 
-      // Credit the recipient's earnings wallet with the configured share.
+      // The recipient receives the configured share in the gift's own currency:
+      // a diamond gift credits the diamond earnings, a gold gift credits gold.
       if (recipientCoins > 0) {
-        await moveProfit(c, {
-          userId: recipientId,
-          type: 'gift_earning',
-          amount: recipientCoins,
-          earned: recipientCoins,
-          refType: 'gift_send',
-          refId: send.id,
-          meta: {
-            giftId: gift.id,
-            giftName: gift.name,
-            senderId: me,
-            percent: recipientPercent,
-          },
-        });
+        const meta = {
+          giftId: gift.id,
+          giftName: gift.name,
+          senderId: me,
+          percent: recipientPercent,
+        };
+        if (currency === 'gold') {
+          await moveGold(c, {
+            userId: recipientId,
+            amount: recipientCoins,
+            type: 'gift_earning',
+            refType: 'gift_send',
+            refId: send.id,
+            meta,
+          });
+        } else {
+          await moveProfit(c, {
+            userId: recipientId,
+            type: 'gift_earning',
+            amount: recipientCoins,
+            earned: recipientCoins,
+            refType: 'gift_send',
+            refId: send.id,
+            meta,
+          });
+        }
       }
 
       const body = `🎁 ${gift.name}`;
@@ -544,12 +557,15 @@ router.post(
     emitToUser(me, 'message:new', { ...payload, mine: true });
     emitToUser(outcome.send.recipient_id, 'message:new', payload);
     emitToUser(me, 'wallet:update', {});
-    emitToUser(outcome.send.recipient_id, 'profit:update', {});
+    const goldGift = outcome.send.currency === 'gold';
+    emitToUser(outcome.send.recipient_id, goldGift ? 'wallet:update' : 'profit:update', {});
     await notify(
       outcome.send.recipient_id,
       'gift_received',
       `🎁 استلمت ${outcome.gift.name}`,
-      `${senderName} أرسل لك ${outcome.gift.name} — أضيف ${outcome.send.recipient_coins} فاصوليا إلى أرباحك`,
+      goldGift
+        ? `${senderName} أرسل لك ${outcome.gift.name} — أضيف ${outcome.send.recipient_coins} ذهب إلى محفظتك`
+        : `${senderName} أرسل لك ${outcome.gift.name} — أضيف ${outcome.send.recipient_coins} فاصوليا إلى أرباحك`,
       {
         giftSendId: outcome.send.id,
         giftName: outcome.gift.name,
