@@ -21,6 +21,7 @@ import { notify } from '../notify';
 import { activeVip, awardDailyActivity, getLevelState } from '../progression';
 import { activeRankFor, serializeRankInfo } from '../ranks';
 import { getPublicUser } from '../serializers';
+import { unreadAnnouncementCount } from '../announcements';
 import { getSettings } from '../settings';
 import { sendSms, smsConfigured } from '../sms';
 import {
@@ -149,6 +150,7 @@ export async function buildMe(userId: string) {
       : null,
     freeCalls: free,
     unreadNotifications: Number(unread?.count || 0),
+    unreadAnnouncements: await unreadAnnouncementCount(userId),
     friendRequests: Number(requests?.count || 0),
     unreadMessages: Number(messages?.count || 0),
     config: {

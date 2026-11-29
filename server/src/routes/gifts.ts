@@ -655,6 +655,9 @@ router.get(
       })),
       withdrawals: withdrawals.map((row) => ({
         ...serializeWithdrawal(row),
+        // `coins` is the pre-payout amount in beans (the same number as `beans`),
+        // kept alongside it for the earnings page.
+        coins: Number(row.coins || 0),
         methodLabel: methodLabel(String(row.payment_method)),
       })),
       minWithdrawalBeans: settings.min_withdrawal_beans,

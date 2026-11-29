@@ -477,6 +477,23 @@ const ar: Record<string, string> = {
   adsLive: 'متاح الآن',
   adsStarts: 'يبدأ {date}',
   adsEnds: 'ينتهي {date}',
+  // announcements centre
+  announcements: 'إعلانات يلا فون',
+  announcementsSub: 'كل الإعلانات والتحديثات الرسمية',
+  allCategories: 'الكل',
+  officialAccount: 'حساب رسمي موثق',
+  officialSupport: 'الدعم الفني الرسمي',
+  pinnedLabel: 'مثبت',
+  viewsLabel: 'مشاهدة',
+  reactionsLabel: 'تفاعل',
+  commentsLabel: 'تعليق',
+  commentsOff: 'التعليقات معطّلة على هذا الإعلان',
+  contactSupport: 'محادثة الدعم',
+  noAnnouncements: 'لا توجد إعلانات بعد',
+  readMore: 'اقرأ المزيد',
+  showLess: 'إخفاء',
+  replyToAnnouncement: 'الرد عبر الدعم',
+  writeComment: 'اكتب تعليقاً…',
 };
 
 const en: Record<string, string> = {
@@ -954,6 +971,23 @@ const en: Record<string, string> = {
   adsLive: 'Available now',
   adsStarts: 'Starts {date}',
   adsEnds: 'Ends {date}',
+  // announcements centre
+  announcements: 'YALLA PHONE announcements',
+  announcementsSub: 'All official announcements and updates',
+  allCategories: 'All',
+  officialAccount: 'Verified official account',
+  officialSupport: 'Official support',
+  pinnedLabel: 'Pinned',
+  viewsLabel: 'views',
+  reactionsLabel: 'reactions',
+  commentsLabel: 'comments',
+  commentsOff: 'Comments are turned off for this announcement',
+  contactSupport: 'Support chat',
+  noAnnouncements: 'No announcements yet',
+  readMore: 'Read more',
+  showLess: 'Show less',
+  replyToAnnouncement: 'Reply via support',
+  writeComment: 'Write a comment…',
 };
 
 const dictionaries: Record<Lang, Record<string, string>> = { ar, en };

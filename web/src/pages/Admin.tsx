@@ -22,6 +22,7 @@ import PremiumIdsTab from '../components/admin/PremiumIdsTab';
 import GiftsTab from '../components/admin/GiftsTab';
 import GiftPackagesTab from '../components/admin/GiftPackagesTab';
 import GiftAnnouncementsTab from '../components/admin/GiftAnnouncementsTab';
+import AnnouncementsTab from '../components/admin/AnnouncementsTab';
 import LuckyGiftsTab from '../components/admin/LuckyGiftsTab';
 import RechargeChestsTab from '../components/admin/RechargeChestsTab';
 import SpendChestsTab from '../components/admin/SpendChestsTab';
@@ -64,6 +65,7 @@ const TABS = [
   { id: 'gift-store', label: 'متجر الهدايا المتحركة', icon: 'gift' },
   { id: 'gift-packages', label: 'باقات الهدايا 🎒', icon: 'package' },
   { id: 'gift-announcements', label: 'إعلانات الهدايا', icon: 'sparkle' },
+  { id: 'announcements', label: 'مركز إعلانات وتحديثات يلا فون', icon: 'megaphone' },
   { id: 'lucky-gifts', label: 'هدايا الحظ 🍀', icon: 'sparkle' },
   { id: 'recharge-chests', label: 'نشاط الشحن والصناديق 👑', icon: 'gift' },
   { id: 'spend-chests', label: 'نشاط دعم الاستهلاك 💜', icon: 'sparkle' },
@@ -243,6 +245,7 @@ export default function Admin() {
         {tab === 'gift-store' ? <GiftsTab /> : null}
         {tab === 'gift-packages' ? <GiftPackagesTab /> : null}
         {tab === 'gift-announcements' ? <GiftAnnouncementsTab /> : null}
+        {tab === 'announcements' ? <AnnouncementsTab /> : null}
         {tab === 'lucky-gifts' ? <LuckyGiftsTab /> : null}
         {tab === 'recharge-chests' ? <RechargeChestsTab /> : null}
         {tab === 'spend-chests' ? <SpendChestsTab /> : null}

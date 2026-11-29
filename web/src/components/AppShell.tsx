@@ -110,3 +110,19 @@ export function BellButton() {
     </button>
   );
 }
+
+export function AnnouncementButton() {
+  const navigate = useNavigate();
+  const { me } = useAuth();
+  const unread = me?.unreadAnnouncements ?? 0;
+  return (
+    <button
+      className="icon-btn"
+      onClick={() => navigate('/announcements')}
+      aria-label="announcements"
+    >
+      <Icon name="megaphone" size={19} />
+      {unread > 0 ? <span className="badge-dot">{unread > 9 ? '9+' : unread}</span> : null}
+    </button>
+  );
+}

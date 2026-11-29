@@ -10,6 +10,7 @@ import {
 } from 'react';
 import { useAuth } from './auth';
 import { wsUrl } from './api';
+import { registerPushToken } from './push';
 
 type Handler = (data: Record<string, unknown>) => void;
 
@@ -76,6 +77,9 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
     }
 
     closedRef.current = false;
+    // Native shells register their FCM token once per signed-in session; a
+    // browser (or a shell without the push plugin) is a no-op.
+    void registerPushToken();
     let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
 
     const connect = () => {

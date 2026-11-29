@@ -265,3 +265,78 @@ export async function sendSupportReply(input: SupportReplyInput): Promise<Record
   });
   return payload;
 }
+
+/**
+ * Sends the user's announcement reply into their support thread, then posts an
+ * acknowledgement from the official account so the thread is never a dead end.
+ */
+export async function replyToAnnouncement(
+  userId: string,
+  announcementId: string,
+  title: string,
+  message: string
+): Promise<string> {
+  const ticket = await ensureSupportTicket(userId);
+  const body = message.trim()
+    ? `بخصوص إعلان «${title}»:\n${message.trim().slice(0, 1500)}`
+    : `أرغب بالرد على إعلان «${title}»`;
+  const rows = await q<{ id: string; created_at: string }>(
+    `INSERT INTO messages (conversation_id, sender_id, body) VALUES ($1, $2, $3)
+     RETURNING id, created_at`,
+    [ticket.conversationId, userId, body]
+  );
+  await q('UPDATE conversations SET last_message_at = now() WHERE id = $1', [ticket.conversationId]);
+  emitToUser(userId, 'message:new', {
+    id: rows[0].id,
+    conversationId: ticket.conversationId,
+    senderId: userId,
+    body,
+    type: 'text',
+    attachmentUrl: null,
+    attachmentName: null,
+    createdAt: rows[0].created_at,
+    readAt: null,
+    mine: true,
+  });
+  await noteUserSupportMessage({ conversationId: ticket.conversationId, userId, body, type: 'text' });
+  scheduleSupportReply(userId, ticket.conversationId, announcementId);
+  return ticket.conversationId;
+}
+
+/** Acknowledgement from the official account, after a short "typing" beat. */
+function scheduleSupportReply(
+  userId: string,
+  conversationId: string,
+  announcementId?: string
+): void {
+  void (async () => {
+    try {
+      const supportId = await ensureSupportUser();
+      emitToUser(userId, 'chat:typing', { conversationId, userId: supportId });
+      await new Promise((resolve) => setTimeout(resolve, 1200));
+      const body =
+        'وصلتنا رسالتك بخصوص الإعلان ✅ شكراً لتواصلك مع YALLA PHONE — سيراجع الفريق رسالتك ويرد عليك هنا في أقرب وقت.';
+      const rows = await q<{ id: string; body: string; created_at: string }>(
+        `INSERT INTO messages (conversation_id, sender_id, body, type)
+         VALUES ($1, $2, $3, 'text') RETURNING id, body, created_at`,
+        [conversationId, supportId, body]
+      );
+      await q('UPDATE conversations SET last_message_at = now() WHERE id = $1', [conversationId]);
+      emitToUser(userId, 'message:new', {
+        id: rows[0].id,
+        conversationId,
+        senderId: supportId,
+        body: rows[0].body,
+        type: 'text',
+        attachmentUrl: null,
+        attachmentName: null,
+        createdAt: rows[0].created_at,
+        readAt: null,
+        mine: false,
+        ...(announcementId ? { announcementId } : {}),
+      });
+    } catch (error) {
+      console.error('[support] reply failed', (error as Error).message);
+    }
+  })();
+}

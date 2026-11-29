@@ -104,6 +104,7 @@ export interface Me {
   agent: AgentSelfInfo | null;
   freeCalls: FreeCallInfo;
   unreadNotifications: number;
+  unreadAnnouncements: number;
   friendRequests: number;
   unreadMessages: number;
   config: AppConfig;

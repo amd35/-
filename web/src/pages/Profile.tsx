@@ -23,6 +23,7 @@ import { ProfileCustomize } from '../components/ProfileCustomize';
 import { CountryPicker } from '../components/CountryPicker';
 import { SecurityCenterSheet } from '../components/security/SecurityCenterSheet';
 import { GiftGallery } from '../components/profile/GiftGallery';
+import { SupportCard } from '../components/SupportCard';
 import type { UserCardData } from '../components/UserCard';
 
 interface ProfileResponse {
@@ -180,7 +181,17 @@ export function Profile() {
           <p className="tiny muted" style={{ marginTop: 8 }}>
             {t('earningsHint')}
           </p>
+          <button
+            type="button"
+            className="btn btn-ghost btn-block"
+            style={{ marginTop: 10 }}
+            onClick={() => navigate('/earnings')}
+          >
+            <Icon name="wallet" size={16} /> {t('myEarnings')}
+          </button>
         </section>
+
+        <SupportCard />
 
         <div id="profile-gifts">
           <GiftGallery userId={me.user.id} />

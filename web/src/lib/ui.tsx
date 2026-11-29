@@ -69,6 +69,12 @@ const ICONS: Record<string, ReactNode> = {
       <path d="M13.7 20.6a2 2 0 0 1-3.4 0" />
     </>
   ),
+  megaphone: (
+    <>
+      <path d="M3 10.5v3a1.5 1.5 0 0 0 1.5 1.5H7l5 4.5V6L7 10.5H4.5A1.5 1.5 0 0 0 3 12z" />
+      <path d="M15.5 9a4.5 4.5 0 0 1 0 6M18.5 6a9 9 0 0 1 0 12" />
+    </>
+  ),
   search: (
     <>
       <circle cx="11" cy="11" r="7" />

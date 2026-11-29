@@ -54,6 +54,10 @@ import wagerRoutes from './routes/wager';
 import familyRoutes from './routes/families';
 import adminWagerRoutes from './routes/adminWager';
 import adminFamilyRoutes from './routes/adminFamilies';
+import announcementRoutes from './routes/announcements';
+import adminAnnouncementRoutes from './routes/adminAnnouncements';
+import pushRoutes from './routes/push';
+import { startAnnouncementLoop } from './announcements';
 import { registerGameSocket, startGameLoop } from './game';
 
 const PORT = Number(process.env.PORT || 4000);
@@ -135,6 +139,9 @@ app.use('/api/wager', wagerRoutes);
 app.use('/api/families', familyRoutes);
 app.use('/api/admin', adminWagerRoutes);
 app.use('/api/admin', adminFamilyRoutes);
+app.use('/api/announcements', announcementRoutes);
+app.use('/api/push', pushRoutes);
+app.use('/api/admin', adminAnnouncementRoutes);
 app.use('/api/game', gameRoutes);
 app.use('/api/admin/game', adminGameRoutes);
 app.use('/api/security', securityRoutes);
@@ -199,6 +206,7 @@ async function bootstrap(): Promise<void> {
   startCupLoop();
   startRoomLevelLoop();
   startGameLoop();
+  startAnnouncementLoop();
   server.listen(PORT, '0.0.0.0', () => {
     console.log(`[api] listening on 0.0.0.0:${PORT}`);
   });
