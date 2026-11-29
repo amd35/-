@@ -3647,6 +3647,28 @@ table.data tr:hover td {
   margin-top: 12px;
 }
 
+/* «عدد الهدايا» + «إرسال» stay pinned while the one long gift gallery scrolls. */
+.gift-send-dock {
+  position: sticky;
+  bottom: 0;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 0 6px;
+  background: linear-gradient(
+    180deg,
+    rgba(13, 11, 19, 0) 0%,
+    rgba(13, 11, 19, 0.88) 30%,
+    rgba(13, 11, 19, 0.98) 100%
+  );
+  backdrop-filter: blur(6px);
+}
+
+.gift-send-dock .gift-qty {
+  margin-top: 0;
+}
+
 .gift-qty-label {
   font-size: 12px;
   font-weight: 700;

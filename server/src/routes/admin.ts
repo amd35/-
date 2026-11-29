@@ -281,6 +281,60 @@ router.post(
   })
 );
 
+/**
+ * «تصفير الماس»: sets the diamond balance back to zero for one account (body
+ * `userId`) or every account. Each zeroed wallet still gets its own negative
+ * ledger row, so the reset is auditable exactly like any admin movement.
+ */
+router.post(
+  '/diamonds/reset',
+  requireRole('superadmin', 'accountant'),
+  asyncHandler(async (req, res) => {
+    const userId = req.body?.userId ? String(req.body.userId) : '';
+    const note = String(req.body?.note || 'تصفير الماس').slice(0, 200);
+    if (userId && !isUuid(userId)) throw new HttpError(400, 'Invalid user', 'invalid_user');
+    const admin = reqAdmin(req);
+
+    if (userId) {
+      const user = await one('SELECT id FROM users WHERE id = $1', [userId]);
+      if (!user) throw new HttpError(404, 'User not found', 'user_not_found');
+    }
+
+    const targets = await q<{ user_id: string; balance: string }>(
+      `SELECT user_id, balance::text AS balance FROM wallets
+        WHERE balance > 0 ${userId ? 'AND user_id = $1' : ''}`,
+      userId ? [userId] : []
+    );
+
+    let total = 0;
+    const resetIds: string[] = [];
+    await tx(async (c) => {
+      for (const row of targets) {
+        const amount = Number(row.balance);
+        const moved = await moveCoins(c, {
+          userId: row.user_id,
+          amount: -amount,
+          type: 'admin_adjust',
+          refType: 'admin',
+          refId: crypto.randomUUID(),
+          meta: { note, adminId: admin.id, reset: true },
+        });
+        if (!moved.applied) continue;
+        total += amount;
+        resetIds.push(row.user_id);
+      }
+    });
+
+    for (const id of resetIds) emitToUser(id, 'wallet:update', { balance: 0 });
+
+    if (userId) {
+      await notify(userId, 'coins_removed', 'تم تصفير رصيد الماس', note, { amount: -total });
+    }
+
+    res.json({ reset: resetIds.length, total });
+  })
+);
+
 /** Adjusts a user's BEANS (withdrawable earnings). Money roles only. */
 router.post(
   '/users/:id/beans',

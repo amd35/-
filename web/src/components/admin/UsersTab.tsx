@@ -32,6 +32,8 @@ export default function UsersTab() {
   const [note, setNote] = useState('');
   const [idTarget, setIdTarget] = useState<AdminUser | null>(null);
   const [code, setCode] = useState('');
+  const [resetTarget, setResetTarget] = useState<AdminUser | 'all' | null>(null);
+  const [resetting, setResetting] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -117,6 +119,31 @@ export default function UsersTab() {
     }
   };
 
+  // «تصفير الماس»: zeroes one account's diamonds, or every account's at once.
+  const resetDiamonds = async () => {
+    if (!resetTarget || resetting) return;
+    setResetting(true);
+    try {
+      const response = await api<{ reset: number; total: number }>('/admin/diamonds/reset', {
+        method: 'POST',
+        admin: true,
+        body: resetTarget === 'all' ? {} : { userId: resetTarget.id },
+      });
+      toast.push(
+        response.reset > 0
+          ? `تم تصفير ماس ${response.reset} حساب — ${formatCoins(response.total)} ماسة`
+          : 'لا يوجد رصيد لتصفيره',
+        'success'
+      );
+      setResetTarget(null);
+      await load();
+    } catch (error) {
+      toast.push((error as Error).message, 'error');
+    } finally {
+      setResetting(false);
+    }
+  };
+
   const adjustGold = async () => {
     if (!selected) return;
     try {
@@ -153,6 +180,9 @@ export default function UsersTab() {
             <option value="active">نشط</option>
             <option value="banned">محظور</option>
           </select>
+          <button className="btn btn-danger" onClick={() => setResetTarget('all')}>
+            تصفير ماس الجميع
+          </button>
         </div>
       }
     >
@@ -188,6 +218,9 @@ export default function UsersTab() {
                 <div className="inline">
                   <button className="btn btn-ghost btn-xs" onClick={() => setSelected(user)}>
                     كونز
+                  </button>
+                  <button className="btn btn-danger btn-xs" onClick={() => setResetTarget(user)}>
+                    تصفير الماس
                   </button>
                   <button className="btn btn-ghost btn-xs" onClick={() => void sendId(user)}>
                     إرسال الآي دي
@@ -244,6 +277,31 @@ export default function UsersTab() {
           </button>
           <button className="btn btn-primary btn-block" onClick={() => void adjustGold()}>
             تطبيق على الذهب
+          </button>
+        </div>
+      </Sheet>
+
+      <Sheet
+        open={Boolean(resetTarget)}
+        onClose={() => setResetTarget(null)}
+        title="تصفير الماس"
+      >
+        <div className="stack">
+          <p style={{ margin: 0 }}>
+            {resetTarget === 'all'
+              ? 'سيتم تصفير رصيد الماس لجميع الأعضاء ويسجَّل الخصم في سجل كل محفظة.'
+              : `سيتم تصفير رصيد الماس للحساب «${resetTarget?.display_name ?? ''}» بالكامل.`}
+          </p>
+          <p className="tiny muted" style={{ margin: 0 }}>
+            لا يمكن التراجع عن هذه العملية، والذهب والأرباح لا تتأثر.
+          </p>
+          <button
+            className="btn btn-danger btn-block"
+            onClick={() => void resetDiamonds()}
+            disabled={resetting}
+          >
+            {resetting ? <span className="spinner" /> : null}
+            {resetTarget === 'all' ? 'تصفير ماس جميع الأعضاء' : 'تصفير ماس هذا العضو'}
           </button>
         </div>
       </Sheet>

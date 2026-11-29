@@ -4,7 +4,7 @@ import { api } from '../lib/api';
 import { useI18n } from '../lib/i18n';
 import { formatCoins, Icon, Sheet, Spinner, useToast } from '../lib/ui';
 import { GiftCover, type GiftVisual } from './GiftAnimation';
-import { GiftCatalog, type GiftCategory } from './GiftCatalog';
+import { GiftCatalog } from './GiftCatalog';
 import {
   GiftBagGrid,
   GiftPackagesGrid,
@@ -96,7 +96,6 @@ export function GiftShop({
   const [loading, setLoading] = useState(false);
   const [selected, setSelected] = useState<GiftItem | null>(null);
   const [fromBag, setFromBag] = useState(false);
-  const [category, setCategory] = useState<GiftCategory>('legendary');
   const [tab, setTab] = useState<ShopTab>('gifts');
   const [buyingId, setBuyingId] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
@@ -131,7 +130,6 @@ export function GiftShop({
     if (!open) return;
     setSelected(null);
     setFromBag(false);
-    setCategory('legendary');
     setTab('gifts');
     requestRef.current = '';
     void load();
@@ -358,8 +356,6 @@ export function GiftShop({
             gifts={gifts}
             balance={balance}
             goldBalance={goldBalance}
-            category={category}
-            onCategoryChange={setCategory}
             onSelect={(gift) => {
               setSelected(gift);
               setFromBag(false);

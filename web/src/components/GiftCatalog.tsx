@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useI18n } from '../lib/i18n';
 import { formatCoins, Icon } from '../lib/ui';
 import { GiftCover } from './GiftAnimation';
@@ -29,26 +29,24 @@ const RARITY_LABEL: Record<string, string> = {
   vip: 'VIP',
 };
 
-/** Sections in the order the shop shows them: the rarest tiers first, flags last. */
+/** Sections in the order the gallery stacks them: the rarest tiers first, flags last. */
 const GIFT_SECTIONS: { key: GiftCategory; label: string }[] = [
   { key: 'legendary', label: RARITY_LABEL.legendary },
   { key: 'vip', label: RARITY_LABEL.vip },
   { key: 'epic', label: RARITY_LABEL.epic },
-  { key: 'common', label: RARITY_LABEL.common },
   { key: 'rare', label: RARITY_LABEL.rare },
+  { key: 'common', label: RARITY_LABEL.common },
 ];
 
 /**
- * The gift grid with a section per rarity (أسطوري، VIP، ملحمي، عادي، نادر) and
- * «أعلام الدول» last. The active section lives in the parent sheet so it
- * survives opening one gift and going back.
+ * «معرض الهدايا»: one scroll holds every gift, grouped under a titled section
+ * per rarity (أسطوري، VIP، ملحمي، نادر، عادي) with «أعلام الدول» last. The
+ * chips at the top only jump to a section; nothing is hidden behind a filter.
  */
 export function GiftCatalog<T extends CatalogGift>({
   gifts,
   balance,
   goldBalance,
-  category,
-  onCategoryChange,
   selectedId,
   onSelect,
 }: {
@@ -56,94 +54,120 @@ export function GiftCatalog<T extends CatalogGift>({
   /** Diamond balance — gifts the admin priced in gold use `goldBalance`. */
   balance: number;
   goldBalance: number;
-  category: GiftCategory;
-  onCategoryChange: (category: GiftCategory) => void;
   selectedId?: string | null;
   onSelect: (gift: T) => void;
 }) {
   const { t } = useI18n();
   const [query, setQuery] = useState('');
+  const [active, setActive] = useState<GiftCategory>('legendary');
+  const sectionRefs = useRef<Partial<Record<GiftCategory, HTMLElement | null>>>({});
 
-  const regular = useMemo(() => gifts.filter((gift) => !isFlagGift(gift)), [gifts]);
-  const flags = useMemo(() => gifts.filter(isFlagGift), [gifts]);
+  const sections = useMemo(() => {
+    const regular = gifts.filter((gift) => !isFlagGift(gift));
+    return [
+      ...GIFT_SECTIONS.map((section) => ({
+        ...section,
+        items: regular.filter((gift) => gift.rarity === section.key),
+      })),
+      { key: 'flags' as GiftCategory, label: t('giftTabFlags'), items: gifts.filter(isFlagGift) },
+    ];
+  }, [gifts, t]);
 
-  const items = useMemo(() => {
-    if (category !== 'flags') return regular.filter((gift) => gift.rarity === category);
-    const needle = query.trim().toLowerCase();
-    if (!needle) return flags;
-    return flags.filter((gift) =>
-      `${gift.name} ${gift.nameEn ?? ''}`.toLowerCase().includes(needle)
-    );
-  }, [category, flags, regular, query]);
+  const needle = query.trim().toLowerCase();
+  const visible = useMemo(
+    () =>
+      sections
+        .map((section) => ({
+          ...section,
+          items: needle
+            ? section.items.filter((gift) =>
+                `${gift.name} ${gift.nameEn ?? ''}`.toLowerCase().includes(needle)
+              )
+            : section.items,
+        }))
+        .filter((section) => section.items.length > 0),
+    [needle, sections]
+  );
 
-  const countOf = (key: GiftCategory) =>
-    key === 'flags' ? flags.length : regular.filter((gift) => gift.rarity === key).length;
+  const jump = (key: GiftCategory) => {
+    setActive(key);
+    sectionRefs.current[key]?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
 
   return (
     <div className="gift-boutique">
+      <div className="gift-gallery-search">
+        <Icon name="search" size={14} />
+        <input
+          className="gift-search"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder={t('giftSearchAll')}
+        />
+      </div>
+
       <div className="gift-cats">
-        {GIFT_SECTIONS.map((section) => (
+        {sections.map((section) => (
           <button
             key={section.key}
             type="button"
-            className={`gift-cat rarity-${section.key}${category === section.key ? ' active' : ''}`}
-            onClick={() => onCategoryChange(section.key)}
+            className={`gift-cat rarity-${section.key}${active === section.key ? ' active' : ''}`}
+            onClick={() => jump(section.key)}
           >
             {section.label}
-            <span className="gift-cat-count">{countOf(section.key)}</span>
+            <span className="gift-cat-count">{section.items.length}</span>
           </button>
         ))}
-        <button
-          type="button"
-          className={`gift-cat flags${category === 'flags' ? ' active' : ''}`}
-          onClick={() => onCategoryChange('flags')}
-        >
-          {t('giftTabFlags')}
-          <span className="gift-cat-count">{flags.length}</span>
-        </button>
       </div>
 
-      {category === 'flags' ? (
-        <input
-          className="input gift-search"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          placeholder={t('giftSearchCountry')}
-        />
-      ) : null}
-
-      <div className="gift-grid">
-        {items.map((gift) => (
-          <button
-            key={gift.id}
-            type="button"
-            className={`gift-card ${
-              (gift.currency === 'gold' ? goldBalance : balance) < gift.price ? 'locked' : ''
-            } ${selectedId === gift.id ? 'selected' : ''}`}
-            onClick={() => onSelect(gift)}
+      {visible.length === 0 ? (
+        <div className="empty">
+          <Icon name="gift" size={22} />
+          <span className="tiny">{t('noResults')}</span>
+        </div>
+      ) : (
+        visible.map((section) => (
+          <section
+            key={section.key}
+            className="gift-section"
+            ref={(node) => {
+              sectionRefs.current[section.key] = node;
+            }}
           >
-            <span className={`gift-rarity-pill rarity-${gift.rarity}`}>
-              {RARITY_LABEL[gift.rarity] ?? gift.rarity}
-            </span>
-            {isFlagGift(gift) ? (
-              <FlagThumb design={gift.design} className="gift-card-art" />
-            ) : (
-              <GiftCover gift={gift} className="gift-card-art" />
-            )}
-            <span className="gift-card-name">{gift.name}</span>
-            <span className="gift-card-price">
-              <CurrencyIcon code={gift.currency === 'gold' ? 'GOLD' : 'DIAMOND'} size={12} />{' '}
-              {formatCoins(gift.price)}
-            </span>
-          </button>
-        ))}
-        {items.length === 0 ? (
-          <div className="empty" style={{ gridColumn: '1 / -1' }}>
-            <Icon name="gift" size={22} />
-            <span className="tiny">{t('noResults')}</span>
-          </div>
-        ) : null}
-      </div>
+            <header className={`gift-section-head rarity-${section.key}`}>
+              <span className="gift-section-title">{section.label}</span>
+              <span className="gift-section-count">{section.items.length}</span>
+              <span className="gift-section-rule" />
+            </header>
+            <div className="gift-grid">
+              {section.items.map((gift) => (
+                <button
+                  key={gift.id}
+                  type="button"
+                  className={`gift-card ${
+                    (gift.currency === 'gold' ? goldBalance : balance) < gift.price ? 'locked' : ''
+                  } ${selectedId === gift.id ? 'selected' : ''}`}
+                  onClick={() => onSelect(gift)}
+                >
+                  <span className={`gift-rarity-pill rarity-${gift.rarity}`}>
+                    {RARITY_LABEL[gift.rarity] ?? gift.rarity}
+                  </span>
+                  {isFlagGift(gift) ? (
+                    <FlagThumb design={gift.design} className="gift-card-art" />
+                  ) : (
+                    <GiftCover gift={gift} className="gift-card-art" />
+                  )}
+                  <span className="gift-card-name">{gift.name}</span>
+                  <span className="gift-card-price">
+                    <CurrencyIcon code={gift.currency === 'gold' ? 'GOLD' : 'DIAMOND'} size={12} />{' '}
+                    {formatCoins(gift.price)}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </section>
+        ))
+      )}
     </div>
   );
 }

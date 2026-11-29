@@ -3,7 +3,7 @@ import { api, assetUrl } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { useI18n } from '../lib/i18n';
 import { formatCoins, Icon, Sheet, Spinner, useToast } from '../lib/ui';
-import { GiftCatalog, type GiftCategory } from './GiftCatalog';
+import { GiftCatalog } from './GiftCatalog';
 import { GiftCover } from './GiftAnimation';
 import { GiftBagGrid, type BagGiftItem } from './GiftBag';
 import { CurrencyIcon } from './CurrencyIcon';
@@ -107,7 +107,6 @@ export function RoomGiftSheet({
   const [tab, setTab] = useState<'gifts' | 'daily' | 'bag' | 'lucky'>('gifts');
   const [bag, setBag] = useState<BagGiftItem[]>([]);
   const [fromBag, setFromBag] = useState(false);
-  const [category, setCategory] = useState<GiftCategory>('legendary');
   const [lucky, setLucky] = useState<LuckyGiftInfo | null>(null);
   const [dailyGifts, setDailyGifts] = useState<GiftItem[]>([]);
   const [dailyResetsAt, setDailyResetsAt] = useState<string | null>(null);
@@ -162,7 +161,6 @@ export function RoomGiftSheet({
     setFromBag(false);
     setQuantity(1);
     setTab(initialTab);
-    setCategory('legendary');
     setRecipientId((current) => initialRecipientId || current || firstSpeakerId);
     requestRef.current = '';
     void loadShop();
@@ -604,8 +602,6 @@ export function RoomGiftSheet({
                 gifts={gifts}
                 balance={balance}
                 goldBalance={goldBalance}
-                category={category}
-                onCategoryChange={setCategory}
                 selectedId={selected?.id}
                 onSelect={(gift) => {
                   setSelected(gift);
@@ -614,6 +610,7 @@ export function RoomGiftSheet({
               />
             )}
 
+            <div className="gift-send-dock">
             <div className="gift-qty">
               <span className="gift-qty-label">
                 عدد الهدايا
@@ -643,6 +640,7 @@ export function RoomGiftSheet({
               {fromBag ? t('giftBagSend') : t('sendGift')}
               {selected && !fromBag ? ` · ${formatCoins(selected.price * quantity)}` : ''}
             </button>
+            </div>
           </>
         )}
       </div>
