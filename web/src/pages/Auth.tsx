@@ -5,6 +5,7 @@ import { useAuth } from '../lib/auth';
 import { useI18n } from '../lib/i18n';
 import { Icon, useToast } from '../lib/ui';
 import { CountryPicker } from '../components/CountryPicker';
+import { clearStatusRef, getStatusRef } from '../lib/statusLink';
 
 function AuthHeader({ title, subtitle }: { title: string; subtitle: string }) {
   const navigate = useNavigate();
@@ -176,7 +177,9 @@ export function Register() {
         email: mode === 'email' ? email : undefined,
         phone: mode === 'phone' ? phone : undefined,
         phoneToken: mode === 'phone' ? phoneToken : undefined,
+        ref: getStatusRef() || undefined,
       });
+      clearStatusRef();
       navigate('/', { replace: true });
     } catch (err) {
       setError((err as Error).message);

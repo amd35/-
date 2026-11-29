@@ -18,6 +18,7 @@ import { AppShell } from '../components/AppShell';
 import { RankTag } from '../components/RankBadge';
 import { ProfileHero, type ConnectionKind } from '../components/profile/ProfileHero';
 import { ConnectionsSheet } from '../components/profile/ConnectionsSheet';
+import { StatusLinkCard } from '../components/profile/StatusLinkCard';
 import { LevelBadge, VipBadge, formatXp } from '../components/ProgressionBadges';
 import { ProfileCustomize } from '../components/ProfileCustomize';
 import { CountryPicker } from '../components/CountryPicker';
@@ -181,6 +182,8 @@ export function Profile() {
             {t('earningsHint')}
           </p>
         </section>
+
+        <StatusLinkCard />
 
         <div id="profile-gifts">
           <GiftGallery userId={me.user.id} />

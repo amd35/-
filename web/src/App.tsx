@@ -1,6 +1,7 @@
-import type { ReactNode } from 'react';
-import { Navigate, Route, Routes, useNavigate } from 'react-router-dom';
+import { useEffect, type ReactNode } from 'react';
+import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from './lib/auth';
+import { captureStatusRef } from './lib/statusLink';
 import { useI18n } from './lib/i18n';
 import { BackgroundLayer } from './lib/backgrounds';
 import { Spinner } from './lib/ui';
@@ -57,6 +58,12 @@ function Protected({ children }: { children: ReactNode }) {
 export default function App() {
   const { token } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+
+  // «رابط الحالة»: keep the code when the link opens inside the running app too.
+  useEffect(() => {
+    captureStatusRef();
+  }, [location.search]);
 
   return (
     <>

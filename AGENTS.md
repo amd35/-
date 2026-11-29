@@ -323,3 +323,16 @@
   `crypto.randomInt` on the server; the client only sends `pick`.
 - Requires room membership (`room_members`) or ownership; `GET /api/room-games/:roomId` returns the sheet state.
   Web: `components/room/RoomBettingGames.tsx`, opened from the room «المزيد» sheet.
+
+## Status link (رابط الحالة) referral bonus
+- Every member's share link is `<origin>/?ref=<account ID>`; the code is the numeric `users.username` and the
+  owner earns `REFERRAL_REWARD = 50_000` diamonds for each **new account** that signs up through it.
+- `web/src/lib/statusLink.ts` keeps the `ref` code in `localStorage` (`yalal.ref`) on a full load (main.tsx) and
+  on in-app route changes (App.tsx effect); `Register` sends it as `ref` and clears it after success.
+- Server: `server/src/referrals.ts` (`findReferrer`, `grantReferralBonus`, `referralStats`). `POST /auth/register`
+  (and `/auth/google` for a brand-new account) pays the bonus in a separate transaction that never blocks signup.
+- `referrals` (`referred_id` UNIQUE) is the ledger; the wallet credit uses `transactions.type = 'referral_bonus'`
+  with `ref_id = referred_id`, so a retried signup can never pay twice. Self-referral, unknown codes and
+  non-numeric codes pay nothing.
+- `GET /api/referrals/me` returns `{ code, joins, earned, reward }`; the profile page renders it in
+  `web/src/components/profile/StatusLinkCard.tsx` (link + copy/share + counters).

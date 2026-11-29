@@ -53,6 +53,7 @@ import familyRoutes from './routes/families';
 import adminFamilyRoutes from './routes/adminFamilies';
 import royalRoutes from './routes/royal';
 import adminRoyalRoutes from './routes/adminRoyal';
+import referralRoutes from './routes/referrals';
 import { startRoyalCycleLoop } from './royalLevels';
 import { registerGameSocket, startGameLoop } from './game';
 import { startRoomGameLoop } from './roomGames';
@@ -138,6 +139,7 @@ app.use('/api/room-games', roomGameRoutes);
 app.use('/api/families', familyRoutes);
 app.use('/api/admin', adminFamilyRoutes);
 app.use('/api/royal', royalRoutes);
+app.use('/api/referrals', referralRoutes);
 app.use('/api/admin', adminRoyalRoutes);
 
 app.use('/uploads', express.static(UPLOAD_DIR, { maxAge: '7d', fallthrough: true }));

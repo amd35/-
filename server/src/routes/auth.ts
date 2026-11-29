@@ -18,6 +18,7 @@ import { agentFor, commissionRate } from '../agents';
 import { adminLookForUser } from '../adminLook';
 import { getFreeCallState } from '../freecalls';
 import { notify } from '../notify';
+import { findReferrer, grantReferralBonus } from '../referrals';
 import { activeVip, awardDailyActivity, getLevelState } from '../progression';
 import { activeRankFor, serializeRankInfo } from '../ranks';
 import { getPublicUser } from '../serializers';
@@ -40,6 +41,20 @@ import {
 
 const router = Router();
 const isPreview = process.env.BASE44_PREVIEW_MODE === '1';
+
+/**
+ * Pays the owner of the shared «رابط الحالة» when a new account signs up through it.
+ * Never blocks the signup itself: an unknown code or a failed bonus is only logged.
+ */
+async function applyReferral(code: unknown, newUserId: string): Promise<void> {
+  try {
+    const referrer = await findReferrer(String(code ?? ''));
+    if (!referrer || referrer.id === newUserId) return;
+    await tx((c) => grantReferralBonus(c, referrer.id, newUserId));
+  } catch (error) {
+    console.error('[referral] bonus failed', (error as Error).message);
+  }
+}
 
 interface UserRow {
   id: string;
@@ -238,6 +253,8 @@ router.post(
       return rows[0];
     });
 
+    await applyReferral(req.body?.ref, created.id);
+
     await notify(
       created.id,
       'welcome',
@@ -379,6 +396,7 @@ router.post(
     }
     const email = normalizeEmail(info.email);
     let user = await one<UserRow>('SELECT * FROM users WHERE email = $1', [email]);
+    let newUserId: string | null = null;
     if (!user) {
       const created = await tx(async (c) => {
         const { rows } = await c.query<UserRow>(
@@ -390,7 +408,9 @@ router.post(
         return rows[0];
       });
       user = created;
+      newUserId = created.id;
     }
+    if (newUserId) await applyReferral(req.body?.ref, newUserId);
     if (user.is_banned) throw new HttpError(403, 'This account is banned', 'banned');
     res.json({ token: signUserToken(user.id), ...(await buildMe(user.id)) });
   })

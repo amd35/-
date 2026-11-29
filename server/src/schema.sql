@@ -2482,3 +2482,14 @@ INSERT INTO app_settings (key, value) VALUES
   ('royal_system_enabled', 'true'::jsonb),
   ('royal_cycle_days',     '30'::jsonb)
 ON CONFLICT (key) DO NOTHING;
+
+-- «رابط الحالة»: one row per new account that signed up through a member's link.
+-- `referred_id` is unique, so an account can only ever pay one bonus.
+CREATE TABLE IF NOT EXISTS referrals (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  referrer_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  referred_id uuid NOT NULL UNIQUE REFERENCES users(id) ON DELETE CASCADE,
+  reward integer NOT NULL DEFAULT 50000,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS referrals_referrer_idx ON referrals (referrer_id, created_at DESC);

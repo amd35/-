@@ -9,6 +9,7 @@ import { NotifyProvider } from './lib/notifyCenter';
 import { BackgroundsProvider } from './lib/backgrounds';
 import { CallProvider } from './lib/call';
 import { setupNativeShell } from './lib/native';
+import { captureStatusRef } from './lib/statusLink';
 import './styles.css';
 import './game.css';
 import './lucky.css';
@@ -16,6 +17,9 @@ import './country.css';
 import './giftBoutique.css';
 import './loginRewards.css';
 import './notifications.css';
+
+// A visitor arriving through a shared «رابط الحالة» keeps the code until signup.
+captureStatusRef();
 
 void setupNativeShell();
 
