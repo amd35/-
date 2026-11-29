@@ -2263,3 +2263,96 @@ FROM (VALUES
 JOIN spend_chests c ON c.slug = seed.chest_slug
 LEFT JOIN avatar_frames f ON f.slug = seed.frame_slug
 ON CONFLICT (seed_key) DO NOTHING;
+
+-- ------------------------------------------------ wager games (ألعاب الرهن)
+-- Every game is admin-configured (`wager_games`) and paid from the normal diamond
+-- wallet. `wager_rounds` is both the history and the idempotency ledger: the
+-- unique `(user_id, request_id)` index means a retried tap can never charge or pay
+-- twice, and the outcome is always drawn on the server.
+CREATE TABLE IF NOT EXISTS wager_games (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  slug text NOT NULL UNIQUE,
+  name_ar text NOT NULL,
+  name_en text NOT NULL DEFAULT '',
+  subtitle_ar text NOT NULL DEFAULT '',
+  entry_fee bigint NOT NULL DEFAULT 1000 CHECK (entry_fee > 0),
+  jackpot bigint NOT NULL DEFAULT 0,
+  -- Share of every entry that grows the shared jackpot pool (0..1).
+  jackpot_share numeric(4, 2) NOT NULL DEFAULT 0.10,
+  accent text NOT NULL DEFAULT '#a855f7',
+  sort_order integer NOT NULL DEFAULT 0,
+  is_active boolean NOT NULL DEFAULT true,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS wager_rounds (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  game_id uuid NOT NULL REFERENCES wager_games(id) ON DELETE CASCADE,
+  room_id uuid REFERENCES rooms(id) ON DELETE SET NULL,
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  request_id text NOT NULL,
+  entry_fee bigint NOT NULL,
+  outcome text NOT NULL CHECK (outcome IN ('win', 'lose', 'jackpot')),
+  multiplier numeric(6, 2) NOT NULL DEFAULT 0,
+  payout bigint NOT NULL DEFAULT 0,
+  detail jsonb NOT NULL DEFAULT '{}'::jsonb,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE UNIQUE INDEX IF NOT EXISTS wager_rounds_request_idx ON wager_rounds (user_id, request_id);
+CREATE INDEX IF NOT EXISTS wager_rounds_room_idx ON wager_rounds (room_id, created_at DESC);
+
+INSERT INTO wager_games (slug, name_ar, name_en, subtitle_ar, entry_fee, jackpot, jackpot_share, accent, sort_order)
+SELECT * FROM (VALUES
+  ('jackpot',       'روليت الفواكه', 'Fruit Roulette', 'الجاكبوت يكبر مع كل مشاركة', 1000::bigint, 250000::bigint, 0.10::numeric, '#ffd24a', 10),
+  ('luck-roulette', 'روليت الحظ',    'Luck Roulette',  'عجلة الجوائز والمضاعفات',    500::bigint,  0::bigint,      0::numeric,  '#ff2fd0', 20),
+  ('dice',          'لعبة النرد',     'Dice Game',      'تحدي الأرقام والنرد',        750::bigint,  0::bigint,      0::numeric,  '#38e8ff', 30),
+  ('luck-box',      'صندوق الحظ',     'Luck Box',        'اختيار الصناديق',            1000::bigint, 0::bigint,      0::numeric,  '#a855f7', 40),
+  ('cards',         'لعبة الكروت',    'Card Game',       'جولات جماعية بالكروت',        1500::bigint, 0::bigint,      0::numeric,  '#ff7a3d', 50)
+) AS seed(slug, name_ar, name_en, subtitle_ar, entry_fee, jackpot, jackpot_share, accent, sort_order)
+ON CONFLICT (slug) DO NOTHING;
+
+-- ---------------------------------------------------------- families (العائلات)
+-- One active family per member: the unique index on `family_members.user_id`
+-- enforces it. Roles are leader → deputy → moderator → member, and the leader is
+-- the only one who can transfer leadership or change the family's name.
+CREATE TABLE IF NOT EXISTS families (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  name text NOT NULL UNIQUE,
+  description text NOT NULL DEFAULT '',
+  avatar_url text,
+  leader_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  points bigint NOT NULL DEFAULT 0,
+  status text NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'suspended')),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS family_members (
+  family_id uuid NOT NULL REFERENCES families(id) ON DELETE CASCADE,
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  role text NOT NULL DEFAULT 'member' CHECK (role IN ('leader', 'deputy', 'moderator', 'member')),
+  points bigint NOT NULL DEFAULT 0,
+  joined_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (family_id, user_id)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS family_members_user_idx ON family_members (user_id);
+
+CREATE TABLE IF NOT EXISTS family_requests (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  family_id uuid NOT NULL REFERENCES families(id) ON DELETE CASCADE,
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  status text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'accepted', 'rejected', 'blocked')),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  decided_at timestamptz
+);
+CREATE UNIQUE INDEX IF NOT EXISTS family_requests_pending_idx ON family_requests (family_id, user_id) WHERE status = 'pending';
+
+CREATE TABLE IF NOT EXISTS family_messages (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  family_id uuid NOT NULL REFERENCES families(id) ON DELETE CASCADE,
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  body text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS family_messages_family_idx ON family_messages (family_id, created_at DESC);

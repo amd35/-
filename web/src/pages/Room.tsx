@@ -30,6 +30,7 @@ import { RoomChatPanel } from '../components/room/RoomChatPanel';
 import { RoomCup } from '../components/room/RoomCup';
 import { RoomFramesSheet, type WornFrame } from '../components/room/RoomFramesSheet';
 import { RoomStoreSheet } from '../components/room/RoomStoreSheet';
+import { WagerGamesSheet } from '../components/room/WagerGamesSheet';
 import { MicSlotsSheet } from '../components/room/MicSlotsSheet';
 import { RoomSeatsUnlock } from '../components/room/RoomSeatsUnlock';
 import type {
@@ -76,6 +77,8 @@ export default function Room() {
   const [messages, setMessages] = useState<RoomMessageData[]>([]);
   const [sending, setSending] = useState(false);
   const [giftOpen, setGiftOpen] = useState(false);
+  // «المزيد» → «ألعاب الرهن»: the collective wager games of this room.
+  const [wagerOpen, setWagerOpen] = useState(false);
   const [giftTab, setGiftTab] = useState<'gifts' | 'daily'>('gifts');
   const [giftTarget, setGiftTarget] = useState<string | null>(null);
   const [framesOpen, setFramesOpen] = useState(false);
@@ -935,6 +938,8 @@ export default function Room() {
           onUpgrade={() => void openStore()}
           onMics={() => setMicsOpen(true)}
           onMusic={() => setPanel('music')}
+          onWager={() => setWagerOpen(true)}
+          onFamily={() => navigate('/families')}
           onMic={micButton}
           micOn={Boolean(myMic)}
           micMuted={Boolean(myMic?.muted)}
@@ -1055,6 +1060,11 @@ export default function Room() {
             onSave={saveMusic}
             localMuted={musicMuted}
             onToggleLocal={() => setMusicMuted((value) => !value)}
+          />
+          <WagerGamesSheet
+            open={wagerOpen}
+            onClose={() => setWagerOpen(false)}
+            roomId={id}
           />
           <RoomGiftSheet
             open={giftOpen}

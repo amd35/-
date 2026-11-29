@@ -12,6 +12,8 @@ export function RoomBottomBar({
   onMics,
   onMusic,
   onMic,
+  onWager,
+  onFamily,
   micOn,
   micMuted,
   chatOpen,
@@ -25,6 +27,10 @@ export function RoomBottomBar({
   onMics: () => void;
   onMusic: () => void;
   onMic: () => void;
+  /** Opens «ألعاب الرهن» (the collective wager games). */
+  onWager: () => void;
+  /** Opens «العائلات». */
+  onFamily: () => void;
   micOn: boolean;
   micMuted: boolean;
   chatOpen: boolean;
@@ -65,6 +71,15 @@ export function RoomBottomBar({
             <button type="button" onClick={pick(onInvite)}>
               <Icon name="plus" size={18} />
               <span>دعوة الأصدقاء</span>
+            </button>
+            <button type="button" className="room-more-new" onClick={pick(onWager)}>
+              <Icon name="game" size={18} />
+              <span>ألعاب الرهن</span>
+              <span className="room-more-state new">جديد</span>
+            </button>
+            <button type="button" onClick={pick(onFamily)}>
+              <Icon name="users" size={18} />
+              <span>العائلات</span>
             </button>
             <button
               type="button"

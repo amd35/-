@@ -17,6 +17,7 @@ import './giftBoutique.css';
 import './loginRewards.css';
 import './rechargeChests.css';
 import './spendActivity.css';
+import './wagerFamily.css';
 import './notifications.css';
 
 void setupNativeShell();
