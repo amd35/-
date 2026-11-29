@@ -124,6 +124,23 @@ export default function Home() {
           <Icon name="arrowLeft" size={18} />
         </button>
 
+        <div className="home-hub-grid">
+          <button type="button" className="home-hub-card gold" onClick={() => navigate('/leaderboards')}>
+            <span className="home-hub-icon">
+              <Icon name="chart" size={20} />
+            </span>
+            <b>التصنيفات والترتيب</b>
+            <span className="tiny muted">أفضل الداعمين وأقوى الغرف</span>
+          </button>
+          <button type="button" className="home-hub-card violet" onClick={() => navigate('/families')}>
+            <span className="home-hub-icon">
+              <Icon name="shield" size={20} />
+            </span>
+            <b>العائلات</b>
+            <span className="tiny muted">انضم لعائلة أو أنشئ عرشك</span>
+          </button>
+        </div>
+
         <div className="search">
           <Icon name="search" size={18} />
           <input

@@ -4,6 +4,21 @@ import { broadcast, onSocketEvent, onSocketClose, emitToUser, emitToUsers } from
 import { assertCapability } from './security/service';
 import { isUuid } from './utils';
 
+/**
+ * Live room presence, keyed room → user → number of open sockets. Module scope so
+ * the rooms leaderboard can read how many people are inside each room right now.
+ */
+const roomPresence = new Map<string, Map<string, number>>();
+
+/** How many people currently have this room open. */
+export function roomPresenceCount(roomId: string): number {
+  return roomPresence.get(roomId)?.size ?? 0;
+}
+
+export function roomPresenceCounts(): Map<string, number> {
+  return new Map([...roomPresence].map(([roomId, users]) => [roomId, users.size]));
+}
+
 /** Bridges realtime events (call control + WebRTC signaling + typing) to the call service. */
 export function registerSocketHandlers(): void {
   onSocketEvent('call:invite', async ({ userId, data }) => {
@@ -69,7 +84,6 @@ export function registerSocketHandlers(): void {
 
   // ------------------------------------------------------------ voice rooms
   // Presence is tracked per socket so a user with two open tabs counts once.
-  const roomPresence = new Map<string, Map<string, number>>();
   const clientRooms = new Map<number, Set<string>>();
 
   const roomUserIds = (roomId: string) => [...(roomPresence.get(roomId)?.keys() ?? [])];

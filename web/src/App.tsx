@@ -35,6 +35,9 @@ import Agents from './pages/Agents';
 import Games from './pages/Games';
 import Game from './pages/Game';
 import GameMatch from './pages/GameMatch';
+import Leaderboards from './pages/Leaderboards';
+import Families from './pages/Families';
+import FamilyPage from './pages/FamilyPage';
 
 function Protected({ children }: { children: ReactNode }) {
   const { token, loading, me } = useAuth();
@@ -165,6 +168,30 @@ export default function App() {
           element={
             <Protected>
               <Activities />
+            </Protected>
+          }
+        />
+        <Route
+          path="/leaderboards"
+          element={
+            <Protected>
+              <Leaderboards />
+            </Protected>
+          }
+        />
+        <Route
+          path="/families"
+          element={
+            <Protected>
+              <Families />
+            </Protected>
+          }
+        />
+        <Route
+          path="/families/:id"
+          element={
+            <Protected>
+              <FamilyPage />
             </Protected>
           }
         />

@@ -174,6 +174,24 @@ export default function Settings() {
             <Icon name="arrowLeft" size={17} />
           </div>
 
+          <div className="row" onClick={() => navigate('/leaderboards')}>
+            <Icon name="chart" size={19} />
+            <div className="row-main">
+              <div className="row-title">التصنيفات والترتيب</div>
+              <div className="row-sub">ترتيب الداعمين والغرف</div>
+            </div>
+            <Icon name="arrowLeft" size={17} />
+          </div>
+
+          <div className="row" onClick={() => navigate('/families')}>
+            <Icon name="shield" size={19} />
+            <div className="row-main">
+              <div className="row-title">العائلات</div>
+              <div className="row-sub">عائلتي والعائلات الأعلى نشاطاً</div>
+            </div>
+            <Icon name="arrowLeft" size={17} />
+          </div>
+
           <div className="row" onClick={() => setSheet('password')}>
             <Icon name="lock" size={19} />
             <div className="row-main">

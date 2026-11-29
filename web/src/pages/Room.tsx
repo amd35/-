@@ -31,6 +31,7 @@ import { RoomCup } from '../components/room/RoomCup';
 import { RoomFramesSheet, type WornFrame } from '../components/room/RoomFramesSheet';
 import { RoomStoreSheet } from '../components/room/RoomStoreSheet';
 import { MicSlotsSheet } from '../components/room/MicSlotsSheet';
+import { RoomBettingGames } from '../components/room/RoomBettingGames';
 import { RoomSeatsUnlock } from '../components/room/RoomSeatsUnlock';
 import type {
   RoomCapacity,
@@ -92,6 +93,7 @@ export default function Room() {
   const [micsOpen, setMicsOpen] = useState(false);
   const [seatsUnlock, setSeatsUnlock] = useState<{ slots: number; level: number } | null>(null);
   const [storeOpen, setStoreOpen] = useState(false);
+  const [bettingOpen, setBettingOpen] = useState(false);
   const [storeData, setStoreData] = useState<RoomStoreData | null>(null);
   const [storeLoading, setStoreLoading] = useState(false);
   const [busyTier, setBusyTier] = useState<string | null>(null);
@@ -935,6 +937,8 @@ export default function Room() {
           onUpgrade={() => void openStore()}
           onMics={() => setMicsOpen(true)}
           onMusic={() => setPanel('music')}
+          onBetting={() => setBettingOpen(true)}
+          onFamilies={() => navigate('/families')}
           onMic={micButton}
           micOn={Boolean(myMic)}
           micMuted={Boolean(myMic?.muted)}
@@ -1029,6 +1033,7 @@ export default function Room() {
               requestMic(mic);
             }}
           />
+          <RoomBettingGames open={bettingOpen} onClose={() => setBettingOpen(false)} roomId={id} />
           <RoomInvitePanel open={panel === 'invite'} onClose={() => setPanel(null)} roomId={id} />
           <RoomIdentitySheet
             open={panel === 'identity'}

@@ -47,7 +47,12 @@ import adminGameRoutes from './routes/adminGame';
 import loginRewardRoutes from './routes/loginRewards';
 import activityRoutes from './routes/activities';
 import adminActivityRoutes from './routes/adminActivities';
+import leaderboardRoutes from './routes/leaderboards';
+import roomGameRoutes from './routes/roomGames';
+import familyRoutes from './routes/families';
+import adminFamilyRoutes from './routes/adminFamilies';
 import { registerGameSocket, startGameLoop } from './game';
+import { startRoomGameLoop } from './roomGames';
 
 const PORT = Number(process.env.PORT || 4000);
 const app = express();
@@ -125,6 +130,10 @@ app.use('/api/game', gameRoutes);
 app.use('/api/admin/game', adminGameRoutes);
 app.use('/api/security', securityRoutes);
 app.use('/api/admin', adminSecurityRoutes);
+app.use('/api/leaderboards', leaderboardRoutes);
+app.use('/api/room-games', roomGameRoutes);
+app.use('/api/families', familyRoutes);
+app.use('/api/admin', adminFamilyRoutes);
 
 app.use('/uploads', express.static(UPLOAD_DIR, { maxAge: '7d', fallthrough: true }));
 // Gift artwork shipped inside the web app (web/public/gifts) — same paths work in the Android shell.
@@ -185,6 +194,7 @@ async function bootstrap(): Promise<void> {
   startCupLoop();
   startRoomLevelLoop();
   startGameLoop();
+  startRoomGameLoop();
   server.listen(PORT, '0.0.0.0', () => {
     console.log(`[api] listening on 0.0.0.0:${PORT}`);
   });

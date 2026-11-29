@@ -2195,3 +2195,137 @@ JOIN (VALUES
   ('support-imperial', 'effect', 'تأثير دخول إمبراطوري', 40)
 ) AS r(slug, kind, name, sort_order) ON r.slug = c.slug
 WHERE NOT EXISTS (SELECT 1 FROM activity_rewards ar WHERE ar.chest_id = c.id);
+
+-- ===================================================== leaderboards
+-- The supporters ranking sums the diamonds actually spent on gifts, so the
+-- period filters stay a plain index scan instead of a full table sort.
+CREATE INDEX IF NOT EXISTS gift_sends_currency_time_idx ON gift_sends (currency, created_at DESC);
+CREATE INDEX IF NOT EXISTS room_members_room_idx ON room_members (room_id);
+
+-- ===================================================== room betting games (ألعاب الرهن)
+-- Every game is a group round inside one voice room: a member opens the round
+-- with a bet, other members join while it is open, and the server draws the
+-- result and pays the winners. The administration edits the limits here.
+CREATE TABLE IF NOT EXISTS room_game_settings (
+  game_key text PRIMARY KEY,
+  name_ar text NOT NULL,
+  name_en text NOT NULL DEFAULT '',
+  subtitle_ar text NOT NULL DEFAULT '',
+  min_bet integer NOT NULL DEFAULT 100 CHECK (min_bet > 0),
+  max_bet integer NOT NULL DEFAULT 100000 CHECK (max_bet >= min_bet),
+  multiplier numeric NOT NULL DEFAULT 2 CHECK (multiplier >= 1),
+  is_active boolean NOT NULL DEFAULT true,
+  sort_order integer NOT NULL DEFAULT 0,
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+INSERT INTO room_game_settings (game_key, name_ar, name_en, subtitle_ar, min_bet, max_bet, multiplier, sort_order)
+SELECT * FROM (VALUES
+  ('jackpot', 'JACKPOT', 'Jackpot', 'روليت الفواكه', 100, 500000, 10::numeric, 10),
+  ('roulette', 'روليت الحظ', 'Lucky Roulette', 'عجلة الجوائز', 100, 500000, 5::numeric, 20),
+  ('dice', 'لعبة النرد', 'Dice Game', 'تحدي الأرقام', 100, 500000, 5::numeric, 30),
+  ('lucky_box', 'صندوق الحظ', 'Lucky Box', 'اختيار الصناديق', 100, 500000, 5::numeric, 40),
+  ('cards', 'لعبة الكروت', 'Card Game', 'جولات جماعية', 100, 500000, 2::numeric, 50)
+) AS seed(game_key, name_ar, name_en, subtitle_ar, min_bet, max_bet, multiplier, sort_order)
+ON CONFLICT (game_key) DO NOTHING;
+
+CREATE TABLE IF NOT EXISTS room_game_rounds (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  room_id uuid NOT NULL REFERENCES rooms(id) ON DELETE CASCADE,
+  game_key text NOT NULL REFERENCES room_game_settings(game_key) ON DELETE CASCADE,
+  status text NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'settled')),
+  result jsonb NOT NULL DEFAULT '{}'::jsonb,
+  started_by uuid REFERENCES users(id) ON DELETE SET NULL,
+  settles_at timestamptz NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  settled_at timestamptz
+);
+CREATE INDEX IF NOT EXISTS room_game_rounds_open_idx ON room_game_rounds (status, settles_at);
+
+CREATE TABLE IF NOT EXISTS room_game_bets (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  round_id uuid NOT NULL REFERENCES room_game_rounds(id) ON DELETE CASCADE,
+  room_id uuid NOT NULL REFERENCES rooms(id) ON DELETE CASCADE,
+  game_key text NOT NULL,
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  bet integer NOT NULL CHECK (bet > 0),
+  pick text NOT NULL DEFAULT '',
+  outcome text NOT NULL DEFAULT 'pending' CHECK (outcome IN ('pending', 'win', 'lose')),
+  payout integer NOT NULL DEFAULT 0,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (round_id, user_id)
+);
+CREATE INDEX IF NOT EXISTS room_game_bets_user_idx ON room_game_bets (user_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS room_game_bets_room_idx ON room_game_bets (room_id, created_at DESC);
+
+-- ===================================================== families (العائلات)
+CREATE TABLE IF NOT EXISTS families (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  name text NOT NULL,
+  name_key text NOT NULL UNIQUE,
+  description text NOT NULL DEFAULT '',
+  logo_url text,
+  badge_url text,
+  leader_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  level integer NOT NULL DEFAULT 1,
+  is_active boolean NOT NULL DEFAULT true,
+  suspended_reason text,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS families_active_idx ON families (is_active, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS family_members (
+  family_id uuid NOT NULL REFERENCES families(id) ON DELETE CASCADE,
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  role text NOT NULL DEFAULT 'member' CHECK (role IN ('leader', 'deputy', 'supervisor', 'member')),
+  permissions jsonb NOT NULL DEFAULT '[]'::jsonb,
+  contributions bigint NOT NULL DEFAULT 0,
+  joined_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (family_id, user_id)
+);
+-- One active family per player.
+CREATE UNIQUE INDEX IF NOT EXISTS family_members_one_uidx ON family_members (user_id);
+
+CREATE TABLE IF NOT EXISTS family_requests (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  family_id uuid NOT NULL REFERENCES families(id) ON DELETE CASCADE,
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  message text NOT NULL DEFAULT '',
+  status text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'accepted', 'rejected', 'cancelled')),
+  decided_by uuid REFERENCES users(id) ON DELETE SET NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  decided_at timestamptz
+);
+CREATE UNIQUE INDEX IF NOT EXISTS family_requests_pending_uidx
+  ON family_requests (family_id, user_id) WHERE status = 'pending';
+CREATE INDEX IF NOT EXISTS family_requests_family_idx ON family_requests (family_id, status, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS family_bans (
+  family_id uuid NOT NULL REFERENCES families(id) ON DELETE CASCADE,
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  banned_by uuid REFERENCES users(id) ON DELETE SET NULL,
+  reason text NOT NULL DEFAULT '',
+  created_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (family_id, user_id)
+);
+
+CREATE TABLE IF NOT EXISTS family_messages (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  family_id uuid NOT NULL REFERENCES families(id) ON DELETE CASCADE,
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  body text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS family_messages_idx ON family_messages (family_id, created_at DESC);
+
+-- Server-written family activity log (membership events, leadership moves).
+CREATE TABLE IF NOT EXISTS family_events (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  family_id uuid NOT NULL REFERENCES families(id) ON DELETE CASCADE,
+  user_id uuid REFERENCES users(id) ON DELETE SET NULL,
+  kind text NOT NULL,
+  meta jsonb NOT NULL DEFAULT '{}'::jsonb,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS family_events_idx ON family_events (family_id, created_at DESC);

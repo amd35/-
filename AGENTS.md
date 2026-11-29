@@ -269,3 +269,35 @@
 - Voice: the room client (opt-in button, Web Speech API) posts short transcripts to
   `POST /api/security/voice-transcript`; a confirmed violation force-mutes the mic server-side. Android WebView
   has no Web Speech API — any STT bridge can call the same endpoint.
+
+## Leaderboards (التصنيفات والترتيب) and families (العائلات)
+- `GET /api/leaderboards/supporters|rooms?period=day|week|month|all` computes both boards on every request from the
+  real ledgers: supporters = `SUM(gift_sends.coins)` where `currency='diamond'` (bag sends are free, gold gifts
+  excluded); rooms = `room_members` count, `room_xp_events` XP, room gift diamonds, `room_likes`, and live websocket
+  presence from `wsHandlers.roomPresenceCounts()`. Periods start at Baghdad midnight (UTC+3, no DST) in
+  `server/src/leaderboards.ts`. No rank is stored, so nothing can be written from the client.
+- `web/src/pages/Leaderboards.tsx` is `/leaderboards`; rows open `/u/:id` (player) or `/rooms/:id` (room).
+
+- Families live in `families` / `family_members` (unique per user) / `family_requests` / `family_bans` /
+  `family_messages` / `family_events`. One active family per player; the leader cannot leave without transferring
+  or dissolving. Roles: leader → deputy → supervisor → member; the leader grants `manage_members`,
+  `approve_requests`, `manage_chat`, `edit_family` to deputies/supervisors.
+- Family points/level are derived, never stored: diamonds the members spent on gifts **since they joined** plus the
+  room XP they earned **since joining** (the `joined_at` filter stops a new family inheriting a member's lifetime
+  spend). `familyLevel = 1 + floor(sqrt(points/500))`, capped at 100.
+- Routes: `server/src/routes/families.ts` (`/api/families`), admin screen `server/src/routes/adminFamilies.ts`
+  (`/api/admin/families`, `/api/admin/room-games`, `/api/admin/diamond-transactions`). Family chat is members-only
+  and pushed as `family:message`; membership changes push `family:update`.
+- Web: `/families` hub (`pages/Families.tsx`), `/families/:id` page (`pages/FamilyPage.tsx`), chat in
+  `components/families/FamilyChat.tsx`; entries on Home, Settings and the room «المزيد» sheet.
+
+## Room betting games (ألعاب الرهن)
+- `room_game_settings` is admin-owned (min/max bet, top multiplier, active). A round (`room_game_rounds`) is opened
+  by a member with a bet, stays open `ROUND_OPEN_MS = 8s` for up to `MAX_PLAYERS = 8` members, then
+  `settleDueRounds()` (2 s loop, `startRoomGameLoop`) draws the result and pays winners.
+- Money: the bet leaves the diamond wallet at join (`transactions.type='room_game_bet'`, ref = bet id) and a win is
+  credited at settlement (`'room_game_win'`, same bet id) — both idempotent through the `transactions` unique index.
+  `(round_id, user_id)` is unique, so one player can never bet twice in a round. Results are drawn with
+  `crypto.randomInt` on the server; the client only sends `pick`.
+- Requires room membership (`room_members`) or ownership; `GET /api/room-games/:roomId` returns the sheet state.
+  Web: `components/room/RoomBettingGames.tsx`, opened from the room «المزيد» sheet.
