@@ -47,7 +47,7 @@ router.get(
            LEFT JOIN payment_orders po ON po.user_id = u.id
           GROUP BY u.id
           HAVING COALESCE(SUM(po.coins) FILTER (WHERE po.status = 'paid'), 0) > 0
-          ORDER BY total::bigint DESC
+          ORDER BY COALESCE(SUM(po.coins) FILTER (WHERE po.status = 'paid'), 0) DESC
           LIMIT 100`
       ),
       q<{ id: string; display_name: string; username: string; total: string; claims: string }>(
