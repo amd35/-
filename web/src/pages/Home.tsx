@@ -135,6 +135,17 @@ export default function Home() {
           <Icon name="arrowLeft" size={18} />
         </button>
 
+        <button type="button" className="home-spend-card" onClick={() => navigate('/spend-activity')}>
+          <span className="home-spend-mark">
+            <Icon name="sparkle" size={22} />
+          </span>
+          <span className="home-spend-main">
+            <b>نشاط دعم الاستهلاك</b>
+            <span>هداياك داخل الغرف الصوتية تفتح صناديق الداعمين والمكافآت</span>
+          </span>
+          <Icon name="arrowLeft" size={18} />
+        </button>
+
         <div className="search">
           <Icon name="search" size={18} />
           <input

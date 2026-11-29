@@ -24,6 +24,7 @@ import GiftPackagesTab from '../components/admin/GiftPackagesTab';
 import GiftAnnouncementsTab from '../components/admin/GiftAnnouncementsTab';
 import LuckyGiftsTab from '../components/admin/LuckyGiftsTab';
 import RechargeChestsTab from '../components/admin/RechargeChestsTab';
+import SpendChestsTab from '../components/admin/SpendChestsTab';
 import OrdersTab from '../components/admin/OrdersTab';
 import FinancialTab from '../components/admin/FinancialTab';
 import FinanceTab from '../components/admin/FinanceTab';
@@ -63,6 +64,7 @@ const TABS = [
   { id: 'gift-announcements', label: 'إعلانات الهدايا', icon: 'sparkle' },
   { id: 'lucky-gifts', label: 'هدايا الحظ 🍀', icon: 'sparkle' },
   { id: 'recharge-chests', label: 'نشاط الشحن والصناديق 👑', icon: 'gift' },
+  { id: 'spend-chests', label: 'نشاط دعم الاستهلاك 💜', icon: 'sparkle' },
   { id: 'rooms', label: 'غرف الدردشة والمايكات', icon: 'mic' },
   { id: 'room-upgrades', label: 'متجر ترقيات الغرف', icon: 'package' },
   { id: 'game', label: 'لعبة أم الحجار', icon: 'play' },
@@ -239,6 +241,7 @@ export default function Admin() {
         {tab === 'gift-announcements' ? <GiftAnnouncementsTab /> : null}
         {tab === 'lucky-gifts' ? <LuckyGiftsTab /> : null}
         {tab === 'recharge-chests' ? <RechargeChestsTab /> : null}
+        {tab === 'spend-chests' ? <SpendChestsTab /> : null}
         {tab === 'rooms' ? <RoomsTab /> : null}
         {tab === 'room-upgrades' ? <RoomUpgradesTab /> : null}
         {tab === 'game' ? <GameTab /> : null}

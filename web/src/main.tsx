@@ -16,6 +16,7 @@ import './country.css';
 import './giftBoutique.css';
 import './loginRewards.css';
 import './rechargeChests.css';
+import './spendActivity.css';
 import './notifications.css';
 
 void setupNativeShell();

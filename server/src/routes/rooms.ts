@@ -29,6 +29,7 @@ import { purchaseRoomUpgrade, roomStoreSnapshot } from '../roomStore';
 import { getSettings } from '../settings';
 import { pickLuckyPrize } from '../luckyGifts';
 import { BIG_GIFT_MIN_DIAMONDS, botCrowdEnters } from '../bigGift';
+import { notifySpendChestsReachedWith } from '../spendChests';
 import { moveCoins, moveGold } from '../wallet';
 import { awardXpSafe, getXpSettings, xpForCoins } from '../progression';
 import { activeRankFor, isOfficialAdmin } from '../ranks';
@@ -533,8 +534,16 @@ router.post(
          VALUES ($1, $2, $3, 'gift', $4) RETURNING id`,
         [roomId, me, `🎁 ${gift.name}${quantity > 1 ? ` × ${quantity}` : ''}`, send.id]
       );
+      // «نشاط دعم الاستهلاك»: a paid diamond room gift raises the sender's consumed
+      // total; tell them about any chest this exact send just reached. A bag gift
+      // was already paid for, so it never counts.
+      const spendChests =
+        currency === 'diamond' && !fromBag
+          ? await notifySpendChestsReachedWith(c, me, price)
+          : [];
       return {
         messageId: message.rows[0].id,
+        spendChests,
         recipientCoins,
         hostCoins,
         hostId,
@@ -652,12 +661,14 @@ router.post(
     }
 
     emitToUser(me, 'wallet:update', {});
+    if (outcome.spendChests.length) emitToUser(me, 'spend_chest', { chestIds: outcome.spendChests });
     emitToUser(recipientId, 'profit:update', {});
     if (outcome.hostId && outcome.hostCoins > 0) emitToUser(outcome.hostId, 'profit:update', {});
     if (outcome.cup?.ownerId) emitToUser(outcome.cup.ownerId, 'profit:update', {});
     if (settings.cup_enabled) broadcast('room_cup', { roomId });
     res.status(201).json({
       message,
+      spendChests: outcome.spendChests,
       recipientCoins: outcome.recipientCoins,
       hostCoins: outcome.hostCoins,
       currency: outcome.currency,

@@ -33,6 +33,7 @@ import AgentPanel from './pages/AgentPanel';
 import Agents from './pages/Agents';
 import Games from './pages/Games';
 import RechargeActivity from './pages/RechargeActivity';
+import SpendActivity from './pages/SpendActivity';
 import Game from './pages/Game';
 import GameMatch from './pages/GameMatch';
 
@@ -109,6 +110,14 @@ export default function App() {
           element={
             <Protected>
               <RechargeActivity />
+            </Protected>
+          }
+        />
+        <Route
+          path="/spend-activity"
+          element={
+            <Protected>
+              <SpendActivity />
             </Protected>
           }
         />

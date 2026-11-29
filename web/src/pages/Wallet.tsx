@@ -226,6 +226,17 @@ export default function Wallet() {
           <Icon name="arrowLeft" size={18} />
         </button>
 
+        <button type="button" className="spend-cta" onClick={() => navigate('/spend-activity')}>
+          <span className="spend-cta-mark">
+            <Icon name="sparkle" size={22} />
+          </span>
+          <span className="spend-cta-main">
+            <b>نشاط دعم الاستهلاك</b>
+            <span>استهلك أكثر وافتح صناديق الداعمين والمكافآت الحصرية</span>
+          </span>
+          <Icon name="arrowLeft" size={18} />
+        </button>
+
         <section className="stack">
           <div className="section-head">
             <h2>{lang === 'ar' ? 'عملات المحفظة' : 'Wallet currencies'}</h2>

@@ -1,6 +1,17 @@
 import type { PoolClient } from 'pg';
 import { one, q, tx } from './db';
 import { notifyWith } from './notify';
+import {
+  REWARD_KINDS,
+  grantChestRewards,
+  rewardPreview,
+  rewardSelect,
+  type RewardKind,
+  type RewardPreview,
+  type RewardRow,
+} from './chestRewards';
+
+export { REWARD_KINDS, type RewardKind, type RewardPreview };
 
 /**
  * «نشاط الشحن والصناديق الملكية».
@@ -14,9 +25,6 @@ import { notifyWith } from './notify';
  * threshold is met, and the `user_recharge_chests` primary key makes the grant
  * exactly-once even under concurrent requests or a replayed confirmation.
  */
-
-export const REWARD_KINDS = ['frame', 'entry', 'badge', 'title'] as const;
-export type RewardKind = (typeof REWARD_KINDS)[number];
 
 export interface ChestRow {
   id: string;
@@ -33,51 +41,7 @@ export interface ChestRow {
   updated_at: string;
 }
 
-interface RewardRow {
-  id: string;
-  chest_id: string;
-  seed_key: string | null;
-  kind: RewardKind;
-  title_ar: string;
-  item_id: string | null;
-  image_url: string | null;
-  sort_order: number;
-  is_active: boolean;
-  frame_name: string | null;
-  frame_design: string | null;
-  frame_kind: string | null;
-  frame_image_url: string | null;
-}
-
-export interface RewardPreview {
-  kind: RewardKind;
-  title: string;
-  imageUrl: string | null;
-  frame: { id: string; design: string | null; kind: string; imageUrl: string | null; rarity: string } | null;
-}
-
-const REWARD_SELECT = `
-  SELECT r.*, f.name AS frame_name, f.design AS frame_design,
-         f.kind AS frame_kind, f.image_url AS frame_image_url
-  FROM recharge_chest_rewards r
-  LEFT JOIN avatar_frames f ON f.id = r.item_id`;
-
-function rewardPreview(row: RewardRow): RewardPreview {
-  return {
-    kind: row.kind,
-    title: row.title_ar || row.frame_name || '',
-    imageUrl: row.image_url || row.frame_image_url || null,
-    frame: row.item_id
-      ? {
-          id: row.item_id,
-          design: row.frame_design,
-          kind: row.frame_kind || 'design',
-          imageUrl: row.frame_image_url,
-          rarity: 'vip',
-        }
-      : null,
-  };
-}
+const REWARD_SELECT = rewardSelect('recharge_chest_rewards');
 
 /**
  * Confirmed recharge total in diamonds: paid orders + completed diamond agent
@@ -93,46 +57,6 @@ async function rechargeTotalWith(client: PoolClient, userId: string): Promise<nu
     [userId]
   );
   return Number(rows[0]?.total ?? 0);
-}
-
-/** Writes each reward into the member's own account, once. */
-async function grantRewards(
-  client: PoolClient,
-  userId: string,
-  rewards: RewardRow[]
-): Promise<RewardPreview[]> {
-  const granted: RewardPreview[] = [];
-  for (const reward of rewards) {
-    if (reward.kind === 'frame' && reward.item_id) {
-      await client.query(
-        `INSERT INTO user_avatar_frames (user_id, frame_id, expires_at) VALUES ($1, $2, NULL)
-         ON CONFLICT (user_id, frame_id) DO UPDATE SET expires_at = NULL`,
-        [userId, reward.item_id]
-      );
-      await client.query('UPDATE users SET avatar_frame_id = $2 WHERE id = $1', [userId, reward.item_id]);
-    } else if (reward.kind === 'entry' && reward.item_id) {
-      await client.query(
-        `INSERT INTO user_avatar_frames (user_id, frame_id, expires_at) VALUES ($1, $2, NULL)
-         ON CONFLICT (user_id, frame_id) DO UPDATE SET expires_at = NULL`,
-        [userId, reward.item_id]
-      );
-      await client.query(
-        `INSERT INTO user_cosmetics (user_id, category, item_id)
-         VALUES ($1, 'entry', $2)
-         ON CONFLICT (user_id, category) DO UPDATE SET item_id = EXCLUDED.item_id, equipped_at = now()`,
-        [userId, reward.item_id]
-      );
-    } else if (reward.kind === 'badge') {
-      await client.query(
-        'UPDATE users SET chest_badge_url = $2, chest_badge_label = $3 WHERE id = $1',
-        [userId, reward.image_url, reward.title_ar || null]
-      );
-    } else if (reward.kind === 'title' && reward.title_ar) {
-      await client.query('UPDATE users SET active_title = $2 WHERE id = $1', [userId, reward.title_ar]);
-    }
-    granted.push(rewardPreview(reward));
-  }
-  return granted;
 }
 
 /**
@@ -166,7 +90,7 @@ export async function syncRechargeChestsWith(
        ORDER BY r.sort_order, r.created_at`,
       [chest.id]
     );
-    const granted = await grantRewards(client, userId, rewards);
+    const granted = await grantChestRewards(client, userId, rewards);
     await client.query(
       'UPDATE user_recharge_chests SET rewards = $3::jsonb WHERE user_id = $1 AND chest_id = $2',
       [userId, chest.id, JSON.stringify(granted)]

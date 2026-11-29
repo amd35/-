@@ -256,3 +256,23 @@
 - Voice: the room client (opt-in button, Web Speech API) posts short transcripts to
   `POST /api/security/voice-transcript`; a confirmed violation force-mutes the mic server-side. Android WebView
   has no Web Speech API — any STT bridge can call the same endpoint.
+
+## Consumption support activity (نشاط دعم الاستهلاك)
+- Independent from «نشاط الشحن»: its own tables (`spend_chests`, `spend_chest_rewards`,
+  `user_spend_chests`), page (`/spend-activity`), endpoints (`/api/spend-activity`,
+  `/api/admin/spend-chests`) and admin tab («نشاط دعم الاستهلاك 💜»). Changing one activity never touches the other.
+- Progress is recomputed from the real ledger, never stored as a counter: `transactions` rows with
+  `type = 'gift_send'`, `amount < 0`, joined to a `gift_sends` row with `room_id IS NOT NULL`.
+  So only paid diamond room gifts count — bag gifts (no charge row), gold gifts (gold ledger),
+  private-chat gifts, received gifts and member transfers never do. The unique
+  `(user_id, type, ref_id)` index makes a retried send count once.
+- `POST /api/rooms/:id/gifts` calls `notifySpendChestsReachedWith()` inside its transaction, so a send that
+  crosses a threshold pushes a «صندوق دعم جاهز للاستلام» notification. `user_spend_chests` has the
+  `(user_id, chest_id)` primary key, so a chest is claimed exactly once.
+- Claiming is explicit: `POST /api/spend-activity/:chestId/claim` re-checks the real total, then grants the
+  rewards through `chestRewards.ts` (shared with the recharge activity): frame/entry → owned + equipped,
+  badge → `users.chest_badge_url/label`, title → `users.active_title` (shown on voice-room mic seats).
+- `GET /api/spend-activity` also returns the top-20 supporters (bots excluded) and the caller's rank.
+- Seed: five chests at 1M / 5M / 10M / 20M / 50M diamonds with their exclusive frames/effects.
+- Test: `docker compose exec -T api npx tsx src/tests/spendActivity.ts` (registers accounts, sends a paid room gift,
+  checks total/claim/once-only/leaderboard/admin, then deletes its accounts).

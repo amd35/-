@@ -2168,3 +2168,98 @@ FROM (VALUES
 JOIN recharge_chests c ON c.slug = seed.chest_slug
 LEFT JOIN avatar_frames f ON f.slug = seed.frame_slug
 ON CONFLICT (seed_key) DO NOTHING;
+
+-- ------------------------------------- consumption support activity (spend chests)
+-- «نشاط دعم الاستهلاك»: every chest is claimed by hand once the member's real
+-- diamond consumption inside voice rooms (paid room gifts) reaches its threshold.
+-- Progress is recomputed from the `transactions` ledger, so it is never a mutable
+-- counter; `user_spend_chests` is the once-only claim ledger and snapshots the
+-- rewards it granted. This activity is fully independent from «نشاط الشحن».
+CREATE TABLE IF NOT EXISTS spend_chests (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  slug text NOT NULL UNIQUE,
+  name_ar text NOT NULL,
+  name_en text NOT NULL DEFAULT '',
+  subtitle_ar text NOT NULL DEFAULT '',
+  threshold_diamonds bigint NOT NULL CHECK (threshold_diamonds > 0),
+  chest_image_url text,
+  color text NOT NULL DEFAULT '#d4af37',
+  sort_order integer NOT NULL DEFAULT 0,
+  is_active boolean NOT NULL DEFAULT true,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS spend_chest_rewards (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  chest_id uuid NOT NULL REFERENCES spend_chests(id) ON DELETE CASCADE,
+  seed_key text UNIQUE,
+  kind text NOT NULL CHECK (kind IN ('frame', 'entry', 'badge', 'title')),
+  title_ar text NOT NULL DEFAULT '',
+  item_id uuid REFERENCES avatar_frames(id) ON DELETE SET NULL,
+  image_url text,
+  sort_order integer NOT NULL DEFAULT 0,
+  is_active boolean NOT NULL DEFAULT true,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS spend_chest_rewards_chest_idx ON spend_chest_rewards (chest_id, sort_order);
+
+CREATE TABLE IF NOT EXISTS user_spend_chests (
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  chest_id uuid NOT NULL REFERENCES spend_chests(id) ON DELETE CASCADE,
+  threshold_diamonds bigint NOT NULL,
+  rewards jsonb NOT NULL DEFAULT '[]'::jsonb,
+  unlocked_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (user_id, chest_id)
+);
+CREATE INDEX IF NOT EXISTS user_spend_chests_user_idx ON user_spend_chests (user_id, unlocked_at DESC);
+
+-- Chest-exclusive frames/effects for the consumption activity (never sold in the store).
+INSERT INTO avatar_frames
+  (slug, name, name_en, kind, design, price, rarity, duration_days, is_rare, sort_order, category, admin_only)
+SELECT * FROM (VALUES
+  ('spend-frame-golden',    'إطار داعم ذهبي حصري',     'Golden Supporter Frame',    'design', 'royal-crown',        0, 'legendary', 0, true, 970, 'frame', true),
+  ('spend-frame-royal',     'إطار داعم ملكي متحرك',    'Royal Supporter Frame',     'design', 'vip-eagle-amethyst', 0, 'vip',       0, true, 971, 'frame', true),
+  ('spend-frame-legendary', 'إطار داعم أسطوري',        'Legendary Supporter Frame', 'design', 'vip-eagle-diamond',  0, 'vip',       0, true, 972, 'frame', true),
+  ('spend-frame-diamond',   'إطار داعم ماسي',          'Diamond Supporter Frame',   'design', 'diamond-gold',       0, 'vip',       0, true, 973, 'frame', true),
+  ('spend-frame-imperial',  'إطار داعم إمبراطوري',     'Imperial Supporter Frame',  'design', 'vip-eagle-inferno',  0, 'vip',       0, true, 974, 'frame', true),
+  ('spend-entry-royal',     'تأثير دخول داعم ملكي',     'Royal Supporter Entry',     'design', 'crown',              0, 'vip',       0, true, 970, 'entry', true),
+  ('spend-entry-legendary', 'تأثير دخول داعم أسطوري',   'Legendary Supporter Entry','design', 'fireworks',          0, 'vip',       0, true, 971, 'entry', true),
+  ('spend-entry-imperial',  'تأثير دخول داعم إمبراطوري', 'Imperial Supporter Entry', 'design', 'fireworks',          0, 'vip',       0, true, 972, 'entry', true)
+) AS seed(slug, name, name_en, kind, design, price, rarity, duration_days, is_rare, sort_order, category, admin_only)
+ON CONFLICT (slug) DO NOTHING;
+
+INSERT INTO spend_chests (slug, name_ar, name_en, subtitle_ar, threshold_diamonds, color, sort_order)
+SELECT * FROM (VALUES
+  ('support-golden',    'صندوق الداعم الذهبي',     'Golden Supporter Chest',    'استهلاك 1,000,000 ماسة',  1000000::bigint,  '#d4af37', 10),
+  ('support-royal',     'صندوق الداعم الملكي',     'Royal Supporter Chest',     'استهلاك 5,000,000 ماسة',  5000000::bigint,  '#dc143c', 20),
+  ('support-legendary', 'صندوق الداعم الأسطوري',   'Legendary Supporter Chest', 'استهلاك 10,000,000 ماسة', 10000000::bigint, '#6a0dad', 30),
+  ('support-diamond',   'صندوق الداعم الماسي',     'Diamond Supporter Chest',   'استهلاك 20,000,000 ماسة', 20000000::bigint, '#38bdf8', 40),
+  ('support-imperial',  'صندوق الداعم الإمبراطوري', 'Imperial Supporter Chest',  'استهلاك 50,000,000 ماسة', 50000000::bigint, '#ff8c1a', 50)
+) AS seed(slug, name_ar, name_en, subtitle_ar, threshold_diamonds, color, sort_order)
+ON CONFLICT (slug) DO NOTHING;
+
+INSERT INTO spend_chest_rewards (chest_id, seed_key, kind, title_ar, item_id, image_url, sort_order)
+SELECT c.id, seed.seed_key, seed.kind, seed.title_ar, f.id, NULL, seed.sort_order
+FROM (VALUES
+  ('support-golden',    'support-golden-frame',    'frame', 'إطار دخول ذهبي',       'spend-frame-golden',    10),
+  ('support-golden',    'support-golden-badge',    'badge', 'شارة داعم مميز',        NULL,                    20),
+  ('support-golden',    'support-golden-title',    'title', 'لقب الداعم',            NULL,                    30),
+  ('support-royal',     'support-royal-frame',     'frame', 'إطار دخول متحرك',       'spend-frame-royal',     10),
+  ('support-royal',     'support-royal-title',     'title', 'لقب الداعم الملكي',      NULL,                    20),
+  ('support-royal',     'support-royal-entry',     'entry', 'تأثير دخول خاص',        'spend-entry-royal',     30),
+  ('support-legendary', 'support-legendary-frame', 'frame', 'إطار أسطوري',           'spend-frame-legendary', 10),
+  ('support-legendary', 'support-legendary-title', 'title', 'لقب ملك الاستهلاك',      NULL,                    20),
+  ('support-legendary', 'support-legendary-entry', 'entry', 'تأثير دخول مميز',        'spend-entry-legendary', 30),
+  ('support-legendary', 'support-legendary-badge', 'badge', 'شارة أسطورية حصرية',     NULL,                    40),
+  ('support-diamond',   'support-diamond-frame',   'frame', 'إطار ماسي',             'spend-frame-diamond',   10),
+  ('support-diamond',   'support-diamond-title',   'title', 'لقب الداعم الماسي',      NULL,                    20),
+  ('support-diamond',   'support-diamond-badge',   'badge', 'شارة ماسية حصرية',      NULL,                    30),
+  ('support-imperial',  'support-imperial-frame',  'frame', 'إطار إمبراطوري',         'spend-frame-imperial',   10),
+  ('support-imperial',  'support-imperial-title',  'title', 'لقب إمبراطور الدعم',      NULL,                    20),
+  ('support-imperial',  'support-imperial-badge',  'badge', 'شارة إمبراطورية حصرية',   NULL,                    30),
+  ('support-imperial',  'support-imperial-entry',  'entry', 'تأثير دخول إمبراطوري',    'spend-entry-imperial',   40)
+) AS seed(chest_slug, seed_key, kind, title_ar, frame_slug, sort_order)
+JOIN spend_chests c ON c.slug = seed.chest_slug
+LEFT JOIN avatar_frames f ON f.slug = seed.frame_slug
+ON CONFLICT (seed_key) DO NOTHING;
