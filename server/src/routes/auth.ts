@@ -1,4 +1,4 @@
-import { Router } from 'express';
+import { Router, type Request } from 'express';
 import bcrypt from 'bcryptjs';
 import crypto from 'node:crypto';
 import jwt from 'jsonwebtoken';
@@ -24,6 +24,8 @@ import { activeRankFor, isOfficialAdmin, serializeRankInfo } from '../ranks';
 import { getPublicUser } from '../serializers';
 import { getSettings } from '../settings';
 import { sendSms, smsConfigured } from '../sms';
+import { appBaseUrl, mailConfigured, resetEmail, sendMail, verificationEmail } from '../mail';
+import { sendWhatsappOtp, whatsappConfigured } from '../whatsapp';
 import {
   assertCapability,
   moderateAttachmentForUser,
@@ -74,6 +76,9 @@ interface UserRow {
   suspended_until?: string | null;
   provider: string;
   created_at: string;
+  last_login_at?: string | null;
+  token_version?: number;
+  google_sub?: string | null;
   phone_verified?: boolean;
   email_verified?: boolean;
 }
@@ -101,7 +106,92 @@ function serializeSelf(row: UserRow, frame: Awaited<ReturnType<typeof equippedFr
     provider: row.provider,
     createdAt: row.created_at,
     verified: Boolean(row.phone_verified || row.email_verified),
+    emailVerified: Boolean(row.email_verified),
+    phoneVerified: Boolean(row.phone_verified),
+    googleLinked: Boolean(row.google_sub),
+    lastLoginAt: row.last_login_at ?? null,
   };
+}
+
+/** When set, an unverified email blocks password login. */
+const REQUIRE_EMAIL_VERIFICATION = process.env.REQUIRE_EMAIL_VERIFICATION === '1';
+
+/** Records a successful sign-in for the admin accounts section. */
+async function recordLogin(userId: string, method: string, req: Request): Promise<void> {
+  await q('UPDATE users SET last_login_at = now(), last_seen_at = now() WHERE id = $1', [userId]);
+  await q('INSERT INTO login_events (user_id, method, ip, user_agent) VALUES ($1, $2, $3, $4)', [
+    userId,
+    method,
+    req.ip || null,
+    String(req.headers['user-agent'] || '').slice(0, 300) || null,
+  ]);
+}
+
+/**
+ * Creates a one-shot confirmation link for `email` and mails it. In a preview
+ * sandbox without a mail provider the link comes back so the flow can finish.
+ */
+function requestOrigin(req: Request): string {
+  const origin = String(req.headers.origin || '');
+  if (origin) return origin;
+  const host = String(req.headers['x-forwarded-host'] || req.headers.host || '');
+  if (!host) return '';
+  return `${String(req.headers['x-forwarded-proto'] || 'http')}://${host}`;
+}
+
+async function issueEmailVerification(userId: string, email: string, origin = '') {
+  const token = crypto.randomBytes(32).toString('hex');
+  const hash = crypto.createHash('sha256').update(token).digest('hex');
+  // Only the newest link stays valid.
+  await q(
+    'UPDATE email_verifications SET consumed_at = now() WHERE user_id = $1 AND consumed_at IS NULL',
+    [userId]
+  );
+  await q(
+    `INSERT INTO email_verifications (user_id, email, token_hash, expires_at)
+     VALUES ($1, $2, $3, now() + interval '24 hours')`,
+    [userId, email, hash]
+  );
+  const link = `${appBaseUrl(origin)}/verify-email?token=${token}`;
+  let sent = false;
+  if (mailConfigured()) {
+    try {
+      sent = await sendMail({ to: email, ...verificationEmail(link, email) });
+    } catch (error) {
+      console.error('[auth] verification mail failed', (error as Error).message);
+    }
+  }
+  return {
+    sent,
+    delivery: sent ? 'email' : 'unconfigured',
+    devLink: isPreview && !sent ? link : undefined,
+  };
+}
+
+/** Google `tokeninfo` check shared by Google sign-in and Google linking. */
+async function googleIdentity(idToken: string, accessToken: string) {
+  const clientId = publicGoogleClientId();
+  if (!clientId) {
+    throw new HttpError(503, 'Google sign-in is not configured', 'google_not_configured');
+  }
+  if (!idToken && !accessToken) throw new HttpError(400, 'Missing Google credential', 'missing_token');
+  const query = idToken
+    ? `id_token=${encodeURIComponent(idToken)}`
+    : `access_token=${encodeURIComponent(accessToken)}`;
+  const response = await fetch(`https://oauth2.googleapis.com/tokeninfo?${query}`);
+  if (!response.ok) throw new HttpError(401, 'Google token rejected', 'invalid_google_token');
+  const info = (await response.json()) as {
+    aud?: string;
+    sub?: string;
+    email?: string;
+    email_verified?: string | boolean;
+    name?: string;
+    picture?: string;
+  };
+  if (info.aud !== clientId || !info.email) {
+    throw new HttpError(401, 'Google token does not match this app', 'invalid_google_token');
+  }
+  return info;
 }
 
 export async function buildMe(userId: string) {
@@ -271,6 +361,11 @@ router.post(
 
     await applyReferral(req.body?.ref, created.id);
 
+    // Email signups get a real confirmation link; phone signups are already verified by OTP.
+    const emailVerification = email
+      ? await issueEmailVerification(created.id, email, requestOrigin(req))
+      : null;
+
     await notify(
       created.id,
       'welcome',
@@ -278,8 +373,13 @@ router.post(
       'لديك 5 محاولات مجانية يومياً لمكالمات الصوت والفيديو',
       { freeCalls: (await getSettings()).free_calls_per_day }
     );
+    await recordLogin(created.id, 'register', req);
 
-    res.status(201).json({ token: signUserToken(created.id), ...(await buildMe(created.id)) });
+    res.status(201).json({
+      token: signUserToken(created.id, created.token_version ?? 0),
+      ...(await buildMe(created.id)),
+      emailVerification,
+    });
   })
 );
 
@@ -310,9 +410,13 @@ router.post(
       await recordAttempt(identifier, 'login');
       throw new HttpError(401, 'Wrong account or password', 'invalid_credentials');
     }
+    // Optional strict mode: an account whose email is still unconfirmed cannot sign in.
+    if (REQUIRE_EMAIL_VERIFICATION && user.email && !user.email_verified) {
+      throw new HttpError(403, 'Verify your email address first', 'email_unverified');
+    }
     await clearAttempts(identifier, 'login');
-    await q('UPDATE users SET last_seen_at = now() WHERE id = $1', [user.id]);
-    res.json({ token: signUserToken(user.id), ...(await buildMe(user.id)) });
+    await recordLogin(user.id, 'password', req);
+    res.json({ token: signUserToken(user.id, user.token_version ?? 0), ...(await buildMe(user.id)) });
   })
 );
 
@@ -321,33 +425,57 @@ router.post(
   asyncHandler(async (req, res) => {
     const phone = normalizePhone(req.body?.phone || '');
     if (!phone || phone.length < 8) throw new HttpError(400, 'Invalid phone number', 'invalid_phone');
+    const purposeRaw = String(req.body?.purpose || 'register');
+    const purpose = ['register', 'login', 'link'].includes(purposeRaw) ? purposeRaw : 'register';
     await assertNotThrottled(phone, 'otp');
 
     const code = randomNumericCode(6);
     const hash = await bcrypt.hash(code, 8);
+    // One live code per phone: issuing a new one cancels the previous code.
+    await q(
+      'UPDATE otp_codes SET consumed_at = now() WHERE phone = $1 AND purpose = $2 AND consumed_at IS NULL',
+      [phone, purpose]
+    );
     await q(
       `INSERT INTO otp_codes (phone, code_hash, purpose, expires_at)
-       VALUES ($1, $2, 'register', now() + interval '5 minutes')`,
-      [phone, hash]
+       VALUES ($1, $2, $3, now() + interval '5 minutes')`,
+      [phone, hash, purpose]
     );
     await recordAttempt(phone, 'otp');
 
-    const smsReady = smsConfigured();
-    if (smsReady) {
+    // WhatsApp Cloud API first (the official number), then the optional SMS gateway.
+    let delivery: 'whatsapp' | 'sms' | 'unconfigured' = 'unconfigured';
+    if (whatsappConfigured()) {
+      try {
+        await sendWhatsappOtp(phone, code);
+        delivery = 'whatsapp';
+      } catch (error) {
+        console.error('[auth] whatsapp delivery failed', (error as Error).message);
+      }
+    }
+    if (delivery === 'unconfigured' && smsConfigured()) {
       try {
         await sendSms(phone, `${code} is your Yalla Phone verification code. It expires in 5 minutes.`);
+        delivery = 'sms';
       } catch (error) {
         console.error('[auth] sms delivery failed', (error as Error).message);
-        throw new HttpError(502, 'Could not send the SMS code, please try again', 'sms_failed');
+        throw new HttpError(502, 'Could not send the verification code, please try again', 'sms_failed');
       }
+    }
+    if (delivery === 'unconfigured' && !isPreview) {
+      throw new HttpError(
+        502,
+        'No verification channel is configured (WhatsApp or SMS)',
+        'otp_unavailable'
+      );
     }
 
     res.json({
       sent: true,
       expiresInSeconds: 300,
-      delivery: smsReady ? 'sms' : 'unconfigured',
-      // Preview-only convenience: without an SMS gateway the code is echoed to the app.
-      devCode: isPreview && !smsReady ? code : undefined,
+      delivery,
+      // Preview-only convenience: without a provider the code is echoed to the app.
+      devCode: isPreview && delivery === 'unconfigured' ? code : undefined,
     });
   })
 );
@@ -358,12 +486,14 @@ router.post(
     const phone = normalizePhone(req.body?.phone || '');
     const code = String(req.body?.code || '').trim();
     if (!phone || !code) throw new HttpError(400, 'Phone and code are required', 'missing_code');
+    const purposeRaw = String(req.body?.purpose || 'register');
+    const purpose = ['register', 'login', 'link'].includes(purposeRaw) ? purposeRaw : 'register';
 
     const row = await one<{ id: string; code_hash: string; attempts: number }>(
       `SELECT id, code_hash, attempts FROM otp_codes
-       WHERE phone = $1 AND consumed_at IS NULL AND expires_at > now()
+       WHERE phone = $1 AND purpose = $2 AND consumed_at IS NULL AND expires_at > now()
        ORDER BY created_at DESC LIMIT 1`,
-      [phone]
+      [phone, purpose]
     );
     if (!row) throw new HttpError(400, 'Code expired, request a new one', 'code_expired');
     if (row.attempts >= 5) throw new HttpError(429, 'Too many attempts for this code', 'code_locked');
@@ -378,57 +508,291 @@ router.post(
   })
 );
 
+// ------------------------------------------------------------ email confirmation
+router.post(
+  '/verify-email',
+  asyncHandler(async (req, res) => {
+    const token = String(req.body?.token || '').trim();
+    if (!token) throw new HttpError(400, 'Missing verification link', 'missing_token');
+    const hash = crypto.createHash('sha256').update(token).digest('hex');
+    const row = await one<{ id: string; user_id: string; email: string }>(
+      `SELECT id, user_id, email FROM email_verifications
+       WHERE token_hash = $1 AND consumed_at IS NULL AND expires_at > now() LIMIT 1`,
+      [hash]
+    );
+    if (!row) {
+      throw new HttpError(400, 'This verification link is invalid or expired', 'invalid_token');
+    }
+    const taken = await one('SELECT 1 FROM users WHERE lower(email) = $2 AND id <> $1', [
+      row.user_id,
+      row.email,
+    ]);
+    if (taken) throw new HttpError(409, 'This email is already used by another account', 'email_taken');
+    await tx(async (c) => {
+      await c.query('UPDATE users SET email = $2, email_verified = true WHERE id = $1', [
+        row.user_id,
+        row.email,
+      ]);
+      await c.query('UPDATE email_verifications SET consumed_at = now() WHERE id = $1', [row.id]);
+    });
+    res.json({ verified: true, email: row.email });
+  })
+);
+
+router.post(
+  '/verify-email/resend',
+  asyncHandler(async (req, res) => {
+    // Signed in: the account's own address. Signed out: the address typed on the form.
+    let user: { id: string; email: string | null; email_verified: boolean } | null = null;
+    try {
+      const me = await currentUser(req);
+      user = await one('SELECT id, email, email_verified FROM users WHERE id = $1', [me.id]);
+    } catch {
+      user = null;
+    }
+    const email = user ? user.email : normalizeEmail(req.body?.email || '');
+    if (user?.email_verified) {
+      res.json({ sent: false, alreadyVerified: true });
+      return;
+    }
+    if (!email || !isValidEmail(email)) {
+      throw new HttpError(400, 'Invalid email address', 'invalid_email');
+    }
+    await assertNotThrottled(`verify:${email}`, 'verify_email');
+    await recordAttempt(`verify:${email}`, 'verify_email');
+
+    let target = user;
+    if (!target) {
+      target = await one('SELECT id, email, email_verified FROM users WHERE lower(email) = $1', [
+        email,
+      ]);
+    }
+    // Unknown address: answer as if sent, so the form cannot probe accounts.
+    if (!target) {
+      res.json({ sent: true, delivery: mailConfigured() ? 'email' : 'unconfigured' });
+      return;
+    }
+    res.json(await issueEmailVerification(target.id, target.email || email, requestOrigin(req)));
+  })
+);
+
+// --------------------------------------------------------- linked sign-in methods
+router.get(
+  '/methods',
+  requireAuth(),
+  asyncHandler(async (req, res) => {
+    const row = await one<{
+      email: string | null;
+      email_verified: boolean;
+      phone: string | null;
+      phone_verified: boolean;
+      google_sub: string | null;
+      password_hash: string | null;
+    }>(
+      `SELECT email, email_verified, phone, phone_verified, google_sub, password_hash
+       FROM users WHERE id = $1`,
+      [reqUser(req).id]
+    );
+    res.json({
+      email: row?.email ?? null,
+      emailVerified: Boolean(row?.email_verified),
+      phone: row?.phone ?? null,
+      phoneVerified: Boolean(row?.phone_verified),
+      googleLinked: Boolean(row?.google_sub),
+      hasPassword: Boolean(row?.password_hash),
+    });
+  })
+);
+
+router.post(
+  '/link/email',
+  requireAuth(),
+  asyncHandler(async (req, res) => {
+    const me = reqUser(req).id;
+    const email = normalizeEmail(req.body?.email || '');
+    if (!isValidEmail(email)) throw new HttpError(400, 'Invalid email address', 'invalid_email');
+    const own = await one<{ password_hash: string | null }>(
+      'SELECT password_hash FROM users WHERE id = $1',
+      [me]
+    );
+    // Changing the address on an existing account needs the current password.
+    if (own?.password_hash) {
+      const ok = await bcrypt.compare(String(req.body?.password || ''), own.password_hash);
+      if (!ok) throw new HttpError(401, 'Password is wrong', 'invalid_credentials');
+    }
+    const taken = await one('SELECT 1 FROM users WHERE lower(email) = $1 AND id <> $2', [email, me]);
+    if (taken) throw new HttpError(409, 'This email is already registered', 'email_taken');
+    await assertNotThrottled(`verify:${email}`, 'verify_email');
+    await recordAttempt(`verify:${email}`, 'verify_email');
+    res.json(await issueEmailVerification(me, email, requestOrigin(req)));
+  })
+);
+
+router.post(
+  '/link/phone/request',
+  requireAuth(),
+  asyncHandler(async (req, res) => {
+    const me = reqUser(req).id;
+    const phone = normalizePhone(req.body?.phone || '');
+    if (!phone || phone.length < 8) throw new HttpError(400, 'Invalid phone number', 'invalid_phone');
+    const taken = await one('SELECT 1 FROM users WHERE phone = $1 AND id <> $2', [phone, me]);
+    if (taken) throw new HttpError(409, 'This phone number is already registered', 'phone_taken');
+    await assertNotThrottled(phone, 'otp');
+    const code = randomNumericCode(6);
+    await q(
+      'UPDATE otp_codes SET consumed_at = now() WHERE phone = $1 AND purpose = $2 AND consumed_at IS NULL',
+      [phone, 'link']
+    );
+    await q(
+      `INSERT INTO otp_codes (phone, code_hash, purpose, expires_at)
+       VALUES ($1, $2, 'link', now() + interval '5 minutes')`,
+      [phone, await bcrypt.hash(code, 8)]
+    );
+    await recordAttempt(phone, 'otp');
+    let delivery: 'whatsapp' | 'sms' | 'unconfigured' = 'unconfigured';
+    if (whatsappConfigured()) {
+      try {
+        await sendWhatsappOtp(phone, code);
+        delivery = 'whatsapp';
+      } catch (error) {
+        console.error('[auth] whatsapp delivery failed', (error as Error).message);
+      }
+    }
+    if (delivery === 'unconfigured' && smsConfigured()) {
+      await sendSms(phone, `${code} is your Yalla Phone verification code. It expires in 5 minutes.`);
+      delivery = 'sms';
+    }
+    if (delivery === 'unconfigured' && !isPreview) {
+      throw new HttpError(502, 'No verification channel is configured', 'otp_unavailable');
+    }
+    res.json({
+      sent: true,
+      expiresInSeconds: 300,
+      delivery,
+      devCode: isPreview && delivery === 'unconfigured' ? code : undefined,
+    });
+  })
+);
+
+router.post(
+  '/link/phone/verify',
+  requireAuth(),
+  asyncHandler(async (req, res) => {
+    const me = reqUser(req).id;
+    const phone = normalizePhone(req.body?.phone || '');
+    const code = String(req.body?.code || '').trim();
+    if (!phone || !code) throw new HttpError(400, 'Phone and code are required', 'missing_code');
+    const row = await one<{ id: string; code_hash: string; attempts: number }>(
+      `SELECT id, code_hash, attempts FROM otp_codes
+       WHERE phone = $1 AND purpose = 'link' AND consumed_at IS NULL AND expires_at > now()
+       ORDER BY created_at DESC LIMIT 1`,
+      [phone]
+    );
+    if (!row) throw new HttpError(400, 'Code expired, request a new one', 'code_expired');
+    if (row.attempts >= 5) throw new HttpError(429, 'Too many attempts for this code', 'code_locked');
+    const ok = await bcrypt.compare(code, row.code_hash);
+    await q('UPDATE otp_codes SET attempts = attempts + 1 WHERE id = $1', [row.id]);
+    if (!ok) throw new HttpError(400, 'Wrong verification code', 'invalid_code');
+    const taken = await one('SELECT 1 FROM users WHERE phone = $1 AND id <> $2', [phone, me]);
+    if (taken) throw new HttpError(409, 'This phone number is already registered', 'phone_taken');
+    await tx(async (c) => {
+      await c.query('UPDATE users SET phone = $2, phone_verified = true WHERE id = $1', [me, phone]);
+      await c.query('UPDATE otp_codes SET consumed_at = now() WHERE id = $1', [row.id]);
+    });
+    res.json({ verified: true, phone });
+  })
+);
+
+router.post(
+  '/link/google',
+  requireAuth(),
+  asyncHandler(async (req, res) => {
+    const me = reqUser(req).id;
+    const info = await googleIdentity(String(req.body?.idToken || ''), String(req.body?.accessToken || ''));
+    const googleSub = info.sub ? String(info.sub) : null;
+    const email = normalizeEmail(info.email || '');
+    if (!googleSub) throw new HttpError(401, 'Google token rejected', 'invalid_google_token');
+    const linkedElsewhere = await one('SELECT 1 FROM users WHERE google_sub = $1 AND id <> $2', [
+      googleSub,
+      me,
+    ]);
+    if (linkedElsewhere) {
+      throw new HttpError(409, 'This Google account is linked to another user', 'google_taken');
+    }
+    const emailElsewhere = await one('SELECT 1 FROM users WHERE lower(email) = $1 AND id <> $2', [
+      email,
+      me,
+    ]);
+    if (emailElsewhere) {
+      throw new HttpError(409, 'This email is already registered', 'email_taken');
+    }
+    const own = await one<{ email: string | null }>('SELECT email FROM users WHERE id = $1', [me]);
+    await q(
+      `UPDATE users SET google_sub = $2,
+         email = COALESCE(email, $3), email_verified = (email_verified OR email IS NULL OR email = $3)
+       WHERE id = $1`,
+      [me, googleSub, own?.email ? null : email]
+    );
+    res.json({ linked: true, email: own?.email || email });
+  })
+);
+
+// «الخروج من جميع الأجهزة»: bump the session generation; this device gets a fresh token.
+router.post(
+  '/logout-all',
+  requireAuth(),
+  asyncHandler(async (req, res) => {
+    const me = reqUser(req).id;
+    const row = await one<{ token_version: number }>(
+      'UPDATE users SET token_version = token_version + 1 WHERE id = $1 RETURNING token_version',
+      [me]
+    );
+    res.json({ token: signUserToken(me, Number(row?.token_version ?? 1)) });
+  })
+);
+
 router.post(
   '/google',
   asyncHandler(async (req, res) => {
     const idToken = String(req.body?.idToken || '');
     const accessToken = String(req.body?.accessToken || '');
-    const clientId = publicGoogleClientId();
-    if (!clientId) {
-      throw new HttpError(
-        503,
-        'Google sign-in needs a Google OAuth client. Add GOOGLE_CLIENT_ID to enable it.',
-        'google_not_configured'
-      );
-    }
-    if (!idToken && !accessToken) throw new HttpError(400, 'Missing Google credential', 'missing_token');
-
-    // The browser gets an ID token (implicit flow) or an access token (popup flow);
-    // tokeninfo validates either and reports the audience it was issued for.
-    const query = idToken
-      ? `id_token=${encodeURIComponent(idToken)}`
-      : `access_token=${encodeURIComponent(accessToken)}`;
-    const response = await fetch(`https://oauth2.googleapis.com/tokeninfo?${query}`);
-    if (!response.ok) throw new HttpError(401, 'Google token rejected', 'invalid_google_token');
-    const info = (await response.json()) as {
-      aud?: string;
-      email?: string;
-      email_verified?: string | boolean;
-      name?: string;
-      picture?: string;
-    };
-    if (info.aud !== clientId || !info.email) {
-      throw new HttpError(401, 'Google token does not match this app', 'invalid_google_token');
-    }
-    const email = normalizeEmail(info.email);
-    let user = await one<UserRow>('SELECT * FROM users WHERE email = $1', [email]);
+    const info = await googleIdentity(idToken, accessToken);
+    const email = normalizeEmail(info.email || '');
+    const googleSub = info.sub ? String(info.sub) : null;
+    // One Google identity maps to exactly one account: match the subject first, then the email.
+    let user = googleSub
+      ? await one<UserRow>('SELECT * FROM users WHERE google_sub = $1', [googleSub])
+      : null;
+    if (!user) user = await one<UserRow>('SELECT * FROM users WHERE lower(email) = $1', [email]);
     let newUserId: string | null = null;
     if (!user) {
       const created = await tx(async (c) => {
         const { rows } = await c.query<UserRow>(
-          `INSERT INTO users (email, display_name, avatar_url, provider, email_verified)
-           VALUES ($1, $2, $3, 'google', true) RETURNING *`,
-          [email, (info.name || email.split('@')[0]).slice(0, 60), info.picture || null]
+          `INSERT INTO users (email, display_name, avatar_url, provider, email_verified, google_sub)
+           VALUES ($1, $2, $3, 'google', true, $4) RETURNING *`,
+          [
+            email,
+            (info.name || email.split('@')[0]).slice(0, 60),
+            info.picture || null,
+            googleSub,
+          ]
         );
         await c.query('INSERT INTO wallets (user_id) VALUES ($1)', [rows[0].id]);
         return rows[0];
       });
       user = created;
       newUserId = created.id;
+    } else if (!user.google_sub && googleSub) {
+      // Same verified email: attach the Google identity to the existing UID.
+      await q('UPDATE users SET google_sub = $2, email_verified = true WHERE id = $1', [
+        user.id,
+        googleSub,
+      ]);
     }
     if (newUserId) await applyReferral(req.body?.ref, newUserId);
     if (user.is_banned) throw new HttpError(403, 'This account is banned', 'banned');
-    res.json({ token: signUserToken(user.id), ...(await buildMe(user.id)) });
+    await recordLogin(user.id, 'google', req);
+    res.json({ token: signUserToken(user.id, user.token_version ?? 0), ...(await buildMe(user.id)) });
   })
 );
 
@@ -453,11 +817,22 @@ router.post(
       [user.id, hash]
     );
     await recordAttempt(email, 'reset');
+
+    // The mailed link opens the reset form with the token already filled in.
+    const link = `${appBaseUrl(requestOrigin(req))}/forgot?token=${token}`;
+    let sent = false;
+    if (mailConfigured()) {
+      try {
+        sent = await sendMail({ to: email, ...resetEmail(link) });
+      } catch (error) {
+        console.error('[auth] reset mail failed', (error as Error).message);
+      }
+    }
     res.json({
       sent: true,
       expiresInSeconds: 1800,
-      delivery: process.env.SMTP_URL ? 'email' : 'unconfigured',
-      devToken: isPreview && !process.env.SMTP_URL ? token : undefined,
+      delivery: sent ? 'email' : 'unconfigured',
+      devToken: isPreview && !sent ? token : undefined,
     });
   })
 );

@@ -2512,3 +2512,34 @@ ALTER TABLE users ADD COLUMN IF NOT EXISTS referral_code text;
 UPDATE users SET referral_code = gen_referral_code() WHERE referral_code IS NULL;
 ALTER TABLE users ALTER COLUMN referral_code SET DEFAULT gen_referral_code();
 CREATE UNIQUE INDEX IF NOT EXISTS users_referral_code_key ON users (referral_code);
+
+-- ------------------------------------------------------------ authentication
+-- Sessions: bumping `token_version` signs the account out of every other device.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS token_version integer NOT NULL DEFAULT 0;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS last_login_at timestamptz;
+-- Google account subject (`sub`), so one Google identity maps to one UID only.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS google_sub text;
+CREATE UNIQUE INDEX IF NOT EXISTS users_google_sub_key ON users (google_sub) WHERE google_sub IS NOT NULL;
+
+-- One-shot email confirmation links; signup and «ربط البريد» both use this table.
+CREATE TABLE IF NOT EXISTS email_verifications (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  email text NOT NULL,
+  token_hash text NOT NULL UNIQUE,
+  expires_at timestamptz NOT NULL,
+  consumed_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS email_verifications_user_idx ON email_verifications (user_id, created_at DESC);
+
+-- Login history for the admin accounts section (never stores passwords or OTPs).
+CREATE TABLE IF NOT EXISTS login_events (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  method text NOT NULL,
+  ip text,
+  user_agent text,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS login_events_user_idx ON login_events (user_id, created_at DESC);

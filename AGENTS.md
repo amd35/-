@@ -95,6 +95,32 @@
   then skips WebRTC signaling: `web/src/components/BotCall.tsx` draws her portrait on a canvas captured as a
   MediaStream and speaks her lines with the device speech engine (shown as captions when no voice exists).
 
+## Authentication (accounts, sessions, verification)
+- One UID per person: email, phone and Google are **linked methods** on the same `users` row, never parallel accounts.
+  `GET /api/auth/methods` lists them; `POST /api/auth/link/email` (mails a confirmation link),
+  `POST /api/auth/link/phone/request|verify` (OTP, `purpose = 'link'`) and `POST /api/auth/link/google`
+  attach a method after proving ownership. A method already owned by another UID is refused (409).
+- Email signup stores the account immediately with `email_verified = false` and mails a one-shot link
+  (`email_verifications`, SHA-256 token, 24 h) built from `APP_PUBLIC_URL` or the caller's own origin.
+  `/verify-email?token=…` (page `web/src/pages/VerifyEmail.tsx`) confirms it; `/auth/verify-email/resend` reissues.
+  `REQUIRE_EMAIL_VERIFICATION=1` turns an unconfirmed email into a hard login block (`email_unverified`).
+- Mail: `server/src/mail.ts` uses Resend (`RESEND_API_KEY`) or a JSON webhook (`EMAIL_API_URL` + `EMAIL_API_KEY`),
+  sender `MAIL_FROM`. With no provider the API reports `delivery: 'unconfigured'` and, **only** in preview mode,
+  returns the link (`devLink`) / reset token so the flow can be finished in the sandbox. Password reset uses the
+  same channel and opens `/forgot?token=…`.
+- Phone OTP: `server/src/whatsapp.ts` sends from the official WhatsApp Business number through the Cloud API
+  (`WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, approved auth template `WHATSAPP_OTP_TEMPLATE`
+  + `WHATSAPP_OTP_TEMPLATE_LANG`, default `ar`). Without a template it sends the Arabic text message (24 h window).
+  `server/src/sms.ts` (Twilio / `SMS_PROVIDER_URL`) stays as the fallback. 6 digits, 5 minutes, one live code per
+  phone+purpose (a new request cancels the old one), 5 attempts per code, 12 requests / 15 min throttle.
+  Outside preview, no configured channel returns `502 otp_unavailable` instead of a fake success.
+- Sessions are 30-day JWTs carrying `ver = users.token_version`. `POST /api/auth/logout-all` bumps the column and
+  returns a fresh token, so every other device gets `401 session_revoked` on its next call. Passwords are bcrypt only;
+  OTPs are bcrypt-hashed in `otp_codes`.
+- Every successful sign-in/registration writes `login_events` (method, IP, user agent) and updates
+  `users.last_login_at`. Admin → «المستخدمون» shows verification pills, last login and a «سجل الدخول» sheet;
+  `GET /api/admin/accounts/stats` feeds the counters. Neither route ever exposes password hashes or OTP codes.
+
 ## Preview specifics
 - `web/vite.config.ts` adds the sandbox host wildcard and the public preview host to `allowedHosts`
   only when `BASE44_PREVIEW_MODE === '1'`; `__VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS` is passed through.

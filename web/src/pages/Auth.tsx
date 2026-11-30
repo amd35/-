@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../lib/api';
+import { authError } from '../lib/authErrors';
 import { useAuth } from '../lib/auth';
 import { useI18n } from '../lib/i18n';
 import { Icon, useToast } from '../lib/ui';
@@ -51,7 +52,7 @@ export function Login() {
       await login(identifier.trim(), password);
       navigate('/', { replace: true });
     } catch (err) {
-      setError((err as Error).message);
+      setError(authError(err));
     } finally {
       setBusy(false);
     }
@@ -107,10 +108,13 @@ export function Register() {
   const navigate = useNavigate();
   const toast = useToast();
   const [mode, setMode] = useState<'email' | 'phone'>('email');
-  const [name, setName] = useState('');
+  const [firstName, setFirstName] = useState('');
+  const [lastName, setLastName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
+  const [confirm, setConfirm] = useState('');
+  const [registered, setRegistered] = useState(false);
   const [country, setCountry] = useState('IQ');
   const [otpSent, setOtpSent] = useState(false);
   const [code, setCode] = useState('');
@@ -120,8 +124,9 @@ export function Register() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    if (token) navigate('/', { replace: true });
-  }, [token, navigate]);
+    // A fresh signup goes to the verification screen, not straight home.
+    if (token && !registered) navigate('/', { replace: true });
+  }, [token, navigate, registered]);
 
   const requestCode = async () => {
     setError(null);
@@ -133,12 +138,14 @@ export function Register() {
       });
       setOtpSent(true);
       setDevCode(response.devCode ?? null);
-      if (response.devCode) toast.push(`Demo code: ${response.devCode}`, 'info');
+      if (response.devCode) toast.push(`رمز المعاينة: ${response.devCode}`, 'info');
       else if (response.delivery === 'unconfigured') {
-        toast.push('SMS gateway is not configured yet', 'error');
+        toast.push('خدمة إرسال الرموز غير مفعّلة بعد', 'error');
+      } else if (response.delivery === 'whatsapp') {
+        toast.push('تم إرسال رمز التحقق إلى واتساب', 'success');
       }
     } catch (err) {
-      setError((err as Error).message);
+      setError(authError(err));
     } finally {
       setBusy(false);
     }
@@ -153,9 +160,9 @@ export function Register() {
         body: { phone, code },
       });
       setPhoneToken(response.phoneToken);
-      toast.push(t('verify'), 'success');
+      toast.push('تم التحقق من رقم الهاتف', 'success');
     } catch (err) {
-      setError((err as Error).message);
+      setError(authError(err));
     } finally {
       setBusy(false);
     }
@@ -164,14 +171,23 @@ export function Register() {
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     setError(null);
+    const displayName = `${firstName} ${lastName}`.trim();
+    if (displayName.length < 2) {
+      setError('أدخل اسمك الأول واسمك الأخير');
+      return;
+    }
     if (mode === 'phone' && !phoneToken) {
-      setError('Verify your phone number first');
+      setError('تحقق من رقم هاتفك أولاً');
+      return;
+    }
+    if (password !== confirm) {
+      setError('كلمتا المرور غير متطابقتين');
       return;
     }
     setBusy(true);
     try {
-      await register({
-        displayName: name,
+      const result = await register({
+        displayName,
         password,
         country,
         email: mode === 'email' ? email : undefined,
@@ -180,9 +196,14 @@ export function Register() {
         ref: getStatusRef() || undefined,
       });
       clearStatusRef();
-      navigate('/', { replace: true });
+      setRegistered(true);
+      // Email signups land on the confirmation screen; phone signups are already verified.
+      if (mode === 'email') {
+        navigate('/verify-email', { replace: true, state: { email, devLink: result.devLink } });
+      }
+      else navigate('/', { replace: true });
     } catch (err) {
-      setError((err as Error).message);
+      setError(authError(err));
     } finally {
       setBusy(false);
     }
@@ -201,9 +222,25 @@ export function Register() {
           </button>
         </div>
 
-        <div className="field">
-          <label>{t('name')}</label>
-          <input className="input" value={name} onChange={(event) => setName(event.target.value)} placeholder="Ali" />
+        <div className="inline" style={{ gap: 8, alignItems: 'flex-start' }}>
+          <div className="field" style={{ flex: 1 }}>
+            <label>الاسم الأول</label>
+            <input
+              className="input"
+              value={firstName}
+              onChange={(event) => setFirstName(event.target.value)}
+              placeholder="علي"
+            />
+          </div>
+          <div className="field" style={{ flex: 1 }}>
+            <label>الاسم الأخير</label>
+            <input
+              className="input"
+              value={lastName}
+              onChange={(event) => setLastName(event.target.value)}
+              placeholder="حسين"
+            />
+          </div>
         </div>
 
         {mode === 'email' ? (
@@ -273,6 +310,18 @@ export function Register() {
           <span className="hint">{t('passwordHint')}</span>
         </div>
 
+        <div className="field">
+          <label>تأكيد كلمة المرور</label>
+          <input
+            className="input"
+            type="password"
+            value={confirm}
+            onChange={(event) => setConfirm(event.target.value)}
+            placeholder="••••••••"
+            dir="ltr"
+          />
+        </div>
+
         {error ? <div className="error-text">{error}</div> : null}
         <button className="btn btn-primary btn-block" disabled={busy}>
           {busy ? <span className="spinner" /> : t('createAccount')}
@@ -289,10 +338,12 @@ export function ForgotPassword() {
   const { t } = useI18n();
   const navigate = useNavigate();
   const toast = useToast();
+  // A mailed reset link opens this page with the token already in the address.
+  const [params] = useSearchParams();
   const [email, setEmail] = useState('');
-  const [token, setToken] = useState('');
+  const [token, setToken] = useState(params.get('token') || '');
   const [password, setPassword] = useState('');
-  const [stage, setStage] = useState<'request' | 'reset'>('request');
+  const [stage, setStage] = useState<'request' | 'reset'>(params.get('token') ? 'reset' : 'request');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -305,12 +356,13 @@ export function ForgotPassword() {
         body: { email },
       });
       setStage('reset');
+      toast.push('تم إرسال رابط استعادة كلمة المرور إلى بريدك', 'success');
       if (response.devToken) {
         setToken(response.devToken);
-        toast.push('Reset token filled in (preview mode)', 'info');
+        toast.push('رمز الاستعادة (وضع المعاينة)', 'info');
       }
     } catch (err) {
-      setError((err as Error).message);
+      setError(authError(err));
     } finally {
       setBusy(false);
     }
@@ -321,10 +373,10 @@ export function ForgotPassword() {
     setError(null);
     try {
       await api('/auth/reset-password', { method: 'POST', body: { token, password } });
-      toast.push(t('saved'), 'success');
+      toast.push('تم تعيين كلمة المرور الجديدة', 'success');
       navigate('/login');
     } catch (err) {
-      setError((err as Error).message);
+      setError(authError(err));
     } finally {
       setBusy(false);
     }

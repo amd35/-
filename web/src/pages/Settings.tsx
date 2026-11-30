@@ -8,8 +8,18 @@ import { useNotify } from '../lib/notifyCenter';
 import { formatCoins, formatCountdown, Icon, Sheet, useCountdown, useToast } from '../lib/ui';
 import { AppShell } from '../components/AppShell';
 import { GiftCodeSheet } from '../components/GiftCodeSheet';
+import { LoginMethodsSheet } from '../components/auth/LoginMethodsSheet';
 
-type SheetKind = 'gift' | 'password' | 'privacy' | 'calls' | 'support' | 'about' | 'delete' | null;
+type SheetKind =
+  | 'gift'
+  | 'password'
+  | 'privacy'
+  | 'calls'
+  | 'support'
+  | 'about'
+  | 'delete'
+  | 'login'
+  | null;
 
 export default function Settings() {
   const { me, refresh, logout } = useAuth();
@@ -191,6 +201,26 @@ export default function Settings() {
             </div>
             <Icon name="arrowLeft" size={17} />
           </div>
+
+          <div className="row" onClick={() => setSheet('login')}>
+            <Icon name="shield" size={19} />
+            <div className="row-main">
+              <div className="row-title">طرق الدخول</div>
+              <div className="row-sub">البريد الإلكتروني • واتساب • جوجل</div>
+            </div>
+            <Icon name="arrowLeft" size={17} />
+          </div>
+
+          {me?.user.email && !me.user.emailVerified ? (
+            <div className="row" onClick={() => navigate('/verify-email')}>
+              <Icon name="mail" size={19} />
+              <div className="row-main">
+                <div className="row-title">تأكيد بريدك الإلكتروني</div>
+                <div className="row-sub">لم يتم التحقق بعد — اضغط لإرسال الرابط</div>
+              </div>
+              <Icon name="arrowLeft" size={17} />
+            </div>
+          ) : null}
 
           <div className="row" onClick={() => setSheet('password')}>
             <Icon name="lock" size={19} />
@@ -394,6 +424,8 @@ export default function Settings() {
       </Sheet>
 
       <GiftCodeSheet open={sheet === 'gift'} onClose={() => setSheet(null)} />
+
+      <LoginMethodsSheet open={sheet === 'login'} onClose={() => setSheet(null)} />
 
       <Sheet open={sheet === 'calls'} onClose={() => setSheet(null)} title={t('callSettings')}>
         <div className="stack">

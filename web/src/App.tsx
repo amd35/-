@@ -14,6 +14,7 @@ import { LevelUpOverlay } from './components/LevelUpOverlay';
 import { BottomNav } from './components/AppShell';
 import Welcome from './pages/Welcome';
 import { Login, Register, ForgotPassword } from './pages/Auth';
+import VerifyEmail from './pages/VerifyEmail';
 import Home from './pages/Home';
 import Chats from './pages/Chats';
 import ChatRoom from './pages/ChatRoom';
@@ -85,6 +86,7 @@ export default function App() {
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
         <Route path="/forgot" element={<ForgotPassword />} />
+        <Route path="/verify-email" element={<VerifyEmail />} />
         <Route
           path="/"
           element={

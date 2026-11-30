@@ -31,6 +31,11 @@ export interface SelfUser {
   provider: string;
   createdAt: string;
   verified?: boolean;
+  /** Email confirmation state (drives the «تأكيد بريدك» row in Settings). */
+  emailVerified?: boolean;
+  phoneVerified?: boolean;
+  googleLinked?: boolean;
+  lastLoginAt?: string | null;
 }
 
 export interface WalletInfo {
@@ -121,7 +126,7 @@ interface AuthValue {
   loading: boolean;
   refresh: () => Promise<void>;
   login: (identifier: string, password: string) => Promise<void>;
-  register: (payload: Record<string, unknown>) => Promise<void>;
+  register: (payload: Record<string, unknown>) => Promise<{ devLink?: string }>;
   applyAuth: (response: AuthResponse) => void;
   logout: () => void;
 }
@@ -180,8 +185,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const register = useCallback(
     async (payload: Record<string, unknown>) => {
-      const response = await api<AuthResponse>('/auth/register', { method: 'POST', body: payload });
+      const response = await api<AuthResponse & { emailVerification?: { devLink?: string } }>(
+        '/auth/register',
+        { method: 'POST', body: payload }
+      );
       applyAuth(response);
+      return { devLink: response.emailVerification?.devLink };
     },
     [applyAuth]
   );

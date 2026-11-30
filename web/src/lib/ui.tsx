@@ -135,6 +135,12 @@ const ICONS: Record<string, ReactNode> = {
     </>
   ),
   shield: <path d="M12 21.5s8-3.7 8-9.7V5.4L12 2.5 4 5.4v6.4c0 6 8 9.7 8 9.7z" />,
+  mail: (
+    <>
+      <rect x="3" y="5" width="18" height="14" rx="2.4" />
+      <path d="m3.6 6.6 8.4 6 8.4-6" />
+    </>
+  ),
   globe: (
     <>
       <circle cx="12" cy="12" r="9" />

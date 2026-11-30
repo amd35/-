@@ -18,7 +18,26 @@ interface AdminUser {
   free_used_today: number;
   online: boolean;
   created_at: string;
+  email_verified: boolean;
+  phone_verified: boolean;
+  google_linked: boolean;
+  provider: string;
+  last_login_at: string | null;
 }
+
+interface LoginEvent {
+  method: string;
+  ip: string | null;
+  user_agent: string | null;
+  created_at: string;
+}
+
+const METHOD_LABEL: Record<string, string> = {
+  password: 'كلمة المرور',
+  register: 'إنشاء الحساب',
+  google: 'جوجل',
+  phone: 'رقم الهاتف',
+};
 
 export default function UsersTab() {
   const toast = useToast();
@@ -34,6 +53,22 @@ export default function UsersTab() {
   const [code, setCode] = useState('');
   const [resetTarget, setResetTarget] = useState<AdminUser | 'all' | null>(null);
   const [resetting, setResetting] = useState(false);
+  const [loginsUser, setLoginsUser] = useState<AdminUser | null>(null);
+  const [logins, setLogins] = useState<LoginEvent[]>([]);
+
+  // «سجل الدخول»: methods, IPs and devices for one account (never secrets).
+  const openLogins = async (user: AdminUser) => {
+    setLoginsUser(user);
+    setLogins([]);
+    try {
+      const response = await api<{ logins: LoginEvent[] }>(`/admin/users/${user.id}/logins`, {
+        admin: true,
+      });
+      setLogins(response.logins);
+    } catch (error) {
+      toast.push((error as Error).message, 'error');
+    }
+  };
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -197,9 +232,17 @@ export default function UsersTab() {
               <td>
                 <div style={{ fontWeight: 600 }}>{user.display_name}</div>
                 <div className="tiny muted">#{user.username}</div>
+                <div className="inline" style={{ gap: 4, marginTop: 4 }}>
+                  {user.email_verified ? <span className="pill pill-green">بريد ✓</span> : null}
+                  {user.phone_verified ? <span className="pill pill-green">هاتف ✓</span> : null}
+                  {user.google_linked ? <span className="pill">جوجل</span> : null}
+                </div>
               </td>
               <td className="tiny" dir="ltr">
                 {user.email || user.phone || '—'}
+                <div className="tiny muted" dir="rtl">
+                  آخر دخول: {user.last_login_at ? new Date(user.last_login_at).toLocaleDateString('ar-IQ') : '—'}
+                </div>
               </td>
               <td className="amount">{formatCoins(user.balance)}</td>
               <td className="amount plus">{formatCoins(user.earnings_total)}</td>
@@ -233,6 +276,9 @@ export default function UsersTab() {
                     }}
                   >
                     تعديل الآي دي
+                  </button>
+                  <button className="btn btn-ghost btn-xs" onClick={() => void openLogins(user)}>
+                    سجل الدخول
                   </button>
                   <button
                     className={`btn btn-xs ${user.is_banned ? 'btn-outline' : 'btn-danger'}`}
@@ -325,6 +371,35 @@ export default function UsersTab() {
           <button className="btn btn-primary btn-block" onClick={() => void saveId()}>
             حفظ الآي دي
           </button>
+        </div>
+      </Sheet>
+
+      <Sheet
+        open={Boolean(loginsUser)}
+        onClose={() => setLoginsUser(null)}
+        title={`سجل الدخول — ${loginsUser?.display_name ?? ''}`}
+      >
+        <div className="stack">
+          {logins.length === 0 ? (
+            <Empty text="لا يوجد سجل دخول بعد" />
+          ) : (
+            logins.map((event, index) => (
+              <div key={`${event.created_at}-${index}`} className="row static">
+                <div className="row-main">
+                  <div className="row-title">{METHOD_LABEL[event.method] || event.method}</div>
+                  <div className="row-sub" dir="ltr">
+                    {event.ip || '—'}
+                  </div>
+                  <div className="tiny muted" dir="ltr" style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    {event.user_agent || ''}
+                  </div>
+                </div>
+                <span className="tiny muted" dir="ltr">
+                  {new Date(event.created_at).toLocaleString('ar-IQ')}
+                </span>
+              </div>
+            ))
+          )}
         </div>
       </Sheet>
     </AdminCard>

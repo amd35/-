@@ -8,10 +8,12 @@ export const JWT_SECRET = process.env.SECRET_KEY || 'connect-plus-dev-secret';
 export interface TokenPayload {
   sub: string;
   kind: 'user' | 'admin';
+  /** Session generation; a mismatch with `users.token_version` means «خروج من كل الأجهزة». */
+  ver?: number;
 }
 
-export function signUserToken(userId: string): string {
-  return jwt.sign({ sub: userId, kind: 'user' } satisfies TokenPayload, JWT_SECRET, {
+export function signUserToken(userId: string, version = 0): string {
+  return jwt.sign({ sub: userId, kind: 'user', ver: version } satisfies TokenPayload, JWT_SECRET, {
     expiresIn: '30d',
   });
 }
@@ -33,7 +35,11 @@ export function verifyToken(token: string): TokenPayload {
   if (typeof payload === 'string' || !payload.sub || !payload.kind) {
     throw new HttpError(401, 'Invalid token', 'invalid_token');
   }
-  return { sub: String(payload.sub), kind: payload.kind as 'user' | 'admin' };
+  return {
+    sub: String(payload.sub),
+    kind: payload.kind as 'user' | 'admin',
+    ver: typeof payload.ver === 'number' ? payload.ver : undefined,
+  };
 }
 
 export function bearerToken(req: Request): string | null {
@@ -60,11 +66,17 @@ export async function currentUser(req: Request) {
     ban_reason: string | null;
     avatar_url: string | null;
     suspended_until: string | null;
+    token_version: number;
   }>(
-    'SELECT id, username, display_name, avatar_url, is_banned, ban_reason, suspended_until FROM users WHERE id = $1',
+    `SELECT id, username, display_name, avatar_url, is_banned, ban_reason, suspended_until, token_version
+     FROM users WHERE id = $1`,
     [payload.sub]
   );
   if (!user) throw new HttpError(401, 'Account not found', 'account_missing');
+  // «الخروج من جميع الأجهزة» bumps the stored generation, so every older token dies here.
+  if (Number(payload.ver ?? 0) !== Number(user.token_version ?? 0)) {
+    throw new HttpError(401, 'Session ended, please sign in again', 'session_revoked');
+  }
   // A banned account can still sign in to read the penalty and file an appeal;
   // every write path calls assertCapability(), which blocks it server-side.
   return user;

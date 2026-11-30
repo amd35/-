@@ -160,6 +160,9 @@ router.get(
     let sql = `
       SELECT u.id, u.username, u.display_name, u.email, u.phone, u.avatar_url, u.is_banned,
              u.ban_reason, u.created_at, u.last_seen_at,
+             u.email_verified, u.phone_verified, u.provider, u.last_login_at,
+             (u.google_sub IS NOT NULL) AS google_linked,
+             (u.password_hash IS NOT NULL) AS has_password,
              COALESCE(w.balance, 0) AS balance, COALESCE(w.earned, 0) AS earned,
              COALESCE(w.spent, 0) AS spent,
              (SELECT count(*)::int FROM calls c WHERE c.caller_id = u.id OR c.callee_id = u.id) AS calls_count,
@@ -181,6 +184,39 @@ router.get(
         online: isOnline(row.id as string),
       })),
     });
+  })
+);
+
+// «إدارة الحسابات»: headline counters for the accounts section.
+router.get(
+  '/accounts/stats',
+  requireRole('superadmin', 'moderator'),
+  asyncHandler(async (_req, res) => {
+    const row = await one<Record<string, number>>(
+      `SELECT count(*)::int AS total,
+              count(*) FILTER (WHERE created_at > now() - interval '1 day')::int AS new_today,
+              count(*) FILTER (WHERE email_verified)::int AS email_verified,
+              count(*) FILTER (WHERE phone_verified)::int AS phone_verified,
+              count(*) FILTER (WHERE google_sub IS NOT NULL)::int AS google_linked,
+              count(*) FILTER (WHERE is_banned)::int AS banned,
+              count(*) FILTER (WHERE last_login_at > now() - interval '1 day')::int AS active_today
+       FROM users WHERE is_bot = false`
+    );
+    res.json(row);
+  })
+);
+
+// Login history for one account (methods, IPs, devices). Never exposes secrets.
+router.get(
+  '/users/:id/logins',
+  requireRole('superadmin', 'moderator'),
+  asyncHandler(async (req, res) => {
+    const logins = await q(
+      `SELECT method, ip, user_agent, created_at FROM login_events
+       WHERE user_id = $1 ORDER BY created_at DESC LIMIT 30`,
+      [req.params.id]
+    );
+    res.json({ logins });
   })
 );
 
