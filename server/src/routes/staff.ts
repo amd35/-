@@ -1,9 +1,12 @@
 import { Router } from 'express';
 import type { NextFunction, Request, Response } from 'express';
-import { one, q } from '../db';
+import crypto from 'node:crypto';
+import { one, q, tx } from '../db';
 import { reqUser, requireAuth } from '../auth';
 import { notify } from '../notify';
-import { isOnline } from '../realtime';
+import { emitToUser, isOnline } from '../realtime';
+import { moveGold, moveCoins } from '../wallet';
+import { moveProfit } from '../gifts';
 import { activeRankFor, isOfficialAdmin, type RankRow } from '../ranks';
 import { logSupportEvent, sendSupportReply, supportUserId } from '../support';
 import { HttpError, asyncHandler } from '../utils';
@@ -57,14 +60,17 @@ async function resolveStaff(userId: string): Promise<StaffActor | null> {
   };
 }
 
-function requireStaff(permission?: string) {
+function requireStaff(permission?: string | string[]) {
+  // A route may accept any one of several permissions (e.g. the user search is
+  // needed by support, moderation, rank management and balance adjustment).
+  const list = permission === undefined ? [] : Array.isArray(permission) ? permission : [permission];
   return async (req: Request, _res: Response, next: NextFunction) => {
     try {
       const actor = await resolveStaff(reqUser(req).id);
       if (!actor) throw new HttpError(403, 'Staff access required', 'forbidden_staff');
-      if (permission && !actor.full && !actor.permissions.includes(permission)) {
+      if (list.length && !actor.full && !list.some((item) => actor.permissions.includes(item))) {
         throw new HttpError(403, 'Your rank does not include this section', 'forbidden_permission', {
-          permission,
+          permission: list.join(','),
         });
       }
       (req as Request & { staff: StaffActor }).staff = actor;
@@ -107,12 +113,18 @@ router.get(
       return;
     }
     const allowed = (permission: string) => actor.full || actor.permissions.includes(permission);
+    // One panel per permission the rank carries: each key is a real section with
+    // its own tools, titled with the permission it comes from.
     const sections = {
       tickets: allowed('support_tickets'),
       users: allowed('view_users') || allowed('manage_users'),
       moderate: allowed('manage_users'),
       rooms: allowed('manage_rooms'),
       orders: allowed('view_recharge_orders'),
+      ranks: allowed('manage_ranks'),
+      boxes: allowed('manage_boxes'),
+      balances: allowed('manage_balances'),
+      agent: allowed('agent_panel'),
     };
     // A rank without any support/supervision permission (e.g. المستخدم الجديد)
     // is not staff: it never sees the panel.
@@ -354,7 +366,7 @@ router.post(
 
 router.get(
   '/users',
-  requireStaff('view_users'),
+  requireStaff(['view_users', 'manage_users', 'manage_ranks', 'manage_balances']),
   asyncHandler(async (req, res) => {
     const search = cleanText(req.query.q, 80);
     if (!search) {
@@ -464,6 +476,79 @@ router.post(
     await notify(target.id, 'staff_message', title, body, { from: actor.username });
     await staffAudit(actor, 'staff_notify', target.id, { title });
     res.json({ sent: true });
+  })
+);
+
+/**
+ * «إدارة الأرصدة»: credits or debits one member's wallet from the staff panel.
+ * Diamonds move through the coin ledger, gold through its own column and beans
+ * through the earnings wallet, so every movement stays auditable exactly like an
+ * administration adjustment (same `admin_adjust` ledger type, actor in `meta`).
+ */
+router.post(
+  '/users/:id/balance',
+  requireStaff('manage_balances'),
+  asyncHandler(async (req, res) => {
+    const actor = staffActor(req);
+    await assertModeratable(actor, req.params.id);
+    const currency = String(req.body?.currency ?? 'diamonds');
+    if (!['diamonds', 'gold', 'beans'].includes(currency)) {
+      throw new HttpError(400, 'Unknown currency', 'invalid_currency');
+    }
+    const amount = Math.trunc(Number(req.body?.amount ?? 0));
+    if (!Number.isFinite(amount) || amount === 0) {
+      throw new HttpError(400, 'Enter a non-zero amount', 'invalid_amount');
+    }
+    const note = cleanText(req.body?.note, 200) || 'تعديل رصيد من لوحة الطاقم';
+    const refId = crypto.randomUUID();
+
+    const result = await tx(async (c) => {
+      if (currency === 'gold') {
+        const moved = await moveGold(c, {
+          userId: req.params.id,
+          amount,
+          type: 'admin_adjust',
+          refType: 'staff',
+          refId,
+          meta: { note, staffId: actor.id },
+        });
+        return { balance: moved.balanceAfter };
+      }
+      if (currency === 'beans') {
+        const moved = await moveProfit(c, {
+          userId: req.params.id,
+          type: 'admin_adjust',
+          amount,
+          earned: amount > 0 ? amount : 0,
+          refType: 'staff',
+          refId,
+          meta: { note, staffId: actor.id },
+        });
+        return { balance: moved.available };
+      }
+      const moved = await moveCoins(c, {
+        userId: req.params.id,
+        amount,
+        type: 'admin_adjust',
+        refType: 'staff',
+        refId,
+        meta: { note, staffId: actor.id },
+      });
+      return { balance: moved.balanceAfter };
+    });
+
+    if (currency === 'beans') emitToUser(req.params.id, 'profit:update', {});
+    else emitToUser(req.params.id, 'wallet:update', currency === 'gold' ? {} : { balance: result.balance });
+
+    await notify(
+      req.params.id,
+      'balance_adjust',
+      amount > 0 ? 'أضيف رصيد إلى حسابك' : 'تم خصم رصيد من حسابك',
+      `${Math.abs(amount)} ${currency === 'gold' ? 'ذهب' : currency === 'beans' ? 'فاصوليا' : 'كونز'} — ${note}`,
+      { amount, currency }
+    );
+    await staffAudit(actor, 'staff_balance', req.params.id, { currency, amount, note });
+    res.json({ currency, amount, balance: result.balance });
   })
 );
 

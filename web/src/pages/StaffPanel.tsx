@@ -7,6 +7,9 @@ import { useI18n } from '../lib/i18n';
 import { Avatar, formatCoins, formatTimeAgo, Icon, Sheet, Spinner, useToast } from '../lib/ui';
 import { AppShell } from '../components/AppShell';
 import { RankBadge, rankName, type RankInfo } from '../components/RankBadge';
+import StaffRanksPanel from '../components/staff/StaffRanksPanel';
+import StaffBoxesPanel from '../components/staff/StaffBoxesPanel';
+import StaffBalancesPanel from '../components/staff/StaffBalancesPanel';
 
 /**
  * «لوحة الطاقم» — the rank-based panel for the official support team and the
@@ -25,6 +28,10 @@ interface StaffMe {
     moderate: boolean;
     rooms: boolean;
     orders: boolean;
+    ranks: boolean;
+    boxes: boolean;
+    balances: boolean;
+    agent: boolean;
   } | null;
   stats: {
     openTickets: number;
@@ -95,7 +102,7 @@ interface StaffOrder {
   user: { id: string; username: string; displayName: string; avatarUrl: string | null };
 }
 
-type Tab = 'tickets' | 'users' | 'rooms' | 'orders';
+type Tab = 'tickets' | 'users' | 'rooms' | 'orders' | 'ranks' | 'boxes' | 'balances' | 'agent';
 
 const TEXT = {
   ar: {
@@ -111,7 +118,19 @@ const TEXT = {
     bannedUsers: 'محظورون',
     activeRooms: 'غرف نشطة',
     pendingOrders: 'شحن معلّق',
-    tabs: { tickets: 'الدعم', users: 'المستخدمون', rooms: 'الغرف', orders: 'الشحن' },
+    tabs: {
+      tickets: 'الدعم',
+      users: 'المستخدمون',
+      rooms: 'غرف الأنشطة',
+      orders: 'طلبات الشحن',
+      ranks: 'إدارة الرتب',
+      boxes: 'البوكسات اليومية',
+      balances: 'إدارة الأرصدة',
+      agent: 'لوحة الوكيل',
+    },
+    agentOpen: 'فتح لوحة الوكيل',
+    agentHint: 'صلاحيتك تتضمن لوحة الوكيل: الشحن المباشر وأرصدة الوكالة.',
+    permissionPanel: 'هذا القسم يفتح بصلاحية',
     all: 'الكل',
     open: 'مفتوحة',
     closed: 'مغلقة',
@@ -167,7 +186,19 @@ const TEXT = {
     bannedUsers: 'Banned',
     activeRooms: 'Active rooms',
     pendingOrders: 'Pending recharges',
-    tabs: { tickets: 'Support', users: 'Users', rooms: 'Rooms', orders: 'Recharge' },
+    tabs: {
+      tickets: 'Support',
+      users: 'Users',
+      rooms: 'Rooms',
+      orders: 'Recharge',
+      ranks: 'Ranks',
+      boxes: 'Daily boxes',
+      balances: 'Balances',
+      agent: 'Agent panel',
+    },
+    agentOpen: 'Open agent panel',
+    agentHint: 'Your permission includes the agent panel: direct recharge and agency balances.',
+    permissionPanel: 'This section opens with the permission',
     all: 'All',
     open: 'Open',
     closed: 'Closed',
@@ -259,7 +290,21 @@ export default function StaffPanel() {
       const sections = response.sections;
       if (sections) {
         setTab(
-          sections.tickets ? 'tickets' : sections.users ? 'users' : sections.rooms ? 'rooms' : 'orders'
+          sections.tickets
+            ? 'tickets'
+            : sections.users
+              ? 'users'
+              : sections.ranks
+                ? 'ranks'
+                : sections.boxes
+                  ? 'boxes'
+                  : sections.balances
+                    ? 'balances'
+                    : sections.rooms
+                      ? 'rooms'
+                      : sections.orders
+                        ? 'orders'
+                        : 'agent'
         );
       }
     } catch (err) {
@@ -445,11 +490,16 @@ export default function StaffPanel() {
   }
 
   const sections = data.sections;
+  // One tab per permission the rank carries — each opens its own panel of tools.
   const allTabs: { key: Tab; label: string; on: boolean }[] = [
     { key: 'tickets', label: L.tabs.tickets, on: sections.tickets },
     { key: 'users', label: L.tabs.users, on: sections.users },
+    { key: 'ranks', label: L.tabs.ranks, on: sections.ranks },
+    { key: 'boxes', label: L.tabs.boxes, on: sections.boxes },
+    { key: 'balances', label: L.tabs.balances, on: sections.balances },
     { key: 'rooms', label: L.tabs.rooms, on: sections.rooms },
     { key: 'orders', label: L.tabs.orders, on: sections.orders },
+    { key: 'agent', label: L.tabs.agent, on: sections.agent },
   ];
   const tabs = allTabs.filter((row) => row.on);
 
@@ -720,6 +770,25 @@ export default function StaffPanel() {
                 </button>
               ))}
             </div>
+          </section>
+        ) : null}
+
+        {/* -------------------------------------------------------- ranks */}
+        {tab === 'ranks' && sections.ranks ? <StaffRanksPanel /> : null}
+
+        {/* -------------------------------------------------------- boxes */}
+        {tab === 'boxes' && sections.boxes ? <StaffBoxesPanel /> : null}
+
+        {/* ----------------------------------------------------- balances */}
+        {tab === 'balances' && sections.balances ? <StaffBalancesPanel /> : null}
+
+        {/* -------------------------------------------------------- agent */}
+        {tab === 'agent' && sections.agent ? (
+          <section className="staff-card">
+            <div className="tiny muted">{L.agentHint}</div>
+            <button className="btn btn-primary btn-block" onClick={() => navigate('/agent')}>
+              {L.agentOpen}
+            </button>
           </section>
         ) : null}
 
