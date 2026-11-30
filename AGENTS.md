@@ -380,6 +380,20 @@
 - `GET /api/referrals/me` returns `{ code, joins, earned, reward }`; the profile page renders it in
   `web/src/components/profile/StatusLinkCard.tsx` (link + copy/share + counters).
 
+## Friend-to-friend invitations (دعوة الأصدقاء)
+- `friend_invites` gives every invitation its own code/link (`?ref=CODE`, same 4 letters + 4 digits shape,
+  never colliding with a member's `users.referral_code`), an optional note, and its own payout row
+  (`accepted_by`, `accepted_at`, `reward`). `accepted_by` is unique, so one account accepts one invitation.
+- API (`server/src/routes/friendInvites.ts`, user token): `POST /api/friend-invites` creates one invite,
+  `GET /api/friend-invites` returns the caller's 50 latest invites (who joined each) plus totals.
+  Logic lives in `server/src/friendInvites.ts` (`FRIEND_INVITE_REWARD = REFERRAL_REWARD`).
+- Redemption happens in signup: `applyReferral()` (`routes/auth.ts`) claims the invite inside a transaction
+  before the status-link fallback. The claim is a conditional `UPDATE ... WHERE accepted_by IS NULL`, writes the
+  `referrals` row (unique `referred_id`, so one reward per new account) and credits the inviter via
+  `transactions.type = 'friend_invite'` with `ref_id = invite id` — retries can never pay twice.
+- Verified in the sandbox: create → list (pending) → register with the code → invite `joined`, inviter wallet
+  +50,000, ledger row `friend_invite`, second account on the same code refused, self-accept refused, 401 anonymous.
+
 ## Staff panel (لوحة الطاقم) — support team & supervisors by rank
 - `server/src/routes/staff.ts` (`/api/staff`, app **user** token via `requireAuth()`) is the rank-based
   counterpart of the admin panel: `resolveStaff()` loads the active rank and every route re-checks the

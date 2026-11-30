@@ -19,6 +19,7 @@ import { adminLookForUser } from '../adminLook';
 import { getFreeCallState } from '../freecalls';
 import { notify } from '../notify';
 import { findReferrer, grantReferralBonus } from '../referrals';
+import { acceptFriendInvite } from '../friendInvites';
 import { activeVip, awardDailyActivity, getLevelState } from '../progression';
 import { activeRankFor, isOfficialAdmin, serializeRankInfo } from '../ranks';
 import { getPublicUser } from '../serializers';
@@ -49,8 +50,12 @@ const isPreview = process.env.BASE44_PREVIEW_MODE === '1';
  * Never blocks the signup itself: an unknown code or a failed bonus is only logged.
  */
 async function applyReferral(code: unknown, newUserId: string): Promise<void> {
+  const raw = String(code ?? '').trim();
+  if (!raw) return;
   try {
-    const referrer = await findReferrer(String(code ?? ''));
+    // A «دعوة الأصدقاء» link carries its own invite code: claiming it pays the inviter.
+    if (await tx((c) => acceptFriendInvite(c, raw, newUserId))) return;
+    const referrer = await findReferrer(raw);
     if (!referrer || referrer.id === newUserId) return;
     await tx((c) => grantReferralBonus(c, referrer.id, newUserId));
   } catch (error) {

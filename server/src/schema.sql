@@ -2534,6 +2534,23 @@ UPDATE users SET referral_code = gen_referral_code() WHERE referral_code IS NULL
 ALTER TABLE users ALTER COLUMN referral_code SET DEFAULT gen_referral_code();
 CREATE UNIQUE INDEX IF NOT EXISTS users_referral_code_key ON users (referral_code);
 
+-- «دعوة الأصدقاء»: each invitation is its own unique link (its own code), so the owner
+-- sees exactly which friend joined and what that invitation paid. `accepted_by` is
+-- unique, so one account can only ever accept a single invitation.
+CREATE TABLE IF NOT EXISTS friend_invites (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  inviter_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  code text NOT NULL UNIQUE,
+  note text,
+  accepted_by uuid REFERENCES users(id) ON DELETE SET NULL,
+  accepted_at timestamptz,
+  reward integer NOT NULL DEFAULT 0,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS friend_invites_inviter_idx ON friend_invites (inviter_id, created_at DESC);
+CREATE UNIQUE INDEX IF NOT EXISTS friend_invites_accepted_key
+  ON friend_invites (accepted_by) WHERE accepted_by IS NOT NULL;
+
 -- ------------------------------------------------------------ authentication
 -- Sessions: bumping `token_version` signs the account out of every other device.
 ALTER TABLE users ADD COLUMN IF NOT EXISTS token_version integer NOT NULL DEFAULT 0;
