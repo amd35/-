@@ -95,8 +95,8 @@ interface SearchedUser {
 
 const XP_LABELS: Record<string, string> = {
   daily_activity: 'XP النشاط اليومي (مرة يومياً)',
-  recharge_per_100: 'XP لكل 100 كونز مشحونة',
-  gift_per_100: 'XP لكل 100 كونز من الهدايا المرسلة',
+  recharge_per_100: 'XP لكل 100 ماس مشحونة',
+  gift_per_100: 'XP لكل 100 ماس من الهدايا المرسلة',
   chat_message: 'XP لكل رسالة دردشة',
   chat_daily_cap: 'أقصى XP يومي من الدردشة',
   achievement: 'XP للإنجاز / المهمة',
@@ -369,7 +369,7 @@ export default function LevelsVipTab() {
       </AdminCard>
 
       <AdminCard title="سلم المستويات (1–100)" subtitle="نقاط الخبرة التراكمية المطلوبة والمكافأة عند الترقية">
-        <Table head={['المستوى', 'الاسم', 'XP المطلوب', 'مكافأة الكونز', 'اللون', 'مفعّل', 'مستخدمون', '']}>
+        <Table head={['المستوى', 'الاسم', 'XP المطلوب', 'مكافأة الماس', 'اللون', 'مفعّل', 'مستخدمون', '']}>
           {data.levels.map((raw) => {
             const row = levelOf(raw);
             return (
@@ -520,7 +520,7 @@ export default function LevelsVipTab() {
                     }
                   />
                 </Field>
-                <Field label="السعر (كونز)">
+                <Field label="السعر (ماس)">
                   <input
                     type="number"
                     min={0}
@@ -714,7 +714,7 @@ export default function LevelsVipTab() {
         {data.vipHistory.length === 0 ? (
           <Empty text="لا يوجد سجل بعد" />
         ) : (
-          <Table head={['المستخدم', 'الرتبة', 'العملية', 'المنفّذ', 'الكونز', 'التاريخ']}>
+          <Table head={['المستخدم', 'الرتبة', 'العملية', 'المنفّذ', 'الماس', 'التاريخ']}>
             {data.vipHistory.map((row) => (
               <tr key={row.id}>
                 <td>

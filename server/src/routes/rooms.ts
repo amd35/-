@@ -12,7 +12,7 @@ import {
   type RoomRow,
 } from '../rooms';
 import { notify } from '../notify';
-import { GiftRow, assertGiftLevel, moveProfit } from '../gifts';
+import { GiftRow, assertGiftLevel } from '../gifts';
 import { bagQuantity, takeFromBag } from '../giftBag';
 import { cupSnapshot, ensureCompetition, recordCupGift } from '../roomCup';
 import { ROOM_FRAME_DURATION_SECONDS, listRoomFrames, type RoomFrameRow } from '../roomFrames';
@@ -480,8 +480,8 @@ router.post(
         if (!moved.applied) throw new HttpError(409, 'This gift was already sent', 'duplicate_request');
       }
 
-      // The gift pays in the currency it was sent in: a diamond gift credits the
-      // diamond earnings wallet, a gold gift credits the gold balance.
+      // The gift pays in the currency it was sent in: a diamond gift lands in the
+      // member's diamond balance, a gold gift credits the gold balance.
       if (recipientCoins > 0) {
         const meta = {
           giftId: gift.id,
@@ -500,11 +500,10 @@ router.post(
             meta,
           });
         } else {
-          await moveProfit(c, {
+          await moveCoins(c, {
             userId: recipientId,
-            type: 'gift_earning',
             amount: recipientCoins,
-            earned: recipientCoins,
+            type: 'gift_earning',
             refType: 'gift_send',
             refId: send.id,
             meta,
@@ -531,11 +530,10 @@ router.post(
             meta: hostMeta,
           });
         } else {
-          await moveProfit(c, {
+          await moveCoins(c, {
             userId: hostId,
-            type: 'gift_host_earning',
             amount: hostCoins,
-            earned: hostCoins,
+            type: 'gift_host_earning',
             refType: 'gift_send',
             refId: send.id,
             meta: hostMeta,
@@ -685,9 +683,9 @@ router.post(
     }
 
     emitToUser(me, 'wallet:update', {});
-    emitToUser(recipientId, outcome.currency === 'gold' ? 'wallet:update' : 'profit:update', {});
+    emitToUser(recipientId, 'wallet:update', {});
     if (outcome.hostId && outcome.hostCoins > 0) {
-      emitToUser(outcome.hostId, outcome.currency === 'gold' ? 'wallet:update' : 'profit:update', {});
+      emitToUser(outcome.hostId, 'wallet:update', {});
     }
     if (outcome.cup?.ownerId) emitToUser(outcome.cup.ownerId, 'profit:update', {});
     if (settings.cup_enabled) broadcast('room_cup', { roomId });

@@ -82,11 +82,11 @@ export default function Overview() {
     <div className="stack">
       <div className="stat-grid">
         <Stat label="مكالمات اليوم" value={formatCoins(s.calls_today)} hint={`${s.voice_today} صوتية • ${s.video_today} فيديو`} />
-        <Stat label="الكونز المستهلكة اليوم" value={formatCoins(s.coins_today)} accent="#ffd75e" hint={`الإجمالي ${formatCoins(s.coins_total)}`} />
+        <Stat label="الماس المستهلكة اليوم" value={formatCoins(s.coins_today)} accent="#ffd75e" hint={`الإجمالي ${formatCoins(s.coins_total)}`} />
         <Stat label="أرباح الإدارة اليوم" value={formatCoins(s.admin_profit_today)} accent="#86efac" hint={`الإجمالي ${formatCoins(s.admin_profit_total)}`} />
         <Stat label="أرباح المستضيفين اليوم" value={formatCoins(s.host_profit_today)} />
         <Stat label="الإيرادات اليوم (دينار)" value={formatCoins(s.revenue_iqd_today)} />
-        <Stat label="الكونز المبيعة اليوم" value={formatCoins(s.coins_sold_today)} />
+        <Stat label="الماس المبيعة اليوم" value={formatCoins(s.coins_sold_today)} />
         <Stat label="المكالمات النشطة" value={s.active_calls} accent="#c4b5fd" />
         <Stat label="المستخدمون" value={formatCoins(s.total_users)} hint={`${data.onlineUsers} متصل • ${s.banned_users} محظور`} />
         <Stat label="المحاولات المجانية المستخدمة اليوم" value={formatCoins(s.free_used_today)} hint={`الحد ${data.settings.free_calls_per_day} لكل مستخدم`} />
@@ -96,7 +96,7 @@ export default function Overview() {
       </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(300px,1fr))', gap: 12 }}>
-        <AdminCard title="الكونز المستهلكة — آخر 7 أيام" subtitle="حسب يوم بغداد">
+        <AdminCard title="الماس المستهلكة — آخر 7 أيام" subtitle="حسب يوم بغداد">
           <AreaChart data={data.series} valueKey="coins" color="#d63384" />
         </AdminCard>
         <AdminCard title="المكالمات — آخر 7 أيام" subtitle="جميع محاولات الاتصال">
@@ -106,8 +106,8 @@ export default function Overview() {
 
       <AdminCard title="الأسعار الحالية" subtitle="تُطبَّق على المكالمات الجديدة فقط">
         <div className="stat-grid">
-          <Stat label="سعر الصوت / دقيقة" value={`${data.settings.voice_price} كونز`} />
-          <Stat label="سعر الفيديو / دقيقة" value={`${data.settings.video_price} كونز`} />
+          <Stat label="سعر الصوت / دقيقة" value={`${data.settings.voice_price} ماس`} />
+          <Stat label="سعر الفيديو / دقيقة" value={`${data.settings.video_price} ماس`} />
           <Stat label="محاولات مجانية / يوم" value={String(data.settings.free_calls_per_day)} />
           <Stat label="نسبة الإدارة" value={`${data.settings.admin_percent}%`} />
           <Stat label="نسبة المستضيف" value={`${data.settings.host_percent}%`} />

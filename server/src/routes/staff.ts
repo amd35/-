@@ -544,7 +544,7 @@ router.post(
       req.params.id,
       'balance_adjust',
       amount > 0 ? 'أضيف رصيد إلى حسابك' : 'تم خصم رصيد من حسابك',
-      `${Math.abs(amount)} ${currency === 'gold' ? 'ذهب' : currency === 'beans' ? 'فاصوليا' : 'كونز'} — ${note}`,
+      `${Math.abs(amount)} ${currency === 'gold' ? 'ذهب' : currency === 'beans' ? 'فاصوليا' : 'ماس'} — ${note}`,
       { amount, currency }
     );
     await staffAudit(actor, 'staff_balance', req.params.id, { currency, amount, note });

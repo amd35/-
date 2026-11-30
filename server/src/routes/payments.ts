@@ -41,8 +41,8 @@ router.post(
       await notify(
         result.order.user_id,
         'recharge_confirmed',
-        'تم شحن الكونز',
-        `أضيف ${result.order.coins} كونز إلى محفظتك`,
+        'تم شحن الماس',
+        `أضيف ${result.order.coins} ماس إلى محفظتك`,
         { coins: result.order.coins, orderId }
       );
     }

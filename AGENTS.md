@@ -32,8 +32,10 @@
 - Currency split: **gold is the games currency** (`game_settings.entry_fee`, `gold_transactions`),
   **diamonds are the gifts currency**. Gold is only credited by the admin/agents, never bought in the app.
 - A gift pays in its own currency: a **gold** gift (`gifts.currency = 'gold'`) credits the recipient's
-  and host's share to `wallets.gold` via `moveGold`, a **diamond** gift credits the earnings wallet
-  (`profit_wallets`) via `moveProfit`. Never mix the two.
+  and host's share to `wallets.gold` via `moveGold`, a **diamond** gift credits their **diamond balance**
+  (`wallets.balance`, ledger `transactions.type = 'gift_earning' | 'gift_host_earning'`) via `moveCoins`,
+  so the member can spend it. The earnings wallet (`profit_wallets`, beans, withdrawals) is fed by calls
+  only. Never mix the two currencies.
 - `gifts.currency` (`diamond` default | `gold`) is set **per gift by the admin only** (Gifts tab → «عملة الهدية»);
   the sender cannot choose. `POST /gifts/send` and `POST /rooms/:id/gifts` ignore any client `currency`
   and charge the gift's own currency (`moveGold` vs `moveCoins`), still gated by the `gold_gifts_enabled` master switch.

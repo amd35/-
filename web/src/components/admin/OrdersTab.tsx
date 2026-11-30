@@ -33,7 +33,7 @@ export default function OrdersTab() {
         admin: true,
         body: action === 'confirm' ? { providerRef: `manual-${Date.now()}` } : {},
       });
-      toast.push(action === 'confirm' ? 'تم تأكيد الدفع وإضافة الكونز' : 'تم رفض الطلب', 'success');
+      toast.push(action === 'confirm' ? 'تم تأكيد الدفع وإضافة الماس' : 'تم رفض الطلب', 'success');
       await reload();
     } catch (error) {
       toast.push((error as Error).message, 'error');
@@ -43,7 +43,7 @@ export default function OrdersTab() {
   return (
     <AdminCard
       title="طلبات الشحن"
-      subtitle="لا تُضاف الكونز إلا بعد التأكيد"
+      subtitle="لا تُضاف الماس إلا بعد التأكيد"
       actions={
         <select className="select" style={{ width: 140 }} value={status} onChange={(event) => setStatus(event.target.value)}>
           <option value="pending">معلّق</option>
@@ -58,7 +58,7 @@ export default function OrdersTab() {
       ) : (data?.orders.length ?? 0) === 0 ? (
         <Empty text="لا توجد طلبات" />
       ) : (
-        <Table head={['الوقت', 'المستخدم', 'الباقة', 'الكونز', 'المبلغ', 'الوسيلة', 'الحالة', 'إجراءات']}>
+        <Table head={['الوقت', 'المستخدم', 'الباقة', 'الماس', 'المبلغ', 'الوسيلة', 'الحالة', 'إجراءات']}>
           {data?.orders.map((order) => (
             <tr key={order.id}>
               <td className="tiny">{new Date(order.created_at).toLocaleString('ar-IQ')}</td>

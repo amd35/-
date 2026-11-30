@@ -366,7 +366,7 @@ async function main(): Promise<void> {
     const defaultPercent = catalog.data.defaultRecipientPercent;
 
     const aliceBeforeGift = await me(alice.token);
-    const bobEarningsBefore = await call('/gifts/earnings', { token: bob.token });
+    const bobBeforeGift = await me(bob.token);
     const requestId = `e2e-${Date.now()}-${Math.random().toString(36).slice(2)}`;
     const giftSend = await call('/gifts/send', {
       method: 'POST',
@@ -385,15 +385,14 @@ async function main(): Promise<void> {
       'sender is charged the gift price exactly once',
       { before: aliceBeforeGift.wallet.balance, after: aliceAfterGift.wallet.balance }
     );
-    const bobEarningsAfter = await call('/gifts/earnings', { token: bob.token });
+    const bobAfterGift = await me(bob.token);
     ok(
-      bobEarningsAfter.data.wallet.available ===
-        bobEarningsBefore.data.wallet.available + expectedRecipient,
-      'recipient earnings wallet is credited with the configured share',
-      { before: bobEarningsBefore.data.wallet.available, after: bobEarningsAfter.data.wallet.available }
+      bobAfterGift.wallet.balance === bobBeforeGift.wallet.balance + expectedRecipient,
+      'recipient diamond balance is credited with the configured share',
+      { before: bobBeforeGift.wallet.balance, after: bobAfterGift.wallet.balance, expectedRecipient }
     );
     ok(
-      bobEarningsAfter.data.received[0]?.giftName === hearts.name,
+      (await call('/gifts/earnings', { token: bob.token })).data.received[0]?.giftName === hearts.name,
       'received-gift history lists the gift'
     );
 
@@ -408,8 +407,7 @@ async function main(): Promise<void> {
       'a retried request never charges twice'
     );
     ok(
-      (await call('/gifts/earnings', { token: bob.token })).data.wallet.available ===
-        bobEarningsAfter.data.wallet.available,
+      (await me(bob.token)).wallet.balance === bobAfterGift.wallet.balance,
       'a retried request never credits twice'
     );
 

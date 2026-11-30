@@ -94,7 +94,7 @@ export default function StaffBoxesPanel() {
     <section className="staff-card">
       <div className="tiny muted">
         {ar
-          ? `اليوم: ${stats.claimsToday} استلام · ${stats.coinsToday} كونز`
+          ? `اليوم: ${stats.claimsToday} استلام · ${stats.coinsToday} ماس`
           : `Today: ${stats.claimsToday} claims · ${stats.coinsToday} coins`}
       </div>
 
@@ -123,7 +123,7 @@ export default function StaffBoxesPanel() {
               />
             </label>
             <label className="staff-field">
-              <span>{ar ? 'الكونز' : 'Coins'}</span>
+              <span>{ar ? 'الماس' : 'Diamonds'}</span>
               <input
                 className="input"
                 inputMode="numeric"

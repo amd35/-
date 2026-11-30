@@ -75,7 +75,7 @@ export default function GiftCodesTab() {
     <div className="stack">
       <AdminCard
         title="إنشاء أكواد هدايا"
-        subtitle="يسترد المستخدمون الكود من التطبيق وتُضاف الكونز إلى محفظتهم"
+        subtitle="يسترد المستخدمون الكود من التطبيق وتُضاف الماس إلى محفظتهم"
       >
         <div
           style={{
@@ -84,7 +84,7 @@ export default function GiftCodesTab() {
             gap: 12,
           }}
         >
-          <Field label="الكونز لكل كود">
+          <Field label="الماس لكل كود">
             <input
               className="input"
               type="number"
@@ -146,7 +146,7 @@ export default function GiftCodesTab() {
               {fresh.map((gift) => (
                 <button key={gift.id} className="gift-code-pill" onClick={() => void copy(gift.code)}>
                   <b dir="ltr">{gift.code}</b>
-                  <span className="tiny muted">{formatCoins(gift.coins)} كونز</span>
+                  <span className="tiny muted">{formatCoins(gift.coins)} ماس</span>
                   <Icon name="copy" size={13} />
                 </button>
               ))}
@@ -161,7 +161,7 @@ export default function GiftCodesTab() {
         ) : (data?.codes.length ?? 0) === 0 ? (
           <Empty text="لا توجد أكواد هدايا بعد" />
         ) : (
-          <Table head={['الكود', 'الكونز', 'الاستخدام', 'الحالة', 'ينتهي', 'ملاحظة', 'إجراءات']}>
+          <Table head={['الكود', 'الماس', 'الاستخدام', 'الحالة', 'ينتهي', 'ملاحظة', 'إجراءات']}>
             {data?.codes.map((gift) => {
               const expired = gift.expires_at ? new Date(gift.expires_at).getTime() < Date.now() : false;
               const done = gift.used_count >= gift.max_uses;

@@ -480,7 +480,7 @@ export default function AgentPanel() {
                       <div className="agent-target-main">
                         <strong>
                           {formatCoins(row.amount)}{' '}
-                          {row.currency === 'gold' ? (lang === 'ar' ? 'ذهب' : 'gold') : lang === 'ar' ? 'كونز' : 'coins'}
+                          {row.currency === 'gold' ? (lang === 'ar' ? 'ذهب' : 'gold') : lang === 'ar' ? 'ماس' : 'coins'}
                         </strong>
                         <span className="tiny muted">
                           {formatTimeAgo(row.createdAt, lang)}
@@ -508,7 +508,7 @@ export default function AgentPanel() {
                       className={`btn btn-sm grow ${topup.currency === 'coins' ? 'btn-primary' : 'btn-ghost'}`}
                       onClick={() => setTopup({ ...topup, currency: 'coins' })}
                     >
-                      {lang === 'ar' ? 'كونز' : 'Coins'}
+                      {lang === 'ar' ? 'ماس' : 'Diamonds'}
                     </button>
                     <button
                       type="button"
@@ -693,7 +693,7 @@ export default function AgentPanel() {
                   {data.packages.map((pack) => (
                     <option key={pack.id} value={pack.id}>
                       {pack.name} — {formatCoins(pack.amount)}{' '}
-                      {pack.currency === 'gold' ? (lang === 'ar' ? 'ذهب' : 'gold') : lang === 'ar' ? 'كونز' : 'coins'}
+                      {pack.currency === 'gold' ? (lang === 'ar' ? 'ذهب' : 'gold') : lang === 'ar' ? 'ماس' : 'coins'}
                     </option>
                   ))}
                 </select>
@@ -763,8 +763,8 @@ export default function AgentPanel() {
                         <strong>{request.user.displayName}</strong>
                         <span className="tiny muted">
                           #{request.user.username} • {formatCoins(request.amount)}{' '}
-                          {request.currency === 'gold' ? (lang === 'ar' ? 'ذهب' : 'gold') : lang === 'ar' ? 'كونز' : 'coins'} •{' '}
-                          {formatCoins(request.costCoins)} {lang === 'ar' ? 'كونز' : 'coins'}
+                          {request.currency === 'gold' ? (lang === 'ar' ? 'ذهب' : 'gold') : lang === 'ar' ? 'ماس' : 'coins'} •{' '}
+                          {formatCoins(request.costCoins)} {lang === 'ar' ? 'ماس' : 'coins'}
                         </span>
                         <span className="tiny muted">{formatTimeAgo(request.createdAt, lang)}</span>
                       </div>
@@ -809,7 +809,7 @@ export default function AgentPanel() {
                         <strong>{row.user.displayName}</strong>
                         <span className="tiny muted">
                           {formatCoins(row.amount)}{' '}
-                          {row.currency === 'gold' ? (lang === 'ar' ? 'ذهب' : 'gold') : lang === 'ar' ? 'كونز' : 'coins'} •{' '}
+                          {row.currency === 'gold' ? (lang === 'ar' ? 'ذهب' : 'gold') : lang === 'ar' ? 'ماس' : 'coins'} •{' '}
                           {formatTimeAgo(row.createdAt, lang)}
                         </span>
                       </div>

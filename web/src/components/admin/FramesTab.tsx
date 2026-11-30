@@ -323,7 +323,7 @@ export default function FramesTab() {
               </div>
             </Field>
           )}
-          <Field label="السعر بالكونز">
+          <Field label="السعر بالماس">
             <input
               className="input"
               type="number"

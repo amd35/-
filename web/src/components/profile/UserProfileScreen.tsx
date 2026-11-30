@@ -73,7 +73,7 @@ export function UserProfileScreen({ userId, onClose }: { userId: string; onClose
 
             {data.balances ? (
               <div className="room-full-profile-balance">
-                <Icon name="coins" size={14} /> رصيد الكونز: {formatCoins(data.balances.coins)}
+                <Icon name="coins" size={14} /> رصيد الماس: {formatCoins(data.balances.coins)}
               </div>
             ) : null}
           </section>

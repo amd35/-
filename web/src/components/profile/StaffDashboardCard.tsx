@@ -108,7 +108,7 @@ export function StaffDashboardCard() {
     tiles.push({
       key: 'balances',
       label: ar ? 'اشحن المستخدم الآن' : 'Charge a member',
-      hint: ar ? 'كونز وذهب وفاصوليا' : 'Coins, gold, beans',
+      hint: ar ? 'ماس وذهب وفاصوليا' : 'Coins, gold, beans',
       icon: 'wallet',
       to: '/staff?tab=balances',
     });

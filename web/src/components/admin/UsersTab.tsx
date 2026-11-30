@@ -260,7 +260,7 @@ export default function UsersTab() {
               <td>
                 <div className="inline">
                   <button className="btn btn-ghost btn-xs" onClick={() => setSelected(user)}>
-                    كونز
+                    ماس
                   </button>
                   <button className="btn btn-danger btn-xs" onClick={() => setResetTarget(user)}>
                     تصفير الماس

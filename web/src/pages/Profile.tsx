@@ -668,7 +668,7 @@ export function UserProfile() {
       <Sheet open={adminOpen} onClose={() => setAdminOpen(false)} title="أدوات الأدمن">
         <div className="stack">
           <div className="field">
-            <label>تعديل رصيد الكونز (موجب للإضافة، سالب للخصم)</label>
+            <label>تعديل رصيد الماس (موجب للإضافة، سالب للخصم)</label>
             <input
               className="input"
               type="number"

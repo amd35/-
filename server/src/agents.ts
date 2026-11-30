@@ -262,7 +262,7 @@ export async function adjustAgentBalance(params: {
       params.agentId,
       delta > 0 ? 'agent_credit' : 'agent_debit',
       delta > 0 ? 'تمت إضافة رصيد لوكالتك' : 'تم خصم رصيد من وكالتك',
-      `${Math.abs(delta)} ${params.currency === 'gold' ? 'ذهب' : 'كونز'} — رصيدك الآن ${next}`,
+      `${Math.abs(delta)} ${params.currency === 'gold' ? 'ذهب' : 'ماس'} — رصيدك الآن ${next}`,
       { currency: params.currency, amount: Math.abs(delta), balance: next }
     );
     return { balanceAfter: next };
@@ -303,7 +303,7 @@ export async function payoutCommission(params: {
       params.agentId,
       'agent_payout',
       'تمت تسوية أرباحك',
-      `تم صرف ${amount} كونز من أرباحك المستحقة.`,
+      `تم صرف ${amount} ماس من أرباحك المستحقة.`,
       { amount, due: due - amount }
     );
     return { due: due - amount, paid };
@@ -443,7 +443,7 @@ async function runRecharge(c: PoolClient, params: RechargeParams) {
     params.userId,
     'agent_recharge',
     'تم شحن حسابك',
-    `أضاف وكيل الشحن ${params.amount} ${params.currency === 'gold' ? 'ذهب' : 'كونز'} إلى حسابك.`,
+    `أضاف وكيل الشحن ${params.amount} ${params.currency === 'gold' ? 'ذهب' : 'ماس'} إلى حسابك.`,
     {
       rechargeId,
       agentId: params.agentId,
@@ -456,7 +456,7 @@ async function runRecharge(c: PoolClient, params: RechargeParams) {
     params.agentId,
     'agent_sale',
     'عملية شحن ناجحة',
-    `شحنت ${params.amount} ${params.currency === 'gold' ? 'ذهب' : 'كونز'} بقيمة ${cost} كونز.`,
+    `شحنت ${params.amount} ${params.currency === 'gold' ? 'ذهب' : 'ماس'} بقيمة ${cost} ماس.`,
     { rechargeId, userId: params.userId, amount: params.amount, currency: params.currency }
   );
 
@@ -632,7 +632,7 @@ export async function createRequest(params: {
       params.agentId,
       'agent_request',
       'طلب شحن جديد',
-      `طلب جديد: ${amount} ${pack.currency === 'gold' ? 'ذهب' : 'كونز'} — القيمة ${cost} كونز.`,
+      `طلب جديد: ${amount} ${pack.currency === 'gold' ? 'ذهب' : 'ماس'} — القيمة ${cost} ماس.`,
       { requestId: rows[0].id, userId: params.userId, amount, currency: pack.currency, costCoins: cost }
     );
     return { id: rows[0].id, createdAt: rows[0].created_at, amount, costCoins: cost };
@@ -907,7 +907,7 @@ export async function resolveTopupRequest(params: {
         request.agent_id,
         'agent_topup_rejected',
         'طلب شحن الرصيد مرفوض',
-        params.adminNote || `تم رفض طلب شحن ${amount} ${currency === 'gold' ? 'ذهب' : 'كونز'}.`,
+        params.adminNote || `تم رفض طلب شحن ${amount} ${currency === 'gold' ? 'ذهب' : 'ماس'}.`,
         { requestId: request.id }
       );
       return serializeTopup(updated.rows[0]);
@@ -944,7 +944,7 @@ export async function resolveTopupRequest(params: {
       agent.user_id,
       'agent_topup_approved',
       'تم شحن رصيد وكالتك',
-      `${amount} ${currency === 'gold' ? 'ذهب' : 'كونز'} — رصيدك الآن ${next}`,
+      `${amount} ${currency === 'gold' ? 'ذهب' : 'ماس'} — رصيدك الآن ${next}`,
       { requestId: request.id, currency, amount, balance: next }
     );
     return serializeTopup(updated.rows[0]);

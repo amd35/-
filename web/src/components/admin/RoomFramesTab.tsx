@@ -186,7 +186,7 @@ export default function RoomFramesTab() {
               onChange={(event) => setForm({ ...form, name: event.target.value })}
             />
           </Field>
-          <Field label="السعر بالكونز">
+          <Field label="السعر بالماس">
             <input
               className="input"
               type="number"

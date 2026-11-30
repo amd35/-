@@ -81,7 +81,7 @@ export default function PackagesTab() {
         ) : (data?.packages.length ?? 0) === 0 ? (
           <Empty text="لا توجد باقات" />
         ) : (
-          <Table head={['الاسم', 'الكونز', 'البونص', 'السعر بالدينار', 'السعر بالسنت', 'مفعّلة', 'إجراءات']}>
+          <Table head={['الاسم', 'الماس', 'البونص', 'السعر بالدينار', 'السعر بالسنت', 'مفعّلة', 'إجراءات']}>
             {data?.packages.map((pack) => (
               <tr key={pack.id}>
                 <td>
@@ -164,7 +164,7 @@ export default function PackagesTab() {
               onChange={(event) => setNewPack({ ...newPack, name: event.target.value })}
             />
           </Field>
-          <Field label="الكونز">
+          <Field label="الماس">
             <input
               className="input"
               type="number"
@@ -203,7 +203,7 @@ export default function PackagesTab() {
         </div>
         <div className="inline" style={{ justifyContent: 'space-between' }}>
           <span className="tiny muted">
-            الإجمالي: {formatCoins(newPack.coins + newPack.bonusCoins)} كونز
+            الإجمالي: {formatCoins(newPack.coins + newPack.bonusCoins)} ماس
           </span>
           <button className="btn btn-primary" onClick={() => void create()}>
             إنشاء الباقة

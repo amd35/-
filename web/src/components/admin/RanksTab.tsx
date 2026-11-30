@@ -425,7 +425,7 @@ export default function RanksTab() {
         <Stat label="حاملو الرتب" value={ranks.reduce((sum, rank) => sum + (rank.holders ?? 0), 0)} />
         <Stat label="بوكسات اليوم" value={overview.data?.claimsToday ?? 0} />
         <Stat
-          label="كونز وزّعتها البوكسات اليوم"
+          label="ماس وزّعتها البوكسات اليوم"
           value={formatCoins(overview.data?.coinsToday ?? 0)}
           accent="#ffd75e"
         />
@@ -499,7 +499,7 @@ export default function RanksTab() {
               onChange={(event) => setForm({ ...form, power: Number(event.target.value) })}
             />
           </Field>
-          <Field label="المكافأة اليومية (كونز)">
+          <Field label="المكافأة اليومية (ماس)">
             <input
               className="input"
               type="number"
@@ -682,7 +682,7 @@ export default function RanksTab() {
               onChange={(event) => setBoxForm({ ...boxForm, name: event.target.value })}
             />
           </Field>
-          <Field label="مكافأة الكونز اليومية">
+          <Field label="مكافأة الماس اليومية">
             <input
               className="input"
               type="number"
@@ -706,7 +706,7 @@ export default function RanksTab() {
             <h2 style={{ fontSize: 14 }}>مكافآت إضافية داخل البوكس</h2>
             <div className="inline" style={{ gap: 6 }}>
               <button className="btn btn-ghost btn-xs" onClick={addCoinsExtra}>
-                + كونز إضافية
+                + ماس إضافية
               </button>
               <button className="btn btn-ghost btn-xs" onClick={addCosmeticExtra}>
                 + عنصر تجميلي
@@ -718,7 +718,7 @@ export default function RanksTab() {
               {boxForm.extras.map((extra, index) => (
                 <div key={index} className="inline" style={{ gap: 8 }}>
                   <span className="pill pill-gold">
-                    {extra.type === 'coins' ? 'كونز' : 'تجميلي'}
+                    {extra.type === 'coins' ? 'ماس' : 'تجميلي'}
                   </span>
                   {extra.type === 'coins' ? (
                     <input
@@ -760,7 +760,7 @@ export default function RanksTab() {
         </div>
 
         {boxes.length ? (
-          <Table head={['الرتبة', 'البوكس', 'الكونز', 'مكافآت إضافية', 'الحالة', '']}>
+          <Table head={['الرتبة', 'البوكس', 'الماس', 'مكافآت إضافية', 'الحالة', '']}>
             {boxes.map((box) => (
               <tr key={box.id}>
                 <td>{ranks.find((rank) => rank.key === box.rankKey)?.nameAr ?? box.rankKey}</td>
@@ -946,7 +946,7 @@ export default function RanksTab() {
 
       <AdminCard title="سجل استلام المكافآت" subtitle="آخر عمليات استلام البوكسات اليومية">
         {overview.data?.claims.length ? (
-          <Table head={['المستخدم', 'الرتبة', 'التاريخ', 'الكونز']}>
+          <Table head={['المستخدم', 'الرتبة', 'التاريخ', 'الماس']}>
             {overview.data.claims.map((row) => (
               <tr key={row.id}>
                 <td>

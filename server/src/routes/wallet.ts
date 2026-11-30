@@ -210,7 +210,7 @@ router.post(
 
     await clearAttempts(`gift:${me}`, GIFT_ATTEMPT_KIND);
     emitToUser(me, 'wallet:update', { balance: outcome.balance });
-    await notify(me, 'gift_code', 'كود هدية', `تمت إضافة ${outcome.coins} كونز إلى محفظتك`, {
+    await notify(me, 'gift_code', 'كود هدية', `تمت إضافة ${outcome.coins} ماس إلى محفظتك`, {
       coins: outcome.coins,
       code: outcome.code,
     });

@@ -197,7 +197,7 @@ export default function Ranks() {
                     <b>{agent.totals.paidOrders}</b>
                   </div>
                   <div>
-                    <span className="tiny muted">كونز الشحن</span>
+                    <span className="tiny muted">ماس الشحن</span>
                     <b>{formatCoins(agent.totals.rechargeCoins)}</b>
                   </div>
                   <div>
@@ -210,7 +210,7 @@ export default function Ranks() {
                     {agent.orders.slice(0, 5).map((order) => (
                       <div key={order.id} className="row static">
                         <div className="row-main">
-                          <div className="row-title">{formatCoins(order.coins)} كونز</div>
+                          <div className="row-title">{formatCoins(order.coins)} ماس</div>
                           <div className="row-sub">
                             {new Date(order.createdAt).toLocaleDateString('ar-IQ')} • {order.provider}
                           </div>

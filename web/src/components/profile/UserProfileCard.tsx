@@ -111,7 +111,7 @@ export function UserProfileCard({
               {data?.balances ? (
                 <div>
                   <b>{formatCoins(data.balances.coins)}</b>
-                  <span>كونز</span>
+                  <span>ماس</span>
                 </div>
               ) : null}
               <div>

@@ -382,7 +382,7 @@ export async function awardXp(
       userId,
       'level_up',
       'ترقية مستوى 🎉',
-      `وصلت إلى ${row.name_ar || `المستوى ${level}`}${reward > 0 ? ` وحصلت على ${reward} كونز` : ''}`,
+      `وصلت إلى ${row.name_ar || `المستوى ${level}`}${reward > 0 ? ` وحصلت على ${reward} ماس` : ''}`,
       { level, xp: totalXp, rewardCoins: reward }
     );
   }

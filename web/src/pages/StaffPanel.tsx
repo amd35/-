@@ -169,7 +169,7 @@ const TEXT = {
     orderPaid: 'مدفوع',
     orderFailed: 'فشل',
     orderCancelled: 'ملغى',
-    coins: 'كونز',
+    coins: 'ماس',
     protectedAccount: 'لا يمكن إجراء هذا على حساب إداري',
     rankTooHigh: 'رتبة هذا العضو مساوية أو أعلى من رتبتك',
   },

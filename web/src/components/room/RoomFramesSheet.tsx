@@ -83,7 +83,7 @@ export function RoomFramesSheet({
   const send = async () => {
     if (!picked || !recipient || sending) return;
     if (balance < picked.price) {
-      toast.push('رصيدك من الكونز غير كافٍ', 'error');
+      toast.push('رصيدك من الماس غير كافٍ', 'error');
       return;
     }
     setSending(true);

@@ -132,7 +132,7 @@ export function DailyBoxModal() {
               <li key={index}>
                 <Icon name="sparkle" size={13} />
                 {extra.type === 'coins'
-                  ? `+${formatCoins(extra.amount ?? 0)} كونز إضافية`
+                  ? `+${formatCoins(extra.amount ?? 0)} ماس إضافية`
                   : t('exclusiveCosmetic')}
               </li>
             ))}

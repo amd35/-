@@ -80,7 +80,7 @@ export default function PremiumIdsTab() {
               placeholder="777777"
             />
           </Field>
-          <Field label="السعر بالكونز">
+          <Field label="السعر بالماس">
             <input
               className="input"
               type="number"

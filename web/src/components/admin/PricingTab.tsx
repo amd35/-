@@ -61,7 +61,7 @@ export default function PricingTab() {
     <div className="stack">
       <AdminCard title="الأسعار" subtitle="التغييرات تُطبَّق على المكالمات الجديدة؛ المكالمات الجارية تحتفظ بسعرها">
         <div className="stat-grid" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(200px,1fr))' }}>
-          <Field label="سعر المكالمة الصوتية (كونز / دقيقة)">
+          <Field label="سعر المكالمة الصوتية (ماس / دقيقة)">
             <input
               className="input"
               type="number"
@@ -70,7 +70,7 @@ export default function PricingTab() {
               dir="ltr"
             />
           </Field>
-          <Field label="سعر مكالمة الفيديو (كونز / دقيقة)">
+          <Field label="سعر مكالمة الفيديو (ماس / دقيقة)">
             <input
               className="input"
               type="number"
@@ -99,7 +99,7 @@ export default function PricingTab() {
               dir="ltr"
             />
           </Field>
-          <Field label="الحد الأدنى للسحب (كونز)">
+          <Field label="الحد الأدنى للسحب (ماس)">
             <input
               className="input"
               type="number"
@@ -108,7 +108,7 @@ export default function PricingTab() {
               dir="ltr"
             />
           </Field>
-          <Field label="سعر تحويل الكونز للدينار">
+          <Field label="سعر تحويل الماس للدينار">
             <input
               className="input"
               type="number"
@@ -117,7 +117,7 @@ export default function PricingTab() {
               dir="ltr"
             />
           </Field>
-          <Field label="سعر تحويل الكونز للدولار" hint="قيمة الدولار الواحد بالكونز = 1 ÷ هذا الرقم">
+          <Field label="سعر تحويل الماس للدولار" hint="قيمة الدولار الواحد بالماس = 1 ÷ هذا الرقم">
             <input
               className="input"
               type="number"
@@ -156,7 +156,7 @@ export default function PricingTab() {
         <Toggle
           checked={form.paid_calls_enabled}
           onChange={(value) => set('paid_calls_enabled', value)}
-          label="تشغيل المكالمات المدفوعة (كونز)"
+          label="تشغيل المكالمات المدفوعة (ماس)"
         />
         <Toggle
           checked={form.free_calls_enabled}
@@ -171,7 +171,7 @@ export default function PricingTab() {
         <Toggle
           checked={form.profile_show_balances}
           onChange={(value) => set('profile_show_balances', value)}
-          label="إظهار رصيد الكونز للمستخدمين في بطاقة الملف الشخصي"
+          label="إظهار رصيد الماس للمستخدمين في بطاقة الملف الشخصي"
         />
         <button className="btn btn-primary" style={{ alignSelf: 'flex-start' }} onClick={() => void save()} disabled={busy}>
           حفظ الإعدادات

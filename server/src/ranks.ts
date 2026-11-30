@@ -399,7 +399,7 @@ export async function claimDailyBox(userId: string): Promise<ClaimResult> {
           meta: { rankKey: rank.key, boxId: box.id },
         });
         if (moved.applied) {
-          granted.push({ label: `+${Number(extra.amount)} كونز إضافية` });
+          granted.push({ label: `+${Number(extra.amount)} ماس إضافية` });
           balance = moved.balanceAfter;
         }
       } else if (extra.type === 'cosmetic' && extra.itemId) {

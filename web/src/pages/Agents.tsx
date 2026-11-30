@@ -42,7 +42,7 @@ interface MyRequest {
 const TEXT = {
   ar: {
     title: 'وكلاء الشحن الرسميون',
-    intro: 'حسابات معتمدة رسمياً من الإدارة لشحن الكونز والذهب. تواصل مع الوكيل أو أرسل طلب شحن ليتم تنفيذه بعد التأكد.',
+    intro: 'حسابات معتمدة رسمياً من الإدارة لشحن الماس والذهب. تواصل مع الوكيل أو أرسل طلب شحن ليتم تنفيذه بعد التأكد.',
     available: 'متاح الآن',
     away: 'غير متاح',
     badge: 'وكيل رسمي',
@@ -240,7 +240,7 @@ export default function Agents() {
                     <strong>{request.agent.displayName}</strong>
                     <span className="tiny muted">
                       {formatCoins(request.amount)}{' '}
-                      {request.currency === 'gold' ? (lang === 'ar' ? 'ذهب' : 'gold') : lang === 'ar' ? 'كونز' : 'coins'} •{' '}
+                      {request.currency === 'gold' ? (lang === 'ar' ? 'ذهب' : 'gold') : lang === 'ar' ? 'ماس' : 'coins'} •{' '}
                       {L.cost} {formatCoins(request.costCoins)} • {formatTimeAgo(request.createdAt, lang)}
                     </span>
                     {request.agentNote ? <span className="tiny muted">{request.agentNote}</span> : null}
@@ -276,7 +276,7 @@ export default function Agents() {
               {packages.map((pack) => (
                 <option key={pack.id} value={pack.id}>
                   {pack.name} — {formatCoins(pack.amount)}{' '}
-                  {pack.currency === 'gold' ? (lang === 'ar' ? 'ذهب' : 'gold') : lang === 'ar' ? 'كونز' : 'coins'}
+                  {pack.currency === 'gold' ? (lang === 'ar' ? 'ذهب' : 'gold') : lang === 'ar' ? 'ماس' : 'coins'}
                 </option>
               ))}
             </select>

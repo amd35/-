@@ -195,7 +195,7 @@ export default function AgentsTab() {
     <div className="stack">
       <div className="grid stats">
         <Stat label="الوكلاء" value={formatCoins(totals?.agents ?? 0)} hint={`${totals?.active ?? 0} نشط`} />
-        <Stat label="رصيد الكونز لدى الوكلاء" value={formatCoins(totals?.coins ?? 0)} accent="#ffd75e" />
+        <Stat label="رصيد الماس لدى الوكلاء" value={formatCoins(totals?.coins ?? 0)} accent="#ffd75e" />
         <Stat label="رصيد الذهب" value={formatCoins(totals?.gold ?? 0)} accent="#ffb347" />
         <Stat label="أرباح مستحقة" value={formatCoins(totals?.due ?? 0)} accent="#ff6178" />
         <Stat label="أرباح مدفوعة" value={formatCoins(totals?.paid ?? 0)} />
@@ -263,7 +263,7 @@ export default function AgentsTab() {
           <Empty text="لا يوجد وكلاء بعد" />
         ) : (
           <Table
-            head={['الوكيل', 'الحالة', 'العمولة', 'الكونز', 'الذهب', 'المبيعات', 'عمليات', 'طلبات', 'أرباح مستحقة', 'إجراءات']}
+            head={['الوكيل', 'الحالة', 'العمولة', 'الماس', 'الذهب', 'المبيعات', 'عمليات', 'طلبات', 'أرباح مستحقة', 'إجراءات']}
           >
             {agents.map((agent) => (
               <tr key={agent.id}>
@@ -350,7 +350,7 @@ export default function AgentsTab() {
       {selected && detail ? (
         <AdminCard
           title={`إدارة ${detail.user?.display_name ?? detail.agent.user.displayName}`}
-          subtitle={`#${detail.user?.username ?? detail.agent.user.username} • رصيد ${formatCoins(detail.agent.coinsBalance)} كونز و ${formatCoins(detail.agent.goldBalance)} ذهب`}
+          subtitle={`#${detail.user?.username ?? detail.agent.user.username} • رصيد ${formatCoins(detail.agent.coinsBalance)} ماس و ${formatCoins(detail.agent.goldBalance)} ذهب`}
         >
           <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(220px,1fr))', gap: 12 }}>
             <div className="card" style={{ gap: 8, display: 'grid' }}>
@@ -400,7 +400,7 @@ export default function AgentsTab() {
                     value={balance.currency}
                     onChange={(event) => setBalance({ ...balance, currency: event.target.value })}
                   >
-                    <option value="coins">كونز</option>
+                    <option value="coins">ماس</option>
                     <option value="gold">ذهب</option>
                   </select>
                   <input
@@ -523,7 +523,7 @@ export default function AgentsTab() {
                       {row.user.displayName} <span className="tiny muted">#{row.user.username}</span>
                     </td>
                     <td dir="ltr">
-                      {formatCoins(row.amount)} {row.currency === 'gold' ? 'ذهب' : 'كونز'}
+                      {formatCoins(row.amount)} {row.currency === 'gold' ? 'ذهب' : 'ماس'}
                     </td>
                     <td dir="ltr">{formatCoins(row.costCoins)}</td>
                     <td dir="ltr">{formatCoins(row.commissionCoins)}</td>
@@ -545,7 +545,7 @@ export default function AgentsTab() {
                       {row.user.displayName} <span className="tiny muted">#{row.user.username}</span>
                     </td>
                     <td dir="ltr">
-                      {formatCoins(row.amount)} {row.currency === 'gold' ? 'ذهب' : 'كونز'}
+                      {formatCoins(row.amount)} {row.currency === 'gold' ? 'ذهب' : 'ماس'}
                     </td>
                     <td dir="ltr">{formatCoins(row.costCoins)}</td>
                     <td>
@@ -572,7 +572,7 @@ export default function AgentsTab() {
                 {detail.ledger.map((row) => (
                   <tr key={row.id}>
                     <td>{KIND_LABEL[row.kind] ?? row.kind}</td>
-                    <td>{row.currency === 'gold' ? 'ذهب' : 'كونز'}</td>
+                    <td>{row.currency === 'gold' ? 'ذهب' : 'ماس'}</td>
                     <td dir="ltr" style={{ color: row.amount < 0 ? '#ff8a9a' : '#7ee0a1' }}>
                       {row.amount > 0 ? '+' : ''}
                       {formatCoins(row.amount)}
@@ -609,7 +609,7 @@ export default function AgentsTab() {
                   <div style={{ fontWeight: 700 }}>{row.agent.displayName}</div>
                   <div className="tiny muted">#{row.agent.username}</div>
                 </td>
-                <td>{row.currency === 'gold' ? 'ذهب' : 'كونز'}</td>
+                <td>{row.currency === 'gold' ? 'ذهب' : 'ماس'}</td>
                 <td dir="ltr">{formatCoins(row.amount)}</td>
                 <td className="tiny">{row.note ?? '—'}</td>
                 <td>
@@ -636,7 +636,7 @@ export default function AgentsTab() {
         )}
       </AdminCard>
 
-      <AdminCard title="باقات الشحن للوكلاء" subtitle="سعر الباقة بالكونز يُخصم من رصيد الوكيل عند التنفيذ">
+      <AdminCard title="باقات الشحن للوكلاء" subtitle="سعر الباقة بالماس يُخصم من رصيد الوكيل عند التنفيذ">
         <div className="inline" style={{ gap: 6, flexWrap: 'wrap' }}>
           <input
             className="input"
@@ -651,7 +651,7 @@ export default function AgentsTab() {
             value={packDraft.currency}
             onChange={(event) => setPackDraft({ ...packDraft, currency: event.target.value })}
           >
-            <option value="coins">كونز</option>
+            <option value="coins">ماس</option>
             <option value="gold">ذهب</option>
           </select>
           <input
@@ -667,7 +667,7 @@ export default function AgentsTab() {
             className="input"
             style={{ width: 130 }}
             inputMode="numeric"
-            placeholder="التكلفة بالكونز"
+            placeholder="التكلفة بالماس"
             value={packDraft.costCoins}
             onChange={(event) => setPackDraft({ ...packDraft, costCoins: event.target.value.replace(/[^\d]/g, '') })}
             dir="ltr"
@@ -701,7 +701,7 @@ export default function AgentsTab() {
             {data?.packages.map((pack) => (
               <tr key={pack.id}>
                 <td>{pack.name}</td>
-                <td>{pack.currency === 'gold' ? 'ذهب' : 'كونز'}</td>
+                <td>{pack.currency === 'gold' ? 'ذهب' : 'ماس'}</td>
                 <td dir="ltr">{formatCoins(pack.amount)}</td>
                 <td dir="ltr">{formatCoins(pack.costCoins)}</td>
                 <td>{pack.isActive ? 'مفعّلة' : 'موقوفة'}</td>

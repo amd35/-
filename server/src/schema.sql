@@ -1221,8 +1221,8 @@ CREATE TABLE IF NOT EXISTS xp_settings (
 INSERT INTO xp_settings (key, value, description)
 SELECT * FROM (VALUES
   ('daily_activity', 50, 'XP يمنح مرة واحدة في اليوم عند أول نشاط'),
-  ('recharge_per_100', 20, 'XP لكل 100 كونز يتم شحنها بعد تأكيد الدفع'),
-  ('gift_per_100', 25, 'XP لكل 100 كونز من قيمة الهدية المرسلة'),
+  ('recharge_per_100', 20, 'XP لكل 100 ماس يتم شحنها بعد تأكيد الدفع'),
+  ('gift_per_100', 25, 'XP لكل 100 ماس من قيمة الهدية المرسلة'),
   ('chat_message', 2, 'XP لكل رسالة دردشة محفوظة على الخادم'),
   ('chat_daily_cap', 100, 'أقصى XP يومي من رسائل الدردشة'),
   ('achievement', 100, 'XP افتراضي للإنجاز أو المهمة المحققة'),

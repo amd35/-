@@ -399,7 +399,7 @@ export async function acceptCall(callId: string, calleeId: string): Promise<Acce
         'call_failed',
         'تعذر بدء المكالمة',
         outcome.failure === 'insufficient_balance'
-          ? 'رصيد الكونز غير كافٍ لبدء المكالمة'
+          ? 'رصيد الماس غير كافٍ لبدء المكالمة'
           : 'المكالمات المدفوعة معطلة حالياً',
         { callId }
       );
@@ -452,7 +452,7 @@ export async function acceptCall(callId: string, calleeId: string): Promise<Acce
         finalCaller,
         'free_calls_last',
         'تنبيه: آخر محاولة مجانية',
-        'هذه آخر محاولة مجانية اليوم، المكالمة التالية ستكون مقابل 100 كونز للدقيقة',
+        'هذه آخر محاولة مجانية اليوم، المكالمة التالية ستكون مقابل 100 ماس للدقيقة',
         { remaining: 1 }
       );
     } else if (free.remaining === 0 && free.enabled) {
@@ -460,7 +460,7 @@ export async function acceptCall(callId: string, calleeId: string): Promise<Acce
         finalCaller,
         'free_calls_exhausted',
         'انتهت المحاولات المجانية',
-        'يمكنك متابعة الاتصال مقابل 100 كونز للدقيقة',
+        'يمكنك متابعة الاتصال مقابل 100 ماس للدقيقة',
         { remaining: 0 }
       );
     }
@@ -669,7 +669,7 @@ export async function endCall(
     'انتهت المكالمة',
     summary.isFree
       ? 'كانت هذه المكالمة مجانية'
-      : `تم خصم ${summary.coinsCharged} كونز مقابل ${summary.durationSeconds} ثانية`,
+      : `تم خصم ${summary.coinsCharged} ماس مقابل ${summary.durationSeconds} ثانية`,
     { ...summary }
   );
   if (summary.earnings > 0) {
@@ -677,7 +677,7 @@ export async function endCall(
       outcome.call.callee_id,
       'earning_received',
       'أرباح مكالمة',
-      `أضيف ${summary.earnings} كونز إلى محفظتك`,
+      `أضيف ${summary.earnings} ماس إلى محفظتك`,
       { callId, coins: summary.earnings }
     );
   }

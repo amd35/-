@@ -135,9 +135,9 @@ export default function FinancialTab() {
         <Stat label="إجمالي أرباح الإدارة (مكالمات)" value={formatCoins(earnings.data?.total ?? 0)} accent="#86efac" />
         <Stat label="أرباح الإدارة اليوم (مكالمات)" value={formatCoins(earnings.data?.today ?? 0)} />
         <Stat label="إجمالي أرباح المستضيفين" value={formatCoins(totals?.host_earnings ?? 0)} />
-        <Stat label="إجمالي الكونز المخصومة" value={formatCoins(totals?.coins_charged ?? 0)} accent="#ffd75e" />
+        <Stat label="إجمالي الماس المخصومة" value={formatCoins(totals?.coins_charged ?? 0)} accent="#ffd75e" />
         <Stat label="إيرادات الشحن (دينار)" value={formatCoins(totals?.recharge_iqd ?? 0)} />
-        <Stat label="الكونز المسحوبة" value={formatCoins(totals?.withdrawals_coins ?? 0)} />
+        <Stat label="الماس المسحوبة" value={formatCoins(totals?.withdrawals_coins ?? 0)} />
       </div>
 
       <div className="stat-grid">
@@ -165,7 +165,7 @@ export default function FinancialTab() {
         {financial.loading ? (
           <div className="skeleton" style={{ height: 160 }} />
         ) : (
-          <Table head={['الفترة', 'المكالمات', 'الكونز المخصومة', 'أرباح المستضيف', 'أرباح الإدارة', 'شحن الدينار']}>
+          <Table head={['الفترة', 'المكالمات', 'الماس المخصومة', 'أرباح المستضيف', 'أرباح الإدارة', 'شحن الدينار']}>
             {financial.data?.series.map((row) => (
               <tr key={row.bucket}>
                 <td>{row.bucket}</td>
@@ -217,7 +217,7 @@ export default function FinancialTab() {
         {(withdrawals.data?.withdrawals.length ?? 0) === 0 ? (
           <Empty text="لا توجد طلبات سحب" />
         ) : (
-          <Table head={['الوقت', 'المستخدم', 'المصدر', 'الكونز', 'المبلغ', 'الوسيلة', 'الحالة', 'إجراءات']}>
+          <Table head={['الوقت', 'المستخدم', 'المصدر', 'الماس', 'المبلغ', 'الوسيلة', 'الحالة', 'إجراءات']}>
             {withdrawals.data?.withdrawals.map((row) => (
               <tr key={row.id}>
                 <td className="tiny">{new Date(row.created_at).toLocaleString('ar-IQ')}</td>
@@ -227,7 +227,7 @@ export default function FinancialTab() {
                 </td>
                 <td>
                   <span className={`pill ${row.source === 'profit' ? 'pill-green' : 'pill-gold'}`} style={{ fontSize: 10 }}>
-                    {row.source === 'profit' ? 'أرباح هدايا' : 'رصيد كونز'}
+                    {row.source === 'profit' ? 'أرباح هدايا' : 'رصيد ماس'}
                   </span>
                 </td>
                 <td className="amount">{formatCoins(row.coins)}</td>
@@ -276,7 +276,7 @@ export default function FinancialTab() {
           {(earnings.data?.topHosts.length ?? 0) === 0 ? (
             <Empty text="لا توجد أرباح بعد" />
           ) : (
-            <Table head={['المستضيف', 'الكونز']}>
+            <Table head={['المستضيف', 'الماس']}>
               {earnings.data?.topHosts.map((host) => (
                 <tr key={host.id}>
                   <td>

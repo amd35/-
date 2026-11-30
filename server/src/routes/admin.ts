@@ -277,7 +277,7 @@ router.post(
       req.params.id,
       amount > 0 ? 'coins_added' : 'coins_removed',
       amount > 0 ? 'أضيف رصيد إلى محفظتك' : 'تم خصم رصيد من محفظتك',
-      `${Math.abs(amount)} كونز — ${note}`,
+      `${Math.abs(amount)} ماس — ${note}`,
       { amount }
     );
     res.json({ balance: result.balanceAfter });
@@ -817,8 +817,8 @@ router.post(
       await notify(
         result.order.user_id,
         'recharge_confirmed',
-        'تم شحن الكونز',
-        `أضيف ${result.order.coins} كونز إلى محفظتك`,
+        'تم شحن الماس',
+        `أضيف ${result.order.coins} ماس إلى محفظتك`,
         { coins: result.order.coins, orderId: result.order.id }
       );
     }
