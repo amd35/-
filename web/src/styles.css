@@ -12046,7 +12046,7 @@ table.data tr:hover td {
   border-inline-end: 0;
 }
 
-.rp-stat:nth-child(-n + 3) {
+.rp-stat:nth-child(-n + 6) {
   border-bottom: 1px solid rgba(167, 139, 250, 0.14);
 }
 

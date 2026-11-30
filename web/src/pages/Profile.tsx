@@ -45,8 +45,10 @@ export function Profile() {
   const [securityOpen, setSecurityOpen] = useState(false);
   const [customizeOpen, setCustomizeOpen] = useState(false);
   const [connections, setConnections] = useState<ConnectionKind | null>(null);
+  const [invitesOpen, setInvitesOpen] = useState(false);
   const [requests, setRequests] = useState<{ id: string; user: UserCardData }[]>([]);
   const [stats, setStats] = useState<ProfileResponse | null>(null);
+  const [invites, setInvites] = useState<{ joins: number; earned: number } | null>(null);
   const [name, setName] = useState(me?.user.displayName ?? '');
   const [bio, setBio] = useState(me?.user.bio ?? '');
   const [age, setAge] = useState(me?.user.age ? String(me.user.age) : '');
@@ -57,12 +59,14 @@ export function Profile() {
 
   const loadStats = useCallback(async () => {
     if (!userId) return;
-    const [profile, friendRequests] = await Promise.all([
+    const [profile, friendRequests, referral] = await Promise.all([
       api<ProfileResponse>(`/users/${userId}`).catch(() => null),
       api<{ requests: { id: string; user: UserCardData }[] }>('/users/friends/requests').catch(() => null),
+      api<{ joins: number; earned: number }>('/referrals/me').catch(() => null),
     ]);
     if (profile) setStats(profile);
     if (friendRequests) setRequests(friendRequests.requests);
+    if (referral) setInvites({ joins: referral.joins, earned: referral.earned });
   }, [userId]);
 
   useEffect(() => {
@@ -151,7 +155,7 @@ export function Profile() {
       <div className="page page-tight">
         <ProfileHero
           me={me}
-          stats={stats}
+          stats={stats ? { ...stats, invites } : null}
           onSettings={() => navigate('/settings')}
           onCustomize={() => setCustomizeOpen(true)}
           onEdit={() => setEditOpen(true)}
@@ -159,6 +163,7 @@ export function Profile() {
           onGold={() => navigate('/wallet')}
           onRooms={() => navigate('/rooms')}
           onConnections={setConnections}
+          onInvites={() => setInvitesOpen(true)}
           onGifts={() =>
             document.getElementById('profile-gifts')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
           }
@@ -166,27 +171,6 @@ export function Profile() {
         />
 
         <StaffDashboardCard />
-
-        <section className="card">
-          <div className="inline" style={{ justifyContent: 'space-between' }}>
-            <div>
-              <div className="tiny muted">{t('earnings')}</div>
-              <div style={{ fontSize: 24, fontWeight: 800, color: '#ffd75e' }}>
-                {formatCoins(stats?.earnings?.total ?? me.wallet.earned)}
-              </div>
-            </div>
-            <div className="tiny muted center">
-              {stats?.earnings?.calls ?? 0}
-              <br />
-              {t('calls')}
-            </div>
-          </div>
-          <p className="tiny muted" style={{ marginTop: 8 }}>
-            {t('earningsHint')}
-          </p>
-        </section>
-
-        <StatusLinkCard />
 
         <div id="profile-gifts">
           <GiftGallery userId={me.user.id} />
@@ -359,6 +343,10 @@ export function Profile() {
       <SecurityCenterSheet open={securityOpen} onClose={() => setSecurityOpen(false)} />
 
       <ConnectionsSheet kind={connections} userId={me.user.id} onClose={() => setConnections(null)} />
+
+      <Sheet open={invitesOpen} onClose={() => setInvitesOpen(false)} title={t('invites')}>
+        <StatusLinkCard />
+      </Sheet>
     </AppShell>
   );
 }

@@ -10,7 +10,7 @@
 import type { Me } from '../../lib/auth';
 import { assetUrl } from '../../lib/api';
 import { useI18n } from '../../lib/i18n';
-import { Avatar, formatCoins, Icon, useToast } from '../../lib/ui';
+import { Avatar, formatCoins, formatCoinsCompact, Icon, useToast } from '../../lib/ui';
 import { CurrencyIcon } from '../CurrencyIcon';
 import { NameCard } from '../Cosmetics';
 import { rankName } from '../RankBadge';
@@ -30,6 +30,7 @@ export interface ProfileStats {
   counts: { friends: number; followers: number; following: number; rooms?: number };
   earnings: { total: number; calls: number } | null;
   gifts?: { count: number; coins: number; sent?: number };
+  invites?: { joins: number; earned: number } | null;
 }
 
 export type ConnectionKind = 'followers' | 'following' | 'friends';
@@ -46,6 +47,7 @@ export function ProfileHero({
   onAchievements,
   onRooms,
   onConnections,
+  onInvites,
 }: {
   me: Me;
   stats: ProfileStats | null;
@@ -58,6 +60,7 @@ export function ProfileHero({
   onAchievements: () => void;
   onRooms: () => void;
   onConnections: (kind: ConnectionKind) => void;
+  onInvites: () => void;
 }) {
   const { t, lang } = useI18n();
   const toast = useToast();
@@ -105,6 +108,7 @@ export function ProfileHero({
     value: number;
     icon: string;
     tone: string;
+    compact?: boolean;
     onClick: () => void;
   }[] = [
     {
@@ -154,6 +158,31 @@ export function ProfileHero({
       icon: 'user',
       tone: 'gold',
       onClick: () => onConnections('friends'),
+    },
+    {
+      key: 'earnings',
+      label: t('earnings'),
+      value: stats?.earnings?.total ?? 0,
+      icon: 'wallet',
+      tone: 'gold',
+      compact: true,
+      onClick: onWallet,
+    },
+    {
+      key: 'calls',
+      label: t('calls'),
+      value: stats?.earnings?.calls ?? 0,
+      icon: 'phone',
+      tone: 'blue',
+      onClick: onWallet,
+    },
+    {
+      key: 'invites',
+      label: t('invites'),
+      value: stats?.invites?.joins ?? 0,
+      icon: 'users',
+      tone: 'pink',
+      onClick: onInvites,
     },
   ];
 
@@ -322,14 +351,14 @@ export function ProfileHero({
         </button>
       </div>
 
-      {/* 8 — six counters, each opening its own destination */}
+      {/* 8 — the main counters: gifts, rooms, people, earnings, calls and invites */}
       <div className="rp-stats">
         {counters.map((item) => (
           <button key={item.key} className="rp-stat" type="button" onClick={item.onClick}>
             <span className={`rp-stat-icon is-${item.tone}`}>
               <Icon name={item.icon} size={15} />
             </span>
-            <b>{formatCoins(item.value)}</b>
+            <b>{item.compact ? formatCoinsCompact(item.value) : formatCoins(item.value)}</b>
             <span className="rp-stat-label">{item.label}</span>
           </button>
         ))}
