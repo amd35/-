@@ -78,3 +78,17 @@
 - Admin panel: `/admin`, username `admin`. The password starts as the `ADMIN_PASSWORD` secret; once it is
   changed from the panel's **Security** tab, the stored hash wins (`admin_users.password_source = 'custom'`)
   and a boot no longer overwrites it. Setting the secret again only affects a row still on `'secret'`.
+
+## Activity banners (home) — real rankings, no mock data
+- Three banners above the chat-rooms card (`web/src/components/ActivityBanners.tsx`) open
+  `ActivityModal.tsx`; both read `/api/activities` and `/api/activities/:kind/ranking?period=daily|weekly|monthly`.
+- `activities` / `activity_media` / `activity_prizes` are seeded once in `schema.sql`; the admin tab
+  **إدارة بنرات الأنشطة** (`web/src/components/admin/ActivitiesTab.tsx`) edits copy, on/off, slide interval,
+  animation speed, artwork (images or MP4/WebM) and the prize of every rank. Winners are never stored: the
+  ranking is the winner list.
+- Ranking sources (`server/src/activities.ts`): `recharge` = `transactions.type = 'recharge'` (positive),
+  `spend` = negative amounts excluding withdrawals / `call_reserve` / `admin_adjust`, `room` =
+  `room_cup_ledger` settled coins per room. Periods start at Baghdad midnight/week/month. Top 100 is
+  returned plus the caller's own row (`OR id = $me`), so a user outside the top 100 still sees their rank.
+- Default artwork lives in `web/public/banners/*.svg` (3 designs per activity) and is served at `/banners`
+  by the API too, so `assetUrl()` works in the Capacitor shell like `/gifts` and `/levels`.

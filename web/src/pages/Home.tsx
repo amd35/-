@@ -17,7 +17,9 @@ import { AppShell, BellButton, CoinPill } from '../components/AppShell';
 import { UserCard, type UserCardData } from '../components/UserCard';
 import AdsCarousel from '../components/AdsCarousel';
 import AdPopup from '../components/AdPopup';
+import ActivityBanners from '../components/ActivityBanners';
 import { useAds } from '../lib/ads';
+import { useActivities } from '../lib/activities';
 
 type Tab = 'all' | 'online' | 'favorites';
 
@@ -38,6 +40,7 @@ export default function Home() {
   const { me } = useAuth();
   const { online, on } = useRealtime();
   const { ads } = useAds();
+  const { activities } = useActivities();
   const navigate = useNavigate();
   const toast = useToast();
 
@@ -118,6 +121,7 @@ export default function Home() {
       <div className="page">
         <HomeCover />
         <AdsCarousel ads={ads} />
+        <ActivityBanners activities={activities} />
         <button type="button" className="room-card" onClick={() => navigate('/rooms')}>
           <span className="room-cover">
             <Icon name="mic" size={24} />

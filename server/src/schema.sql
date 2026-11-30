@@ -1414,3 +1414,87 @@ BEGIN
       FOREIGN KEY (frame_id) REFERENCES room_frames(id) ON DELETE SET NULL;
   END IF;
 END $$;
+
+-- ---------------------------------------------------------------- activities
+-- The three interactive home banners (recharge, spending, room ranking). One row
+-- per activity: bilingual copy, on/off switch, banner slide timing and order.
+-- Rankings themselves are computed from the real ledger tables, never stored.
+CREATE TABLE IF NOT EXISTS activities (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  kind text NOT NULL UNIQUE CHECK (kind IN ('recharge', 'spend', 'room')),
+  title_ar text NOT NULL DEFAULT '',
+  title_en text NOT NULL DEFAULT '',
+  body_ar text NOT NULL DEFAULT '',
+  body_en text NOT NULL DEFAULT '',
+  is_active boolean NOT NULL DEFAULT true,
+  slide_interval_ms integer NOT NULL DEFAULT 5000 CHECK (slide_interval_ms BETWEEN 2000 AND 30000),
+  animation_speed integer NOT NULL DEFAULT 2 CHECK (animation_speed BETWEEN 1 AND 3),
+  sort_order integer NOT NULL DEFAULT 0,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+-- The rotating artwork of one banner: images or short videos, in admin order.
+CREATE TABLE IF NOT EXISTS activity_media (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  activity_id uuid NOT NULL REFERENCES activities(id) ON DELETE CASCADE,
+  media_type text NOT NULL DEFAULT 'image' CHECK (media_type IN ('image', 'video')),
+  media_url text NOT NULL,
+  sort_order integer NOT NULL DEFAULT 0,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS activity_media_activity_idx ON activity_media (activity_id, sort_order);
+
+-- The prize awarded to each rank (1..100) of an activity.
+CREATE TABLE IF NOT EXISTS activity_prizes (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  activity_id uuid NOT NULL REFERENCES activities(id) ON DELETE CASCADE,
+  rank integer NOT NULL CHECK (rank BETWEEN 1 AND 100),
+  title_ar text NOT NULL DEFAULT '',
+  title_en text NOT NULL DEFAULT '',
+  coins integer NOT NULL DEFAULT 0 CHECK (coins >= 0),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (activity_id, rank)
+);
+
+-- Seed the three activities once; later admin edits are never overwritten.
+INSERT INTO activities (kind, title_ar, title_en, body_ar, body_en, sort_order, animation_speed)
+VALUES
+  ('recharge', 'نشاط الشحن', 'Recharge Activity',
+   'اشحن كونزك وتصدّر ترتيب أفضل المشحنين — جوائز يومية وأسبوعية وشهرية',
+   'Top up your coins and lead the recharge ranking — daily, weekly and monthly prizes', 1, 2),
+  ('spend', 'نشاط الاستهلاك', 'Spending Activity',
+   'استخدم كونزك في المكالمات والهدايا وتصدّر ترتيب أكثر المستهلكين',
+   'Spend your coins on calls and gifts and lead the top spenders', 2, 2),
+  ('room', 'نشاط ترتيب الغرف', 'Room Ranking Activity',
+   'ادعم غرفتك بالهدايا وتصدّر ترتيب أفضل الغرف',
+   'Support your room with gifts and lead the best rooms ranking', 3, 2)
+ON CONFLICT (kind) DO NOTHING;
+
+-- Default banner artwork ships with the web app (web/public/banners). It is only
+-- seeded while an activity has no artwork of its own.
+INSERT INTO activity_media (activity_id, media_url, media_type, sort_order)
+SELECT a.id, seed.url, 'image', seed.ord
+FROM activities a
+JOIN (VALUES
+  ('recharge', '/banners/recharge-1.svg', 0),
+  ('recharge', '/banners/recharge-2.svg', 1),
+  ('recharge', '/banners/recharge-3.svg', 2),
+  ('spend', '/banners/spend-1.svg', 0),
+  ('spend', '/banners/spend-2.svg', 1),
+  ('spend', '/banners/spend-3.svg', 2),
+  ('room', '/banners/room-1.svg', 0),
+  ('room', '/banners/room-2.svg', 1),
+  ('room', '/banners/room-3.svg', 2)
+) AS seed(kind, url, ord) ON seed.kind = a.kind
+WHERE NOT EXISTS (SELECT 1 FROM activity_media m WHERE m.activity_id = a.id);
+
+INSERT INTO activity_prizes (activity_id, rank, title_ar, title_en, coins)
+SELECT a.id, seed.rank, seed.title_ar, seed.title_en, seed.coins
+FROM activities a
+JOIN (VALUES
+  (1, 'المركز الأول', '1st place', 5000),
+  (2, 'المركز الثاني', '2nd place', 2000),
+  (3, 'المركز الثالث', '3rd place', 1000)
+) AS seed(rank, title_ar, title_en, coins) ON true
+WHERE NOT EXISTS (SELECT 1 FROM activity_prizes p WHERE p.activity_id = a.id);

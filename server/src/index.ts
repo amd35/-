@@ -32,6 +32,8 @@ import backgroundRoutes from './routes/backgrounds';
 import adminBackgroundRoutes from './routes/adminBackgrounds';
 import adRoutes from './routes/ads';
 import adminAdRoutes from './routes/adminAds';
+import activityRoutes from './routes/activities';
+import adminActivityRoutes from './routes/adminActivities';
 
 const PORT = Number(process.env.PORT || 4000);
 const app = express();
@@ -97,6 +99,8 @@ app.use('/api/backgrounds', backgroundRoutes);
 app.use('/api/admin', adminBackgroundRoutes);
 app.use('/api/ads', adRoutes);
 app.use('/api/admin', adminAdRoutes);
+app.use('/api/activities', activityRoutes);
+app.use('/api/admin', adminActivityRoutes);
 
 app.use('/uploads', express.static(UPLOAD_DIR, { maxAge: '7d', fallthrough: true }));
 // Gift artwork shipped inside the web app (web/public/gifts) — same paths work in the Android shell.
@@ -108,6 +112,11 @@ app.use(
 app.use(
   '/levels',
   express.static(path.join(process.cwd(), '..', 'web', 'public', 'levels'), { maxAge: '7d', fallthrough: true })
+);
+// Activity banner artwork shipped inside the web app (web/public/banners).
+app.use(
+  '/banners',
+  express.static(path.join(process.cwd(), '..', 'web', 'public', 'banners'), { maxAge: '7d', fallthrough: true })
 );
 
 app.use((req, res) => {

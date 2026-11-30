@@ -417,6 +417,23 @@ const ar: Record<string, string> = {
   adsLive: 'متاح الآن',
   adsStarts: 'يبدأ {date}',
   adsEnds: 'ينتهي {date}',
+  // interactive activity banners
+  actLive: 'نشاط مباشر',
+  actViewRanking: 'عرض الترتيب',
+  actRankingTitle: 'ترتيب النشاط',
+  actDaily: 'اليومي',
+  actWeekly: 'الأسبوعي',
+  actMonthly: 'الشهري',
+  actTop100: 'أفضل 100',
+  actYourRank: 'ترتيبك',
+  actNotRanked: 'لم تظهر في الترتيب بعد',
+  actNotRankedHint: 'شارك في النشاط لتظهر في القائمة',
+  actParticipants: 'مشارك',
+  actTotalCoins: 'إجمالي الكونز',
+  actEmpty: 'لا يوجد ترتيب بعد — كن الأول!',
+  actAutoRefresh: 'يتحدّث تلقائياً',
+  actMe: 'أنت',
+  actRoomOwner: 'المالك',
 };
 
 const en: Record<string, string> = {
@@ -834,6 +851,23 @@ const en: Record<string, string> = {
   adsLive: 'Available now',
   adsStarts: 'Starts {date}',
   adsEnds: 'Ends {date}',
+  // interactive activity banners
+  actLive: 'Live activity',
+  actViewRanking: 'View ranking',
+  actRankingTitle: 'Activity ranking',
+  actDaily: 'Daily',
+  actWeekly: 'Weekly',
+  actMonthly: 'Monthly',
+  actTop100: 'Top 100',
+  actYourRank: 'Your rank',
+  actNotRanked: 'You are not ranked yet',
+  actNotRankedHint: 'Join the activity to appear on the list',
+  actParticipants: 'participants',
+  actTotalCoins: 'Total coins',
+  actEmpty: 'No ranking yet — be the first!',
+  actAutoRefresh: 'Updates automatically',
+  actMe: 'You',
+  actRoomOwner: 'Owner',
 };
 
 const dictionaries: Record<Lang, Record<string, string>> = { ar, en };
