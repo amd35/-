@@ -156,6 +156,43 @@ export function Profile() {
         <ProfileHero
           me={me}
           stats={stats ? { ...stats, invites } : null}
+          sections={[
+            {
+              key: 'activities',
+              label: lang === 'ar' ? 'نشاط الشحن' : 'Recharge activity',
+              icon: 'gift',
+              tone: 'gold',
+              onClick: () => navigate('/activities'),
+            },
+            {
+              key: 'frames',
+              label: lang === 'ar' ? 'متجر الإطارات' : 'Frames store',
+              icon: 'sparkle',
+              tone: 'violet',
+              onClick: () => navigate('/frames'),
+            },
+            {
+              key: 'calls',
+              label: t('callHistory'),
+              icon: 'phone',
+              tone: 'blue',
+              onClick: () => navigate('/calls'),
+            },
+            {
+              key: 'agents',
+              label: lang === 'ar' ? 'وكلاء الشحن' : 'Recharge agents',
+              icon: 'users',
+              tone: 'pink',
+              onClick: () => navigate('/agents'),
+            },
+            {
+              key: 'security',
+              label: lang === 'ar' ? 'الحماية والاعتراض' : 'Safety & appeals',
+              icon: 'shield',
+              tone: 'rose',
+              onClick: () => setSecurityOpen(true),
+            },
+          ]}
           onSettings={() => navigate('/settings')}
           onCustomize={() => setCustomizeOpen(true)}
           onEdit={() => setEditOpen(true)}
@@ -219,14 +256,6 @@ export function Profile() {
             </div>
             <Icon name="arrowLeft" size={17} />
           </div>
-          <div className="row activity-entry-row" onClick={() => navigate('/activities')}>
-            <Icon name="gift" size={19} />
-            <div className="row-main">
-              <div className="row-title">نشاط الشحن والصناديق الملكية</div>
-              <div className="row-sub">ماسات الشحن والاستهلاك .. وافتح صناديقك</div>
-            </div>
-            <Icon name="arrowLeft" size={17} />
-          </div>
           {me.agent?.status === 'active' ? (
             <div className="row agent-entry-row" onClick={() => navigate('/agent')}>
               <Icon name="shield" size={19} />
@@ -239,37 +268,6 @@ export function Profile() {
               <Icon name="arrowLeft" size={17} />
             </div>
           ) : null}
-          <div className="row" onClick={() => navigate('/agents')}>
-            <Icon name="users" size={19} />
-            <div className="row-main">
-              <div className="row-title">{lang === 'ar' ? 'وكلاء الشحن الرسميون' : 'Official recharge agents'}</div>
-              <div className="row-sub">{lang === 'ar' ? 'شحن الكونز والذهب من وكلاء معتمدين' : 'Buy coins and gold from approved agents'}</div>
-            </div>
-            <Icon name="arrowLeft" size={17} />
-          </div>
-          <div className="row" onClick={() => navigate('/frames')}>
-            <Icon name="sparkle" size={19} />
-            <div className="row-main">
-              <div className="row-title">{t('framesStore')}</div>
-              <div className="row-sub">{t('framesSub')}</div>
-            </div>
-            <Icon name="arrowLeft" size={17} />
-          </div>
-          <div className="row" onClick={() => setSecurityOpen(true)}>
-            <Icon name="shield" size={19} />
-            <div className="row-main">
-              <div className="row-title">{lang === 'ar' ? 'مركز الحماية والاعتراض' : 'Safety center & appeals'}</div>
-              <div className="row-sub">
-                {lang === 'ar' ? 'التحذيرات والقيود وتقديم اعتراض' : 'Warnings, restrictions and appeals'}
-              </div>
-            </div>
-            {me.user.security?.strikes ? (
-              <span className="pill pill-gold" style={{ fontSize: 10 }}>
-                {me.user.security.strikes}
-              </span>
-            ) : null}
-            <Icon name="arrowLeft" size={17} />
-          </div>
           <div className="row" onClick={() => navigate('/settings')}>
             <Icon name="settings" size={19} />
             <div className="row-main">
@@ -287,13 +285,6 @@ export function Profile() {
                 {me.unreadNotifications}
               </span>
             ) : null}
-          </div>
-          <div className="row" onClick={() => navigate('/calls')}>
-            <Icon name="phone" size={19} />
-            <div className="row-main">
-              <div className="row-title">{t('callHistory')}</div>
-            </div>
-            <Icon name="arrowLeft" size={17} />
           </div>
         </section>
       </div>

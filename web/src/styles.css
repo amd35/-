@@ -12096,6 +12096,21 @@ table.data tr:hover td {
   color: #a99cc4;
 }
 
+/* section shortcuts live inside the same counters grid */
+.rp-stats .rp-stat:not(:nth-last-child(-n + 2)) {
+  border-bottom: 1px solid rgba(167, 139, 250, 0.14);
+}
+
+.rp-stat.is-section {
+  background: rgba(124, 58, 237, 0.14);
+}
+
+.rp-stat.is-section .rp-stat-label.is-strong {
+  font-size: 11px;
+  font-weight: 700;
+  color: #f3e9ff;
+}
+
 .rp-actions {
   display: grid;
   grid-template-columns: repeat(4, 1fr);

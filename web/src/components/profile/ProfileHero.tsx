@@ -35,9 +35,19 @@ export interface ProfileStats {
 
 export type ConnectionKind = 'followers' | 'following' | 'friends';
 
+/** A profile shortcut rendered as a tile inside the counters grid. */
+export interface ProfileSectionLink {
+  key: string;
+  label: string;
+  icon: string;
+  tone: string;
+  onClick: () => void;
+}
+
 export function ProfileHero({
   me,
   stats,
+  sections = [],
   onSettings,
   onCustomize,
   onEdit,
@@ -51,6 +61,7 @@ export function ProfileHero({
 }: {
   me: Me;
   stats: ProfileStats | null;
+  sections?: ProfileSectionLink[];
   onSettings: () => void;
   onCustomize: () => void;
   onEdit: () => void;
@@ -360,6 +371,14 @@ export function ProfileHero({
             </span>
             <b>{item.compact ? formatCoinsCompact(item.value) : formatCoins(item.value)}</b>
             <span className="rp-stat-label">{item.label}</span>
+          </button>
+        ))}
+        {sections.map((item) => (
+          <button key={item.key} className="rp-stat is-section" type="button" onClick={item.onClick}>
+            <span className={`rp-stat-icon is-${item.tone}`}>
+              <Icon name={item.icon} size={15} />
+            </span>
+            <span className="rp-stat-label is-strong">{item.label}</span>
           </button>
         ))}
       </div>
