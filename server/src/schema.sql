@@ -2450,6 +2450,65 @@ INSERT INTO royal_privileges (key, name_ar, kind, icon, level, description) VALU
   ('supporters',   'امتيازات ترتيب الداعمين',      'supporters', 'chart',  45, 'أولوية في ترتيب الداعمين')
 ON CONFLICT (key) DO NOTHING;
 
+-- The rest of the 1..50 ladder: one concrete unlock per level, so every level
+-- has its own privilege in the database (admin edits survive a boot).
+INSERT INTO royal_privileges (key, name_ar, kind, icon, level, description) VALUES
+  ('badge_entry',         'شارة العضوية الملكية',   'badge',      'star',    1,  'شارة تظهر بجانب اسمك في الدردشة والغرف'),
+  ('name_color_bronze',   'لون اسم برونزي',         'color',      'sparkle', 2,  'لون اسم برونزي في الدردشة والغرف'),
+  ('emoji_bronze',        'إيموجيات ملكية أساسية',  'sticker',    'smile',   4,  'حزمة إيموجيات برونزية'),
+  ('room_badge_bronze',   'شارة غرفة برونزية',      'badge',      'rooms',   6,  'شارة تظهر في غرفتك'),
+  ('entry_glow_bronze',   'توهج دخول برونزي',       'entry',      'sparkle', 7,  'توهج بسيط عند دخولك الغرفة'),
+  ('name_card_bronze',    'بطاقة اسم برونزية',      'card',       'card',    9,  'بطاقة اسم برونزية في الملف'),
+  ('frame_silver',        'إطار فضي',               'frame',      'frame',   10, 'إطار فضي للصورة الشخصية'),
+  ('profile_bg_silver',   'خلفية ملف فضية',         'background', 'image',   11, 'خلفية فضية للملف الشخصي'),
+  ('bubble_silver',       'فقاعة دردشة فضية',       'bubble',     'chat',    13, 'فقاعة دردشة فضية'),
+  ('entry_sound_silver',  'صوت دخول فضي',           'sound',      'bell',    14, 'صوت خاص عند دخولك الغرفة'),
+  ('royal_daily_gift',    'هدية يومية ملكية',       'box',        'package', 16, 'مكافأة يومية إضافية من صندوق المستوى'),
+  ('name_color_gold',     'لون اسم ذهبي',           'color',      'sparkle', 17, 'لون اسم ذهبي في الدردشة والغرف'),
+  ('frame_gold',          'إطار ذهبي',              'frame',      'frame',   19, 'إطار ذهبي للصورة الشخصية'),
+  ('bubble_gold',         'فقاعة دردشة ذهبية',      'bubble',     'chat',    21, 'فقاعة دردشة ذهبية'),
+  ('title_gold',          'لقب ذهبي',               'crown',      'crown',   23, 'لقب ذهبي تحت اسمك'),
+  ('royal_gift_silver',   'هدايا ملكية فضية',       'gift',       'gift',    24, 'هدايا تُفتح في متجر الهدايا'),
+  ('gift_effect_silver',  'تأثير هدية فضي',         'effect',     'sparkle', 26, 'تأثير فضي عند إرسال هدية'),
+  ('room_list_silver',    'تمييز الغرفة',           'list',       'rooms',   28, 'غرفتك تظهر قبل الغرف العادية'),
+  ('profile_bg_gold',     'خلفية ملف ذهبية',        'background', 'image',   29, 'خلفية ذهبية للملف الشخصي'),
+  ('crown_gold',          'تاج ذهبي',               'crown',      'crown',   31, 'تاج ذهبي بجانب اسمك'),
+  ('name_color_diamond',  'لون اسم ألماسي',         'color',      'sparkle', 33, 'لون اسم ألماسي'),
+  ('entry_anim_gold',     'دخولية ذهبية متحركة',    'entry',      'sparkle', 34, 'دخولية ذهبية متحركة كاملة'),
+  ('bubble_diamond',      'فقاعة دردشة ألماسية',    'bubble',     'chat',    36, 'فقاعة دردشة ألماسية'),
+  ('frame_diamond',       'إطار ألماسي',            'frame',      'frame',   37, 'إطار ألماسي للصورة الشخصية'),
+  ('gift_effect_gold',    'تأثير هدية ذهبي',        'effect',     'sparkle', 39, 'تأثير ذهبي عند إرسال هدية'),
+  ('title_royal',         'لقب ملكي',               'crown',      'crown',   41, 'لقب ملكي يظهر في كل مكان'),
+  ('supporters_silver',   'أولوية ترتيب الداعمين',  'supporters', 'chart',   42, 'أولوية في لوحة الداعمين'),
+  ('royal_box_gold',      'صندوق ملكي ذهبي',        'box',        'package', 43, 'صندوق مكافآت ذهبي'),
+  ('frame_legend',        'إطار أسطوري',            'frame',      'frame',   44, 'إطار أسطوري للصورة الشخصية'),
+  ('entry_anim_legend',   'دخولية أسطورية',         'entry',      'sparkle', 46, 'دخولية أسطورية كاملة'),
+  ('gift_effect_legend',  'تأثير هدية أسطوري',      'effect',     'sparkle', 47, 'تأثير أسطوري عند إرسال هدية'),
+  ('crown_legend',        'تاج أسطوري',             'crown',      'crown',   48, 'تاج أسطوري فوق اسمك'),
+  ('room_list_legend',    'غرفتك أولاً دائماً',     'list',       'rooms',   49, 'غرفتك تتصدر قائمة الغرف'),
+  ('emperor_crown',       'التاج الإمبراطوري',      'crown',      'crown',   50, 'التاج الإمبراطوري و VIP 5 الدائم')
+ON CONFLICT (key) DO NOTHING;
+
+-- Each level row carries the privilege keys available at that level (cumulative),
+-- so the whole 1..50 ladder is defined in the database itself.
+UPDATE royal_levels rl
+   SET privileges = (
+         SELECT COALESCE(jsonb_agg(p.key ORDER BY p.level, p.key), '[]'::jsonb)
+           FROM royal_privileges p
+          WHERE p.is_active AND p.level <= rl.level
+       ),
+       updated_at = now()
+ WHERE rl.privileges = '[]'::jsonb;
+
+-- Hard ladder: 25M × (n-1)² × 1.08^(n-1) diamonds (L2 = 27M, L10 ≈ 4.0B,
+-- L20 ≈ 39B, L50 ≈ 2.6T). Only rows still on the old (n-1)²×10M default move,
+-- so an admin's edited requirement is never overwritten.
+UPDATE royal_levels
+   SET required_diamonds = (round(25000000::numeric * power(level - 1, 2) * power(1.08::numeric, level - 1) / 1000000) * 1000000)::bigint,
+       updated_at = now()
+ WHERE level > 1
+   AND required_diamonds = ((level - 1)::bigint * (level - 1) * 10000000);
+
 CREATE TABLE IF NOT EXISTS user_royal_state (
   user_id uuid PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
   level integer NOT NULL DEFAULT 1 CHECK (level BETWEEN 1 AND 50),

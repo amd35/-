@@ -194,6 +194,20 @@
 - Client: `web/src/components/GiftBag.tsx` (`GiftBagGrid`, `GiftPackagesGrid`) is shared by `GiftShop`
   (chat: الهدايا / الباقات / الجنطة) and `RoomGiftSheet` (الهدايا / الجنطة / هدايا الحظ).
 
+## Royal VIP ladder (المستويات الملكية 1–50)
+- `royal_levels` holds the 50 levels; the level is derived from the real ledger only
+  (`payment_orders` paid + diamond room-gift spend), never from the client, and `syncRoyalLevel` never demotes
+  (only the monthly cycle does). `royal_levels.privileges` (jsonb) carries the **cumulative** privilege keys
+  available at that level — filled at boot from `royal_privileges` while the column is still empty.
+- `royal_privileges` is the ladder itself: one concrete perk per level, `level` = the level it opens at
+  (`badge_entry` 1 … `emperor_crown` 50), seeded `ON CONFLICT (key) DO NOTHING`, so the admin's edits win.
+  `/api/royal` returns all of them, and the levels page renders one chip per level.
+- Requirements are deliberately hard: `required_diamonds = 25M × (n-1)² × 1.08^(n-1)`
+  (L2 = 27M, L10 ≈ 4.0B, L20 ≈ 39B, L50 ≈ 2.6T). The boot `UPDATE` only touches rows still on the old
+  `(n-1)²×10M` default, so a requirement edited in the admin panel survives a restart.
+- These privileges are catalog/display gates (plus `gifts.min_royal_level` for real gift gating and the
+  level-50 VIP 5 grant); they are not enforced per cosmetic item.
+
 ## Level gifts (هدايا المستويات) and royal level badges
 - `gifts.min_royal_level` (1 = open to everyone) gates a gift by the member's **royal** level:
   `GET /api/gifts` filters the catalog with `currentRoyalLevel()`, and both send routes
