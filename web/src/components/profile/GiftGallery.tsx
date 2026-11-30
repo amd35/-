@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { api } from '../../lib/api';
 import { useRealtime } from '../../lib/realtime';
-import { formatCoins, Icon, Spinner } from '../../lib/ui';
+import { formatCoins, formatCoinsCompact, Icon, Spinner } from '../../lib/ui';
 import { GiftAnimation, GiftCover } from '../GiftAnimation';
 
 export interface ReceivedGift {
@@ -27,6 +27,24 @@ const RARITY_LABEL: Record<string, string> = {
   vip: 'VIP',
 };
 
+const FILTERS = [
+  { key: 'all', label: 'الكل' },
+  { key: 'vip', label: 'VIP' },
+  { key: 'legendary', label: 'أسطوري' },
+  { key: 'epic', label: 'ملحمي' },
+  { key: 'rare', label: 'نادر' },
+  { key: 'common', label: 'عادي' },
+] as const;
+
+const SORTS = [
+  { key: 'recent', label: 'الأحدث' },
+  { key: 'count', label: 'الأكثر' },
+  { key: 'value', label: 'الأغلى' },
+] as const;
+
+type FilterKey = (typeof FILTERS)[number]['key'];
+type SortKey = (typeof SORTS)[number]['key'];
+
 function formatDate(value: string): string {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return '';
@@ -34,9 +52,9 @@ function formatDate(value: string): string {
 }
 
 /**
- * 🎁 The permanent gift gallery: every gift this user received, grouped by gift,
- * newest first. Tapping a card plays that gift's animation once (never looping in
- * the grid) so the list stays light.
+ * 🎁 The permanent gift gallery: every gift this user received, grouped by gift.
+ * Luxury showcase with rarity filters and sorting; tapping a card plays that
+ * gift's animation once (never looping in the grid) so the list stays light.
  */
 export function GiftGallery({ userId }: { userId: string }) {
   const { on } = useRealtime();
@@ -44,6 +62,8 @@ export function GiftGallery({ userId }: { userId: string }) {
   const [totals, setTotals] = useState({ count: 0, coins: 0 });
   const [loading, setLoading] = useState(true);
   const [active, setActive] = useState<ReceivedGift | null>(null);
+  const [filter, setFilter] = useState<FilterKey>('all');
+  const [sort, setSort] = useState<SortKey>('recent');
 
   const load = useCallback(async () => {
     try {
@@ -77,65 +97,114 @@ export function GiftGallery({ userId }: { userId: string }) {
     };
   }, [on, load]);
 
+  const visible = useMemo(() => {
+    const list = filter === 'all' ? items : items.filter((item) => item.rarity === filter);
+    return [...list].sort((a, b) => {
+      if (sort === 'count') return b.count - a.count;
+      if (sort === 'value') return b.coins - a.coins;
+      return new Date(b.lastReceivedAt).getTime() - new Date(a.lastReceivedAt).getTime();
+    });
+  }, [items, filter, sort]);
+
   return (
     <section className="gift-gallery">
-      <div className="gift-gallery-title">
-        <span aria-hidden="true">🎁</span>
-        معرض الهدايا المستلمة
-        <span aria-hidden="true">🎁</span>
-      </div>
-
-      <div className="gift-gallery-summary">
-        <div>
-          <span className="gift-gallery-summary-icon">
-            <Icon name="coins" size={16} />
-          </span>
-          <div>
-            <b>{formatCoins(totals.coins)}</b>
-            <span>القيمة الإجمالية</span>
-          </div>
+      <header className="gg-head">
+        <span className="gg-orn" aria-hidden="true" />
+        <div className="gg-head-text">
+          <h2>معرض الهدايا</h2>
+          <p>كل هدية وصلتك محفوظة هنا</p>
         </div>
-        <div>
-          <span className="gift-gallery-summary-icon">
+        <span className="gg-orn" aria-hidden="true" />
+      </header>
+
+      <div className="gg-summary">
+        <div className="gg-stat">
+          <span className="gg-stat-icon">
             <Icon name="gift" size={16} />
           </span>
-          <div>
-            <b>{formatCoins(totals.count)}</b>
-            <span>إجمالي الهدايا</span>
-          </div>
+          <b>{formatCoins(totals.count)}</b>
+          <span>إجمالي الهدايا</span>
+        </div>
+        <div className="gg-stat is-gold">
+          <span className="gg-stat-icon">
+            <Icon name="coins" size={16} />
+          </span>
+          <b>{formatCoins(totals.coins)}</b>
+          <span>القيمة الإجمالية</span>
         </div>
       </div>
 
       {loading ? (
         <Spinner label="جارٍ تحميل الهدايا…" />
       ) : items.length === 0 ? (
-        <div className="gift-gallery-empty">
+        <div className="gg-empty">
           <Icon name="gift" size={26} />
           <span>لا توجد هدايا مستلمة بعد</span>
         </div>
       ) : (
-        <div className="gift-gallery-grid">
-          {items.map((item) => (
-            <button
-              key={item.giftId}
-              type="button"
-              className={`gift-gallery-card rarity-${item.rarity}`}
-              onClick={() => setActive(item)}
-              title={item.name}
-            >
-              <span className="gift-gallery-frame">
-                <GiftCover gift={item} className="gift-gallery-art" />
-                <span className="gift-gallery-count">×{formatCoins(item.count)}</span>
-              </span>
-              <span className="gift-gallery-meta">
-                <span className="gift-gallery-name">{item.name}</span>
-                <span className={`gift-gallery-rarity rarity-${item.rarity}`}>
-                  {RARITY_LABEL[item.rarity] ?? item.rarity}
-                </span>
-              </span>
-            </button>
-          ))}
-        </div>
+        <>
+          <div className="gg-toolbar">
+            <div className="gg-chips">
+              {FILTERS.map((item) => (
+                <button
+                  key={item.key}
+                  type="button"
+                  className={`gg-chip${filter === item.key ? ' is-on' : ''}`}
+                  onClick={() => setFilter(item.key)}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+            <div className="gg-sort">
+              {SORTS.map((item) => (
+                <button
+                  key={item.key}
+                  type="button"
+                  className={sort === item.key ? 'is-on' : ''}
+                  onClick={() => setSort(item.key)}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {visible.length === 0 ? (
+            <div className="gg-empty">
+              <Icon name="gift" size={22} />
+              <span>لا توجد هدايا من هذا النوع</span>
+            </div>
+          ) : (
+            <div className="gg-grid">
+              {visible.map((item) => (
+                <button
+                  key={item.giftId}
+                  type="button"
+                  className={`gg-card rarity-${item.rarity}`}
+                  onClick={() => setActive(item)}
+                  title={item.name}
+                >
+                  <span className="gg-art">
+                    <GiftCover gift={item} className="gg-art-inner" />
+                  </span>
+                  <span className="gg-count">×{formatCoins(item.count)}</span>
+                  <span className="gg-body">
+                    <span className="gg-name">{item.name}</span>
+                    <span className="gg-tags">
+                      <span className={`gg-rarity rarity-${item.rarity}`}>
+                        {RARITY_LABEL[item.rarity] ?? item.rarity}
+                      </span>
+                      <span className="gg-value">
+                        <Icon name="coins" size={10} /> {formatCoinsCompact(item.coins)}
+                      </span>
+                    </span>
+                  </span>
+                </button>
+              ))}
+            </div>
+          )}
+        </>
       )}
 
       {active
@@ -152,7 +221,7 @@ export function GiftGallery({ userId }: { userId: string }) {
                 </button>
                 <GiftAnimation gift={active} className="gift-gallery-reveal-art" sound loop={false} />
                 <h3>{active.name}</h3>
-                <div className={`gift-gallery-rarity rarity-${active.rarity}`}>
+                <div className={`gg-rarity rarity-${active.rarity}`}>
                   {RARITY_LABEL[active.rarity] ?? active.rarity}
                 </div>
                 <div className="gift-gallery-reveal-meta">
