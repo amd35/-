@@ -336,3 +336,18 @@
   non-numeric codes pay nothing.
 - `GET /api/referrals/me` returns `{ code, joins, earned, reward }`; the profile page renders it in
   `web/src/components/profile/StatusLinkCard.tsx` (link + copy/share + counters).
+
+## Staff panel (لوحة الطاقم) — support team & supervisors by rank
+- `server/src/routes/staff.ts` (`/api/staff`, app **user** token via `requireAuth()`) is the rank-based
+  counterpart of the admin panel: `resolveStaff()` loads the active rank and every route re-checks the
+  matching permission (`support_tickets`, `view_users`, `manage_users`, `manage_rooms`,
+  `view_recharge_orders`). `users.is_admin` and the admin_* / super_admin ranks count as full access (`*`).
+- `GET /api/staff/me` returns the rank, the permitted `sections` and their counters. A rank with no staff
+  permission (e.g. المستخدم الجديد) is reported as `staff: false`, so the panel never renders empty tabs.
+- Endpoints: tickets list/thread/reply/status (reuse `sendSupportReply` + `support_events`), user search by
+  ID or name, ban/unban (`manage_users`; the official administration, your own account and equal/higher
+  ranks are refused), a written notice, rooms list + activate/hide, and read-only recharge orders.
+  Every staff write is appended to `rank_audit` with `actor_kind = 'staff'`.
+- Client: `web/src/pages/StaffPanel.tsx` (`/staff`, lazy) + `web/src/staff.css`; the tabs come from
+  `sections`. `/auth/me` carries `staffPermissions` (the rank's permissions, `*` for the administration) and
+  the Settings row «لوحة الطاقم» appears only when that list is non-empty.

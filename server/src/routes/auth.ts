@@ -20,7 +20,7 @@ import { getFreeCallState } from '../freecalls';
 import { notify } from '../notify';
 import { findReferrer, grantReferralBonus } from '../referrals';
 import { activeVip, awardDailyActivity, getLevelState } from '../progression';
-import { activeRankFor, serializeRankInfo } from '../ranks';
+import { activeRankFor, isOfficialAdmin, serializeRankInfo } from '../ranks';
 import { getPublicUser } from '../serializers';
 import { getSettings } from '../settings';
 import { sendSms, smsConfigured } from '../sms';
@@ -135,6 +135,14 @@ export async function buildMe(userId: string) {
   );
   const settings = await getSettings();
   const rank = await activeRankFor(userId);
+  // «لوحة الطاقم»: the sections this account may open, taken from its active
+  // rank. `*` means the official administration. The server re-checks every
+  // request, so this list only drives which tabs the client renders.
+  const staffPermissions: string[] = row.is_admin || isOfficialAdmin(rank)
+    ? ['*']
+    : Array.isArray(rank?.permissions)
+      ? rank.permissions
+      : [];
   // Daily activity XP is awarded once per Baghdad day, on the first app load.
   await awardDailyActivity(userId);
   const level = await getLevelState(userId);
@@ -143,6 +151,7 @@ export async function buildMe(userId: string) {
   return {
     user: serializeSelf(row, await equippedFrameInfo(userId)),
     rank: rank ? serializeRankInfo(rank) : null,
+    staffPermissions,
     level,
     vip,
     cosmetics: await equippedCosmetics(userId),

@@ -35,6 +35,7 @@ const Ads = lazy(() => import('./pages/Ads'));
 const AdDetails = lazy(() => import('./pages/AdDetails'));
 const Admin = lazy(() => import('./pages/Admin'));
 const AgentPanel = lazy(() => import('./pages/AgentPanel'));
+const StaffPanel = lazy(() => import('./pages/StaffPanel'));
 const Agents = lazy(() => import('./pages/Agents'));
 const Games = lazy(() => import('./pages/Games'));
 const Game = lazy(() => import('./pages/Game'));
@@ -265,6 +266,14 @@ export default function App() {
           element={
             <Protected>
               <Agents />
+            </Protected>
+          }
+        />
+        <Route
+          path="/staff"
+          element={
+            <Protected>
+              <StaffPanel />
             </Protected>
           }
         />

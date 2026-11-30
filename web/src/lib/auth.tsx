@@ -84,6 +84,8 @@ export interface Me {
   user: SelfUser;
   /** The official rank the signed-in user currently holds, if any. */
   rank: import('../components/RankBadge').RankInfo | null;
+  /** Sections of «لوحة الطاقم» this rank grants (`*` = the official administration). */
+  staffPermissions?: string[];
   /** Normal level state (XP), independent of VIP. */
   level: import('../components/ProgressionBadges').LevelState;
   /** Active VIP subscription, or null. */

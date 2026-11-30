@@ -291,6 +291,23 @@ export default function Settings() {
             <Icon name="arrowLeft" size={17} />
           </div>
 
+          {(me?.staffPermissions?.length ?? 0) > 0 ? (
+            <div className="row" onClick={() => navigate('/staff')}>
+              <Icon name="shield" size={19} />
+              <div className="row-main">
+                <div className="row-title">
+                  {lang === 'ar' ? 'لوحة الطاقم' : 'Staff panel'}
+                </div>
+                <div className="row-sub">
+                  {lang === 'ar'
+                    ? 'الدعم والإشراف حسب رتبتك'
+                    : 'Support and supervision for your rank'}
+                </div>
+              </div>
+              <Icon name="arrowLeft" size={17} />
+            </div>
+          ) : null}
+
           {me?.agent?.status === 'active' ? (
             <div className="row" onClick={() => navigate('/agent')}>
               <Icon name="send" size={19} />
