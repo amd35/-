@@ -208,6 +208,10 @@ CREATE TABLE IF NOT EXISTS free_call_uses (
   created_at timestamptz NOT NULL DEFAULT now()
 );
 
+-- «الاتصال العشوائي»: a member can switch off incoming random matches (privacy);
+-- the matcher only pairs two members who both have it on.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS random_calls_allowed boolean NOT NULL DEFAULT true;
+
 CREATE TABLE IF NOT EXISTS earnings (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,

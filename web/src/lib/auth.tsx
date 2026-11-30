@@ -35,6 +35,8 @@ export interface SelfUser {
   emailVerified?: boolean;
   phoneVerified?: boolean;
   googleLinked?: boolean;
+  /** الخصوصية: يستقبل مكالمات عشوائية (default true). */
+  randomCallsAllowed?: boolean;
   lastLoginAt?: string | null;
 }
 

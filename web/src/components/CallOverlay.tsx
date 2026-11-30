@@ -2,7 +2,8 @@ import { useEffect, useRef } from 'react';
 import { BotVideoStage, BotVoice } from './BotCall';
 import { useCall } from '../lib/call';
 import { useI18n } from '../lib/i18n';
-import { Avatar, formatCoins, formatDuration, Icon } from '../lib/ui';
+import { api } from '../lib/api';
+import { Avatar, formatCoins, formatDuration, Icon, useToast } from '../lib/ui';
 
 const WAVE_BARS = 9;
 
@@ -30,8 +31,10 @@ export function CallOverlay() {
     toggleSpeaker,
     toggleCamera,
     switchCamera,
+    searchAgain,
   } = useCall();
   const { t } = useI18n();
+  const toast = useToast();
   const localVideo = useRef<HTMLVideoElement | null>(null);
   const remoteVideo = useRef<HTMLVideoElement | null>(null);
   const remoteAudio = useRef<HTMLAudioElement | null>(null);
@@ -68,6 +71,26 @@ export function CallOverlay() {
   const kind = incoming?.kind ?? call?.kind ?? 'voice';
   const isVideo = kind === 'video';
   const isBotPeer = Boolean(call?.isBot);
+
+  /** «الاتصال العشوائي»: report or block the stranger, then hang up. */
+  const safety = async (action: 'report' | 'block') => {
+    if (!peer?.id) return;
+    try {
+      if (action === 'report') {
+        await api(`/users/${peer.id}/report`, {
+          method: 'POST',
+          body: { reason: 'مكالمة عشوائية', details: 'بلاغ أثناء مكالمة عشوائية' },
+        });
+        toast.push('تم إرسال البلاغ إلى الإدارة', 'success');
+      } else {
+        const response = await api<{ blocked: boolean }>(`/users/${peer.id}/block`, { method: 'POST' });
+        toast.push(response.blocked ? 'تم حظر المستخدم' : 'تم إلغاء الحظر', 'success');
+      }
+      await end();
+    } catch (error) {
+      toast.push((error as Error).message, 'error');
+    }
+  };
 
   if (phase === 'incoming' && incoming) {
     return (
@@ -138,7 +161,19 @@ export function CallOverlay() {
               {t('balance')}: {formatCoins(summary.balance)} {t('coins')}
             </div>
           ) : null}
-          <button className="btn btn-outline" style={{ marginTop: 18 }} onClick={dismiss}>
+          {call?.random ? (
+            <button
+              className="btn btn-primary"
+              style={{ marginTop: 12 }}
+              onClick={(event) => {
+                event.stopPropagation();
+                void searchAgain();
+              }}
+            >
+              <Icon name="users" size={16} /> مستخدم آخر
+            </button>
+          ) : null}
+          <button className="btn btn-outline" style={{ marginTop: 10 }} onClick={dismiss}>
             {t('close')}
           </button>
         </div>
@@ -221,6 +256,17 @@ export function CallOverlay() {
           ) : null}
         </div>
       )}
+
+      {inProgress && call?.random ? (
+        <div className="call-safety">
+          <button type="button" onClick={() => void safety('report')}>
+            <Icon name="alert" size={13} /> إبلاغ
+          </button>
+          <button type="button" className="danger" onClick={() => void safety('block')}>
+            <Icon name="ban" size={13} /> حظر
+          </button>
+        </div>
+      ) : null}
 
       <div className="call-controls">
         {!inProgress ? (

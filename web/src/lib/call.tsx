@@ -22,6 +22,14 @@ const DEFAULT_ICE: RTCIceServer[] = [
 
 export type CallKind = 'voice' | 'video';
 export type CallPhase = 'idle' | 'outgoing' | 'incoming' | 'connecting' | 'active' | 'ended';
+/** «الاتصال العشوائي»: which account gender the member wants to be matched with. */
+export type GenderPref = 'male' | 'female' | 'any';
+
+export interface RandomSearchState {
+  kind: CallKind;
+  gender: GenderPref;
+  since: number;
+}
 
 export interface CallPeer {
   id: string;
@@ -39,6 +47,8 @@ export interface CallInfo {
   ratePerMinute: number;
   /** The in-app companion: no WebRTC peer, she answers on the server. */
   isBot?: boolean;
+  /** Came from «الاتصال العشوائي» — offers «مستخدم آخر» and in-call safety tools. */
+  random?: boolean;
 }
 
 export interface CallSummary {
@@ -78,6 +88,12 @@ interface CallValue {
   toggleSpeaker: () => void;
   toggleCamera: () => void;
   switchCamera: () => Promise<void>;
+  /** «الاتصال العشوائي»: the active search, or null when nothing is being searched. */
+  randomSearch: RandomSearchState | null;
+  startRandomSearch: (kind: CallKind, gender: GenderPref) => Promise<void>;
+  cancelRandomSearch: () => Promise<void>;
+  /** Hangs up the random call and searches for another member right away. */
+  searchAgain: () => Promise<void>;
 }
 
 const CallContext = createContext<CallValue | null>(null);
@@ -100,6 +116,7 @@ export function CallProvider({ children }: { children: ReactNode }) {
   const [localStream, setLocalStream] = useState<MediaStream | null>(null);
   const [remoteStream, setRemoteStream] = useState<MediaStream | null>(null);
   const [mediaError, setMediaError] = useState<string | null>(null);
+  const [randomSearch, setRandomSearchState] = useState<RandomSearchState | null>(null);
 
   const phaseRef = useRef<CallPhase>('idle');
   const callRef = useRef<CallInfo | null>(null);
@@ -111,6 +128,8 @@ export function CallProvider({ children }: { children: ReactNode }) {
   const resetTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const facingRef = useRef<'user' | 'environment'>('user');
   const iceServers = useRef<RTCIceServer[]>(DEFAULT_ICE);
+  const randomSearchRef = useRef<RandomSearchState | null>(null);
+  const lastRandomRef = useRef<{ kind: CallKind; gender: GenderPref } | null>(null);
 
   const setPhase = useCallback((next: CallPhase) => {
     phaseRef.current = next;
@@ -123,6 +142,10 @@ export function CallProvider({ children }: { children: ReactNode }) {
   const setIncoming = useCallback((next: CallInfo | null) => {
     incomingRef.current = next;
     setIncomingState(next);
+  }, []);
+  const setRandomSearch = useCallback((next: RandomSearchState | null) => {
+    randomSearchRef.current = next;
+    setRandomSearchState(next);
   }, []);
 
   /** STUN/TURN list from the server (TURN is what makes mobile NAT calls work). */
@@ -325,6 +348,8 @@ export function CallProvider({ children }: { children: ReactNode }) {
     const offs = [
       on('call:incoming', (data) => {
         if (phaseRef.current !== 'idle') return;
+        // A random match found this member while they were still searching.
+        if (randomSearchRef.current) setRandomSearch(null);
         const info: CallInfo = {
           callId: String(data.callId),
           kind: (data.kind === 'video' ? 'video' : 'voice') as CallKind,
@@ -380,6 +405,11 @@ export function CallProvider({ children }: { children: ReactNode }) {
         setCost(Number(data.cost || 0));
         setBalance(Number(data.balance || 0));
       }),
+      on('random:expired', () => {
+        if (!randomSearchRef.current) return;
+        setRandomSearch(null);
+        toast.push('انتهى وقت البحث — جرّب مرة أخرى', 'error');
+      }),
       on('call:ended', (data) => {
         const current = callRef.current;
         const inc = incomingRef.current;
@@ -404,7 +434,9 @@ export function CallProvider({ children }: { children: ReactNode }) {
     scheduleReset,
     setCall,
     setIncoming,
+    setRandomSearch,
     setPhase,
+    toast,
   ]);
 
   useEffect(
@@ -628,6 +660,88 @@ export function CallProvider({ children }: { children: ReactNode }) {
     }
   }, [toast]);
 
+  /* ------------------------------------------------- «الاتصال العشوائي» */
+  const startRandomSearch = useCallback(
+    async (kind: CallKind, gender: GenderPref) => {
+      if (phaseRef.current !== 'idle') {
+        toast.push('أنت في مكالمة حالياً', 'error');
+        return;
+      }
+      lastRandomRef.current = { kind, gender };
+      // Ask for the microphone/camera now, while the tap still counts as a user
+      // gesture — but do not make the search wait for the permission prompt, the
+      // match may arrive before the member answers it.
+      void ensureLocalMedia(kind);
+      setElapsed(0);
+      setCost(0);
+      setSummary(null);
+      setMuted(false);
+      setCameraOn(true);
+      setSpeaker(true);
+      setRandomSearch({ kind, gender, since: Date.now() });
+      try {
+        const response = await api<{
+          status: 'searching' | 'matched';
+          callId?: string;
+          kind?: CallKind;
+          ratePerMinute?: number;
+          freeAvailable?: boolean;
+          peer?: CallPeer;
+        }>('/random-calls/search', { method: 'POST', body: { kind, gender } });
+        if (response.status === 'matched' && response.callId && response.peer) {
+          isCallerRef.current = true;
+          setBalance(me?.wallet.balance ?? 0);
+          setRandomSearch(null);
+          setCall({
+            callId: response.callId,
+            kind: (response.kind ?? kind) as CallKind,
+            peer: response.peer,
+            isFree: Boolean(response.freeAvailable),
+            ratePerMinute: Number(response.ratePerMinute || 100),
+            random: true,
+          });
+          setPhase('outgoing');
+        }
+      } catch (error) {
+        setRandomSearch(null);
+        toast.push((error as Error).message, 'error');
+      }
+    },
+    [ensureLocalMedia, me?.wallet.balance, setCall, setPhase, setRandomSearch, toast]
+  );
+
+  const cancelRandomSearch = useCallback(async () => {
+    setRandomSearch(null);
+    try {
+      await api('/random-calls/cancel', { method: 'POST' });
+    } catch {
+      /* search already gone */
+    }
+  }, [setRandomSearch]);
+
+  const searchAgain = useCallback(async () => {
+    const last = lastRandomRef.current;
+    if (!last) return;
+    if (resetTimer.current) clearTimeout(resetTimer.current);
+    reset();
+    await startRandomSearch(last.kind, last.gender);
+  }, [reset, startRandomSearch]);
+
+  /** While searching, the server is the source of truth (timeout or a match). */
+  useEffect(() => {
+    if (!randomSearch) return;
+    const timer = setInterval(() => {
+      void api<{ searching: boolean; inCall: boolean }>('/random-calls/status')
+        .then((status) => {
+          if (status.searching || status.inCall) return;
+          if (phaseRef.current !== 'idle') return;
+          setRandomSearch(null);
+        })
+        .catch(() => undefined);
+    }, 4000);
+    return () => clearInterval(timer);
+  }, [randomSearch, setRandomSearch]);
+
   const value = useMemo<CallValue>(
     () => ({
       phase,
@@ -653,6 +767,10 @@ export function CallProvider({ children }: { children: ReactNode }) {
       toggleSpeaker,
       toggleCamera,
       switchCamera,
+      randomSearch,
+      startRandomSearch,
+      cancelRandomSearch,
+      searchAgain,
     }),
     [
       phase,
@@ -678,6 +796,10 @@ export function CallProvider({ children }: { children: ReactNode }) {
       toggleSpeaker,
       toggleCamera,
       switchCamera,
+      randomSearch,
+      startRandomSearch,
+      cancelRandomSearch,
+      searchAgain,
     ]
   );
 

@@ -6,6 +6,7 @@ import { useI18n } from '../lib/i18n';
 import { useRealtime } from '../lib/realtime';
 import { Avatar, EmptyState, formatCoins, formatDuration, formatTimeAgo, Icon, useAsyncData } from '../lib/ui';
 import { AppShell } from '../components/AppShell';
+import '../random-calls.css';
 
 interface CallRecord {
   id: string;
@@ -52,6 +53,21 @@ export default function Calls() {
   return (
     <AppShell title={t('callHistory')} active="calls">
       <div className="page page-tight">
+        <button type="button" className="rc-entry" onClick={() => navigate('/random-calls')}>
+          <div>
+            <strong>الاتصال العشوائي</strong>
+            <span className="rc-entry-sub">تحدث مع عضو جديد — صوت أو فيديو، بموافقة الطرفين</span>
+          </div>
+          <div className="rc-entry-chips">
+            <span className="rc-chip">
+              <Icon name="phone" size={12} /> صوتي
+            </span>
+            <span className="rc-chip">
+              <Icon name="video" size={12} /> فيديو
+            </span>
+          </div>
+        </button>
+
         <div className="tabs">
           {(['all', 'voice', 'video', 'missed'] as Tab[]).map((item) => (
             <button

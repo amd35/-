@@ -4,6 +4,8 @@ import { api, assetUrl } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { Avatar, formatCoins, Icon, Spinner, useToast } from '../lib/ui';
 import { AppShell } from '../components/AppShell';
+import { ActivityRankCard, type RankMember } from '../components/activities/ActivityRankCard';
+import '../activities-rank.css';
 
 interface ActivityReward {
   id: string;
@@ -64,6 +66,9 @@ interface ActivitiesResponse {
   consumption: ActivityState;
   leaders: LeaderRow[];
   sections: ActivitySection[];
+  /** Top three of each activity — kept apart, never mixed. */
+  topRecharge: LeaderRow[];
+  topConsumption: LeaderRow[];
 }
 
 type Period = 'day' | 'week' | 'month' | 'all';
@@ -72,6 +77,7 @@ interface SupporterRow {
   rank: number;
   id: string;
   displayName: string;
+  username: string;
   avatarUrl: string | null;
   diamonds: number;
 }
@@ -151,8 +157,8 @@ export default function Activities() {
   }, [load, toast]);
 
   // «التصنيفات والترتيب» is read live from the same boards the rankings page uses.
+  // The ranking card shows its top three, so the board loads with the page too.
   useEffect(() => {
-    if (tab !== 'leaderboards') return;
     let alive = true;
     setBoardsBusy(true);
     Promise.all([
@@ -170,7 +176,7 @@ export default function Activities() {
     return () => {
       alive = false;
     };
-  }, [tab, period, toast]);
+  }, [period, toast]);
 
   const claim = async (chest: ActivityChest) => {
     setBusyChest(chest.id);
@@ -199,7 +205,7 @@ export default function Activities() {
 
   if (!data) {
     return (
-      <AppShell title="نشاط الشحن" active="profile">
+      <AppShell title="النشاطات" active="profile">
         <Spinner label="جارٍ التحميل…" />
       </AppShell>
     );
@@ -217,7 +223,7 @@ export default function Activities() {
 
   return (
     <AppShell
-      title="نشاط الشحن"
+      title="النشاطات"
       active="profile"
       right={
         <button className="icon-btn" onClick={() => navigate(-1)} aria-label="رجوع">
@@ -226,6 +232,88 @@ export default function Activities() {
       }
     >
       <div className="page page-tight activities-page">
+        {(() => {
+          const toMembers = (rows?: LeaderRow[]): RankMember[] =>
+            (rows ?? []).map((row) => ({
+              id: row.userId,
+              displayName: row.displayName,
+              username: row.username,
+              avatarUrl: row.avatarUrl,
+              value: row.total,
+            }));
+          const supporters = (boards?.supporters ?? []).slice(0, 3).map((row) => ({
+            id: row.id,
+            displayName: row.displayName,
+            username: row.username,
+            avatarUrl: row.avatarUrl,
+            value: row.diamonds,
+          }));
+          const cards: Array<{
+            key: SectionKey;
+            accent: 'gold' | 'rose' | 'violet';
+            icon: string;
+            unit: string;
+            members: RankMember[];
+            fallbackTitle: string;
+          }> = [
+            {
+              key: 'recharge',
+              accent: 'gold',
+              icon: 'card',
+              unit: data.recharge.unit,
+              members: toMembers(data.topRecharge),
+              fallbackTitle: 'نشاط الشحن',
+            },
+            {
+              key: 'consumption',
+              accent: 'rose',
+              icon: 'gift',
+              unit: data.consumption.unit,
+              members: toMembers(data.topConsumption),
+              fallbackTitle: 'نشاط الاستهلاك',
+            },
+            {
+              key: 'leaderboards',
+              accent: 'violet',
+              icon: 'chart',
+              unit: 'ماسة داعمة',
+              members: supporters,
+              fallbackTitle: 'التصنيفات والترتيب',
+            },
+          ];
+          return cards.map((card) => {
+            const info = sections.get(card.key);
+            return (
+              <ActivityRankCard
+                key={card.key}
+                title={info?.title || card.fallbackTitle}
+                subtitle={info?.subtitle || ''}
+                imageUrl={info?.imageUrl ?? null}
+                unit={card.unit}
+                members={card.members}
+                icon={card.icon}
+                accent={card.accent}
+                onOpen={(userId) => navigate(`/u/${userId}`)}
+              >
+                {card.key === 'leaderboards' ? (
+                  <div className="act-periods" role="group" aria-label="الفترة">
+                    {PERIODS.map((item) => (
+                      <button
+                        key={item.key}
+                        type="button"
+                        className={`act-period ${period === item.key ? 'active' : ''}`}
+                        onClick={() => setPeriod(item.key)}
+                      >
+                        {item.label}
+                      </button>
+                    ))}
+                  </div>
+                ) : null}
+              </ActivityRankCard>
+            );
+          });
+        })()}
+
         <div className="act-tabs act-tabs-3" role="tablist">
           <button
             type="button"
@@ -277,18 +365,6 @@ export default function Activities() {
               <div className="act-total">
                 <span className="tiny muted">إجمالي الماس الداعم</span>
                 <b>{formatCoins((boards?.supporters ?? []).reduce((sum, row) => sum + row.diamonds, 0))}</b>
-              </div>
-              <div className="act-periods" role="group" aria-label="الفترة">
-                {PERIODS.map((item) => (
-                  <button
-                    key={item.key}
-                    type="button"
-                    className={`act-period ${period === item.key ? 'active' : ''}`}
-                    onClick={() => setPeriod(item.key)}
-                  >
-                    {item.label}
-                  </button>
-                ))}
               </div>
             </>
           ) : (

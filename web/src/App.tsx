@@ -19,6 +19,7 @@ import Home from './pages/Home';
 import Chats from './pages/Chats';
 import ChatRoom from './pages/ChatRoom';
 import Calls from './pages/Calls';
+import RandomCalls from './pages/RandomCalls';
 import Wallet from './pages/Wallet';
 import Notifications from './pages/Notifications';
 import { Profile, UserProfile } from './pages/Profile';
@@ -116,6 +117,14 @@ export default function App() {
           element={
             <Protected>
               <Calls />
+            </Protected>
+          }
+        />
+        <Route
+          path="/random-calls"
+          element={
+            <Protected>
+              <RandomCalls />
             </Protected>
           }
         />

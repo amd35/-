@@ -15,6 +15,8 @@ import { HttpError } from './utils';
 import authRoutes from './routes/auth';
 import userRoutes from './routes/users';
 import callRoutes from './routes/calls';
+import randomCallRoutes from './routes/randomCalls';
+import { startRandomCallSweeper } from './randomCalls';
 import chatRoutes from './routes/chat';
 import walletRoutes from './routes/wallet';
 import notificationRoutes from './routes/notifications';
@@ -104,6 +106,7 @@ app.get('/api/health', async (_req, res) => {
 app.use('/api/auth', authRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/calls', callRoutes);
+app.use('/api/random-calls', randomCallRoutes);
 app.use('/api/chat', chatRoutes);
 app.use('/api/wallet', walletRoutes);
 app.use('/api/notifications', notificationRoutes);
@@ -204,6 +207,7 @@ async function bootstrap(): Promise<void> {
   startRoomLevelLoop();
   startGameLoop();
   startRoomGameLoop();
+  startRandomCallSweeper();
   startRoyalCycleLoop();
   server.listen(PORT, '0.0.0.0', () => {
     console.log(`[api] listening on 0.0.0.0:${PORT}`);

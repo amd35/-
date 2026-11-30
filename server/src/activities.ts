@@ -224,6 +224,34 @@ export async function consumptionLeaders(limit = 10) {
   }));
 }
 
+/** Top members by paid recharge — the same ledger the recharge progress reads. */
+export async function rechargeLeaders(limit = 3) {
+  const rows = await q<{
+    id: string;
+    display_name: string;
+    username: string;
+    avatar_url: string | null;
+    total: string;
+  }>(
+    `SELECT u.id, u.display_name, u.username, u.avatar_url, SUM(po.coins)::text AS total
+       FROM payment_orders po
+       JOIN users u ON u.id = po.user_id
+      WHERE po.status = 'paid'
+      GROUP BY u.id
+      ORDER BY SUM(po.coins) DESC
+      LIMIT $1`,
+    [limit]
+  );
+  return rows.map((row, index) => ({
+    rank: index + 1,
+    userId: row.id,
+    displayName: row.display_name,
+    username: row.username,
+    avatarUrl: row.avatar_url,
+    total: Number(row.total),
+  }));
+}
+
 /**
  * Claims one chest. The unique (user, chest) row is the idempotency guard, so a
  * double tap can never grant the rewards twice. Frame rewards are added to the
@@ -332,11 +360,14 @@ export async function activitySections(): Promise<ActivitySection[]> {
 
 /** Everything the activity screen needs, in one read. */
 export async function activitiesOverview(userId: string) {
-  const [recharge, consumption, leaders, sections] = await Promise.all([
+  const [recharge, consumption, leaders, sections, topRecharge, topConsumption] = await Promise.all([
     activityState(userId, 'recharge'),
     activityState(userId, 'consumption'),
     consumptionLeaders(10),
     activitySections(),
+    // Each activity keeps its own ranking — never mixed with the other one.
+    rechargeLeaders(3),
+    consumptionLeaders(3),
   ]);
-  return { recharge, consumption, leaders, sections };
+  return { recharge, consumption, leaders, sections, topRecharge, topConsumption };
 }

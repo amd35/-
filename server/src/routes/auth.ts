@@ -81,6 +81,7 @@ interface UserRow {
   google_sub?: string | null;
   phone_verified?: boolean;
   email_verified?: boolean;
+  random_calls_allowed?: boolean;
 }
 
 function serializeSelf(row: UserRow, frame: Awaited<ReturnType<typeof equippedFrameInfo>>) {
@@ -109,6 +110,7 @@ function serializeSelf(row: UserRow, frame: Awaited<ReturnType<typeof equippedFr
     emailVerified: Boolean(row.email_verified),
     phoneVerified: Boolean(row.phone_verified),
     googleLinked: Boolean(row.google_sub),
+    randomCallsAllowed: row.random_calls_allowed !== false,
     lastLoginAt: row.last_login_at ?? null,
   };
 }
@@ -933,6 +935,9 @@ router.patch(
     const avatarUrl = req.body?.avatarUrl !== undefined ? String(req.body.avatarUrl || '') || null : null;
     const gender = req.body?.gender !== undefined ? String(req.body.gender || '') || null : null;
     const country = req.body?.country !== undefined ? String(req.body.country || '') || null : null;
+    // الخصوصية: «استقبال المكالمات العشوائية» — the matcher honours this switch.
+    const randomCallsAllowed =
+      req.body?.randomCallsAllowed === undefined ? null : Boolean(req.body.randomCallsAllowed);
     let age: number | null = null;
     if (req.body?.age !== undefined && req.body.age !== null && req.body.age !== '') {
       age = Number(req.body.age);
@@ -980,9 +985,10 @@ router.patch(
          avatar_url = COALESCE($4, avatar_url),
          gender = COALESCE($5, gender),
          country = COALESCE($6, country),
-         age = COALESCE($7, age)
+         age = COALESCE($7, age),
+         random_calls_allowed = COALESCE($8::boolean, random_calls_allowed)
        WHERE id = $1`,
-      [user.id, displayName, bio, avatarUrl, gender, country, age]
+      [user.id, displayName, bio, avatarUrl, gender, country, age, randomCallsAllowed]
     );
     res.json(await buildMe(user.id));
   })

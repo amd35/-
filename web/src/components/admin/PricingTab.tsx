@@ -21,6 +21,11 @@ interface SettingsResponse {
     app_name: string;
     support_contact: string;
     profile_show_balances: boolean;
+    random_call_enabled: boolean;
+    random_call_voice_enabled: boolean;
+    random_call_video_enabled: boolean;
+    random_call_gender_filter_enabled: boolean;
+    random_call_min_level: number;
   };
 }
 
@@ -170,6 +175,46 @@ export default function PricingTab() {
         />
         <button className="btn btn-primary" style={{ alignSelf: 'flex-start' }} onClick={() => void save()} disabled={busy}>
           حفظ الإعدادات
+        </button>
+      </AdminCard>
+
+      <AdminCard
+        title="الاتصال العشوائي"
+        subtitle="البحث العشوائي يوصّل عضوين متاحين الآن — القبول والرفض والفوترة كما في أي مكالمة"
+      >
+        <Toggle
+          checked={form.random_call_enabled}
+          onChange={(value) => set('random_call_enabled', value)}
+          label="تشغيل الاتصال العشوائي"
+        />
+        <Toggle
+          checked={form.random_call_voice_enabled}
+          onChange={(value) => set('random_call_voice_enabled', value)}
+          label="السماح بالاتصال الصوتي العشوائي"
+        />
+        <Toggle
+          checked={form.random_call_video_enabled}
+          onChange={(value) => set('random_call_video_enabled', value)}
+          label="السماح باتصال الفيديو العشوائي"
+        />
+        <Toggle
+          checked={form.random_call_gender_filter_enabled}
+          onChange={(value) => set('random_call_gender_filter_enabled', value)}
+          label="السماح للمستخدم باختيار جنس الطرف الآخر (المطابقة تعتمد على جنس الحساب)"
+        />
+        <Field label="أقل مستوى مسموح بالاتصال العشوائي" hint="0 = الجميع">
+          <input
+            className="input"
+            type="number"
+            min={0}
+            max={100}
+            value={form.random_call_min_level}
+            onChange={(event) => set('random_call_min_level', Number(event.target.value))}
+            dir="ltr"
+          />
+        </Field>
+        <button className="btn btn-primary" style={{ alignSelf: 'flex-start' }} onClick={() => void save()} disabled={busy}>
+          حفظ إعدادات الاتصال العشوائي
         </button>
       </AdminCard>
     </div>

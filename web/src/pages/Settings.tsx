@@ -34,6 +34,16 @@ export default function Settings() {
   const [adminPassword, setAdminPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const isAdmin = Boolean(me?.user.isAdmin);
+  const randomCallsOn = me?.user.randomCallsAllowed !== false;
+  /** «الخصوصية»: switch incoming random calls off without leaving the app. */
+  const toggleRandomCalls = async () => {
+    try {
+      await api('/auth/me', { method: 'PATCH', body: { randomCallsAllowed: !randomCallsOn } });
+      await refresh();
+    } catch (error) {
+      toast.push((error as Error).message, 'error');
+    }
+  };
   /** The official administration (super admin / admin_*) always keeps the panel entry. */
   const isOfficialAdmin = Boolean(
     me?.rank && (me.rank.key === 'super_admin' || me.rank.key.startsWith('admin_'))
@@ -194,6 +204,17 @@ export default function Settings() {
               <div className="row-sub">{lang === 'ar' ? 'العربية' : 'English'}</div>
             </div>
             <span className="pill">{lang === 'ar' ? 'EN' : 'AR'}</span>
+          </div>
+
+          <div className="row" onClick={() => void toggleRandomCalls()}>
+            <Icon name="phone" size={19} />
+            <div className="row-main">
+              <div className="row-title">المكالمات العشوائية</div>
+              <div className="row-sub">استقبال اتصالات من أعضاء جدد ضمن البحث العشوائي</div>
+            </div>
+            <span className={`pill ${randomCallsOn ? 'pill-green' : ''}`}>
+              {randomCallsOn ? 'مفعّل' : 'متوقف'}
+            </span>
           </div>
 
           <div className="row" onClick={() => setSheet('gift')}>

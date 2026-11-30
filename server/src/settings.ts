@@ -45,6 +45,14 @@ export interface AppSettings {
   free_calls_per_day: number;
   free_calls_shared: boolean;
   free_calls_exempt_user_ids: string[];
+  /** «الاتصال العشوائي»: master switch plus which call kinds are offered. */
+  random_call_enabled: boolean;
+  random_call_voice_enabled: boolean;
+  random_call_video_enabled: boolean;
+  /** Let members choose the gender they want to be matched with. */
+  random_call_gender_filter_enabled: boolean;
+  /** Minimum account level allowed to use random calls (0 = everyone). */
+  random_call_min_level: number;
   admin_percent: number;
   host_percent: number;
   min_withdrawal_coins: number;
@@ -113,6 +121,11 @@ export const SETTINGS_DEFAULTS: AppSettings = {
   free_calls_per_day: 5,
   free_calls_shared: true,
   free_calls_exempt_user_ids: [],
+  random_call_enabled: true,
+  random_call_voice_enabled: true,
+  random_call_video_enabled: true,
+  random_call_gender_filter_enabled: true,
+  random_call_min_level: 0,
   admin_percent: 50,
   host_percent: 50,
   min_withdrawal_coins: 1000,
@@ -241,6 +254,11 @@ const COERCE: Record<string, (value: unknown) => unknown> = {
   free_calls_per_day: (v) => Math.min(100, Math.max(0, Math.trunc(Number(v) || 0))),
   free_calls_shared: (v) => Boolean(v),
   free_calls_exempt_user_ids: (v) => (Array.isArray(v) ? v.map(String).slice(0, 500) : []),
+  random_call_enabled: (v) => Boolean(v),
+  random_call_voice_enabled: (v) => Boolean(v),
+  random_call_video_enabled: (v) => Boolean(v),
+  random_call_gender_filter_enabled: (v) => Boolean(v),
+  random_call_min_level: (v) => Math.min(100, Math.max(0, Math.trunc(Number(v) || 0))),
   admin_percent: (v) => Math.min(100, Math.max(0, Math.trunc(Number(v) || 0))),
   host_percent: (v) => Math.min(100, Math.max(0, Math.trunc(Number(v) || 0))),
   min_withdrawal_coins: (v) => Math.max(0, Math.trunc(Number(v) || 0)),
