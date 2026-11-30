@@ -133,7 +133,11 @@
 - Google sign-in: `/auth/providers` returns `googleClientId`, the client loads Google Identity Services
   on demand (`web/src/lib/google.ts`) and sends `{ idToken?, accessToken }`; `/auth/google` verifies it
   through `oauth2.googleapis.com/tokeninfo` and checks `aud === GOOGLE_CLIENT_ID`.
-  Google blocks OAuth inside the Android WebView, so the native shell still needs a native Google plugin.
+  Google blocks OAuth inside the Android WebView, so the native shell uses `GoogleSignInPlugin.java`
+  (Credential Manager, `@CapacitorPlugin(name = "GoogleSignIn")`, registered in `MainActivity.onCreate`)
+  and `googleCredential()` returns the native ID token when `Capacitor.isNativePlatform()`. It still posts to
+  the same `/auth/google`. Needs an Android OAuth client for `com.connectplus.app` + signing SHA-1
+  (details in `docs/ANDROID.md`); no `google-services.json` required.
 - Admin panel: `/admin`, username `admin`. The password starts as the `ADMIN_PASSWORD` secret; once it is
   changed from the panel's **Security** tab, the stored hash wins (`admin_users.password_source = 'custom'`)
   and a boot no longer overwrites it. Setting the secret again only affects a row still on `'secret'`.

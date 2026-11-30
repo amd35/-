@@ -127,11 +127,38 @@ docker exec -e ANDROID_HOME=/opt/android-sdk -w /workspace/web/android apkbuild 
 - زر الرجوع في أندرويد يتنقل داخل التطبيق ويخرج فقط من الشاشة الرئيسية.
 - شريط حالة داكن + Splash بهوية التطبيق.
 
+## تسجيل الدخول بـ Google (أصلي)
+
+Google يمنع نافذة OAuth داخل الـ WebView، لذلك التطبيق لا يستخدم Google Identity Services
+في النسخة الأصلية. بدلًا من ذلك:
+
+1. `GoogleSignInPlugin.java` (Capacitor plugin باسم `GoogleSignIn`) يطلب من
+   **Credential Manager** عبر Google Play Services رمز ID token.
+2. `web/src/lib/google.ts` يكتشف `Capacitor.isNativePlatform()` ويستعمل هذا الـ plugin،
+   ثم يرسل `{ idToken }` إلى نفس المسار `POST /api/auth/google` الذي يستعمله الويب —
+   فالحساب والجلسة والربط بـ UID واحد لا يتغيّر شيء فيها.
+
+### ما يجب ضبطه في Google Cloud Console
+
+| العنصر | القيمة |
+| --- | --- |
+| OAuth client — **Web application** | الـ Client ID يُخزَّن في سرّ السيرفر `GOOGLE_CLIENT_ID`. هو نفسه الذي يُمرَّر كـ `serverClientId`، فيصبح `aud` في التوكن مطابقًا لما يتحقق منه السيرفر. |
+| OAuth client — **Android** | Package name = `com.connectplus.app` + بصمة **SHA-1** لمفتاح التوقيع. بدونه يفشل الدخول (`DEVELOPER_ERROR` / `sign_in_failed`). |
+
+- بصمة SHA-1 لمفتاح الـ debug:
+  ```bash
+  keytool -list -v -keystore ~/.android/debug.keystore -alias androiddebugkey \
+    -storepass android -keypass android | grep SHA1
+  ```
+- لنسخة الإصدار أضف SHA-1 الخاص بـ keystore الإصدار (يمكن إضافة أكثر من بصمة لنفس الـ Android client).
+- **لا حاجة** إلى `google-services.json` (هذا الملف مطلوب فقط لـ FCM).
+- زر Google يظهر في التطبيق فقط عندما يعيد `GET /api/auth/providers` قيمة `googleClientId`
+  صالحة (تنتهي بـ `.apps.googleusercontent.com`).
+
 ## غير مضمّن بعد
 
 - **Push عند إغلاق التطبيق (FCM)**: يحتاج مشروع Firebase، وضع `google-services.json` في
   `web/android/app/`، وإضافة `@capacitor/push-notifications` + تسجيل التوكن على السيرفر.
-- **تسجيل الدخول بـ Google داخل WebView**: يحتاج ضبط OAuth (client id للأندرويد + أصل
-  `https://localhost`)؛ حاليًا يفضل إخفاء زر Google في نسخة Android أو استخدام متصفح النظام.
+- (تم) تسجيل الدخول بـ Google — صار أصليًا، انظر «تسجيل الدخول بـ Google (أصلي)» أعلاه.
 - **OTP برسالة حقيقية**: يحتاج مزوّد SMS (`SMS_PROVIDER_URL`/`SMS_PROVIDER_KEY`).
 - **نشر على Google Play**: يتطلب حساب مطوّر + توقيع release + سياسة خصوصية.

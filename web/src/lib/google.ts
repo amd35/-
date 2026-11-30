@@ -1,10 +1,11 @@
 /**
- * Real Google sign-in through Google Identity Services.
+ * Real Google sign-in.
  *
- * Loads Google's client script on demand and opens the account chooser with
- * the OAuth popup flow, returning the tokens the server verifies against
- * `GOOGLE_CLIENT_ID`. Works in a normal browser; the Android WebView blocks
- * Google's OAuth window, so the native shell needs a native Google plugin.
+ * In a browser it loads Google's client script on demand and opens the OAuth
+ * popup flow. Inside the Android shell that window is blocked by Google, so the
+ * ID token comes from the native Play Services SDK through the `GoogleSignIn`
+ * Capacitor plugin instead. Both paths return tokens the server verifies
+ * against `GOOGLE_CLIENT_ID`.
  */
 interface GoogleTokenResponse {
   access_token?: string;
@@ -51,9 +52,44 @@ function loadScript(): Promise<void> {
   return scriptPromise;
 }
 
+interface GoogleSignInPlugin {
+  signIn(options: { serverClientId: string }): Promise<{
+    idToken?: string;
+    email?: string;
+    displayName?: string;
+    photoUrl?: string;
+  }>;
+}
+
+/**
+ * Native path: the Android shell's Play Services SDK returns the ID token
+ * directly, no browser window involved. Returns null in a normal browser.
+ */
+async function nativeCredential(
+  clientId: string
+): Promise<{ idToken?: string; accessToken?: string } | null> {
+  const { Capacitor, registerPlugin } = await import('@capacitor/core');
+  if (!Capacitor.isNativePlatform()) return null;
+
+  const plugin = registerPlugin<GoogleSignInPlugin>('GoogleSignIn');
+  try {
+    const result = await plugin.signIn({ serverClientId: clientId });
+    if (!result?.idToken) throw new Error('missing_id_token');
+    return { idToken: result.idToken };
+  } catch (error) {
+    const code = (error as { code?: string }).code;
+    if (code === 'cancelled') throw new Error('تم إلغاء تسجيل الدخول بجوجل');
+    if (code === 'missing_client_id') throw new Error('تسجيل الدخول بجوجل غير مفعّل بعد');
+    throw new Error('تعذّر تسجيل الدخول بجوجل، حاول مرة أخرى');
+  }
+}
+
 export async function googleCredential(
   clientId: string
-): Promise<{ idToken?: string; accessToken: string }> {
+): Promise<{ idToken?: string; accessToken?: string }> {
+  const native = await nativeCredential(clientId);
+  if (native) return native;
+
   await loadScript();
   const oauth2 = window.google?.accounts?.oauth2;
   if (!oauth2) throw new Error('Google sign-in is not available in this browser');
