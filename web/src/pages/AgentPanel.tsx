@@ -187,6 +187,10 @@ export default function AgentPanel() {
   const [searching, setSearching] = useState(false);
   const [packageId, setPackageId] = useState('');
   const [amount, setAmount] = useState('1');
+  // «إرسال سريع»: account ID + amount, straight to the member's wallet.
+  const [giftCode, setGiftCode] = useState('');
+  const [giftAmount, setGiftAmount] = useState('');
+  const [giftCurrency, setGiftCurrency] = useState<'coins' | 'gold'>('coins');
   const [busy, setBusy] = useState(false);
   const [requestTab, setRequestTab] = useState<'all' | 'pending' | 'completed' | 'rejected' | 'cancelled'>('pending');
 
@@ -272,6 +276,37 @@ export default function AgentPanel() {
       setTarget(null);
       setQuery('');
       setAmount('1');
+      await load();
+    } catch (err) {
+      toast.push((err as Error).message, 'error');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const sendGift = async () => {
+    const code = giftCode.trim();
+    const value = Math.trunc(Number(giftAmount) || 0);
+    if (!code || value <= 0) return;
+    setBusy(true);
+    try {
+      const response = await api<{ user: { displayName: string; username: string } }>('/agent/send', {
+        method: 'POST',
+        body: {
+          userId: code,
+          amount: value,
+          currency: giftCurrency,
+          idempotencyKey: crypto.randomUUID(),
+        },
+      });
+      toast.push(
+        lang === 'ar'
+          ? `تم الإرسال إلى ${response.user.displayName}`
+          : `Sent to ${response.user.displayName}`,
+        'success'
+      );
+      setGiftCode('');
+      setGiftAmount('');
       await load();
     } catch (err) {
       toast.push((err as Error).message, 'error');
@@ -388,6 +423,75 @@ export default function AgentPanel() {
                 <span className="tiny muted">{L.operations}</span>
                 <strong>{formatCoins(data.stats.recharges)}</strong>
               </div>
+            </section>
+
+            <section className="agent-card">
+              <h3 className="agent-card-title">
+                <Icon name="gift" size={16} />{' '}
+                {lang === 'ar' ? 'إرسال سريع' : 'Quick send'}
+              </h3>
+              <div className="tiny muted">
+                {lang === 'ar'
+                  ? 'اكتب أيدي المستخدم والعدد — يوصل لحسابه فوراً مع إشعار مفاجأة.'
+                  : 'Type the account ID and the amount — it lands in their wallet instantly.'}
+              </div>
+
+              <label className="field">
+                <span className="tiny muted">{lang === 'ar' ? 'أيدي المستخدم' : 'Account ID'}</span>
+                <input
+                  className="input"
+                  dir="ltr"
+                  inputMode="numeric"
+                  placeholder="123456"
+                  value={giftCode}
+                  onChange={(event) => setGiftCode(event.target.value.replace(/[^\d]/g, ''))}
+                />
+              </label>
+
+              <label className="field">
+                <span className="tiny muted">{lang === 'ar' ? 'العدد' : 'Amount'}</span>
+                <input
+                  className="input"
+                  inputMode="numeric"
+                  placeholder="1000"
+                  value={giftAmount}
+                  onChange={(event) => setGiftAmount(event.target.value.replace(/[^\d]/g, ''))}
+                />
+              </label>
+
+              <div className="inline" style={{ gap: 8 }}>
+                <button
+                  type="button"
+                  className={`btn btn-sm grow ${giftCurrency === 'coins' ? 'btn-primary' : 'btn-ghost'}`}
+                  onClick={() => setGiftCurrency('coins')}
+                >
+                  {lang === 'ar' ? 'ماس' : 'Diamonds'}
+                </button>
+                <button
+                  type="button"
+                  className={`btn btn-sm grow ${giftCurrency === 'gold' ? 'btn-primary' : 'btn-ghost'}`}
+                  onClick={() => setGiftCurrency('gold')}
+                >
+                  {lang === 'ar' ? 'ذهب' : 'Gold'}
+                </button>
+              </div>
+
+              <div className="agent-row-between">
+                <span className="tiny muted">{lang === 'ar' ? 'رصيدك المتاح' : 'Your stock'}</span>
+                <strong>
+                  {formatCoins(
+                    giftCurrency === 'gold' ? data.agent.goldBalance : data.agent.coinsBalance
+                  )}
+                </strong>
+              </div>
+
+              <button
+                className="btn btn-primary btn-block"
+                disabled={busy || !giftCode.trim() || Math.trunc(Number(giftAmount) || 0) <= 0}
+                onClick={() => void sendGift()}
+              >
+                <Icon name="send" size={16} /> {lang === 'ar' ? 'إرسال الآن' : 'Send now'}
+              </button>
             </section>
 
             <section className="agent-card">

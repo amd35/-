@@ -12,12 +12,14 @@ import {
   createRequest,
   officialAgents,
   parseAmount,
+  parseCurrency,
   packageFor,
   quote,
   quoteFor,
   recharge,
   requireAgent,
   resolveRequest,
+  sendAgentGift,
 } from '../agents';
 import { isOnline } from '../realtime';
 import { HttpError, asyncHandler, intParam } from '../utils';
@@ -223,6 +225,54 @@ router.post(
       note: req.body?.note ? String(req.body.note).slice(0, 300) : null,
     });
     res.status(201).json(result);
+  })
+);
+
+/** «إرسال سريع»: the agent enters the member's account ID and the amount to send. */
+router.post(
+  '/agent/send',
+  requireAuth(),
+  asyncHandler(async (req, res) => {
+    const me = reqUser(req).id;
+    await requireAgent(me);
+    const code = String(req.body?.userId || '').trim();
+    const amount = parseAmount(req.body?.amount);
+    const currency = parseCurrency(req.body?.currency);
+    const idempotencyKey = String(req.body?.idempotencyKey || '').trim();
+    if (!/^[a-zA-Z0-9:_-]{8,120}$/.test(idempotencyKey)) {
+      throw new HttpError(400, 'Missing confirmation key', 'missing_idempotency_key');
+    }
+    const target = await one<{
+      id: string;
+      username: string;
+      display_name: string;
+      is_banned: boolean;
+      is_bot: boolean;
+    }>(
+      `SELECT id, username, display_name, is_banned, is_bot FROM users
+        WHERE username = $1 OR id::text = $1 LIMIT 1`,
+      [code]
+    );
+    if (!target || target.is_bot) throw new HttpError(404, 'User not found', 'user_not_found');
+    if (target.is_banned) throw new HttpError(400, 'This account is banned', 'user_banned');
+    if (target.id === me) throw new HttpError(400, 'You cannot send to yourself', 'self_send');
+
+    const result = await sendAgentGift({
+      agentId: me,
+      userId: target.id,
+      currency,
+      amount,
+      note: req.body?.note ? String(req.body.note).slice(0, 300) : null,
+      idempotencyKey,
+    });
+    res.status(201).json({
+      ...result,
+      user: {
+        id: target.id,
+        username: target.username,
+        displayName: target.display_name,
+      },
+    });
   })
 );
 

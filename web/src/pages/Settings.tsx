@@ -291,6 +291,19 @@ export default function Settings() {
             <Icon name="arrowLeft" size={17} />
           </div>
 
+          {me?.agent?.status === 'active' ? (
+            <div className="row" onClick={() => navigate('/agent')}>
+              <Icon name="send" size={19} />
+              <div className="row-main">
+                <div className="row-title">{lang === 'ar' ? 'لوحة الوكيل' : 'Agent panel'}</div>
+                <div className="row-sub">
+                  {lang === 'ar' ? 'إرسال الماس للأعضاء بأيديهم' : 'Send diamonds by account ID'}
+                </div>
+              </div>
+              <Icon name="arrowLeft" size={17} />
+            </div>
+          ) : null}
+
           {isAdmin ? (
             <>
               <div className="row" onClick={() => navigate('/admin')}>

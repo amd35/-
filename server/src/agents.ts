@@ -476,6 +476,112 @@ export async function recharge(params: RechargeParams) {
   return tx((c) => runRecharge(c, { ...params, guardDoubleTap: true }));
 }
 
+/**
+ * «إرسال سريع» — the agent types a member's account ID and an amount and sends it
+ * straight to that wallet. The amount leaves the agency stock 1:1 (no package and
+ * no commission) and the member gets it instantly with a surprise notification.
+ */
+export async function sendAgentGift(params: {
+  agentId: string;
+  userId: string;
+  currency: AgentCurrency;
+  amount: number;
+  note?: string | null;
+  idempotencyKey: string;
+}) {
+  const amount = parseAmount(params.amount);
+  const currency = params.currency;
+  return tx(async (c) => {
+    const agent = await lockAgent(c, params.agentId);
+    if (agent.status !== 'active') {
+      throw new HttpError(403, 'Your agency is not active', 'agent_inactive');
+    }
+    const column = balanceColumn(currency);
+    const balance = Number(agent[currency === 'gold' ? 'gold_balance' : 'coins_balance']);
+    if (balance < amount) {
+      throw new HttpError(402, 'Agent balance is not enough', 'insufficient_agent_balance', {
+        balance,
+        required: amount,
+      });
+    }
+    const next = balance - amount;
+    const inserted = await c.query<{ id: string; created_at: string }>(
+      `INSERT INTO agent_recharges
+         (agent_id, user_id, package_id, currency, amount, cost_coins, commission_coins, idempotency_key, note)
+       VALUES ($1, $2, NULL, $3, $4, $5, 0, $6, $7)
+       ON CONFLICT (agent_id, idempotency_key) DO NOTHING
+       RETURNING id, created_at`,
+      [params.agentId, params.userId, currency, amount, amount, params.idempotencyKey, params.note ?? null]
+    );
+    if (!inserted.rowCount) {
+      throw new HttpError(409, 'This transfer was already applied', 'duplicate_transfer');
+    }
+    const transferId = inserted.rows[0].id;
+
+    await c.query(
+      `UPDATE agents SET ${column} = $2, total_sales_coins = total_sales_coins + $3, updated_at = now()
+        WHERE user_id = $1`,
+      [params.agentId, next, amount]
+    );
+    await writeLedger(c, {
+      agentId: params.agentId,
+      kind: 'recharge',
+      currency,
+      amount: -amount,
+      balanceAfter: next,
+      refType: 'agent_recharge',
+      refId: transferId,
+      note: params.note ?? null,
+      actor: 'agent',
+    });
+
+    const unit = currency === 'gold' ? 'ذهب' : 'ماسة';
+    if (currency === 'gold') {
+      await moveGold(c, {
+        userId: params.userId,
+        amount,
+        type: 'agent_recharge',
+        refType: 'agent_recharge',
+        refId: transferId,
+        meta: { agentId: params.agentId, currency, surprise: true },
+      });
+    } else {
+      await moveCoins(c, {
+        userId: params.userId,
+        amount,
+        type: 'agent_recharge',
+        refType: 'agent_recharge',
+        refId: transferId,
+        meta: { agentId: params.agentId, currency, surprise: true },
+      });
+    }
+    await notifyWith(
+      c,
+      params.userId,
+      'agent_gift',
+      '🎁 مفاجأة من وكيل الشحن',
+      `وصلك ${amount.toLocaleString('en-US')} ${unit} من وكيل الشحن — صارت في حسابك.`,
+      { transferId, agentId: params.agentId, amount, currency }
+    );
+    await notifyWith(
+      c,
+      params.agentId,
+      'agent_sale',
+      'تم إرسال المبلغ',
+      `أرسلت ${amount.toLocaleString('en-US')} ${unit} إلى العضو بنجاح.`,
+      { transferId, userId: params.userId, amount, currency }
+    );
+
+    return {
+      id: transferId,
+      createdAt: inserted.rows[0].created_at,
+      amount,
+      currency,
+      balanceAfter: next,
+    };
+  });
+}
+
 /** Price quote for the agent panel: package + amount → cost and commission preview. */
 export async function quote(packageId: string, amount: number) {
   const pack = await packageFor(packageId);

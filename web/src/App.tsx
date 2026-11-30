@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, type ReactNode } from 'react';
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from './lib/auth';
 import { captureStatusRef } from './lib/statusLink';
@@ -22,24 +22,26 @@ import Wallet from './pages/Wallet';
 import Notifications from './pages/Notifications';
 import { Profile, UserProfile } from './pages/Profile';
 import Settings from './pages/Settings';
-import Frames from './pages/Frames';
-import Ranks from './pages/Ranks';
-import Levels from './pages/Levels';
-import Activities from './pages/Activities';
-import Royal from './pages/Royal';
-import Rooms from './pages/Rooms';
-import Room from './pages/Room';
-import Ads from './pages/Ads';
-import AdDetails from './pages/AdDetails';
-import Admin from './pages/Admin';
-import AgentPanel from './pages/AgentPanel';
-import Agents from './pages/Agents';
-import Games from './pages/Games';
-import Game from './pages/Game';
-import GameMatch from './pages/GameMatch';
-import Leaderboards from './pages/Leaderboards';
-import Families from './pages/Families';
-import FamilyPage from './pages/FamilyPage';
+// Heavy screens (the admin panel alone pulls ~35 tabs) are split out of the first
+// bundle and loaded on demand, so opening the app stays fast on phones.
+const Frames = lazy(() => import('./pages/Frames'));
+const Ranks = lazy(() => import('./pages/Ranks'));
+const Levels = lazy(() => import('./pages/Levels'));
+const Activities = lazy(() => import('./pages/Activities'));
+const Royal = lazy(() => import('./pages/Royal'));
+const Rooms = lazy(() => import('./pages/Rooms'));
+const Room = lazy(() => import('./pages/Room'));
+const Ads = lazy(() => import('./pages/Ads'));
+const AdDetails = lazy(() => import('./pages/AdDetails'));
+const Admin = lazy(() => import('./pages/Admin'));
+const AgentPanel = lazy(() => import('./pages/AgentPanel'));
+const Agents = lazy(() => import('./pages/Agents'));
+const Games = lazy(() => import('./pages/Games'));
+const Game = lazy(() => import('./pages/Game'));
+const GameMatch = lazy(() => import('./pages/GameMatch'));
+const Leaderboards = lazy(() => import('./pages/Leaderboards'));
+const Families = lazy(() => import('./pages/Families'));
+const FamilyPage = lazy(() => import('./pages/FamilyPage'));
 
 function Protected({ children }: { children: ReactNode }) {
   const { token, loading, me } = useAuth();
@@ -70,7 +72,14 @@ export default function App() {
       <BackgroundLayer />
       <GiftTicker />
       <BigGiftBanner />
-      <Routes>
+      <Suspense
+        fallback={
+          <div className="app-shell">
+            <Spinner />
+          </div>
+        }
+      >
+        <Routes>
         <Route path="/welcome" element={<Welcome />} />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
@@ -305,7 +314,8 @@ export default function App() {
             </div>
           }
         />
-      </Routes>
+        </Routes>
+      </Suspense>
       <CallOverlay />
       <DailyBoxModal />
       <LoginRewardModal />
