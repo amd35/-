@@ -19,6 +19,7 @@ import { RankTag } from '../components/RankBadge';
 import { ProfileHero, type ConnectionKind } from '../components/profile/ProfileHero';
 import { ConnectionsSheet } from '../components/profile/ConnectionsSheet';
 import { StatusLinkCard } from '../components/profile/StatusLinkCard';
+import { StaffDashboardCard } from '../components/profile/StaffDashboardCard';
 import { LevelBadge, VipBadge, formatXp } from '../components/ProgressionBadges';
 import { ProfileCustomize } from '../components/ProfileCustomize';
 import { CountryPicker } from '../components/CountryPicker';
@@ -163,6 +164,8 @@ export function Profile() {
           }
           onAchievements={() => navigate('/levels')}
         />
+
+        <StaffDashboardCard />
 
         <section className="card">
           <div className="inline" style={{ justifyContent: 'space-between' }}>

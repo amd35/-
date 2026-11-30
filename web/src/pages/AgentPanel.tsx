@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { useI18n } from '../lib/i18n';
@@ -193,6 +193,14 @@ export default function AgentPanel() {
   const [giftCurrency, setGiftCurrency] = useState<'coins' | 'gold'>('coins');
   const [busy, setBusy] = useState(false);
   const [requestTab, setRequestTab] = useState<'all' | 'pending' | 'completed' | 'rejected' | 'cancelled'>('pending');
+  // A dashboard tile opens the panel straight on its own tool (`?focus=send`).
+  const [params] = useSearchParams();
+  const focus = params.get('focus');
+
+  useEffect(() => {
+    if (!focus || !data) return;
+    document.getElementById(`agent-${focus}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, [focus, data]);
 
   const load = useCallback(async () => {
     try {
@@ -425,7 +433,7 @@ export default function AgentPanel() {
               </div>
             </section>
 
-            <section className="agent-card">
+            <section className="agent-card" id="agent-send">
               <h3 className="agent-card-title">
                 <Icon name="gift" size={16} />{' '}
                 {lang === 'ar' ? 'إرسال سريع' : 'Quick send'}
@@ -494,7 +502,7 @@ export default function AgentPanel() {
               </button>
             </section>
 
-            <section className="agent-card">
+            <section className="agent-card" id="agent-recharge">
               <h3 className="agent-card-title">
                 <Icon name="send" size={16} /> {L.newRecharge}
               </h3>
@@ -577,7 +585,7 @@ export default function AgentPanel() {
               {cost > data.agent.coinsBalance ? <span className="tiny agent-bad">{L.insufficient}</span> : null}
             </section>
 
-            <section className="agent-card">
+            <section className="agent-card" id="agent-requests">
               <h3 className="agent-card-title">
                 <Icon name="bell" size={16} /> {L.requests}
                 {data.stats.requests.pending > 0 ? (

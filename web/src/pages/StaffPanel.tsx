@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import '../staff.css';
 import { api, assetUrl } from '../lib/api';
 import { useAuth } from '../lib/auth';
@@ -260,7 +260,10 @@ export default function StaffPanel() {
   const [data, setData] = useState<StaffMe | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [tab, setTab] = useState<Tab>('tickets');
+  // A dashboard tile deep-links straight to its own tool (`/staff?tab=balances`).
+  const [params] = useSearchParams();
+  const requestedTab = params.get('tab') as Tab | null;
+  const [tab, setTab] = useState<Tab>(requestedTab ?? 'tickets');
 
   const [tickets, setTickets] = useState<TicketRow[]>([]);
   const [ticketFilter, setTicketFilter] = useState<'all' | 'open' | 'closed'>('all');
@@ -289,6 +292,10 @@ export default function StaffPanel() {
       setData(response);
       const sections = response.sections;
       if (sections) {
+        if (requestedTab && (sections as unknown as Record<string, boolean>)[requestedTab]) {
+          setTab(requestedTab);
+          return;
+        }
         setTab(
           sections.tickets
             ? 'tickets'
@@ -312,7 +319,7 @@ export default function StaffPanel() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [requestedTab]);
 
   useEffect(() => {
     void loadMe();
