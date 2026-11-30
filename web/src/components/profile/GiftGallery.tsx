@@ -123,14 +123,15 @@ export function GiftGallery({ userId }: { userId: string }) {
               onClick={() => setActive(item)}
               title={item.name}
             >
-              <GiftCover gift={item} className="gift-gallery-art" />
-              <span className="gift-gallery-count">×{formatCoins(item.count)}</span>
-              <span className={`gift-gallery-rarity rarity-${item.rarity}`}>
-                {RARITY_LABEL[item.rarity] ?? item.rarity}
+              <span className="gift-gallery-frame">
+                <GiftCover gift={item} className="gift-gallery-art" />
+                <span className="gift-gallery-count">×{formatCoins(item.count)}</span>
               </span>
-              <span className="gift-gallery-name">{item.name}</span>
-              <span className="gift-gallery-date" dir="ltr">
-                {new Date(item.lastReceivedAt).toLocaleDateString('en-GB')}
+              <span className="gift-gallery-meta">
+                <span className="gift-gallery-name">{item.name}</span>
+                <span className={`gift-gallery-rarity rarity-${item.rarity}`}>
+                  {RARITY_LABEL[item.rarity] ?? item.rarity}
+                </span>
               </span>
             </button>
           ))}
