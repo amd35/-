@@ -5,6 +5,7 @@ import {
   adjustAgentBalance,
   agentFor,
   agentLedger,
+  allTopupRequests,
   agentRecharges,
   agentRequests,
   assignAgent,
@@ -12,6 +13,7 @@ import {
   messageAgent,
   parseCurrency,
   payoutCommission,
+  resolveTopupRequest,
   setAgentStatus,
   updateAgent,
 } from '../agents';
@@ -301,6 +303,44 @@ router.get(
   '/agents/:id/ledger',
   asyncHandler(async (req, res) => {
     res.json({ ledger: await agentLedger(String(req.params.id), intParam(req.query.limit, 100, 1, 300)) });
+  })
+);
+
+/* ------------------------------------------------ agent stock top-up requests ---- */
+
+/** Every agency's request to top up its stock; pending first. */
+router.get(
+  '/agent-topups',
+  asyncHandler(async (_req, res) => {
+    res.json({ requests: await allTopupRequests(100) });
+  })
+);
+
+router.post(
+  '/agent-topups/:id/approve',
+  asyncHandler(async (req, res) => {
+    const admin = reqAdmin(req);
+    const request = await resolveTopupRequest({
+      requestId: String(req.params.id),
+      action: 'approve',
+      adminNote: cleanNote(req.body?.adminNote),
+      actor: admin.username,
+    });
+    res.json({ request });
+  })
+);
+
+router.post(
+  '/agent-topups/:id/reject',
+  asyncHandler(async (req, res) => {
+    const admin = reqAdmin(req);
+    const request = await resolveTopupRequest({
+      requestId: String(req.params.id),
+      action: 'reject',
+      adminNote: cleanNote(req.body?.adminNote),
+      actor: admin.username,
+    });
+    res.json({ request });
   })
 );
 

@@ -8,6 +8,8 @@ import {
   agentRequests,
   agentRecharges,
   agentStats,
+  agentTopups,
+  createTopupRequest,
   cancelRequest,
   createRequest,
   officialAgents,
@@ -326,6 +328,32 @@ router.get(
     const me = reqUser(req).id;
     await requireAgent(me);
     res.json({ requests: await agentRequests(me, intParam(req.query.limit, 50, 1, 200)) });
+  })
+);
+
+/** The agent asks the administration to top up the agency stock. */
+router.get(
+  '/agent/topup-requests',
+  requireAuth(),
+  asyncHandler(async (req, res) => {
+    const me = reqUser(req).id;
+    await requireAgent(me);
+    res.json({ requests: await agentTopups(me, 20) });
+  })
+);
+
+router.post(
+  '/agent/topup-requests',
+  requireAuth(),
+  asyncHandler(async (req, res) => {
+    const me = reqUser(req).id;
+    const created = await createTopupRequest({
+      agentId: me,
+      currency: parseCurrency(req.body?.currency),
+      amount: parseAmount(req.body?.amount),
+      note: req.body?.note ? String(req.body.note).slice(0, 300) : null,
+    });
+    res.status(201).json({ request: created });
   })
 );
 

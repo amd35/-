@@ -74,6 +74,18 @@ interface Detail {
   }[];
 }
 
+interface TopupRow {
+  id: string;
+  currency: 'coins' | 'gold';
+  amount: number;
+  note: string | null;
+  status: 'pending' | 'approved' | 'rejected';
+  adminNote: string | null;
+  createdAt: string;
+  resolvedAt: string | null;
+  agent: { id: string; username: string; displayName: string; avatarUrl: string | null };
+}
+
 interface FoundUser {
   id: string;
   username: string;
@@ -100,6 +112,7 @@ const KIND_LABEL: Record<string, string> = {
 export default function AgentsTab() {
   const toast = useToast();
   const { data, loading, reload } = useAdminData<Overview>('/admin/agents/overview');
+  const topups = useAdminData<{ requests: TopupRow[] }>('/admin/agent-topups');
   const [search, setSearch] = useState('');
   const [found, setFound] = useState<FoundUser[]>([]);
   const [commission, setCommission] = useState('10');
@@ -168,6 +181,12 @@ export default function AgentsTab() {
         }),
       `تم تعيين ${user.displayName} وكيل شحن`
     );
+
+  const resolveTopup = (id: string, action: 'approve' | 'reject') =>
+    run(async () => {
+      await api(`/admin/agent-topups/${id}/${action}`, { method: 'POST', admin: true, body: {} });
+      await topups.reload();
+    }, action === 'approve' ? 'تم اعتماد الطلب وشحن رصيد الوكيل' : 'تم رفض طلب الشحن');
 
   const agents = data?.agents ?? [];
   const totals = data?.totals;
@@ -568,6 +587,54 @@ export default function AgentsTab() {
           ) : null}
         </AdminCard>
       ) : null}
+
+      <AdminCard
+        title="طلبات شحن رصيد الوكلاء"
+        subtitle="الوكيل يطلب زيادة رصيد وكالته — الاعتماد يضيف المبلغ إلى رصيده فوراً"
+        actions={
+          <button className="btn btn-ghost btn-sm" onClick={() => void topups.reload()}>
+            <Icon name="refresh" size={15} /> تحديث
+          </button>
+        }
+      >
+        {topups.loading ? (
+          <div className="skeleton" style={{ height: 120 }} />
+        ) : (topups.data?.requests.length ?? 0) === 0 ? (
+          <Empty text="لا توجد طلبات شحن رصيد" />
+        ) : (
+          <Table head={['الوكيل', 'العملة', 'المبلغ', 'ملاحظة', 'الحالة', 'التاريخ', 'إجراء']}>
+            {topups.data?.requests.map((row) => (
+              <tr key={row.id}>
+                <td>
+                  <div style={{ fontWeight: 700 }}>{row.agent.displayName}</div>
+                  <div className="tiny muted">#{row.agent.username}</div>
+                </td>
+                <td>{row.currency === 'gold' ? 'ذهب' : 'كونز'}</td>
+                <td dir="ltr">{formatCoins(row.amount)}</td>
+                <td className="tiny">{row.note ?? '—'}</td>
+                <td>
+                  {row.status === 'pending' ? 'قيد المراجعة' : row.status === 'approved' ? 'معتمد' : 'مرفوض'}
+                </td>
+                <td className="tiny">{formatTimeAgo(row.createdAt, 'ar')}</td>
+                <td>
+                  {row.status === 'pending' ? (
+                    <div className="inline" style={{ gap: 4 }}>
+                      <button className="btn btn-primary btn-xs" onClick={() => void resolveTopup(row.id, 'approve')}>
+                        اعتماد وشحن
+                      </button>
+                      <button className="btn btn-ghost btn-xs" onClick={() => void resolveTopup(row.id, 'reject')}>
+                        رفض
+                      </button>
+                    </div>
+                  ) : (
+                    <span className="tiny muted">{row.adminNote ?? '—'}</span>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </Table>
+        )}
+      </AdminCard>
 
       <AdminCard title="باقات الشحن للوكلاء" subtitle="سعر الباقة بالكونز يُخصم من رصيد الوكيل عند التنفيذ">
         <div className="inline" style={{ gap: 6, flexWrap: 'wrap' }}>

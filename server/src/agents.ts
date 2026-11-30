@@ -790,6 +790,167 @@ export async function agentRequests(agentId: string, limit = 50) {
   }));
 }
 
+/* ------------------------------------------------------- agent stock top-up ---- */
+
+interface TopupRow {
+  id: string;
+  agent_id: string;
+  currency: string;
+  amount: number | string;
+  note: string | null;
+  status: string;
+  admin_note: string | null;
+  resolved_by: string | null;
+  created_at: string;
+  resolved_at: string | null;
+}
+
+function serializeTopup(row: TopupRow) {
+  return {
+    id: row.id,
+    currency: row.currency,
+    amount: Number(row.amount),
+    note: row.note,
+    status: row.status,
+    adminNote: row.admin_note,
+    createdAt: row.created_at,
+    resolvedAt: row.resolved_at,
+  };
+}
+
+/** The agency's own top-up requests (pending first), shown on the agent panel. */
+export async function agentTopups(agentId: string, limit = 20) {
+  const rows = await q<TopupRow>(
+    `SELECT * FROM agent_topup_requests WHERE agent_id = $1
+      ORDER BY (status = 'pending') DESC, created_at DESC LIMIT $2`,
+    [agentId, limit]
+  );
+  return rows.map(serializeTopup);
+}
+
+/** An agent asks the administration to top up its stock. One pending request per currency. */
+export async function createTopupRequest(params: {
+  agentId: string;
+  currency: AgentCurrency;
+  amount: number;
+  note?: string | null;
+}) {
+  await requireAgent(params.agentId);
+  const amount = parseAmount(params.amount);
+  const pending = await one<{ id: string }>(
+    `SELECT id FROM agent_topup_requests
+      WHERE agent_id = $1 AND currency = $2 AND status = 'pending' LIMIT 1`,
+    [params.agentId, params.currency]
+  );
+  if (pending) {
+    throw new HttpError(409, 'You already have a pending top-up request', 'topup_pending');
+  }
+  const created = await one<TopupRow>(
+    `INSERT INTO agent_topup_requests (agent_id, currency, amount, note)
+     VALUES ($1, $2, $3, $4) RETURNING *`,
+    [params.agentId, params.currency, amount, params.note ?? null]
+  );
+  return serializeTopup(created as TopupRow);
+}
+
+/** Admin queue: every agency's top-up requests, pending first. */
+export async function allTopupRequests(limit = 100) {
+  const rows = await q<TopupRow & { username: string; display_name: string; avatar_url: string | null }>(
+    `SELECT t.*, u.username, u.display_name, u.avatar_url
+       FROM agent_topup_requests t JOIN users u ON u.id = t.agent_id
+      ORDER BY (t.status = 'pending') DESC, t.created_at DESC LIMIT $1`,
+    [limit]
+  );
+  return rows.map((row) => ({
+    ...serializeTopup(row),
+    agent: {
+      id: row.agent_id,
+      username: row.username,
+      displayName: row.display_name,
+      avatarUrl: row.avatar_url,
+    },
+  }));
+}
+
+/**
+ * The admin approves (credits the stock) or rejects a top-up request.
+ * The request row is locked, so a double click can never credit twice.
+ */
+export async function resolveTopupRequest(params: {
+  requestId: string;
+  action: 'approve' | 'reject';
+  adminNote?: string | null;
+  actor?: string;
+}) {
+  return tx(async (c) => {
+    const { rows } = await c.query<TopupRow>(
+      'SELECT * FROM agent_topup_requests WHERE id = $1 FOR UPDATE',
+      [params.requestId]
+    );
+    const request = rows[0];
+    if (!request) throw new HttpError(404, 'Top-up request not found', 'topup_missing');
+    if (request.status !== 'pending') {
+      throw new HttpError(409, 'This request was already handled', 'topup_resolved');
+    }
+    const amount = Number(request.amount);
+    const currency = parseCurrency(request.currency);
+
+    if (params.action === 'reject') {
+      const updated = await c.query<TopupRow>(
+        `UPDATE agent_topup_requests
+            SET status = 'rejected', admin_note = $2, resolved_by = $3, resolved_at = now()
+          WHERE id = $1 RETURNING *`,
+        [request.id, params.adminNote ?? null, params.actor ?? 'admin']
+      );
+      await notifyWith(
+        c,
+        request.agent_id,
+        'agent_topup_rejected',
+        'طلب شحن الرصيد مرفوض',
+        params.adminNote || `تم رفض طلب شحن ${amount} ${currency === 'gold' ? 'ذهب' : 'كونز'}.`,
+        { requestId: request.id }
+      );
+      return serializeTopup(updated.rows[0]);
+    }
+
+    const agent = await lockAgent(c, request.agent_id);
+    if (agent.status === 'revoked') throw new HttpError(400, 'This agency was revoked', 'agent_revoked');
+    const column = balanceColumn(currency);
+    const current = Number(agent[column as 'coins_balance' | 'gold_balance']);
+    const next = current + amount;
+    await c.query(`UPDATE agents SET ${column} = $2, updated_at = now() WHERE user_id = $1`, [
+      agent.user_id,
+      next,
+    ]);
+    await writeLedger(c, {
+      agentId: agent.user_id,
+      kind: 'credit',
+      currency,
+      amount,
+      balanceAfter: next,
+      refType: 'topup_request',
+      refId: request.id,
+      note: params.adminNote ?? 'طلب شحن رصيد معتمد',
+      actor: params.actor ?? 'admin',
+    });
+    const updated = await c.query<TopupRow>(
+      `UPDATE agent_topup_requests
+          SET status = 'approved', admin_note = $2, resolved_by = $3, resolved_at = now()
+        WHERE id = $1 RETURNING *`,
+      [request.id, params.adminNote ?? null, params.actor ?? 'admin']
+    );
+    await notifyWith(
+      c,
+      agent.user_id,
+      'agent_topup_approved',
+      'تم شحن رصيد وكالتك',
+      `${amount} ${currency === 'gold' ? 'ذهب' : 'كونز'} — رصيدك الآن ${next}`,
+      { requestId: request.id, currency, amount, balance: next }
+    );
+    return serializeTopup(updated.rows[0]);
+  });
+}
+
 export async function agentLedger(agentId: string, limit = 60) {
   const rows = await q(
     `SELECT id, kind, currency, amount, balance_after, ref_type, ref_id, note, actor, created_at
@@ -862,11 +1023,12 @@ export async function agentPanel(agentId: string) {
   const packages = await q<AgentPackageRow>(
     'SELECT * FROM agent_packages WHERE is_active = true ORDER BY sort_order, amount'
   );
-  const [stats, recharges, requests, ledger] = await Promise.all([
+  const [stats, recharges, requests, ledger, topups] = await Promise.all([
     agentStats(agentId),
     agentRecharges(agentId, 40),
     agentRequests(agentId, 40),
     agentLedger(agentId, 40),
+    agentTopups(agentId, 20),
   ]);
   return {
     agent: {
@@ -900,6 +1062,7 @@ export async function agentPanel(agentId: string) {
     recharges,
     requests,
     ledger,
+    topups,
   };
 }
 

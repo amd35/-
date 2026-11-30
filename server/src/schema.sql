@@ -1718,6 +1718,23 @@ CREATE TABLE IF NOT EXISTS agent_requests (
 CREATE INDEX IF NOT EXISTS agent_requests_agent_idx ON agent_requests (agent_id, status, created_at DESC);
 CREATE INDEX IF NOT EXISTS agent_requests_user_idx ON agent_requests (user_id, created_at DESC);
 
+-- An agent asks the administration to top up the agency stock. Only the admin approves it,
+-- and the approval credits the agency balance through the normal agent ledger.
+CREATE TABLE IF NOT EXISTS agent_topup_requests (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  agent_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  currency text NOT NULL DEFAULT 'coins',
+  amount bigint NOT NULL CHECK (amount > 0),
+  note text,
+  status text NOT NULL DEFAULT 'pending',
+  admin_note text,
+  resolved_by text,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  resolved_at timestamptz
+);
+CREATE INDEX IF NOT EXISTS agent_topup_requests_agent_idx ON agent_topup_requests (agent_id, status, created_at DESC);
+CREATE INDEX IF NOT EXISTS agent_topup_requests_status_idx ON agent_topup_requests (status, created_at DESC);
+
 -- Gold is a second currency users receive from agents; coins stay in wallets.balance.
 ALTER TABLE wallets ADD COLUMN IF NOT EXISTS gold bigint NOT NULL DEFAULT 0 CHECK (gold >= 0);
 

@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { useI18n } from '../lib/i18n';
-import { Avatar, formatCoins, formatTimeAgo, Icon, Spinner, useToast } from '../lib/ui';
+import { Avatar, formatCoins, formatTimeAgo, Icon, Sheet, Spinner, useToast } from '../lib/ui';
 import { AppShell } from '../components/AppShell';
 
 /**
@@ -65,6 +65,16 @@ interface AgentPanelData {
     note: string | null;
     createdAt: string;
   }[];
+  topups: {
+    id: string;
+    currency: 'coins' | 'gold';
+    amount: number;
+    note: string | null;
+    status: 'pending' | 'approved' | 'rejected';
+    adminNote: string | null;
+    createdAt: string;
+    resolvedAt: string | null;
+  }[];
 }
 
 interface FoundUser {
@@ -122,6 +132,18 @@ const TEXT = {
     balanceAfter: 'الرصيد بعد العملية',
     suspended: 'الوكالة موقوفة مؤقتاً — راجع الإدارة',
     id: 'المعرف',
+    topupTitle: 'شحن رصيد الوكالة',
+    topupHint: 'أرسل طلب شحن رصيد إلى الإدارة — يُضاف إلى رصيدك بعد الموافقة.',
+    topupButton: 'طلب شحن رصيد',
+    topupAmount: 'المبلغ المطلوب',
+    topupNote: 'ملاحظة (اختياري)',
+    topupSend: 'إرسال الطلب',
+    topupSent: 'تم إرسال طلب الشحن إلى الإدارة',
+    topupPending: 'قيد المراجعة',
+    topupApproved: 'معتمد',
+    topupRejected: 'مرفوض',
+    topupRequests: 'طلبات شحن الرصيد',
+    topupExists: 'لديك طلب قيد المراجعة لهذه العملة',
   },
   en: {
     title: 'Agent panel',
@@ -168,6 +190,18 @@ const TEXT = {
     balanceAfter: 'Balance after',
     suspended: 'This agency is suspended — contact the administration',
     id: 'ID',
+    topupTitle: 'Agency stock top-up',
+    topupHint: 'Send the administration a top-up request — it lands in your balance once approved.',
+    topupButton: 'Request a top-up',
+    topupAmount: 'Amount',
+    topupNote: 'Note (optional)',
+    topupSend: 'Send request',
+    topupSent: 'Top-up request sent to the administration',
+    topupPending: 'Pending',
+    topupApproved: 'Approved',
+    topupRejected: 'Rejected',
+    topupRequests: 'Top-up requests',
+    topupExists: 'You already have a pending request for this currency',
   },
 } as const;
 
@@ -192,6 +226,9 @@ export default function AgentPanel() {
   const [giftAmount, setGiftAmount] = useState('');
   const [giftCurrency, setGiftCurrency] = useState<'coins' | 'gold'>('coins');
   const [busy, setBusy] = useState(false);
+  // «طلب شحن رصيد»: the agency asks the administration to fund its stock.
+  const [topupOpen, setTopupOpen] = useState(false);
+  const [topup, setTopup] = useState({ currency: 'coins' as 'coins' | 'gold', amount: '', note: '' });
   const [requestTab, setRequestTab] = useState<'all' | 'pending' | 'completed' | 'rejected' | 'cancelled'>('pending');
   // A dashboard tile opens the panel straight on its own tool (`?focus=send`).
   const [params] = useSearchParams();
@@ -323,6 +360,26 @@ export default function AgentPanel() {
     }
   };
 
+  const requestTopup = async () => {
+    const value = Math.trunc(Number(topup.amount) || 0);
+    if (value <= 0) return;
+    setBusy(true);
+    try {
+      await api('/agent/topup-requests', {
+        method: 'POST',
+        body: { currency: topup.currency, amount: value, note: topup.note.trim() || undefined },
+      });
+      toast.push(L.topupSent, 'success');
+      setTopupOpen(false);
+      setTopup({ currency: 'coins', amount: '', note: '' });
+      await load();
+    } catch (err) {
+      toast.push((err as Error).message, 'error');
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const resolve = async (id: string, action: 'complete' | 'reject') => {
     setBusy(true);
     try {
@@ -404,6 +461,98 @@ export default function AgentPanel() {
                 <span className="agent-stat-value">{formatCoins(data.agent.paidCommission)}</span>
                 <span className="agent-stat-label">{L.paid}</span>
               </div>
+            </section>
+
+            <section className="agent-card" id="agent-topup">
+              <div className="agent-row-between">
+                <h3 className="agent-card-title">
+                  <Icon name="wallet" size={16} /> {L.topupTitle}
+                </h3>
+                <button className="btn btn-primary btn-xs" onClick={() => setTopupOpen(true)}>
+                  <Icon name="plus" size={14} /> {L.topupButton}
+                </button>
+              </div>
+              <span className="tiny muted">{L.topupHint}</span>
+              {data.topups.length > 0 ? (
+                <div className="agent-list">
+                  {data.topups.map((row) => (
+                    <div key={row.id} className="agent-row-between">
+                      <div className="agent-target-main">
+                        <strong>
+                          {formatCoins(row.amount)}{' '}
+                          {row.currency === 'gold' ? (lang === 'ar' ? 'ذهب' : 'gold') : lang === 'ar' ? 'كونز' : 'coins'}
+                        </strong>
+                        <span className="tiny muted">
+                          {formatTimeAgo(row.createdAt, lang)}
+                          {row.note ? ` • ${row.note}` : ''}
+                          {row.adminNote ? ` • ${row.adminNote}` : ''}
+                        </span>
+                      </div>
+                      <span className={`agent-status ${row.status === 'approved' ? 'completed' : row.status}`}>
+                        {row.status === 'pending'
+                          ? L.topupPending
+                          : row.status === 'approved'
+                            ? L.topupApproved
+                            : L.topupRejected}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              ) : null}
+
+              <Sheet open={topupOpen} onClose={() => setTopupOpen(false)} title={L.topupButton}>
+                <div className="stack">
+                  <div className="inline" style={{ gap: 8 }}>
+                    <button
+                      type="button"
+                      className={`btn btn-sm grow ${topup.currency === 'coins' ? 'btn-primary' : 'btn-ghost'}`}
+                      onClick={() => setTopup({ ...topup, currency: 'coins' })}
+                    >
+                      {lang === 'ar' ? 'كونز' : 'Coins'}
+                    </button>
+                    <button
+                      type="button"
+                      className={`btn btn-sm grow ${topup.currency === 'gold' ? 'btn-primary' : 'btn-ghost'}`}
+                      onClick={() => setTopup({ ...topup, currency: 'gold' })}
+                    >
+                      {lang === 'ar' ? 'ذهب' : 'Gold'}
+                    </button>
+                  </div>
+                  <label className="field">
+                    <span className="tiny muted">{L.topupAmount}</span>
+                    <input
+                      className="input"
+                      inputMode="numeric"
+                      placeholder="10000"
+                      value={topup.amount}
+                      onChange={(event) => setTopup({ ...topup, amount: event.target.value.replace(/[^\d]/g, '') })}
+                    />
+                  </label>
+                  <label className="field">
+                    <span className="tiny muted">{L.topupNote}</span>
+                    <input
+                      className="input"
+                      value={topup.note}
+                      maxLength={300}
+                      onChange={(event) => setTopup({ ...topup, note: event.target.value })}
+                    />
+                  </label>
+                  {data.topups.some((row) => row.status === 'pending' && row.currency === topup.currency) ? (
+                    <span className="tiny agent-bad">{L.topupExists}</span>
+                  ) : null}
+                  <button
+                    className="btn btn-primary btn-block"
+                    disabled={
+                      busy ||
+                      Math.trunc(Number(topup.amount) || 0) <= 0 ||
+                      data.topups.some((row) => row.status === 'pending' && row.currency === topup.currency)
+                    }
+                    onClick={() => void requestTopup()}
+                  >
+                    <Icon name="send" size={16} /> {L.topupSend}
+                  </button>
+                </div>
+              </Sheet>
             </section>
 
             <section className="agent-card">
