@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useI18n } from '../lib/i18n';
 import { formatCoins, Icon } from '../lib/ui';
 import { GiftCover } from './GiftAnimation';
@@ -19,8 +19,6 @@ export interface CatalogGift {
   currency?: string | null;
 }
 
-export type GiftCategory = 'legendary' | 'vip' | 'epic' | 'common' | 'rare' | 'flags';
-
 const RARITY_LABEL: Record<string, string> = {
   common: 'عادي',
   rare: 'نادر',
@@ -29,19 +27,12 @@ const RARITY_LABEL: Record<string, string> = {
   vip: 'VIP',
 };
 
-/** Sections in the order the gallery stacks them: the rarest tiers first, flags last. */
-const GIFT_SECTIONS: { key: GiftCategory; label: string }[] = [
-  { key: 'legendary', label: RARITY_LABEL.legendary },
-  { key: 'vip', label: RARITY_LABEL.vip },
-  { key: 'epic', label: RARITY_LABEL.epic },
-  { key: 'rare', label: RARITY_LABEL.rare },
-  { key: 'common', label: RARITY_LABEL.common },
-];
+/** Display order inside the single grid: the rarest tiers first, flags last. */
+const RARITY_ORDER = ['legendary', 'vip', 'epic', 'rare', 'common'];
 
 /**
- * «معرض الهدايا»: one scroll holds every gift, grouped under a titled section
- * per rarity (أسطوري، VIP، ملحمي، نادر، عادي) with «أعلام الدول» last. The
- * chips at the top only jump to a section; nothing is hidden behind a filter.
+ * «معرض الهدايا»: one place, one section — every gift (flags included) shows
+ * together in a single grid. The search box only narrows the list while typing.
  */
 export function GiftCatalog<T extends CatalogGift>({
   gifts,
@@ -59,40 +50,29 @@ export function GiftCatalog<T extends CatalogGift>({
 }) {
   const { t } = useI18n();
   const [query, setQuery] = useState('');
-  const [active, setActive] = useState<GiftCategory>('legendary');
-  const sectionRefs = useRef<Partial<Record<GiftCategory, HTMLElement | null>>>({});
 
-  const sections = useMemo(() => {
-    const regular = gifts.filter((gift) => !isFlagGift(gift));
-    return [
-      ...GIFT_SECTIONS.map((section) => ({
-        ...section,
-        items: regular.filter((gift) => gift.rarity === section.key),
-      })),
-      { key: 'flags' as GiftCategory, label: t('giftTabFlags'), items: gifts.filter(isFlagGift) },
-    ];
-  }, [gifts, t]);
+  const ordered = useMemo(() => {
+    const rank = (gift: T) => {
+      if (isFlagGift(gift)) return RARITY_ORDER.length + 1;
+      const index = RARITY_ORDER.indexOf(gift.rarity);
+      return index === -1 ? RARITY_ORDER.length : index;
+    };
+    return gifts
+      .map((gift, index) => ({ gift, index }))
+      .sort((a, b) => rank(a.gift) - rank(b.gift) || a.index - b.index)
+      .map((entry) => entry.gift);
+  }, [gifts]);
 
   const needle = query.trim().toLowerCase();
   const visible = useMemo(
     () =>
-      sections
-        .map((section) => ({
-          ...section,
-          items: needle
-            ? section.items.filter((gift) =>
-                `${gift.name} ${gift.nameEn ?? ''}`.toLowerCase().includes(needle)
-              )
-            : section.items,
-        }))
-        .filter((section) => section.items.length > 0),
-    [needle, sections]
+      needle
+        ? ordered.filter((gift) =>
+            `${gift.name} ${gift.nameEn ?? ''}`.toLowerCase().includes(needle)
+          )
+        : ordered,
+    [needle, ordered]
   );
-
-  const jump = (key: GiftCategory) => {
-    setActive(key);
-    sectionRefs.current[key]?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  };
 
   return (
     <div className="gift-boutique">
@@ -106,67 +86,45 @@ export function GiftCatalog<T extends CatalogGift>({
         />
       </div>
 
-      <div className="gift-cats">
-        {sections.map((section) => (
-          <button
-            key={section.key}
-            type="button"
-            className={`gift-cat rarity-${section.key}${active === section.key ? ' active' : ''}`}
-            onClick={() => jump(section.key)}
-          >
-            {section.label}
-            <span className="gift-cat-count">{section.items.length}</span>
-          </button>
-        ))}
-      </div>
-
       {visible.length === 0 ? (
         <div className="empty">
           <Icon name="gift" size={22} />
           <span className="tiny">{t('noResults')}</span>
         </div>
       ) : (
-        visible.map((section) => (
-          <section
-            key={section.key}
-            className="gift-section"
-            ref={(node) => {
-              sectionRefs.current[section.key] = node;
-            }}
-          >
-            <header className={`gift-section-head rarity-${section.key}`}>
-              <span className="gift-section-title">{section.label}</span>
-              <span className="gift-section-count">{section.items.length}</span>
-              <span className="gift-section-rule" />
-            </header>
-            <div className="gift-grid">
-              {section.items.map((gift) => (
-                <button
-                  key={gift.id}
-                  type="button"
-                  className={`gift-card ${
-                    (gift.currency === 'gold' ? goldBalance : balance) < gift.price ? 'locked' : ''
-                  } ${selectedId === gift.id ? 'selected' : ''}`}
-                  onClick={() => onSelect(gift)}
-                >
-                  <span className={`gift-rarity-pill rarity-${gift.rarity}`}>
-                    {RARITY_LABEL[gift.rarity] ?? gift.rarity}
-                  </span>
-                  {isFlagGift(gift) ? (
-                    <FlagThumb design={gift.design} className="gift-card-art" />
-                  ) : (
-                    <GiftCover gift={gift} className="gift-card-art" />
-                  )}
-                  <span className="gift-card-name">{gift.name}</span>
-                  <span className="gift-card-price">
-                    <CurrencyIcon code={gift.currency === 'gold' ? 'GOLD' : 'DIAMOND'} size={12} />{' '}
-                    {formatCoins(gift.price)}
-                  </span>
-                </button>
-              ))}
-            </div>
-          </section>
-        ))
+        <section className="gift-section">
+          <header className="gift-section-head">
+            <span className="gift-section-title">{t('giftAllTitle')}</span>
+            <span className="gift-section-count">{visible.length}</span>
+            <span className="gift-section-rule" />
+          </header>
+          <div className="gift-grid">
+            {visible.map((gift) => (
+              <button
+                key={gift.id}
+                type="button"
+                className={`gift-card ${
+                  (gift.currency === 'gold' ? goldBalance : balance) < gift.price ? 'locked' : ''
+                } ${selectedId === gift.id ? 'selected' : ''}`}
+                onClick={() => onSelect(gift)}
+              >
+                <span className={`gift-rarity-pill rarity-${gift.rarity}`}>
+                  {RARITY_LABEL[gift.rarity] ?? gift.rarity}
+                </span>
+                {isFlagGift(gift) ? (
+                  <FlagThumb design={gift.design} className="gift-card-art" />
+                ) : (
+                  <GiftCover gift={gift} className="gift-card-art" />
+                )}
+                <span className="gift-card-name">{gift.name}</span>
+                <span className="gift-card-price">
+                  <CurrencyIcon code={gift.currency === 'gold' ? 'GOLD' : 'DIAMOND'} size={12} />{' '}
+                  {formatCoins(gift.price)}
+                </span>
+              </button>
+            ))}
+          </div>
+        </section>
       )}
     </div>
   );
