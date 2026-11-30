@@ -100,6 +100,33 @@ router.post(
 );
 
 router.get(
+  '/ice',
+  requireAuth(),
+  asyncHandler(async (_req, res) => {
+    // STUN alone fails behind carrier-grade NAT: the app uses whatever TURN relay
+    // the environment provides (TURN_URL / TURN_USERNAME / TURN_CREDENTIAL).
+    const iceServers: Array<{ urls: string[]; username?: string; credential?: string }> = [
+      { urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] },
+    ];
+    const turn = process.env.TURN_URL;
+    if (turn) {
+      const urls = turn
+        .split(',')
+        .map((url) => url.trim())
+        .filter(Boolean);
+      if (urls.length) {
+        iceServers.push({
+          urls,
+          username: process.env.TURN_USERNAME || undefined,
+          credential: process.env.TURN_CREDENTIAL || undefined,
+        });
+      }
+    }
+    res.json({ iceServers });
+  })
+);
+
+router.get(
   '/history',
   requireAuth(),
   asyncHandler(async (req, res) => {

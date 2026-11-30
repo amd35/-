@@ -34,6 +34,7 @@ export function CallOverlay() {
   const { t } = useI18n();
   const localVideo = useRef<HTMLVideoElement | null>(null);
   const remoteVideo = useRef<HTMLVideoElement | null>(null);
+  const remoteAudio = useRef<HTMLAudioElement | null>(null);
 
   useEffect(() => {
     if (localVideo.current && localStream) localVideo.current.srcObject = localStream;
@@ -46,8 +47,19 @@ export function CallOverlay() {
     }
   }, [remoteStream, phase]);
 
+  // Voice calls have no <video> on screen — without this element the other
+  // side's audio never reaches the speaker.
   useEffect(() => {
-    if (remoteVideo.current) remoteVideo.current.volume = speaker ? 1 : 0.35;
+    if (remoteAudio.current && remoteStream) {
+      remoteAudio.current.srcObject = remoteStream;
+      void remoteAudio.current.play().catch(() => undefined);
+    }
+  }, [remoteStream, phase]);
+
+  useEffect(() => {
+    const volume = speaker ? 1 : 0.35;
+    if (remoteVideo.current) remoteVideo.current.volume = volume;
+    if (remoteAudio.current) remoteAudio.current.volume = volume;
   }, [speaker, remoteStream]);
 
   if (phase === 'idle') return null;
@@ -159,6 +171,10 @@ export function CallOverlay() {
           )}
           <div className="scrim" />
         </div>
+      ) : null}
+
+      {inProgress && !isVideo && !isBotPeer ? (
+        <audio ref={remoteAudio} autoPlay style={{ display: 'none' }} />
       ) : null}
 
       {inProgress && !isVideo && isBotPeer ? <BotVoice active={inProgress} muted={muted} /> : null}

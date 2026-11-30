@@ -12,10 +12,13 @@ import { api } from './api';
 import { useAuth } from './auth';
 import { useRealtime } from './realtime';
 import { useToast } from './ui';
+import { startRing, stopRing } from './callRing';
+import { showNotification } from './appNotify';
 
-const ICE_CONFIG: RTCConfiguration = {
-  iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }],
-};
+/** Public STUN used until the server hands out its own list (STUN + TURN). */
+const DEFAULT_ICE: RTCIceServer[] = [
+  { urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] },
+];
 
 export type CallKind = 'voice' | 'video';
 export type CallPhase = 'idle' | 'outgoing' | 'incoming' | 'connecting' | 'active' | 'ended';
@@ -107,6 +110,7 @@ export function CallProvider({ children }: { children: ReactNode }) {
   const pendingCandidates = useRef<RTCIceCandidateInit[]>([]);
   const resetTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const facingRef = useRef<'user' | 'environment'>('user');
+  const iceServers = useRef<RTCIceServer[]>(DEFAULT_ICE);
 
   const setPhase = useCallback((next: CallPhase) => {
     phaseRef.current = next;
@@ -120,6 +124,23 @@ export function CallProvider({ children }: { children: ReactNode }) {
     incomingRef.current = next;
     setIncomingState(next);
   }, []);
+
+  /** STUN/TURN list from the server (TURN is what makes mobile NAT calls work). */
+  useEffect(() => {
+    if (!me) return;
+    let alive = true;
+    void api<{ iceServers?: RTCIceServer[] }>('/calls/ice')
+      .then((response) => {
+        if (!alive) return;
+        if (Array.isArray(response.iceServers) && response.iceServers.length) {
+          iceServers.current = response.iceServers;
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [me]);
 
   const stopMedia = useCallback(() => {
     try {
@@ -159,7 +180,7 @@ export function CallProvider({ children }: { children: ReactNode }) {
 
   const ensurePeer = useCallback((): RTCPeerConnection => {
     if (pcRef.current) return pcRef.current;
-    const pc = new RTCPeerConnection(ICE_CONFIG);
+    const pc = new RTCPeerConnection({ iceServers: iceServers.current });
     pc.onicecandidate = (event) => {
       if (event.candidate) {
         send('webrtc:signal', {
@@ -249,6 +270,11 @@ export function CallProvider({ children }: { children: ReactNode }) {
         await handleOffer({ sdp: payload.sdp });
         return;
       }
+      if (payload.type === 'candidate' && payload.candidate && !pc) {
+        // The offer has not been processed yet — keep the candidate for later.
+        pendingCandidates.current.push(payload.candidate);
+        return;
+      }
       if (!pc) return;
       if (payload.type === 'answer' && payload.sdp) {
         try {
@@ -275,6 +301,7 @@ export function CallProvider({ children }: { children: ReactNode }) {
   );
 
   const reset = useCallback(() => {
+    stopRing();
     stopMedia();
     setPhase('idle');
     setCall(null);
@@ -309,6 +336,17 @@ export function CallProvider({ children }: { children: ReactNode }) {
         setIncoming(info);
         setSummary(null);
         setPhase('incoming');
+        startRing();
+        // The app is in the background: the overlay is invisible, so raise a
+        // system notification the member can tap to come back.
+        if (typeof document !== 'undefined' && document.hidden) {
+          void showNotification({
+            kind: 'message',
+            title: 'مكالمة واردة — يلا فون',
+            body: `${info.peer.displayName} ${info.kind === 'video' ? 'يتصل بك بالفيديو' : 'يتصل بك'}`,
+            route: '/',
+          });
+        }
       }),
       on('call:accepted', (data) => {
         const current = callRef.current;
@@ -349,6 +387,7 @@ export function CallProvider({ children }: { children: ReactNode }) {
         if (current?.callId !== callId && inc?.callId !== callId) return;
         setSummary(data as unknown as CallSummary);
         setPhase('ended');
+        stopRing();
         stopMedia();
         void refresh();
         scheduleReset();
@@ -404,6 +443,7 @@ export function CallProvider({ children }: { children: ReactNode }) {
         });
         setSummary(null);
         setPhase('incoming');
+        startRing();
       } catch {
         /* ignore — the socket event will handle it */
       }
@@ -422,8 +462,21 @@ export function CallProvider({ children }: { children: ReactNode }) {
   const startCall = useCallback(
     async (peer: CallPeer, kind: CallKind) => {
       if (phaseRef.current !== 'idle') {
-        toast.push('You are already in a call', 'error');
-        return;
+        // A call that ended while the socket was down can leave the overlay stuck,
+        // which makes every call button look dead — ask the server first.
+        const active = await api<{ call: { id: string } | null }>('/calls/active').catch(() => null);
+        if (active && !active.call) reset();
+        else {
+          toast.push('You are already in a call', 'error');
+          return;
+        }
+      }
+      // Ask for the microphone/camera right away, while the tap still counts as a
+      // user gesture — waiting for the answer would prompt too late.
+      const stream = await ensureLocalMedia(kind);
+      if (!stream) {
+        // The call still goes through; the overlay shows why there is no audio.
+        toast.push('Microphone / camera permission denied', 'error');
       }
       try {
         const response = await api<{
@@ -453,27 +506,31 @@ export function CallProvider({ children }: { children: ReactNode }) {
         toast.push((error as Error).message, 'error');
       }
     },
-    [me?.wallet.balance, setCall, setPhase, toast]
+    [ensureLocalMedia, me?.wallet.balance, reset, setCall, setPhase, toast]
   );
 
   const accept = useCallback(async () => {
     const current = incomingRef.current;
     if (!current) return;
+    // Publish the call at once: the caller's WebRTC offer can arrive before this
+    // request resolves, and it has to find the call id already in place.
+    isCallerRef.current = false;
+    stopRing();
+    setElapsed(0);
+    setCost(0);
+    setCall(current);
+    setIncoming(null);
+    setPhase('connecting');
     try {
       const response = await api<{ isFree: boolean; ratePerMinute: number; balance: number }>(
         `/calls/${current.callId}/accept`,
         { method: 'POST' }
       );
-      isCallerRef.current = false;
-      setElapsed(0);
-      setCost(0);
       setCall({
         ...current,
         isFree: response.isFree,
         ratePerMinute: response.ratePerMinute,
       });
-      setIncoming(null);
-      setPhase('connecting');
       setBalance(response.balance);
     } catch (error) {
       toast.push((error as Error).message, 'error');
@@ -483,6 +540,7 @@ export function CallProvider({ children }: { children: ReactNode }) {
 
   const reject = useCallback(async () => {
     const current = incomingRef.current;
+    stopRing();
     setIncoming(null);
     setPhase('idle');
     if (!current) return;

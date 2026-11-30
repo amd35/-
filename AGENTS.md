@@ -69,6 +69,19 @@
   (`@capacitor/push-notifications` + `google-services.json`); Local Notifications only cover reminders and
   messages that reach the open WebSocket.
 
+## Calls (مكالمات صوتية وفيديو)
+- Client: `web/src/lib/call.tsx` (signaling + WebRTC) and `web/src/components/CallOverlay.tsx` (screens).
+  The overlay must keep the hidden `<audio>` element: a video-only `<video>` leaves voice calls silent.
+- Signaling rides the app WebSocket (`webrtc:signal`); `server/src/wsHandlers.ts` relays offer/answer/candidates
+  between the two participants of a ringing/accepted call. Candidates are buffered client-side until the peer
+  connection exists.
+- ICE: `GET /api/calls/ice` returns STUN, plus a TURN relay when `TURN_URL` (`TURN_USERNAME`/`TURN_CREDENTIAL`)
+  is set. Without TURN, calls fail behind carrier-grade NAT on mobile data.
+- Ringtone/vibration: `web/src/lib/callRing.ts` (Web Audio + `navigator.vibrate`; needs the VIBRATE permission).
+- Verification: the signaling path (call:incoming → accept → offer/answer/candidates → end/reject) is covered by a
+  two-account script over the real socket. A full audio/video check needs two physical devices — the sandbox
+  preview browser gathers no ICE candidates and has no microphone.
+
 ## Android shell (Capacitor)
 - `web/android/` is a Capacitor 8 project (`appId com.connectplus.app`), configured by `web/capacitor.config.ts`.
   After any `web/` change run `npm run sync:android` (builds `dist`, then `cap sync`) before Gradle builds.
