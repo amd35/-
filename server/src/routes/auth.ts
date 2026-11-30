@@ -191,10 +191,17 @@ export async function buildMe(userId: string) {
 
 // Public: which social sign-in providers are actually configured, so the
 // welcome screen can show them without offering a button that cannot work.
+// The browser needs the public OAuth *client id*. A client secret pasted by
+// mistake (GOCSPX-…) must never be echoed back, and cannot power the button.
+function publicGoogleClientId(): string | null {
+  const id = (process.env.GOOGLE_CLIENT_ID || '').trim();
+  return id.endsWith('.apps.googleusercontent.com') ? id : null;
+}
+
 router.get('/providers', (_req, res) => {
   res.json({
-    google: Boolean(process.env.GOOGLE_CLIENT_ID),
-    googleClientId: process.env.GOOGLE_CLIENT_ID || null,
+    google: Boolean(publicGoogleClientId()),
+    googleClientId: publicGoogleClientId(),
     apple: false,
   });
 });
@@ -376,7 +383,7 @@ router.post(
   asyncHandler(async (req, res) => {
     const idToken = String(req.body?.idToken || '');
     const accessToken = String(req.body?.accessToken || '');
-    const clientId = process.env.GOOGLE_CLIENT_ID;
+    const clientId = publicGoogleClientId();
     if (!clientId) {
       throw new HttpError(
         503,
