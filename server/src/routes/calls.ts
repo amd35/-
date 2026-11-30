@@ -11,10 +11,16 @@ import {
 } from '../calls';
 import { getFreeCallState } from '../freecalls';
 import { FRAME_FIELDS, frameFromRow, frameJoins } from '../serializers';
-import { asyncHandler, intParam } from '../utils';
+import { HttpError, asyncHandler, intParam, isUuid } from '../utils';
 import { assertCapability } from '../security/service';
 
 const router = Router();
+
+/** A malformed call id reads as "no such call" instead of crashing the uuid query. */
+function callId(value: unknown): string {
+  if (!isUuid(value)) throw new HttpError(404, 'Call not found', 'call_not_found');
+  return value;
+}
 
 router.get(
   '/free-state',
@@ -67,7 +73,7 @@ router.post(
   requireAuth(),
   asyncHandler(async (req, res) => {
     const me = reqUser(req).id;
-    res.json(await acceptCall(req.params.id, me));
+    res.json(await acceptCall(callId(req.params.id), me));
   })
 );
 
@@ -76,7 +82,7 @@ router.post(
   requireAuth(),
   asyncHandler(async (req, res) => {
     const me = reqUser(req).id;
-    res.json({ call: await rejectCall(req.params.id, me) });
+    res.json({ call: await rejectCall(callId(req.params.id), me) });
   })
 );
 
@@ -85,7 +91,7 @@ router.post(
   requireAuth(),
   asyncHandler(async (req, res) => {
     const me = reqUser(req).id;
-    res.json({ call: await cancelCall(req.params.id, me) });
+    res.json({ call: await cancelCall(callId(req.params.id), me) });
   })
 );
 
@@ -94,7 +100,7 @@ router.post(
   requireAuth(),
   asyncHandler(async (req, res) => {
     const me = reqUser(req).id;
-    const summary = await endCall(req.params.id, me, 'ended');
+    const summary = await endCall(callId(req.params.id), me, 'ended');
     res.json({ call: summary });
   })
 );

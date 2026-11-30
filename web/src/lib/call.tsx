@@ -543,7 +543,11 @@ export function CallProvider({ children }: { children: ReactNode }) {
 
   const accept = useCallback(async () => {
     const current = incomingRef.current;
-    if (!current) return;
+    // A recovered/replayed ringing event without a usable id cannot be accepted.
+    if (!current || !current.callId || current.callId === 'undefined') {
+      reset();
+      return;
+    }
     // Publish the call at once: the caller's WebRTC offer can arrive before this
     // request resolves, and it has to find the call id already in place.
     isCallerRef.current = false;
