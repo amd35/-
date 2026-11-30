@@ -18,6 +18,9 @@ import { UserCard, type UserCardData } from '../components/UserCard';
 
 type Tab = 'all' | 'online' | 'favorites';
 
+/** Members loaded per page; the grid keeps loading more while accounts remain. */
+const PAGE = 60;
+
 /** The admin-managed Yalla Phone cover banner; hidden when no cover is published. */
 function HomeCover() {
   const { backgrounds } = useBackgrounds();
@@ -42,21 +45,40 @@ export default function Home() {
   const debouncedQuery = useDebounced(query);
   const [users, setUsers] = useState<UserCardData[]>([]);
   const [suggestions, setSuggestions] = useState<UserCardData[]>([]);
+  const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
 
-  const loadUsers = useCallback(async (quiet = false) => {
+  const loadUsers = useCallback(async (quiet = false, offset = 0) => {
     if (!quiet) setLoading(true);
     try {
-      const response = await api<{ users: UserCardData[] }>(
-        `/users?filter=${tab}&q=${encodeURIComponent(debouncedQuery)}`
+      const response = await api<{ users: UserCardData[]; total?: number }>(
+        `/users?filter=${tab}&q=${encodeURIComponent(debouncedQuery)}&limit=${PAGE}&offset=${offset}`
       );
-      setUsers(response.users);
+      setTotal(response.total ?? response.users.length);
+      setUsers((current) => {
+        if (offset > 0) {
+          // Pages can overlap when presence reorders the feed — never show a member twice.
+          const seen = new Set(current.map((user) => user.id));
+          return [...current, ...response.users.filter((user) => !seen.has(user.id))];
+        }
+        if (!quiet) return response.users;
+        // Background refresh: update the first page, keep whatever was already loaded.
+        const fresh = new Set(response.users.map((user) => user.id));
+        return [...response.users, ...current.filter((user) => !fresh.has(user.id))];
+      });
     } catch (error) {
       toast.push((error as Error).message, 'error');
     } finally {
       setLoading(false);
     }
   }, [tab, debouncedQuery, toast]);
+
+  const loadMore = useCallback(async () => {
+    setLoadingMore(true);
+    await loadUsers(true, users.length);
+    setLoadingMore(false);
+  }, [loadUsers, users.length]);
 
   useEffect(() => {
     void loadUsers();
@@ -242,6 +264,7 @@ export default function Home() {
             <h2>{tab === 'favorites' ? t('favorites') : t('users')}</h2>
             <span className="tiny muted">
               {users.filter((user) => online.has(user.id) || user.online).length} {t('online')}
+              {tab === 'all' && total > 0 ? ` • ${total}` : ''}
             </span>
           </div>
 
@@ -258,11 +281,27 @@ export default function Home() {
               hint={query ? undefined : t('freeCallsInfo')}
             />
           ) : (
-            <div className="user-grid">
-              {users.map((user) => (
-                <UserCard key={user.id} user={user} onToggleFavorite={(item) => void toggleFavorite(item)} />
-              ))}
-            </div>
+            <>
+              <div className="user-grid">
+                {users.map((user) => (
+                  <UserCard key={user.id} user={user} onToggleFavorite={(item) => void toggleFavorite(item)} />
+                ))}
+              </div>
+              {tab === 'all' && users.length < total ? (
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-block"
+                  onClick={() => void loadMore()}
+                  disabled={loadingMore}
+                >
+                  {loadingMore
+                    ? '...'
+                    : lang === 'ar'
+                      ? `عرض المزيد (${users.length} من ${total})`
+                      : `Show more (${users.length} of ${total})`}
+                </button>
+              ) : null}
+            </>
           )}
         </section>
 

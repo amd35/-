@@ -36,6 +36,14 @@ interface FeedRow {
   is_blocked: boolean;
 }
 
+const FEED_WHERE = `
+  WHERE u.id <> $1 AND u.is_banned = false AND u.is_bot = false AND u.is_support = false
+    AND NOT EXISTS (
+      SELECT 1 FROM blocked_users bb
+      WHERE (bb.user_id = $1 AND bb.blocked_id = u.id)
+         OR (bb.user_id = u.id AND bb.blocked_id = $1)
+    )`;
+
 const FEED_SELECT = `
   SELECT u.id, u.username, u.level, u.display_name, u.avatar_url, u.bio, u.gender, u.country, u.age,
          u.last_seen_at, u.created_at, u.phone_verified, u.email_verified,
@@ -51,12 +59,7 @@ const FEED_SELECT = `
   ${rankJoins('u')}
   ${vipJoins('u')}
   ${agentJoins('u')}
-  WHERE u.id <> $1 AND u.is_banned = false AND u.is_bot = false AND u.is_support = false
-    AND NOT EXISTS (
-      SELECT 1 FROM blocked_users bb
-      WHERE (bb.user_id = $1 AND bb.blocked_id = u.id)
-         OR (bb.user_id = u.id AND bb.blocked_id = $1)
-    )`;
+  ${FEED_WHERE}`;
 
 function decorate(row: FeedRow) {
   return {
@@ -76,13 +79,35 @@ router.get(
     const search = String(req.query.q || '').trim();
     const filter = String(req.query.filter || 'all');
     const limit = intParam(req.query.limit, 60, 1, 200);
+    const offset = intParam(req.query.offset, 0, 0, 1_000_000);
+    // The "all" tab pages through the whole directory; the other tabs are filtered
+    // client-side, so they keep reading a single (large) slice.
+    const paged = filter === 'all';
     const params: unknown[] = [me];
-    let sql = FEED_SELECT;
+    let searchSql = '';
     if (search) {
       params.push(`%${search}%`);
-      sql += ` AND (u.display_name ILIKE $${params.length} OR u.username ILIKE $${params.length})`;
+      searchSql = ` AND (u.display_name ILIKE $${params.length} OR u.username ILIKE $${params.length})`;
     }
-    sql += ' ORDER BY u.last_seen_at DESC NULLS LAST LIMIT 200';
+
+    let total = 0;
+    if (paged) {
+      const counted = await one<{ count: number }>(
+        `SELECT count(*)::int AS count FROM users u ${FEED_WHERE}${searchSql}`,
+        params
+      );
+      total = Number(counted?.count ?? 0);
+    }
+
+    let sql = `${FEED_SELECT}${searchSql} ORDER BY u.last_seen_at DESC NULLS LAST`;
+    if (paged) {
+      params.push(limit);
+      sql += ` LIMIT $${params.length}`;
+      params.push(offset);
+      sql += ` OFFSET $${params.length}`;
+    } else {
+      sql += ' LIMIT 200';
+    }
 
     const rows = await q<FeedRow>(sql, params);
     let list = rows.map(decorate);
@@ -93,7 +118,7 @@ router.get(
       if (a.online !== b.online) return a.online ? -1 : 1;
       return new Date(b.lastSeenAt || 0).getTime() - new Date(a.lastSeenAt || 0).getTime();
     });
-    res.json({ users: list.slice(0, limit) });
+    res.json({ users: list.slice(0, limit), total: paged ? total : list.length });
   })
 );
 
