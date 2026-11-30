@@ -1,0 +1,218 @@
+/* «النشاطات الثلاثة» في الصفحة الرئيسية — صف واحد صغير: الشحن، الاستهلاك، التصنيفات. */
+
+.home-act-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.home-act {
+  --accent: #ffd75e;
+  --accent-2: #e8a018;
+  --accent-soft: rgba(255, 199, 87, 0.26);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: linear-gradient(165deg, #241539 0%, #150d26 58%, #0b0715 100%);
+  box-shadow:
+    0 14px 26px -20px rgba(0, 0, 0, 0.95),
+    inset 0 1px 0 rgba(255, 255, 255, 0.07);
+}
+
+.home-act.accent-rose {
+  --accent: #ff8ac0;
+  --accent-2: #d63384;
+  --accent-soft: rgba(224, 57, 154, 0.26);
+}
+
+.home-act.accent-violet {
+  --accent: #c3a6ff;
+  --accent-2: #7c3aed;
+  --accent-soft: rgba(139, 92, 246, 0.28);
+}
+
+.home-act-head {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-height: 64px;
+  padding: 9px 9px 8px;
+  border: 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  background:
+    radial-gradient(120% 100% at 20% 0%, var(--accent-soft), transparent 70%),
+    linear-gradient(160deg, rgba(255, 255, 255, 0.05), transparent);
+  color: var(--text);
+  font-family: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.home-act-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.55;
+  z-index: 0;
+}
+
+/* Each activity keeps its own visual even before an admin uploads artwork. */
+.home-act-scene {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  justify-items: end;
+  align-items: center;
+  color: var(--accent);
+  opacity: 0.34;
+  background: radial-gradient(90% 120% at 15% 0%, var(--accent-soft), transparent 65%);
+  z-index: 0;
+}
+
+.home-act-scene svg {
+  transform: translate(16px, 4px) rotate(-10deg);
+}
+
+/* Scrim so the title stays readable over any artwork. */
+.home-act-head::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(10, 6, 18, 0.3) 0%, rgba(10, 6, 18, 0.88) 100%);
+  z-index: 1;
+}
+
+.home-act-icon,
+.home-act-title {
+  position: relative;
+  z-index: 2;
+}
+
+.home-act-icon {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 9px;
+  color: #1a1024;
+  background: linear-gradient(145deg, var(--accent), var(--accent-2));
+  box-shadow:
+    0 6px 14px -9px var(--accent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.6);
+}
+
+.home-act-title {
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1.2;
+  color: #fff;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.8);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.home-act-podium {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: end;
+  gap: 2px;
+  padding: 9px 4px 10px;
+  /* Physical podium: second on the left, first in the middle, third on the right. */
+  direction: ltr;
+}
+
+.home-act-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  min-width: 0;
+  direction: rtl;
+}
+
+.home-act-slot.rank-1 {
+  margin-top: -6px;
+}
+
+.home-act-avatar {
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding: 2px;
+  border-radius: 50%;
+}
+
+.home-act-slot.rank-1 .home-act-avatar {
+  box-shadow: 0 0 0 2px var(--accent), 0 8px 16px -10px var(--accent);
+}
+
+.home-act-num {
+  position: absolute;
+  bottom: 0;
+  inset-inline-start: 0;
+  display: grid;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  font-size: 8px;
+  font-weight: 900;
+  color: #1a1024;
+  background: linear-gradient(140deg, #fff3c2, #ffd24a);
+  border: 1px solid rgba(0, 0, 0, 0.35);
+}
+
+.home-act-slot.rank-2 .home-act-num {
+  background: linear-gradient(140deg, #f5f6f8, #bcc4d0);
+}
+
+.home-act-slot.rank-3 .home-act-num {
+  background: linear-gradient(140deg, #f2c09a, #c87b4a);
+}
+
+.home-act-name {
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 8.5px;
+  font-weight: 700;
+  color: #fff;
+}
+
+.home-act-id {
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 7.5px;
+  color: rgba(255, 255, 255, 0.55);
+  direction: ltr;
+}
+
+.home-act-value {
+  font-size: 9.5px;
+  font-weight: 800;
+  color: var(--accent);
+  line-height: 1.1;
+}
+
+.home-act-unit {
+  font-size: 7px;
+  color: rgba(255, 255, 255, 0.5);
+  white-space: nowrap;
+}
+
+/* «العائلات» keeps its spot; alone in its row it spans the full width. */
+.home-hub-grid.single {
+  grid-template-columns: 1fr;
+}

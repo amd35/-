@@ -15,6 +15,7 @@ import {
 } from '../lib/ui';
 import { AppShell, BellButton, CoinPill } from '../components/AppShell';
 import { UserCard, type UserCardData } from '../components/UserCard';
+import { HomeActivityRow } from '../components/activities/HomeActivityRow';
 
 type Tab = 'all' | 'online' | 'favorites';
 
@@ -143,30 +144,7 @@ export default function Home() {
           </span>
           <Icon name="arrowLeft" size={18} />
         </button>
-        <div className="home-hub-grid">
-          <button
-            type="button"
-            className="home-hub-card gold"
-            onClick={() => navigate('/activities?tab=recharge')}
-          >
-            <span className="home-hub-icon">
-              <Icon name="card" size={20} />
-            </span>
-            <b>نشاط الشحن</b>
-            <span className="tiny muted">اشحن .. وافتح الصناديق</span>
-          </button>
-          <button
-            type="button"
-            className="home-hub-card violet"
-            onClick={() => navigate('/activities?tab=consumption')}
-          >
-            <span className="home-hub-icon">
-              <Icon name="gift" size={20} />
-            </span>
-            <b>نشاط الاستهلاك</b>
-            <span className="tiny muted">ادعم .. واكسب الجوائز</span>
-          </button>
-        </div>
+        <HomeActivityRow />
         <button type="button" className="room-card" onClick={() => navigate('/rooms')}>
           <span className="room-cover">
             <Icon name="mic" size={24} />
@@ -178,14 +156,7 @@ export default function Home() {
           <Icon name="arrowLeft" size={18} />
         </button>
 
-        <div className="home-hub-grid">
-          <button type="button" className="home-hub-card gold" onClick={() => navigate('/leaderboards')}>
-            <span className="home-hub-icon">
-              <Icon name="chart" size={20} />
-            </span>
-            <b>التصنيفات والترتيب</b>
-            <span className="tiny muted">أفضل الداعمين وأقوى الغرف</span>
-          </button>
+        <div className="home-hub-grid single">
           <button type="button" className="home-hub-card violet" onClick={() => navigate('/families')}>
             <span className="home-hub-icon">
               <Icon name="shield" size={20} />
