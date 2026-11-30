@@ -394,3 +394,18 @@
 - Client: `web/src/pages/StaffPanel.tsx` (`/staff`, lazy) + `web/src/staff.css`; the tabs come from
   `sections`. `/auth/me` carries `staffPermissions` (the rank's permissions, `*` for the administration) and
   the Settings row «لوحة الطاقم» appears only when that list is non-empty.
+
+## AI companions — «مكالمات الذكاء الاصطناعي»
+- Personas live in `ai_personas` (1000 seeded deterministically by `server/src/aiPersonas.ts`, `ensureAiPersonas()` at boot,
+  `ON CONFLICT (code) DO NOTHING`). They are **not** users: no login, wallet, messages or billing.
+- API `server/src/routes/aiGirls.ts` (`/api/ai-girls`): personas list/search/paging, random pick, favourites,
+  call start/end and `POST /calls/:id/reply`. Admin CRUD: `server/src/routes/adminAiPersonas.ts` (`/api/admin/ai-personas`).
+- Replies come from the local Arabic intent engine (persona dialect + personality). `OPENAI_API_KEY` is optional and
+  only upgrades wording; every failure falls back to local, so calls work with zero credits.
+- The call screen (`web/src/pages/AiCall.tsx` + `components/ai/AiPortrait.tsx`) animates the portrait on canvas-free SVG:
+  lips follow speech word boundaries, eyes blink, brows react. Voice = device `speechSynthesis` (pitch/rate per persona),
+  listening = `SpeechRecognition`; without an engine it falls back to captions and says so.
+- Portraits are generated SVG faces (unique per persona), not photos. Photoreal talking-video avatars would need a paid
+  provider (D-ID / HeyGen / Tavus) — nothing is wired, and the UI never claims live photoreal video.
+- Verified in the sandbox: library paging, gender filter, random call, text turn → reply, hang-up → call history row.
+  Microphone/STT and Arabic TTS need a real device (the preview browser has no mic).

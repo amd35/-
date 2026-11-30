@@ -36,6 +36,7 @@ import RoomFramesTab from '../components/admin/RoomFramesTab';
 import SupportTab from '../components/admin/SupportTab';
 import AgentsTab from '../components/admin/AgentsTab';
 import AiSecurityTab from '../components/admin/AiSecurityTab';
+import AiGirlsTab from '../components/admin/AiGirlsTab';
 import GameTab from '../components/admin/GameTab';
 import ActivitiesTab from '../components/admin/ActivitiesTab';
 import FamiliesTab from '../components/admin/FamiliesTab';
@@ -79,6 +80,7 @@ const TABS = [
   { id: 'financial', label: 'الأرباح والسحوبات', icon: 'coins' },
   { id: 'reports', label: 'البلاغات', icon: 'alert' },
   { id: 'broadcast', label: 'إشعار عام', icon: 'bell' },
+  { id: 'ai-girls', label: 'مكالمات الذكاء الاصطناعي 🤖', icon: 'video' },
   { id: 'ai-security', label: 'الحماية الذكية AI', icon: 'shield' },
   { id: 'security', label: 'الأمان', icon: 'lock' },
 ] as const;
@@ -258,6 +260,7 @@ export default function Admin() {
         {tab === 'financial' ? <FinancialTab /> : null}
         {tab === 'reports' ? <ReportsTab /> : null}
         {tab === 'broadcast' ? <BroadcastTab /> : null}
+        {tab === 'ai-girls' ? <AiGirlsTab /> : null}
         {tab === 'ai-security' ? <AiSecurityTab /> : null}
         {tab === 'security' ? <SecurityTab /> : null}
       </main>

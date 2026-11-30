@@ -45,6 +45,8 @@ const GameMatch = lazy(() => import('./pages/GameMatch'));
 const Leaderboards = lazy(() => import('./pages/Leaderboards'));
 const Families = lazy(() => import('./pages/Families'));
 const FamilyPage = lazy(() => import('./pages/FamilyPage'));
+const AiGirls = lazy(() => import('./pages/AiGirls'));
+const AiCall = lazy(() => import('./pages/AiCall'));
 
 function Protected({ children }: { children: ReactNode }) {
   const { token, loading, me } = useAuth();
@@ -309,6 +311,22 @@ export default function App() {
           element={
             <Protected>
               <GameMatch />
+            </Protected>
+          }
+        />
+        <Route
+          path="/ai-girls"
+          element={
+            <Protected>
+              <AiGirls />
+            </Protected>
+          }
+        />
+        <Route
+          path="/ai-call/:id"
+          element={
+            <Protected>
+              <AiCall />
             </Protected>
           }
         />

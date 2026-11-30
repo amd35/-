@@ -195,6 +195,17 @@ export default function Home() {
           </button>
         </div>
 
+        <button type="button" className="room-card" onClick={() => navigate('/ai-girls')}>
+          <span className="room-cover">
+            <Icon name="video" size={24} />
+          </span>
+          <span className="room-main">
+            <span className="room-name">مكالمات الذكاء الاصطناعي</span>
+            <span className="tiny muted room-desc">شخصيات افتراضية — صوت وفيديو تفاعلي</span>
+          </span>
+          <Icon name="arrowLeft" size={18} />
+        </button>
+
         <div className="search">
           <Icon name="search" size={18} />
           <input

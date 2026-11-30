@@ -2564,3 +2564,47 @@ CREATE TABLE IF NOT EXISTS login_events (
   created_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS login_events_user_idx ON login_events (user_id, created_at DESC);
+
+-- --------------------------------------------- AI companions (مكالمات الذكاء الاصطناعي)
+-- Virtual personas live in their own table: no login accounts, no wallet, no fake users.
+CREATE TABLE IF NOT EXISTS ai_personas (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  code text NOT NULL UNIQUE,
+  name text NOT NULL,
+  gender text NOT NULL DEFAULT 'female',
+  age integer NOT NULL DEFAULT 22,
+  country text,
+  dialect text,
+  personality text,
+  style text,
+  greeting text,
+  voice_pitch numeric(4, 2) NOT NULL DEFAULT 1.00,
+  voice_rate numeric(4, 2) NOT NULL DEFAULT 1.00,
+  voice_hint text,
+  look jsonb NOT NULL DEFAULT '{}'::jsonb,
+  avatar_url text,
+  is_active boolean NOT NULL DEFAULT true,
+  sort_order integer NOT NULL DEFAULT 0,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS ai_personas_active_idx ON ai_personas (is_active, gender, sort_order, name);
+
+CREATE TABLE IF NOT EXISTS ai_persona_favorites (
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  persona_id uuid NOT NULL REFERENCES ai_personas(id) ON DELETE CASCADE,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (user_id, persona_id)
+);
+
+CREATE TABLE IF NOT EXISTS ai_calls (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  persona_id uuid NOT NULL REFERENCES ai_personas(id) ON DELETE CASCADE,
+  kind text NOT NULL DEFAULT 'video',
+  mode text NOT NULL DEFAULT 'voice',
+  seconds integer NOT NULL DEFAULT 0,
+  turns integer NOT NULL DEFAULT 0,
+  started_at timestamptz NOT NULL DEFAULT now(),
+  ended_at timestamptz
+);
+CREATE INDEX IF NOT EXISTS ai_calls_user_idx ON ai_calls (user_id, started_at DESC);
