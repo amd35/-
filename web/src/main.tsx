@@ -18,6 +18,15 @@ import './giftBoutique.css';
 import './loginRewards.css';
 import './notifications.css';
 
+// Opening the app always lands on the main screen. The browser (and the Android
+// WebView) restores the last URL of the previous session, which could be a bottom-nav
+// tab such as «ملفي الشخصي»; reset those tab roots before the router mounts.
+// Deep links (/chats/:id, /u/:id, /rooms/:id …) are left untouched.
+const TAB_ROOTS = ['/profile', '/chats', '/calls', '/games'];
+if (TAB_ROOTS.includes(window.location.pathname)) {
+  window.history.replaceState(null, '', '/');
+}
+
 // A visitor arriving through a shared «رابط الحالة» keeps the code until signup.
 captureStatusRef();
 
