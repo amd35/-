@@ -102,6 +102,29 @@ export function registerSocketHandlers(): void {
     );
   });
 
+  // Ludo table reactions: an emoji thrown at the table reaches every other player
+  // of that match (never anyone outside it), so it flies across their screen too.
+  onSocketEvent('ludo:reaction', async ({ userId, data }) => {
+    const matchId = String(data.matchId || '');
+    if (!isUuid(matchId)) return;
+    const emoji = String(data.emoji || '').slice(0, 8);
+    if (!emoji) return;
+    const rows = await q<{ user_id: string; display_name: string | null }>(
+      `SELECT p.user_id, u.display_name FROM ludo_players p
+         JOIN users u ON u.id = p.user_id
+        WHERE p.match_id = $1`,
+      [matchId]
+    );
+    const players = rows.map((row) => row.user_id);
+    if (!players.includes(userId)) return;
+    const me = rows.find((row) => row.user_id === userId);
+    emitToUsers(
+      players.filter((id) => id !== userId),
+      'ludo:reaction',
+      { matchId, from: userId, name: me?.display_name ?? 'لاعب', emoji }
+    );
+  });
+
   onSocketEvent('chat:typing', async ({ userId, data }) => {
     const conversationId = String(data.conversationId || '');
     if (!isUuid(conversationId)) return;

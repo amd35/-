@@ -1200,3 +1200,200 @@
   background: linear-gradient(135deg, #ffe9a8, #ffc107);
   color: #1a1206;
 }
+
+/* table bar: mic, chat and emojis — plain glass, no gold frame -------------- */
+.lm-actions {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  max-width: 440px;
+  margin: 0 auto;
+  padding: 2px 0;
+}
+
+.lm-act {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.06);
+  color: #eae7f6;
+  font: inherit;
+  cursor: pointer;
+  transition: transform 0.14s ease, background 0.18s ease, border-color 0.18s ease;
+}
+
+.lm-act:active {
+  transform: scale(0.93);
+}
+
+.lm-act.mic-on {
+  border-color: rgba(120, 235, 160, 0.45);
+  background: rgba(20, 80, 50, 0.42);
+  color: #c9ffdd;
+}
+
+.lm-act.mic-off {
+  border-color: rgba(255, 140, 140, 0.45);
+  background: rgba(90, 25, 30, 0.42);
+  color: #ffd0d0;
+}
+
+.lm-act.on {
+  border-color: rgba(255, 214, 102, 0.5);
+  background: rgba(255, 199, 92, 0.16);
+  color: #ffe9a8;
+}
+
+.lm-act-emoji {
+  font-size: 21px;
+  line-height: 1;
+}
+
+.lm-react-tray {
+  position: absolute;
+  inset-inline: 0;
+  bottom: calc(100% + 8px);
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px;
+  border-radius: 18px;
+  border: 1px solid rgba(255, 214, 102, 0.28);
+  background: rgba(12, 8, 20, 0.95);
+  box-shadow: 0 18px 40px -22px rgba(0, 0, 0, 0.95);
+  animation: lmTrayIn 0.2s ease-out;
+}
+
+.lm-react-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 13px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.05);
+  font-size: 21px;
+  line-height: 1;
+  cursor: pointer;
+  transition: transform 0.12s ease, background 0.16s ease;
+}
+
+.lm-react-chip:active {
+  transform: scale(0.88) rotate(-6deg);
+  background: rgba(255, 199, 92, 0.2);
+}
+
+@keyframes lmTrayIn {
+  from { opacity: 0; transform: translateY(8px) scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+
+/* a thrown emoji flies up the table and bursts ------------------------------ */
+.lm-react-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.lm-react {
+  position: absolute;
+  left: 50%;
+  bottom: 16%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  animation: lmReactFly 2.1s cubic-bezier(0.24, 0.85, 0.3, 1) forwards;
+}
+
+.lm-react-emoji {
+  font-size: 46px;
+  line-height: 1;
+  filter: drop-shadow(0 12px 18px rgba(0, 0, 0, 0.6));
+  animation: lmReactSpin 2.1s ease-in-out forwards;
+}
+
+.lm-react-name {
+  max-width: 44vw;
+  padding: 2px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 214, 102, 0.4);
+  background: rgba(8, 5, 14, 0.78);
+  color: #ffe9a8;
+  font-size: 10px;
+  font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  animation: lmReactName 2.1s ease forwards;
+}
+
+.lm-react.mine .lm-react-name {
+  border-color: rgba(255, 120, 200, 0.5);
+  color: #ffc4ea;
+}
+
+.lm-react-burst {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 214, 102, 0.9);
+  opacity: 0;
+  animation: lmReactBurst 2.1s ease-out forwards;
+}
+
+.lm-react-burst.late {
+  border-color: rgba(214, 51, 132, 0.8);
+  animation-delay: 0.12s;
+}
+
+.lm-react.splash .lm-react-burst {
+  border-color: rgba(255, 140, 120, 0.95);
+}
+
+@keyframes lmReactFly {
+  0% { transform: translate(-50%, 30px) scale(0.3); opacity: 0; }
+  10% { transform: translate(-50%, 0) scale(1.2); opacity: 1; }
+  26% { transform: translate(calc(-50% + var(--dx) * 0.3), -14vh) scale(1); }
+  58% { transform: translate(calc(-50% + var(--dx) * 0.75), -36vh) scale(1.08); }
+  84% { transform: translate(calc(-50% + var(--dx)), -50vh) scale(0.95); opacity: 1; }
+  100% { transform: translate(calc(-50% + var(--dx)), -46vh) scale(0.35); opacity: 0; }
+}
+
+@keyframes lmReactSpin {
+  0% { transform: rotate(0deg); }
+  30% { transform: rotate(calc(var(--tilt) * 2)) scale(1.05); }
+  62% { transform: rotate(calc(var(--tilt) * -1)) scale(0.97); }
+  100% { transform: rotate(var(--tilt)) scale(1); }
+}
+
+@keyframes lmReactName {
+  0% { opacity: 0; transform: translateY(6px); }
+  12% { opacity: 1; transform: none; }
+  84% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@keyframes lmReactBurst {
+  0%, 60% { opacity: 0; transform: scale(0.2); }
+  74% { opacity: 0.9; transform: scale(1); }
+  100% { opacity: 0; transform: scale(3.6); }
+}

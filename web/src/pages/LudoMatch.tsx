@@ -10,6 +10,7 @@ import { LudoDice3D } from '../components/ludo/LudoDice3D';
 import { LudoLogo } from '../components/ludo/LudoLogo';
 import { LudoWinEffects } from '../components/ludo/LudoWinEffects';
 import type { LudoFxEvent } from '../components/ludo/LudoFxLayer';
+import { LudoReactionLayer, LUDO_REACTIONS, type LudoReaction } from '../components/ludo/LudoReactions';
 import { useLudoEffects } from '../lib/ludoFx';
 import { useLudoVoice } from '../lib/ludoVoice';
 import { playCapture, playDiceLand, playDiceRoll, playHome, playMove, playWin } from '../lib/ludoSound';
@@ -62,6 +63,8 @@ export default function LudoMatch() {
   const [draft, setDraft] = useState('');
   const [unread, setUnread] = useState(0);
   const [watchers, setWatchers] = useState(0);
+  const [trayOpen, setTrayOpen] = useState(false);
+  const [reactions, setReactions] = useState<LudoReaction[]>([]);
   const [now, setNow] = useState(Date.now());
   const [deadline, setDeadline] = useState<number | null>(null);
   const chatOpenRef = useRef(false);
@@ -81,6 +84,7 @@ export default function LudoMatch() {
     }
   });
   const fxId = useRef(0);
+  const reactionId = useRef(0);
   const fxKey = useRef('');
   const fxSeen = useRef(false);
   const shownDice = useRef(0);
@@ -207,6 +211,22 @@ export default function LudoMatch() {
     if (detail?.match.status === 'finished') playWin();
   }, [detail?.match.status]);
 
+  /** Throws one emoji on screen and forgets it once its flight is over. */
+  const pushReaction = useCallback((emoji: string, name: string, mine: boolean) => {
+    reactionId.current += 1;
+    const item: LudoReaction = { id: reactionId.current, emoji, name, mine };
+    setReactions((list) => [...list.slice(-9), item]);
+    window.setTimeout(
+      () => setReactions((list) => list.filter((entry) => entry.id !== item.id)),
+      2200
+    );
+  }, []);
+
+  const throwReaction = (emoji: string) => {
+    pushReaction(emoji, me?.user.displayName ?? 'أنت', true);
+    send('ludo:reaction', { matchId: id, emoji });
+  };
+
   useEffect(() => {
     const refresh = () => {
       const stamp = Date.now();
@@ -238,12 +258,19 @@ export default function LudoMatch() {
       setMessages((list) => [...list, message]);
       if (!chatOpenRef.current && message.userId !== me?.user.id) setUnread((count) => count + 1);
     });
+    const offReaction = on('ludo:reaction', (event) => {
+      if (String(event.matchId) !== id) return;
+      const emoji = String(event.emoji || '');
+      if (!emoji) return;
+      pushReaction(emoji, String(event.name || 'لاعب'), false);
+    });
     return () => {
       offUpdate();
       offEnd();
       offMessage();
+      offReaction();
     };
-  }, [on, id, load, me?.user.id]);
+  }, [on, id, load, me?.user.id, pushReaction]);
 
   // Live viewer counter: the table registers this socket as a viewer while it is
   // open, and the server pushes the new count to everyone watching the match.
@@ -564,6 +591,7 @@ export default function LudoMatch() {
   return (
     <div className="ludo-match-screen" dir="rtl">
       {introNode}
+      <LudoReactionLayer items={reactions} />
       <header className="lm-top">
         <button type="button" className="lm-icon-btn" onClick={() => void leave()} aria-label="رجوع">
           <Icon name="arrowLeft" size={17} />
@@ -612,15 +640,7 @@ export default function LudoMatch() {
         <div className="lm-players">
           {seats.map((player, index) => seatCard(player, player?.userId ?? `empty-${index}`))}
         </div>
-      ) : (
-        <div className="lm-seat-row">
-          {opponents.length ? (
-            opponents.map((player) => seatCard(player, player.userId, true))
-          ) : (
-            <span className="tiny muted">بانتظار الخصم…</span>
-          )}
-        </div>
-      )}
+      ) : null}
 
       {isWaiting ? (
         <section className="lm-waiting">
@@ -711,25 +731,51 @@ export default function LudoMatch() {
       ) : null}
 
       {myPlayer && !isWaiting && !isCancelled ? (
-        <div className="lm-me">
-          {seatCard(
-            myPlayer,
-            'me',
-            true,
-            true,
-            isPlaying ? (
-              <button
-                type="button"
-                className={`lm-mic ${voice.active ? (voice.micOn ? 'on' : 'off') : ''}`}
-                onClick={() => (voice.active ? voice.toggleMic() : void voice.start())}
-                aria-pressed={voice.active && voice.micOn}
-                aria-label="المايك"
-                title={voice.active ? (voice.micOn ? 'المايك يعمل' : 'المايك مكتوم') : 'تشغيل المايك'}
-              >
-                <Icon name={voice.active && !voice.micOn ? 'micOff' : 'mic'} size={15} />
-              </button>
-            ) : null
-          )}
+        <div className="lm-actions">
+          {trayOpen ? (
+            <div className="lm-react-tray" role="group" aria-label="الاسمايلات">
+              {LUDO_REACTIONS.map((item) => (
+                <button
+                  key={item.emoji}
+                  type="button"
+                  className="lm-react-chip"
+                  onClick={() => throwReaction(item.emoji)}
+                  aria-label={item.label}
+                  title={item.label}
+                >
+                  <span aria-hidden="true">{item.emoji}</span>
+                </button>
+              ))}
+            </div>
+          ) : null}
+          {isPlaying ? (
+            <button
+              type="button"
+              className={`lm-act ${voice.active ? (voice.micOn ? 'mic-on' : 'mic-off') : ''}`}
+              onClick={() => (voice.active ? voice.toggleMic() : void voice.start())}
+              aria-pressed={voice.active && voice.micOn}
+              aria-label="المايك"
+              title={voice.active ? (voice.micOn ? 'المايك يعمل' : 'المايك مكتوم') : 'تشغيل المايك'}
+            >
+              <Icon name={voice.active && !voice.micOn ? 'micOff' : 'mic'} size={17} />
+            </button>
+          ) : null}
+          <button type="button" className="lm-act" onClick={() => setChatOpen(true)} aria-label="الدردشة">
+            <Icon name="chat" size={17} />
+            {unread > 0 ? <span className="lm-badge">{unread > 9 ? '9+' : unread}</span> : null}
+          </button>
+          <button
+            type="button"
+            className={`lm-act ${trayOpen ? 'on' : ''}`}
+            onClick={() => setTrayOpen((open) => !open)}
+            aria-pressed={trayOpen}
+            aria-label="الاسمايلات"
+            title="اسمايلات"
+          >
+            <span className="lm-act-emoji" aria-hidden="true">
+              😀
+            </span>
+          </button>
         </div>
       ) : null}
 
