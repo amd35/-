@@ -4,17 +4,18 @@ const ORIGIN = -0.42;
 
 export interface LudoFxEvent {
   id: number;
-  kind: 'capture' | 'home';
+  kind: 'capture' | 'home' | 'entry';
   /** Board units, as returned by the server's board geometry. */
   x: number;
   y: number;
   color: string;
 }
 
-const SPARK_COUNT: Record<LudoFxEvent['kind'], number> = { capture: 12, home: 10 };
+const SPARK_COUNT: Record<LudoFxEvent['kind'], number> = { capture: 12, home: 10, entry: 14 };
 
 /**
- * Capture explosions and home-entry light bursts, drawn on top of the board.
+ * Capture explosions, home-entry light bursts and the burst a piece makes when
+ * it leaves its base and steps onto the path, drawn on top of the board.
  * Pure CSS particles: a ring that expands and sparks that fly outwards, removed
  * from the list by the parent once the animation is over.
  */
@@ -26,7 +27,7 @@ export function LudoFxLayer({ events }: { events: LudoFxEvent[] }) {
         const left = ((event.x - ORIGIN) / SPAN) * 100;
         const top = ((event.y - ORIGIN) / SPAN) * 100;
         const count = SPARK_COUNT[event.kind];
-        const reach = event.kind === 'home' ? 34 : 26;
+        const reach = event.kind === 'home' ? 34 : event.kind === 'entry' ? 22 : 26;
         return (
           <span
             key={event.id}

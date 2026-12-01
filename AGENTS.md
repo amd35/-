@@ -435,6 +435,15 @@
   `user_ludo_cosmetics` (`equipped` per kind). Buying charges diamonds via `moveCoins`
   (`transactions.type = 'ludo_cosmetic'`, unique per item) — recharge stays the app's existing store/payment
   flow, nothing is credited before a confirmed payment.
+  Seven kinds: `board` (frame cover), `table` (full-screen background), `piece`, `dice`, `roll` (throw effect),
+  `entry` (piece leaving its base), `effect` (win). `board`/`table` artwork is a real JPG in
+  `web/public/games/skins/`, `piece` artwork is a per-colour PNG sprite in `web/public/games/pieces/`
+  (`art.sprite` carries `{color}`). `skinMap()` fills any kind the member has not equipped with the free
+  starter row of that kind, so every table looks complete before the first purchase.
+- `BASE_SLOTS` in `server/src/ludoBoard.ts` are **exact grid coordinates**, not cell indexes: the four base
+  pads sit ±1.05 around each base centre, and the client draws a piece straight on its pad. The board only
+  renders pieces for colours with a seated player (`players[].color`), and an unseated base is dimmed with its
+  pads hidden — so a 2-player table shows 8 pieces, a 4-player table all 16.
 - Realtime: `ludo:update` (board + status), `ludo:ended`, `ludo:message`. The client applies `state` from the
   event and only refetches when the status changes.
 - Verification: the whole money/rules path was checked with throwaway accounts (roll/move, out-of-turn and

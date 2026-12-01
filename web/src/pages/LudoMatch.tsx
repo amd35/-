@@ -84,6 +84,7 @@ export default function LudoMatch() {
     }
   });
   const fxId = useRef(0);
+  const playersRef = useRef<LudoPlayer[]>([]);
   const reactionId = useRef(0);
   const fxKey = useRef('');
   const fxSeen = useRef(false);
@@ -201,6 +202,18 @@ export default function LudoMatch() {
       events.push({ id: fxId.current, kind: 'home', x: hx, y: hy, color: LUDO_COLOR_HEX[last.color] });
       playHome();
     }
+    // A piece stepping out of its base gets the mover's own «دخول القطع» effect.
+    if (last.from < 0 && last.to >= 0 && destination) {
+      const entry = playersRef.current.find((player) => player.color === last.color)?.skin.entry;
+      fxId.current += 1;
+      events.push({
+        id: fxId.current,
+        kind: 'entry',
+        x: destination[0] + 0.5,
+        y: destination[1] + 0.5,
+        color: entry?.glow ?? LUDO_COLOR_HEX[last.color],
+      });
+    }
     if (!events.length) return;
     const ids = new Set(events.map((event) => event.id));
     setFx((list) => [...list, ...events]);
@@ -308,6 +321,11 @@ export default function LudoMatch() {
   const winner = players.find((player) => player.userId === detail?.match.winnerId) ?? null;
   const myPlayer = players.find((player) => player.userId === me?.user.id) ?? null;
   const mySkin = myPlayer?.skin ?? {};
+  playersRef.current = players;
+  // The equipped «خلفية الطاولة» is a real artwork behind the board, per member.
+  const tableStyle = mySkin.table?.image
+    ? ({ ['--ludo-table' as string]: `url(${mySkin.table.image})` } as React.CSSProperties)
+    : undefined;
   const opponents = players.filter((player) => player.userId !== me?.user.id);
   const rerollCost = detail?.match.rerollCost ?? 2;
   const rerollSpent = detail?.match.rerollSpent ?? 0;
@@ -589,7 +607,7 @@ export default function LudoMatch() {
   };
 
   return (
-    <div className="ludo-match-screen" dir="rtl">
+    <div className={`ludo-match-screen ${mySkin.table?.image ? 'has-table-art' : ''}`} dir="rtl" style={tableStyle}>
       {introNode}
       <LudoReactionLayer items={reactions} />
       <header className="lm-top">
@@ -686,6 +704,7 @@ export default function LudoMatch() {
           preview={!isPlaying}
           fx={fx}
           rotate={myColor ? BOARD_ROTATION[myColor] : 0}
+          cover={mySkin.board}
         />
       </div>
 
@@ -696,6 +715,7 @@ export default function LudoMatch() {
               value={diceFace}
               rolling={rolling}
               art={diceSkin}
+              rollArt={turnPlayer?.skin.roll ?? mySkin.roll}
               seatColor={LUDO_COLOR_HEX[turnPlayer?.color ?? myColor ?? 'green']}
               size={62}
               ready={myTurn && dice === null}

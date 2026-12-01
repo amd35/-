@@ -148,7 +148,7 @@ export default function Ludo() {
                 <span>فوز من {data?.stats.played ?? 0}</span>
               </div>
               <button type="button" className="ludo-shop-btn" onClick={() => setShopOpen(true)}>
-                <Icon name="sparkle" size={16} /> متجر القطع والنردات
+                <Icon name="sparkle" size={16} /> متجر المظاهر والمؤثرات
               </button>
               <button
                 type="button"

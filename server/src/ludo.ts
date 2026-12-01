@@ -425,10 +425,15 @@ export function startLudoBotLoop(): ReturnType<typeof setInterval> {
 
 /* --------------------------------------------------------------- cosmetics */
 
+export type LudoCosmeticKind = 'dice' | 'piece' | 'effect' | 'board' | 'table' | 'roll' | 'entry';
+
+/** A piece sprite keeps the player's colour: `{color}` is replaced on the client. */
+const pieceSprite = (style: string) => `/games/pieces/${style}-{color}.png`;
+
 const STARTER_COSMETICS: {
   slug: string;
   name: string;
-  kind: 'dice' | 'piece' | 'effect';
+  kind: LudoCosmeticKind;
   price: number;
   currency: 'diamond' | 'gold';
   art: Record<string, string>;
@@ -436,17 +441,17 @@ const STARTER_COSMETICS: {
 }[] = [
   // ---- قطع اللعب (أحجار اللودو) -------------------------------------------
   { slug: 'piece-classic', name: 'أحجار كلاسيكية', kind: 'piece', price: 0, currency: 'diamond', sort_order: 1,
-    art: { light: '#ffffff', dark: '#2a1440', glow: '#ffd166', style: 'classic' } },
+    art: { light: '#ffffff', dark: '#2a1440', glow: '#ffd166', style: 'classic', sprite: pieceSprite('classic') } },
   { slug: 'piece-gold', name: 'قطع ذهبية', kind: 'piece', price: 5000, currency: 'gold', sort_order: 2,
-    art: { light: '#fff6cf', dark: '#9a6512', glow: '#ffcf40', style: 'gold' } },
+    art: { light: '#fff6cf', dark: '#9a6512', glow: '#ffcf40', style: 'gold', sprite: pieceSprite('gold') } },
   { slug: 'piece-crystal', name: 'قطع كريستالية', kind: 'piece', price: 15000, currency: 'diamond', sort_order: 3,
-    art: { light: '#ffffff', dark: '#4f9fd0', glow: '#a8ecff', style: 'crystal' } },
+    art: { light: '#ffffff', dark: '#4f9fd0', glow: '#a8ecff', style: 'crystal', sprite: pieceSprite('crystal') } },
   { slug: 'piece-flame', name: 'أحجار لهب', kind: 'piece', price: 35000, currency: 'diamond', sort_order: 4,
-    art: { light: '#fff1d6', dark: '#ff6a00', glow: '#ffb347', style: 'flame' } },
+    art: { light: '#fff1d6', dark: '#ff6a00', glow: '#ffb347', style: 'flame', sprite: pieceSprite('flame') } },
   { slug: 'piece-royal', name: 'أحجار ملكية', kind: 'piece', price: 75000, currency: 'diamond', sort_order: 5,
-    art: { light: '#f3e9ff', dark: '#8b3dff', glow: '#d0a6ff', style: 'royal' } },
+    art: { light: '#f3e9ff', dark: '#8b3dff', glow: '#d0a6ff', style: 'royal', sprite: pieceSprite('royal') } },
   { slug: 'piece-rare', name: 'قطع نادرة', kind: 'piece', price: 200000, currency: 'diamond', sort_order: 6,
-    art: { light: '#ffe9ff', dark: '#6d1b9c', glow: '#e07bff', style: 'rare' } },
+    art: { light: '#ffe9ff', dark: '#6d1b9c', glow: '#e07bff', style: 'rare', sprite: pieceSprite('rare') } },
 
   // ---- النرد --------------------------------------------------------------
   { slug: 'dice-classic', name: 'نرد كلاسيكي', kind: 'dice', price: 0, currency: 'diamond', sort_order: 7,
@@ -469,6 +474,48 @@ const STARTER_COSMETICS: {
     art: { light: '#d9f4ff', dark: '#2b7bd6', glow: '#7fe3ff', style: 'fireworks' } },
   { slug: 'effect-royal', name: 'تاج ملكي', kind: 'effect', price: 120000, currency: 'diamond', sort_order: 15,
     art: { light: '#fff2c0', dark: '#8b3dff', glow: '#ffe27a', style: 'royal' } },
+
+  // ---- أغلفة لوحات اللعب ---------------------------------------------------
+  { slug: 'board-velvet', name: 'غلاف مخملي بنفسجي', kind: 'board', price: 0, currency: 'diamond', sort_order: 16,
+    art: { image: '/games/skins/board-velvet.jpg', glow: '#b98cff', style: 'velvet' } },
+  { slug: 'board-gold', name: 'غلاف ذهبي فاخر', kind: 'board', price: 12000, currency: 'gold', sort_order: 17,
+    art: { image: '/games/skins/board-gold.jpg', glow: '#ffd166', style: 'gold' } },
+  { slug: 'board-marble', name: 'رخام أبيض وذهبي', kind: 'board', price: 25000, currency: 'diamond', sort_order: 18,
+    art: { image: '/games/skins/board-marble.jpg', glow: '#f3e2b8', style: 'marble' } },
+  { slug: 'board-onyx', name: 'أونكس أسود حصري', kind: 'board', price: 90000, currency: 'diamond', sort_order: 19,
+    art: { image: '/games/skins/board-onyx.jpg', glow: '#ffc46a', style: 'onyx' } },
+
+  // ---- خلفيات الطاولات ----------------------------------------------------
+  { slug: 'table-velvet', name: 'مخمل بنفسجي فاخر', kind: 'table', price: 0, currency: 'diamond', sort_order: 20,
+    art: { image: '/games/skins/table-velvet.jpg', glow: '#b98cff', style: 'velvet' } },
+  { slug: 'table-gold', name: 'ذهبي ملكي', kind: 'table', price: 9000, currency: 'gold', sort_order: 21,
+    art: { image: '/games/skins/table-gold.jpg', glow: '#ffd166', style: 'gold' } },
+  { slug: 'table-marble', name: 'رخام أبيض وذهبي', kind: 'table', price: 20000, currency: 'diamond', sort_order: 22,
+    art: { image: '/games/skins/table-marble.jpg', glow: '#f3e2b8', style: 'marble' } },
+  { slug: 'table-crystal', name: 'كريستال', kind: 'table', price: 45000, currency: 'diamond', sort_order: 23,
+    art: { image: '/games/skins/table-crystal.jpg', glow: '#9ad8ff', style: 'crystal' } },
+  { slug: 'table-neon', name: 'نيون فاخر', kind: 'table', price: 70000, currency: 'diamond', sort_order: 24,
+    art: { image: '/games/skins/table-neon.jpg', glow: '#ff5ec4', style: 'neon' } },
+  { slug: 'table-onyx', name: 'أونكس أسود حصري', kind: 'table', price: 150000, currency: 'diamond', sort_order: 25,
+    art: { image: '/games/skins/table-onyx.jpg', glow: '#ffc46a', style: 'onyx' } },
+
+  // ---- تأثيرات رمي النرد ---------------------------------------------------
+  { slug: 'roll-classic', name: 'رمية كلاسيكية', kind: 'roll', price: 0, currency: 'diamond', sort_order: 26,
+    art: { glow: '#ffd166', style: 'classic' } },
+  { slug: 'roll-spark', name: 'شرر ذهبي', kind: 'roll', price: 8000, currency: 'diamond', sort_order: 27,
+    art: { glow: '#ffd166', style: 'spark' } },
+  { slug: 'roll-flame', name: 'عاصفة لهب', kind: 'roll', price: 18000, currency: 'diamond', sort_order: 28,
+    art: { glow: '#ff8a2b', style: 'flame' } },
+  { slug: 'roll-galaxy', name: 'مجرة', kind: 'roll', price: 60000, currency: 'diamond', sort_order: 29,
+    art: { glow: '#b98cff', style: 'galaxy' } },
+
+  // ---- تأثيرات دخول القطع --------------------------------------------------
+  { slug: 'entry-glow', name: 'دخول متوهج', kind: 'entry', price: 0, currency: 'diamond', sort_order: 30,
+    art: { glow: '#ffffff', style: 'glow' } },
+  { slug: 'entry-burst', name: 'انفجار دخول', kind: 'entry', price: 10000, currency: 'diamond', sort_order: 31,
+    art: { glow: '#7fe3ff', style: 'burst' } },
+  { slug: 'entry-crown', name: 'دخول ملكي', kind: 'entry', price: 35000, currency: 'diamond', sort_order: 32,
+    art: { glow: '#ffe27a', style: 'crown' } },
 ];
 
 /** Seeds the cosmetic catalogue once; an admin edit survives every restart. */
@@ -480,6 +527,16 @@ export async function ensureLudoCosmetics(): Promise<void> {
        ON CONFLICT (slug) DO NOTHING`,
       [item.slug, item.name, item.kind, item.price, item.currency, JSON.stringify(item.art), item.sort_order]
     );
+    // Rows seeded before the piece artwork existed get it added — an admin edit
+    // (price, name, colours) is left untouched.
+    if (item.art.sprite) {
+      await q(
+        `UPDATE ludo_cosmetics
+            SET art = art || jsonb_build_object('sprite', $2::text)
+          WHERE slug = $1 AND NOT (art ? 'sprite')`,
+        [item.slug, item.art.sprite]
+      );
+    }
   }
 }
 
@@ -487,7 +544,7 @@ interface CosmeticRow {
   id: string;
   slug: string;
   name: string;
-  kind: 'dice' | 'piece' | 'effect';
+  kind: LudoCosmeticKind;
   price: number;
   currency: 'diamond' | 'gold';
   art: Record<string, string>;
@@ -500,7 +557,7 @@ async function cosmeticList(userId: string): Promise<CosmeticRow[]> {
     id: string;
     slug: string;
     name: string;
-    kind: 'dice' | 'piece' | 'effect';
+    kind: LudoCosmeticKind;
     price: number;
     currency: 'diamond' | 'gold';
     art: Record<string, string>;
@@ -530,24 +587,41 @@ async function cosmeticList(userId: string): Promise<CosmeticRow[]> {
 }
 
 /** Dice/piece/win-effect artwork of every player's equipped cosmetics. */
-async function skinMap(
-  userIds: string[]
-): Promise<Record<string, { dice?: Record<string, string>; piece?: Record<string, string>; effect?: Record<string, string> }>> {
+type LudoSkinArt = Partial<Record<LudoCosmeticKind, Record<string, string>>>;
+
+async function skinMap(userIds: string[]): Promise<Record<string, LudoSkinArt>> {
   if (!userIds.length) return {};
-  const rows = await q<{ user_id: string; kind: 'dice' | 'piece' | 'effect'; art: Record<string, string> }>(
+  const rows = await q<{ user_id: string; kind: LudoCosmeticKind; art: Record<string, string> }>(
     `SELECT u.user_id, k.kind, k.art
        FROM user_ludo_cosmetics u JOIN ludo_cosmetics k ON k.id = u.cosmetic_id
       WHERE u.user_id = ANY($1::uuid[]) AND u.equipped`,
     [userIds]
   );
-  const map: Record<
-    string,
-    { dice?: Record<string, string>; piece?: Record<string, string>; effect?: Record<string, string> }
-  > = {};
+  const map: Record<string, LudoSkinArt> = {};
   for (const row of rows) {
     map[row.user_id] = { ...(map[row.user_id] ?? {}), [row.kind]: row.art };
   }
+  // A table looks finished even before the first purchase: any kind the member has
+  // not equipped falls back to its free starter artwork.
+  const defaults = await defaultSkinArts(['piece', 'dice', 'table', 'board']);
+  for (const userId of userIds) {
+    map[userId] = { ...defaults, ...(map[userId] ?? {}) };
+  }
   return map;
+}
+
+/** The free starter artwork of each kind — the fallback for an unequipped player. */
+async function defaultSkinArts(kinds: LudoCosmeticKind[]): Promise<LudoSkinArt> {
+  const rows = await q<{ kind: LudoCosmeticKind; art: Record<string, string> }>(
+    `SELECT DISTINCT ON (kind) kind, art
+       FROM ludo_cosmetics
+      WHERE is_active AND price = 0 AND kind = ANY($1::text[])
+      ORDER BY kind, sort_order ASC`,
+    [kinds]
+  );
+  const out: LudoSkinArt = {};
+  for (const row of rows) out[row.kind] = row.art;
+  return out;
 }
 
 export async function buyLudoCosmetic(userId: string, cosmeticId: string) {

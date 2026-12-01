@@ -4,6 +4,7 @@ import {
   LUDO_BASE_ORIGIN,
   LUDO_COLOR_HEX,
   LUDO_HOME_SPOT,
+  type LudoArt,
   type LudoBoardGeometry,
   type LudoColor,
   type LudoPlayer,
@@ -26,9 +27,16 @@ interface Props {
   fx?: LudoFxEvent[];
   /** Turns the whole board so the viewer's own base sits at the bottom. */
   rotate?: number;
+  /** Equipped board cover (frame artwork). */
+  cover?: LudoArt;
 }
 
 const COLORS: LudoColor[] = ['green', 'red', 'blue', 'yellow'];
+
+/** Radius of a piece token in board units — sized to sit inside a base pad. */
+const PIECE_R = 0.36;
+/** Half-size of the square a piece sprite is drawn into. */
+const SPRITE_HALF = 0.44;
 
 function starPath(cx: number, cy: number, r: number): string {
   const points: string[] = [];
@@ -80,18 +88,18 @@ export function LudoBoard({
   preview = false,
   fx = [],
   rotate = 0,
+  cover,
 }: Props) {
   const raw = useId();
   const uid = raw.replace(/[^a-zA-Z0-9]/g, '');
 
-  const piecesOf = (color: LudoColor): number[] => state?.pieces?.[color] ?? [-1, -1, -1, -1];
-  // Colours without a seated player keep their pieces on the board (as in the
-  // reference artwork) but faded, so nobody wonders whose blue piece that is.
-  const seated = new Set(players.map((player) => player.color));
+  // Colours with a seated player are the only ones on the table: an empty base is
+  // dimmed and its pieces are never drawn, so nobody sees a token nobody owns.
+  const seated = useMemo(() => new Set(players.map((player) => player.color)), [players]);
   const skinOf = (color: LudoColor) => players.find((player) => player.color === color)?.skin?.piece ?? {};
   const colorHex = (color: LudoColor) => LUDO_COLOR_HEX[color];
 
-  /** Final square of every piece: base slot, path cell (stacked pieces fan out) or home. */
+  /** Final square of every piece: base pad, path cell (stacked pieces fan out) or home. */
   const layout = useMemo(() => {
     const items: {
       key: string;
@@ -100,11 +108,11 @@ export function LudoBoard({
       x: number;
       y: number;
       movable: boolean;
-      seated: boolean;
     }[] = [];
     const stacks = new Map<string, number>();
 
     for (const color of COLORS) {
+      if (!seated.has(color)) continue;
       const pieces = state?.pieces?.[color] ?? [-1, -1, -1, -1];
       const homePieces = pieces.map((step, piece) => ({ step, piece })).filter((entry) => entry.step >= 56);
 
@@ -112,9 +120,10 @@ export function LudoBoard({
         let x: number;
         let y: number;
         if (step < 0) {
-          const slot = board.bases[color][piece];
-          x = slot[0] + 0.5;
-          y = slot[1] + 0.5;
+          // Base pads are exact grid coordinates, already centred on their circle.
+          const slot = board.bases[color][piece] ?? board.bases[color][0];
+          x = slot[0];
+          y = slot[1];
         } else if (step >= 56) {
           const index = Math.max(0, homePieces.findIndex((entry) => entry.piece === piece));
           const spread = (index - (homePieces.length - 1) / 2) * 0.22;
@@ -141,12 +150,11 @@ export function LudoBoard({
           x,
           y,
           movable: !preview && myColor === color && movable.includes(piece),
-          seated: seated.has(color),
         });
       });
     }
     return items;
-  }, [board, state, movable, myColor, preview, players]);
+  }, [board, state, movable, myColor, preview, seated]);
 
   const layoutRef = useRef(layout);
   layoutRef.current = layout;
@@ -176,6 +184,14 @@ export function LudoBoard({
             <stop offset="60%" stopColor="#f4d97c" />
             <stop offset="100%" stopColor="#8d6318" />
           </linearGradient>
+          <radialGradient id={`frameLight${uid}`} cx="50%" cy="0%" r="90%">
+            <stop offset="0%" stopColor="#ffffff" stopOpacity="0.35" />
+            <stop offset="60%" stopColor="#000000" stopOpacity="0" />
+            <stop offset="100%" stopColor="#000000" stopOpacity="0.45" />
+          </radialGradient>
+          <clipPath id={`frameClip${uid}`}>
+            <rect x={-0.42} y={-0.42} width={15.84} height={15.84} rx={0.9} />
+          </clipPath>
           {COLORS.map((color) => (
             <radialGradient key={color} id={`base${uid}-${color}`} cx="50%" cy="35%" r="75%">
               <stop offset="0%" stopColor={colorHex(color)} stopOpacity={0.95} />
@@ -199,13 +215,32 @@ export function LudoBoard({
             <stop offset="55%" stopColor="#ffffff" stopOpacity="0.08" />
             <stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
           </linearGradient>
+          {/* the white resting pad: lit from above, shadowed at its lower rim */}
+          <radialGradient id={`pad${uid}`} cx="42%" cy="34%" r="72%">
+            <stop offset="0%" stopColor="#ffffff" />
+            <stop offset="62%" stopColor="#fbf7ec" />
+            <stop offset="100%" stopColor="#ddd3bd" />
+          </radialGradient>
           <filter id={`soft${uid}`} x="-30%" y="-30%" width="160%" height="160%">
             <feDropShadow dx="0" dy="0.05" stdDeviation="0.05" floodColor="#2a1600" floodOpacity="0.5" />
           </filter>
         </defs>
 
-        {/* golden frame + board surface */}
-        <rect x={-0.42} y={-0.42} width={15.84} height={15.84} rx={0.9} fill={`url(#frame${uid})`} />
+        {/* board cover: a real artwork when one is equipped, gold otherwise */}
+        <g clipPath={`url(#frameClip${uid})`}>
+          <rect x={-0.42} y={-0.42} width={15.84} height={15.84} rx={0.9} fill={`url(#frame${uid})`} />
+          {cover?.image ? (
+            <image
+              href={cover.image}
+              x={-0.42}
+              y={-0.42}
+              width={15.84}
+              height={15.84}
+              preserveAspectRatio="xMidYMid slice"
+            />
+          ) : null}
+          <rect x={-0.42} y={-0.42} width={15.84} height={15.84} fill={`url(#frameLight${uid})`} />
+        </g>
         <rect x={-0.3} y={-0.3} width={15.6} height={15.6} rx={0.75} fill="none" stroke="#7d5511" strokeOpacity={0.5} strokeWidth={0.04} />
         <rect x={0} y={0} width={15} height={15} rx={0.3} fill="#fdfaf1" />
 
@@ -219,14 +254,36 @@ export function LudoBoard({
           ))}
         </g>
 
-        {/* bases */}
+        {/* bases — an empty colour is dimmed instead of showing pieces nobody owns */}
         {COLORS.map((color) => {
           const [bx, by] = LUDO_BASE_ORIGIN[color];
+          const active = seated.has(color);
           return (
-            <g key={`base-${color}`}>
+            <g key={`base-${color}`} opacity={active ? 1 : 0.3}>
               <rect x={bx} y={by} width={6} height={6} rx={0.45} fill={`url(#base${uid}-${color})`} />
               <rect x={bx + 0.12} y={by + 0.12} width={5.76} height={5.76} rx={0.4} fill="none" stroke="#ffffff" strokeOpacity={0.4} strokeWidth={0.05} />
-              <circle cx={bx + 3} cy={by + 3} r={2.32} fill="#fffdf7" stroke="#ffffff" strokeOpacity={0.6} strokeWidth={0.05} />
+              <rect x={bx + 1.1} y={by + 1.1} width={3.8} height={3.8} rx={0.6} fill="#fffdf7" fillOpacity={0.18} />
+              {(active ? board.bases[color] : []).map((slot, index) => (
+                <g key={`pad-${color}-${index}`}>
+                  <circle
+                    cx={slot[0]}
+                    cy={slot[1]}
+                    r={0.62}
+                    fill={`url(#pad${uid})`}
+                    stroke={colorHex(color)}
+                    strokeOpacity={0.55}
+                    strokeWidth={0.05}
+                  />
+                  <ellipse
+                    cx={slot[0]}
+                    cy={slot[1] + 0.42}
+                    rx={0.5}
+                    ry={0.12}
+                    fill="#000000"
+                    opacity={0.12}
+                  />
+                </g>
+              ))}
             </g>
           );
         })}
@@ -301,28 +358,12 @@ export function LudoBoard({
           <circle cx={7.5} cy={7.5} r={0.55} fill="#fffdf7" fillOpacity={0.9} />
         </g>
 
-        {/* base slots */}
-        {COLORS.map((color) =>
-          board.bases[color].map((slot, index) => (
-            <circle
-              key={`slot-${color}-${index}`}
-              cx={slot[0] + 0.5}
-              cy={slot[1] + 0.5}
-              r={0.34}
-              fill="#ffffff"
-              fillOpacity={0.28}
-              stroke={colorHex(color)}
-              strokeWidth={0.04}
-              strokeOpacity={0.5}
-            />
-          ))
-        )}
-
-        {/* pieces — each one a glossy 3D token with its own ground shadow */}
+        {/* pieces — a real 3D token sprite per colour, with its own ground shadow */}
         {layout.map((item) => {
           const skin = skinOf(item.color);
           const [light, mid, dark] = pieceStops(skin.style, item.color, skin.dark);
           const canMove = item.movable;
+          const sprite = skin.sprite ? skin.sprite.replace('{color}', item.color) : null;
           return (
             <g key={item.key}>
               <ellipse
@@ -336,21 +377,42 @@ export function LudoBoard({
               />
               <g
                 ref={pieceRef(item.key)}
-                className={`ludo-piece ${canMove ? 'movable' : ''} ${myColor === item.color ? 'mine' : ''} ${
-                  item.seated ? '' : 'idle'
-                }`}
+                className={`ludo-piece ${canMove ? 'movable' : ''} ${myColor === item.color ? 'mine' : ''}`}
                 transform={`translate(${item.x} ${item.y})`}
                 onClick={canMove ? () => onPiece?.(item.piece) : undefined}
                 role={canMove ? 'button' : undefined}
                 aria-label={canMove ? `تحريك الحجر ${item.piece + 1}` : undefined}
               >
-                {canMove ? <circle r={0.5} className="ludo-piece-halo" /> : null}
-                <circle r={0.35} fill={`url(#piece${uid}-${item.color})`} stroke={light} strokeWidth={0.045} />
-                <circle r={0.35} fill="none" stroke={dark} strokeOpacity={0.65} strokeWidth={0.035} />
-                <circle r={0.255} fill={`url(#gloss${uid})`} opacity={0.42} />
-                <path d="M-0.16 0.08 L0 0.19 L0.16 0.08" fill="none" stroke="#ffffff" strokeOpacity={0.55} strokeWidth={0.045} strokeLinecap="round" />
-                <ellipse cx={-0.09} cy={-0.12} rx={0.105} ry={0.065} fill="#ffffff" opacity={0.85} transform="rotate(-28 -0.09 -0.12)" />
-                <circle r={0.35} fill="none" stroke={mid} strokeOpacity={0.35} strokeWidth={0.02} />
+                {canMove ? <circle r={0.52} className="ludo-piece-halo" /> : null}
+                {sprite ? (
+                  <>
+                    <image
+                      href={sprite}
+                      x={-SPRITE_HALF}
+                      y={-SPRITE_HALF - 0.03}
+                      width={SPRITE_HALF * 2}
+                      height={SPRITE_HALF * 2}
+                      preserveAspectRatio="xMidYMid meet"
+                    />
+                    {canMove ? <circle r={PIECE_R} fill="#ffffff" fillOpacity={0.14} /> : null}
+                  </>
+                ) : (
+                  <>
+                    <circle r={PIECE_R} fill={`url(#piece${uid}-${item.color})`} stroke={light} strokeWidth={0.045} />
+                    <circle r={PIECE_R} fill="none" stroke={dark} strokeOpacity={0.65} strokeWidth={0.035} />
+                    <circle r={PIECE_R * 0.73} fill={`url(#gloss${uid})`} opacity={0.42} />
+                    <ellipse
+                      cx={-0.09}
+                      cy={-0.13}
+                      rx={0.11}
+                      ry={0.068}
+                      fill="#ffffff"
+                      opacity={0.85}
+                      transform="rotate(-28 -0.09 -0.13)"
+                    />
+                    <circle r={PIECE_R} fill="none" stroke={mid} strokeOpacity={0.35} strokeWidth={0.02} />
+                  </>
+                )}
               </g>
             </g>
           );

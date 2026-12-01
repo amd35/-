@@ -38,12 +38,26 @@ export interface LudoArt {
   glow?: string;
   /** Visual treatment of the cosmetic: classic | gold | crystal | rare | royal | neon | legendary … */
   style?: string;
+  /** Artwork of a board cover or table background (a real image in /public). */
+  image?: string;
+  /** Piece sprite; `{color}` is replaced with the player's own colour. */
+  sprite?: string;
 }
+
+export type LudoCosmeticKind = 'dice' | 'piece' | 'effect' | 'board' | 'table' | 'roll' | 'entry';
 
 export interface LudoSkin {
   dice?: LudoArt;
   piece?: LudoArt;
   effect?: LudoArt;
+  /** Board frame cover. */
+  board?: LudoArt;
+  /** Full-screen table background behind the board. */
+  table?: LudoArt;
+  /** Dice-throw effect. */
+  roll?: LudoArt;
+  /** Burst when a piece leaves the base and enters the path. */
+  entry?: LudoArt;
 }
 
 /** Piece colours sit at the four corners of the board (green TL, red TR, blue BR, yellow BL). */
@@ -123,7 +137,7 @@ export interface LudoCosmetic {
   id: string;
   slug: string;
   name: string;
-  kind: 'dice' | 'piece' | 'effect';
+  kind: LudoCosmeticKind;
   price: number;
   currency: 'diamond' | 'gold';
   art: LudoArt;

@@ -15,10 +15,41 @@ interface Props {
 }
 
 const GROUPS: { kind: LudoCosmetic['kind']; label: string; hint: string }[] = [
-  { kind: 'piece', label: 'القطع', hint: 'قطع كريستالية وذهبية ونادرة تتحرك على اللوحة' },
-  { kind: 'dice', label: 'النرد', hint: 'نرد ثلاثي الأبعاد يدور ويتدحرج عند كل رمية' },
-  { kind: 'effect', label: 'تأثيرات الفوز', hint: 'انفجار ذهبي وألعاب نارية عند إعلان الفائز' },
+  { kind: 'board', label: 'أغلفة لوحات اللعب', hint: 'إطار اللوحة: مخمل، ذهب، رخام وأونكس حصري' },
+  { kind: 'table', label: 'خلفيات الطاولات', hint: 'خلفية الطاولة كاملة خلف اللوحة أثناء المباراة' },
+  { kind: 'piece', label: 'أشكال القطع', hint: 'قطع ثلاثية الأبعاد: كريستال، ذهب، لهب وملكية' },
+  { kind: 'dice', label: 'أشكال النرد', hint: 'نرد ثلاثي الأبعاد يدور ويتدحرج عند كل رمية' },
+  { kind: 'roll', label: 'تأثيرات رمي النرد', hint: 'شرر وعاصفة لهب ومجرة حول النرد عند الرمي' },
+  { kind: 'entry', label: 'تأثيرات دخول القطع', hint: 'وميض يظهر لحظة خروج القطعة من قاعدتها' },
+  { kind: 'effect', label: 'تأثيرات الفوز والمظاهر الملكية', hint: 'انفجار ذهبي وألعاب نارية وتاج ملكي عند الفوز' },
 ];
+
+/** Preview of a cosmetic: real artwork when it has one, a piece sprite, or its colour swatch. */
+function CosmeticPreview({ item }: { item: LudoCosmetic }) {
+  if (item.art.image) {
+    return (
+      <span className={`ludo-shop-art kind-${item.kind}`}>
+        <img src={item.art.image} alt={item.name} loading="lazy" />
+      </span>
+    );
+  }
+  if (item.art.sprite) {
+    return (
+      <span className="ludo-shop-art piece">
+        <img src={item.art.sprite.replace('{color}', 'green')} alt={item.name} loading="lazy" />
+      </span>
+    );
+  }
+  return (
+    <span
+      className={`ludo-shop-swatch kind-${item.kind} style-${item.art.style ?? 'classic'}`}
+      style={{
+        background: `radial-gradient(circle at 35% 28%, ${item.art.light ?? '#fff'}, ${item.art.dark ?? '#c9a227'})`,
+        boxShadow: `0 0 16px ${item.art.glow ?? '#ffd166'}66`,
+      }}
+    />
+  );
+}
 
 /** In-game cosmetic store: bought with gold or diamonds, equipped per kind. */
 export function LudoShop({ open, onClose, cosmetics, diamonds, gold, onChanged }: Props) {
@@ -54,7 +85,7 @@ export function LudoShop({ open, onClose, cosmetics, diamonds, gold, onChanged }
   };
 
   return (
-    <Sheet open={open} onClose={onClose} title="متجر القطع والنردات">
+    <Sheet open={open} onClose={onClose} title="متجر اللودو — المظاهر والمؤثرات">
       <div className="ludo-shop" dir="rtl">
         <div className="ludo-shop-wallet">
           <span>
@@ -82,15 +113,7 @@ export function LudoShop({ open, onClose, cosmetics, diamonds, gold, onChanged }
               <div className="ludo-shop-grid">
                 {items.map((item) => (
                   <article key={item.id} className={`ludo-shop-card ${item.equipped ? 'on' : ''}`}>
-                    <span
-                      className={`ludo-shop-swatch kind-${item.kind} style-${item.art.style ?? 'classic'}`}
-                      style={{
-                        background: `radial-gradient(circle at 35% 28%, ${item.art.light ?? '#fff'}, ${
-                          item.art.dark ?? '#c9a227'
-                        })`,
-                        boxShadow: `0 0 16px ${item.art.glow ?? '#ffd166'}66`,
-                      }}
-                    />
+                    <CosmeticPreview item={item} />
                     <b>{item.name}</b>
                     <span className="ludo-shop-price">
                       {item.owned ? (

@@ -51,12 +51,20 @@ export const HOME_COLUMN: Record<LudoColor, Cell[]> = {
   yellow: [[7, 13], [7, 12], [7, 11], [7, 10], [7, 9]],
 };
 
-/** The four resting spots inside each base, as cell centres. */
+/**
+ * The four resting spots inside each base, as exact grid coordinates (NOT cell
+ * indexes): they are the centres of the four white pads painted in the base, so a
+ * piece standing there is always perfectly inside its own circle. Each base is a
+ * 6×6 square whose centre is `origin + 3`, and the pads sit ±1.05 around it, which
+ * keeps them evenly spaced and clear of the base border.
+ */
+export const BASE_PAD_OFFSET = 1.05;
+
 export const BASE_SLOTS: Record<LudoColor, Cell[]> = {
-  green: [[2, 2], [4, 2], [2, 4], [4, 4]],
-  red: [[10, 2], [12, 2], [10, 4], [12, 4]],
-  blue: [[10, 10], [12, 10], [10, 12], [12, 12]],
-  yellow: [[2, 10], [4, 10], [2, 12], [4, 12]],
+  green: [[1.95, 1.95], [4.05, 1.95], [1.95, 4.05], [4.05, 4.05]],
+  red: [[10.95, 1.95], [13.05, 1.95], [10.95, 4.05], [13.05, 4.05]],
+  blue: [[10.95, 10.95], [13.05, 10.95], [10.95, 13.05], [13.05, 13.05]],
+  yellow: [[1.95, 10.95], [4.05, 10.95], [1.95, 13.05], [4.05, 13.05]],
 };
 
 /** Coloured squares that no opponent can capture on. */

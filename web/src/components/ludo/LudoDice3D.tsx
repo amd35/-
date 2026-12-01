@@ -39,6 +39,8 @@ interface Props {
   value: number | null;
   rolling?: boolean;
   art?: LudoArt;
+  /** Equipped dice-throw effect (ring + sparks under the cube while it tumbles). */
+  rollArt?: LudoArt;
   /** Colour of the player throwing, used for the ambient glow. */
   seatColor?: string;
   size?: number;
@@ -52,6 +54,7 @@ export function LudoDice3D({
   value,
   rolling = false,
   art = {},
+  rollArt,
   seatColor,
   size = 58,
   ready = false,
@@ -136,6 +139,26 @@ export function LudoDice3D({
       aria-label="رمي النرد"
     >
       {cube}
+      {tumbling ? (
+        <span
+          className={`ludo-dice3d-roll style-${rollArt?.style ?? 'classic'}`}
+          style={{ ['--roll-glow' as string]: rollArt?.glow ?? '#ffd166' }}
+          aria-hidden="true"
+        >
+          <i className="ludo-dice3d-roll-ring" />
+          <i className="ludo-dice3d-roll-ring late" />
+          {Array.from({ length: 8 }, (_, index) => (
+            <i
+              key={index}
+              className="ludo-dice3d-roll-spark"
+              style={{
+                ['--sx' as string]: `${Math.cos((Math.PI * 2 * index) / 8) * 26}px`,
+                ['--sy' as string]: `${Math.sin((Math.PI * 2 * index) / 8) * 18}px`,
+              }}
+            />
+          ))}
+        </span>
+      ) : null}
       <span className="ludo-dice3d-shadow" aria-hidden="true" />
     </button>
   );
