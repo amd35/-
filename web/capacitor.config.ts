@@ -11,6 +11,22 @@ import type { CapacitorConfig } from '@capacitor/cli';
  * slash, no /api suffix) because the WebView is served from https://localhost
  * and therefore cannot use the dev-server proxy.
  */
+/**
+ * Host of the API that serves `/uploads` (avatars, chat attachments, payment proofs).
+ *
+ * The WebView is served from `https://localhost`, so those files live on another host and
+ * Capacitor would hand them to Android as an ACTION_VIEW intent — the «فتح باستخدام»
+ * chooser with Chrome and the browsers. Listing the host in `allowNavigation` keeps the
+ * file inside the app instead.
+ */
+const apiHost = (() => {
+  try {
+    return new URL(process.env.VITE_API_URL || '').host;
+  } catch {
+    return '';
+  }
+})();
+
 const config: CapacitorConfig = {
   appId: 'com.connectplus.app',
   appName: 'يلا فون',
@@ -18,6 +34,9 @@ const config: CapacitorConfig = {
   android: {
     // The API is HTTPS in production; do not relax this to ship mixed content.
     allowMixedContent: false,
+  },
+  server: {
+    allowNavigation: apiHost ? [apiHost] : [],
   },
   plugins: {
     SplashScreen: {

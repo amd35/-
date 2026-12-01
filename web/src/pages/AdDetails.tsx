@@ -23,7 +23,6 @@ export default function AdDetails() {
     if (!ad?.linkUrl) return;
     trackAdClick(ad.id);
     if (ad.linkUrl.startsWith('/')) navigate(ad.linkUrl);
-    else window.open(ad.linkUrl, '_blank', 'noopener,noreferrer');
   };
 
   return (
@@ -45,9 +44,23 @@ export default function AdDetails() {
               {title ? <h1 className="ad-detail-title">{title}</h1> : null}
               {body ? <p className="ad-detail-text">{body}</p> : null}
               {ad.linkUrl ? (
-                <button type="button" className="btn btn-primary btn-block" onClick={openLink}>
-                  <Icon name="arrowRight" size={16} /> {t('adsOpen')}
-                </button>
+                ad.linkUrl.startsWith('/') ? (
+                  <button type="button" className="btn btn-primary btn-block" onClick={openLink}>
+                    <Icon name="arrowRight" size={16} /> {t('adsOpen')}
+                  </button>
+                ) : (
+                  // A real link, not window.open(): the tap itself is what opens the
+                  // admin's external address, so the app never opens a browser on its own.
+                  <a
+                    className="btn btn-primary btn-block"
+                    href={ad.linkUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => trackAdClick(ad.id)}
+                  >
+                    <Icon name="arrowRight" size={16} /> {t('adsOpen')}
+                  </a>
+                )
               ) : null}
             </div>
           </article>

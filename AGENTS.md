@@ -111,6 +111,15 @@
 - `web/src/lib/native.ts` (dynamic imports, no-op in a browser): status bar, splash, Android back button.
 - Manifest permissions: CAMERA/RECORD_AUDIO for WebRTC, POST_NOTIFICATIONS. Cleartext HTTP is blocked except
   `10.0.2.2`/`localhost` (`res/xml/network_security_config.xml`).
+- **No «فتح باستخدام» chooser.** Capacitor's `BridgeWebViewClient` sends *every* main-frame navigation to a host
+  other than `https://localhost` to Android as `ACTION_VIEW`, so any stray navigation (a `target="_blank"` link,
+  `window.open`, an OAuth popup, a redirect, a restored URL) popped the browser chooser on its own.
+  `MainActivity.installNavigationGuard()` replaces the WebView client with one that drops an external http(s) load
+  unless `WebResourceRequest.hasGesture()` says the member tapped for it; app-origin pages and the
+  `server.allowNavigation` hosts (the API origin from `VITE_API_URL`, set in `web/capacitor.config.ts`) still load
+  inside the WebView. Keep new links as taps inside the app: never `window.open`/`target="_blank"` for an in-app
+  destination, and never navigate on mount/login. The guard is native code — it only reaches a device after
+  `npm run sync:android` and a new Gradle build.
 - The host has no JDK/Android SDK, but an APK can be built in a throwaway `eclipse-temurin:21-jdk` container
   with the SDK kept in the `android-sdk` volume — exact commands in `docs/ANDROID.md`. Debug APKs are signed
   with the debug key and installable; release builds need the user's own keystore.

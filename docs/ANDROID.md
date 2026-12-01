@@ -130,6 +130,28 @@ docker exec -e ANDROID_HOME=/opt/android-sdk -w /workspace/web/android apkbuild 
 - زر الرجوع في أندرويد يتنقل داخل التطبيق ويخرج فقط من الشاشة الرئيسية.
 - شريط حالة داكن + Splash بهوية التطبيق.
 
+## نافذة «فتح باستخدام» (browser chooser)
+
+السبب الجذري ليس رابطًا في الواجهة، بل غلاف Capacitor: `BridgeWebViewClient` يحوّل **كل** انتقال للصفحة
+إلى نطاق غير نطاق التطبيق (`https://localhost`) إلى `Intent.ACTION_VIEW`، فيعرض أندرويد نافذة
+«فتح باستخدام» (Chrome والمتصفحات). والـ WebView لا يفتح نوافذ ثانية، لذلك `target="_blank"` و`window.open`
+وأي redirect أو عنوان يعيد الـ WebView تحميله تصل كلها إلى هناك — حتى دون أن يضغط العضو رابطًا.
+
+الإصلاح في `web/android/app/src/main/java/com/connectplus/app/MainActivity.java`
+(`installNavigationGuard`): يُستبدل عميل الـ WebView بواحد يمرّر صفحات التطبيق كما هي، ويسقط أي تحميل
+خارجي (http/https) لم يأتِ من لمسة مستخدم (`WebResourceRequest.hasGesture()`). النتيجة:
+
+- التنقل داخل التطبيق، تسجيل الدخول، العودة من الخلفية، وإعادة التشغيل لا تفتح أي متصفح.
+- الروابط الخارجية التي يضغطها العضو (رابط إعلان مثلًا) تُفتح كما هو مقصود، وبلمسة صريحة فقط.
+- ملفات `/uploads` (المرفقات، إثباتات الدفع) تُفتح داخل التطبيق لأن نطاق الـ API مضاف إلى
+  `server.allowNavigation` في `web/capacitor.config.ts` (يُشتق من `VITE_API_URL` وقت `cap sync`).
+
+**مهم**: هذا كود أصلي، فلا يصل إلى الجهاز إلا بعد `npm run sync:android` وبناء Gradle جديد — تحديث حزمة
+`dist` وحدها لا يكفي. إن ظهرت النافذة بعد التحديث فتأكد أن الـ APK أُعيد بناؤه بعد `cap sync`.
+
+ملاحظة: نافذة **المشاركة** («مشاركة باستخدام») شيء آخر تفتحه `navigator.share()` عند ضغط زر مشاركة صريح،
+وليس المتصفح.
+
 ## تسجيل الدخول بـ Google (أصلي)
 
 Google يمنع نافذة OAuth داخل الـ WebView، لذلك التطبيق لا يستخدم Google Identity Services
