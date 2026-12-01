@@ -64,7 +64,7 @@ import { ensureAiPersonas } from './aiPersonas';
 import { startRoyalCycleLoop } from './royalLevels';
 import { registerGameSocket, startGameLoop } from './game';
 import ludoRoutes from './routes/ludo';
-import { ensureLudoCosmetics, startLudoLoop } from './ludo';
+import { ensureLudoBots, ensureLudoCosmetics, startLudoBotLoop, startLudoLoop } from './ludo';
 import { startRoomGameLoop } from './roomGames';
 
 const PORT = Number(process.env.PORT || 4000);
@@ -216,6 +216,9 @@ async function bootstrap(): Promise<void> {
   await ensureLudoCosmetics().catch((error) =>
     console.error('[ludo] cosmetic seed failed', (error as Error).message)
   );
+  await ensureLudoBots().catch((error) =>
+    console.error('[ludo] bot seed failed', (error as Error).message)
+  );
   await recoverStaleCalls();
   await syncAllRoomMics();
   startBillingLoop();
@@ -223,6 +226,7 @@ async function bootstrap(): Promise<void> {
   startRoomLevelLoop();
   startGameLoop();
   startLudoLoop();
+  startLudoBotLoop();
   startRoomGameLoop();
   startRandomCallSweeper();
   startRoyalCycleLoop();

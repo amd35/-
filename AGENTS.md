@@ -393,8 +393,11 @@
   the playable board is an SVG replica of the same arrangement (exact piece coordinates).
 - **The server owns the game**: `POST /matches/:id/roll` picks the dice (`crypto.randomInt`),
   `POST /matches/:id/move` validates it against `legalMoves`. Six = extra turn, capture = extra turn, piece
-  home = extra turn, three sixes in a row pass the turn, exact roll needed to finish. Real players only —
-  there is no bot/AI opponent anywhere in this game.
+  home = extra turn, three sixes in a row pass the turn, exact roll needed to finish.
+- Computer player («لاعب آلي»): `POST /api/ludo/bot` opens a free practice table, `POST /api/ludo/matches/:id/bot`
+  seats bots in the free seats of a waiting table (host only, entry fee must be 0 — a bot has no wallet, so no
+  gold ever moves). Three reserved `is_bot` accounts (`000901…000903`, excluded from the ladder) take the
+  **yellow** base first; `startLudoBotLoop()` (1.6 s) rolls and plays the first legal piece for their turns.
 - Seats take **opposite** corners (`SEAT_COLORS` in `server/src/ludo.ts`: green TL, blue BR, red TR, yellow BL),
   so a two-player table never sits on one side. The client turns the whole board (`BOARD_ROTATION` in
   `LudoMatch.tsx`) so the viewer's own base sits in the **bottom-left** corner (the seat blue holds on the

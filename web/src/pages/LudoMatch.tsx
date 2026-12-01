@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { api } from '../lib/api';
 import { useAuth } from '../lib/auth';
@@ -57,6 +57,7 @@ export default function LudoMatch() {
   const [busy, setBusy] = useState(false);
   const [messages, setMessages] = useState<LudoMessage[]>([]);
   const [chatOpen, setChatOpen] = useState(false);
+  const [tableOpen, setTableOpen] = useState(false);
   const [profilePlayer, setProfilePlayer] = useState<LudoPlayer | null>(null);
   const [draft, setDraft] = useState('');
   const [unread, setUnread] = useState(0);
@@ -445,6 +446,20 @@ export default function LudoMatch() {
     }
   };
 
+  /** Seats the computer player in the free seats and starts the table. */
+  const addBot = async () => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      await api(`/ludo/matches/${id}/bot`, { method: 'POST' });
+      await load();
+    } catch (error) {
+      toast.push((error as Error).message, 'error');
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const introNode =
     intro && fxOn ? (
       <div className="ludo-intro" role="presentation" onClick={() => setIntro(false)}>
@@ -467,7 +482,13 @@ export default function LudoMatch() {
     return players.find((player) => player.seat === index) ?? null;
   });
 
-  const seatCard = (player: LudoPlayer | null, key: string, big = false, mine = false) => {
+  const seatCard = (
+    player: LudoPlayer | null,
+    key: string,
+    big = false,
+    mine = false,
+    trailing: ReactNode = null
+  ) => {
     if (!player) {
       return (
         <div key={key} className="lm-player empty">
@@ -484,7 +505,7 @@ export default function LudoMatch() {
         className={`lm-player ${live ? 'live' : ''}`}
         style={{ ['--seat' as string]: LUDO_COLOR_HEX[player.color] }}
       >
-        {mine ? null : (
+        {mine || player.isBot ? null : (
           <button
             type="button"
             className="lm-avatar-btn"
@@ -500,6 +521,7 @@ export default function LudoMatch() {
         <span className="lm-player-copy">
           <b>{player.displayName}</b>
           <span className="lm-player-meta">
+            {player.isBot ? 'آلي • ' : ''}
             {LUDO_COLOR_NAME[player.color]} •{' '}
             {state?.pieces?.[player.color]?.filter((pos) => pos >= 56).length ?? 0}/4
           </span>
@@ -516,6 +538,7 @@ export default function LudoMatch() {
           seatColor={LUDO_COLOR_HEX[player.color]}
           size={24}
         />
+        {trailing}
       </div>
     );
   };
@@ -529,7 +552,15 @@ export default function LudoMatch() {
         </button>
 
         <div className="lm-center">
-          <span className="lm-title">TON LUDO GOLD</span>
+          <button
+            type="button"
+            className="lm-eye"
+            onClick={() => setTableOpen(true)}
+            aria-label="الأشخاص على الطاولة"
+          >
+            <Icon name="eye" size={13} />
+            <span>{players.length} على الطاولة</span>
+          </button>
           <span className={`lm-turn ${myTurn ? 'mine' : ''}`}>
             {isWaiting
               ? 'بانتظار اللاعبين'
@@ -585,9 +616,16 @@ export default function LudoMatch() {
           ) : (
             <p className="tiny muted">غرفة عامة — ستظهر للاعبين في قائمة الطاولات.</p>
           )}
-          <button type="button" className="btn btn-ghost" onClick={() => void shareInvite()}>
-            <Icon name="send" size={15} /> دعوة صديق
-          </button>
+          <div className="lm-wait-actions">
+            <button type="button" className="btn btn-ghost" onClick={() => void shareInvite()}>
+              <Icon name="send" size={15} /> دعوة صديق
+            </button>
+            {myPlayer?.isHost && detail.match.entryFee === 0 && players.length < detail.match.maxPlayers ? (
+              <button type="button" className="btn btn-gold" disabled={busy} onClick={() => void addBot()}>
+                <Icon name="sparkle" size={15} /> العب مع لاعب آلي
+              </button>
+            ) : null}
+          </div>
           <p className="tiny muted">تبدأ المباراة تلقائياً عند اكتمال المقاعد، وتُخصم الرسوم حينها فقط.</p>
         </section>
       ) : null}
@@ -633,15 +671,6 @@ export default function LudoMatch() {
               <span className="lm-reroll-left">متبقي {rerollLeft}</span>
             </button>
 
-            <button
-              type="button"
-              className={`lm-mic ${voice.active ? (voice.micOn ? 'on' : 'off') : ''}`}
-              onClick={() => (voice.active ? voice.toggleMic() : void voice.start())}
-              aria-pressed={voice.active && voice.micOn}
-            >
-              <Icon name={voice.active && !voice.micOn ? 'micOff' : 'mic'} size={15} />
-              <span>{voice.active ? (voice.micOn ? 'المايك يعمل' : 'المايك مكتوم') : 'تشغيل المايك'}</span>
-            </button>
           </div>
 
           <span className="lm-dice-hint">
@@ -657,22 +686,30 @@ export default function LudoMatch() {
       ) : null}
 
       {myPlayer && !isWaiting && !isCancelled ? (
-        <div className="lm-me">{seatCard(myPlayer, 'me', true, true)}</div>
+        <div className="lm-me">
+          {seatCard(
+            myPlayer,
+            'me',
+            true,
+            true,
+            isPlaying ? (
+              <button
+                type="button"
+                className={`lm-mic ${voice.active ? (voice.micOn ? 'on' : 'off') : ''}`}
+                onClick={() => (voice.active ? voice.toggleMic() : void voice.start())}
+                aria-pressed={voice.active && voice.micOn}
+                aria-label="المايك"
+                title={voice.active ? (voice.micOn ? 'المايك يعمل' : 'المايك مكتوم') : 'تشغيل المايك'}
+              >
+                <Icon name={voice.active && !voice.micOn ? 'micOff' : 'mic'} size={15} />
+              </button>
+            ) : null
+          )}
+        </div>
       ) : null}
 
       {isPlaying ? (
         <div className="lm-meta">
-            <span>
-              <CurrencyIcon code="GOLD" size={13} /> رسوم {formatCoins(detail.match.entryFee)} • الجائزة{' '}
-              {formatCoins(detail.match.prize)}
-            </span>
-            <span className="tiny muted">
-              {state?.last
-                ? `آخر حركة: ${LUDO_COLOR_NAME[state.last.color]} رمى ${state.last.dice}${
-                    state.last.captured.length ? ' — أسر حجراً' : ''
-                  }`
-                : 'المباراة بدأت — دور اللاعب الأول'}
-            </span>
             <button
               type="button"
               className={`lm-fx-btn ${fxOn ? 'on' : ''}`}
@@ -757,6 +794,46 @@ export default function LudoMatch() {
             </div>
           </div>
         ) : null}
+      </Sheet>
+
+      <Sheet open={tableOpen} onClose={() => setTableOpen(false)} title="الأشخاص على الطاولة">
+        <div className="lm-watchers" dir="rtl">
+          <p className="tiny muted">
+            {detail.match.mode === 'private'
+              ? 'طاولة خاصة — من يملك الكود فقط يمكنه مشاهدتها.'
+              : 'طاولة عامة — يمكن لأي لاعب مشاهدتها من ساحة اللودو.'}
+          </p>
+          {players.map((player) => (
+            <button
+              key={player.userId}
+              type="button"
+              className="lm-watcher"
+              onClick={() => {
+                if (player.isBot) return;
+                setTableOpen(false);
+                setProfilePlayer(player);
+              }}
+            >
+              <Avatar
+                user={{ displayName: player.displayName, avatarUrl: player.avatarUrl }}
+                size={34}
+              />
+              <span className="lm-watcher-main">
+                <b>
+                  {player.displayName}
+                  {player.userId === me?.user.id ? ' (أنت)' : ''}
+                </b>
+                <span className="tiny muted">
+                  {LUDO_COLOR_NAME[player.color]} •{' '}
+                  {state?.pieces?.[player.color]?.filter((pos) => pos >= 56).length ?? 0}/4
+                </span>
+              </span>
+              {player.isBot ? <span className="lm-watcher-tag">آلي</span> : null}
+              {player.isHost ? <span className="lm-watcher-tag">المضيف</span> : null}
+              <Icon name="arrowLeft" size={15} />
+            </button>
+          ))}
+        </div>
       </Sheet>
 
       <Sheet open={chatOpen} onClose={() => setChatOpen(false)} title="دردشة الطاولة">

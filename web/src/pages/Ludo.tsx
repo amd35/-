@@ -87,6 +87,11 @@ export default function Ludo() {
     void go(() => api('/ludo/quick', { method: 'POST', body: { maxPlayers: players, fee } }));
   };
 
+  /** Free practice table with the computer player on the yellow base. */
+  const playBot = () => {
+    void go(() => api('/ludo/bot', { method: 'POST', body: { maxPlayers: players } }));
+  };
+
   const createRoom = (mode: 'public' | 'private') => {
     if (gold < fee) {
       toast.push('رصيد الذهب لا يكفي لرسوم الدخول', 'error');
@@ -112,7 +117,7 @@ export default function Ludo() {
       <div className="page ludo-page" dir="rtl">
         <section className={`ludo-hero ludo-hero-splash ${fxOn ? '' : 'calm'}`}>
           <LudoLogo />
-          <p>لودو فاخر بغرفة انتظار حقيقية — من 2 إلى 4 لاعبين، ولا يوجد لعب ضد الكمبيوتر إطلاقاً.</p>
+          <p>لودو فاخر بغرفة انتظار حقيقية — من 2 إلى 4 لاعبين، أو طاولة تدريب مجانية ضد لاعب آلي.</p>
           <span className="ludo-online">
             <span className="ludo-online-dot" aria-hidden="true" />
             {data?.online ?? 0} لاعب داخل غرف اللودو الآن
@@ -239,6 +244,9 @@ export default function Ludo() {
                 ابحث عن طاولة ▶
               </button>
               <div className="ludo-actions">
+                <button type="button" onClick={playBot} disabled={busy}>
+                  <Icon name="sparkle" size={15} /> لاعب آلي
+                </button>
                 <button type="button" onClick={() => createRoom('public')} disabled={busy}>
                   <Icon name="users" size={15} /> غرفة عامة
                 </button>

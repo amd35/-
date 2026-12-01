@@ -68,6 +68,7 @@ interface PlayerRow {
   result: string | null;
   display_name: string | null;
   avatar_url: string | null;
+  is_bot: boolean | null;
 }
 
 export interface LudoState {
@@ -215,7 +216,7 @@ async function activeMatchFor(userId: string): Promise<MatchRow | null> {
 
 async function matchPlayers(matchId: string, client?: PoolClient): Promise<PlayerRow[]> {
   const sql = `SELECT p.user_id, p.color, p.seat, p.paid, p.pieces_home, p.result,
-                      u.display_name, u.avatar_url
+                      u.display_name, u.avatar_url, u.is_bot
                  FROM ludo_players p JOIN users u ON u.id = p.user_id
                 WHERE p.match_id = $1
                 ORDER BY p.seat ASC`;
@@ -291,6 +292,135 @@ function emitUpdate(playerIds: string[], match: { id: string; status: string; tu
     turnUserId: match.turnUserId ?? null,
     state: state ?? null,
   });
+}
+
+/* --------------------------------------------------------- computer player */
+
+/**
+ * Reserved accounts that fill a table so a member can play alone. They are real
+ * `users` rows flagged `is_bot` (hidden from discovery, lists and the ladder), so
+ * seats, turns, realtime updates and the money-free practice table work unchanged.
+ * A bot table is always free — a bot has no wallet, so no gold ever moves.
+ */
+const LUDO_BOT_SEEDS = [
+  { username: '000901', displayName: 'لاعب آلي ١' },
+  { username: '000902', displayName: 'لاعب آلي ٢' },
+  { username: '000903', displayName: 'لاعب آلي ٣' },
+];
+
+/** Bots take the yellow base first, so a two-seat table puts the bot on yellow. */
+const BOT_SEAT_ORDER = [3, 2, 1, 0];
+
+export async function ensureLudoBots(): Promise<string[]> {
+  const ids: string[] = [];
+  for (const seed of LUDO_BOT_SEEDS) {
+    const row = await one<{ id: string }>(
+      `INSERT INTO users (username, display_name, bio, gender, is_bot, provider)
+       VALUES ($1, $2, 'لاعب آلي في TON LUDO GOLD', 'male', true, 'bot')
+       ON CONFLICT (username) DO UPDATE SET is_bot = true, display_name = EXCLUDED.display_name
+       RETURNING id`,
+      [seed.username, seed.displayName]
+    );
+    if (row) ids.push(row.id);
+  }
+  return ids;
+}
+
+/** Seats the computer players in every free seat of a waiting table and starts it. */
+export async function addLudoBots(userId: string, matchId: string) {
+  await assertPlayable(userId);
+  const bots = await ensureLudoBots();
+  const outcome = await tx(async (c) => {
+    const found = await c.query<MatchRow>('SELECT * FROM ludo_matches WHERE id = $1 FOR UPDATE', [matchId]);
+    const match = found.rows[0];
+    if (!match) throw new HttpError(404, 'المباراة غير موجودة', 'match_not_found');
+    if (match.status !== 'waiting') throw new HttpError(409, 'المباراة بدأت بالفعل', 'match_started');
+    if (match.host_id !== userId) throw new HttpError(403, 'صاحب الطاولة فقط يضيف لاعباً آلياً', 'not_host');
+    if (Number(match.entry_fee) > 0) {
+      throw new HttpError(409, 'اللعب مع اللاعب الآلي مجاني — افتح طاولة بلا رسوم', 'bot_requires_free_table');
+    }
+    const players = await matchPlayers(matchId, c);
+    const taken = new Set(players.map((player) => player.seat));
+    const free = BOT_SEAT_ORDER.filter((seat) => !taken.has(seat));
+    const need = Math.min(
+      Math.max(0, Number(match.max_players) - players.length),
+      free.length,
+      bots.length
+    );
+    for (let index = 0; index < need; index += 1) {
+      await c.query(
+        `INSERT INTO ludo_players (match_id, user_id, color, seat) VALUES ($1, $2, $3, $4)
+         ON CONFLICT DO NOTHING`,
+        [matchId, bots[index], colorForSeat(free[index]), free[index]]
+      );
+    }
+    const started = await startMatchTx(c, match);
+    return {
+      matchId: match.id,
+      status: started ? ('playing' as const) : ('waiting' as const),
+      players: started?.players ?? players.map((player) => player.user_id),
+      turnUserId: started?.turnUserId ?? null,
+      state: started?.state ?? null,
+    };
+  });
+  emitUpdate(outcome.players, { id: outcome.matchId, status: outcome.status, turnUserId: outcome.turnUserId }, outcome.state);
+  return outcome;
+}
+
+/** Opens a free practice table with the computer players in the free seats. */
+export async function quickBotMatch(userId: string, input: { maxPlayers?: unknown } = {}) {
+  await assertPlayable(userId);
+  const active = await activeMatchFor(userId);
+  if (active) return { matchId: active.id, status: active.status, mode: active.mode, code: active.code };
+  const maxPlayers = clampPlayers(input.maxPlayers);
+  const created = await tx(async (c) => {
+    const match = await c.query<MatchRow>(
+      `INSERT INTO ludo_matches (mode, host_id, max_players, entry_fee) VALUES ('public', $1, $2, 0) RETURNING *`,
+      [userId, maxPlayers]
+    );
+    await c.query(`INSERT INTO ludo_players (match_id, user_id, color, seat) VALUES ($1, $2, 'green', 0)`, [
+      match.rows[0].id,
+      userId,
+    ]);
+    return match.rows[0];
+  });
+  return addLudoBots(userId, created.id);
+}
+
+/**
+ * Plays the computer seats: roll, then the first legal piece, a beat apart so the
+ * table shows the dice before the piece slides. Every refusal is swallowed — the
+ * next tick retries, and the board itself always comes from the server.
+ */
+export function startLudoBotLoop(): ReturnType<typeof setInterval> {
+  return setInterval(() => {
+    void (async () => {
+      try {
+        const due = await q<MatchRow>(
+          `SELECT m.* FROM ludo_matches m JOIN users u ON u.id = m.turn_user_id
+            WHERE m.status = 'playing' AND u.is_bot = true
+            LIMIT 20`
+        );
+        for (const match of due) {
+          const turnUserId = match.turn_user_id;
+          if (!turnUserId) continue;
+          try {
+            const state = match.state as LudoState;
+            if (state.dice === null) {
+              await rollLudoDice(turnUserId, match.id);
+            } else {
+              const moves = legalMoves(state, state.turn, state.dice);
+              if (moves.length) await moveLudoPiece(turnUserId, match.id, moves[0]);
+            }
+          } catch {
+            // Not its turn any more (a human moved first) — the next tick re-reads.
+          }
+        }
+      } catch (error) {
+        console.error('[ludo] bot loop failed', (error as Error).message);
+      }
+    })();
+  }, 1600);
 }
 
 /* --------------------------------------------------------------- cosmetics */
@@ -511,7 +641,7 @@ export async function ludoLobby(userId: string) {
               count(*)::text AS wins,
               (SELECT count(*)::text FROM ludo_players gp WHERE gp.user_id = m.winner_id) AS played
          FROM ludo_matches m JOIN users u ON u.id = m.winner_id
-        WHERE m.status = 'finished' AND m.winner_id IS NOT NULL
+        WHERE m.status = 'finished' AND m.winner_id IS NOT NULL AND u.is_bot = false
         GROUP BY m.winner_id, u.display_name, u.avatar_url
         ORDER BY count(*) DESC
         LIMIT 10`
@@ -824,6 +954,7 @@ export async function ludoMatchDetail(matchId: string, userId: string) {
       seat: Number(player.seat),
       piecesHome: Number(player.pieces_home),
       result: player.result,
+      isBot: Boolean(player.is_bot),
       isHost: player.user_id === match.host_id,
       skin: skins[player.user_id] ?? {},
     })),

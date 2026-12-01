@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { reqUser, requireAuth } from '../auth';
 import { asyncHandler, HttpError, isUuid } from '../utils';
 import {
+  addLudoBots,
   buyLudoCosmetic,
   createLudoRoom,
   equipLudoCosmetic,
@@ -12,6 +13,7 @@ import {
   ludoMatchDetail,
   moveLudoPiece,
   postLudoMessage,
+  quickBotMatch,
   quickLudoMatch,
   rerollLudoDice,
   rollLudoDice,
@@ -48,6 +50,14 @@ router.post(
   })
 );
 
+/** Practice table against the computer player (always free). */
+router.post(
+  '/bot',
+  asyncHandler(async (req, res) => {
+    res.json(await quickBotMatch(reqUser(req).id, { maxPlayers: req.body?.maxPlayers }));
+  })
+);
+
 router.post(
   '/rooms',
   asyncHandler(async (req, res) => {
@@ -79,6 +89,14 @@ router.get(
   '/matches/:id',
   asyncHandler(async (req, res) => {
     res.json(await ludoMatchDetail(uuidParam(req.params.id), reqUser(req).id));
+  })
+);
+
+/** Seats the computer player in the free seats of a waiting table. */
+router.post(
+  '/matches/:id/bot',
+  asyncHandler(async (req, res) => {
+    res.json(await addLudoBots(reqUser(req).id, uuidParam(req.params.id)));
   })
 );
 

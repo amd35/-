@@ -965,6 +965,80 @@
   gap: 5px;
 }
 
+/* eye over the table: who is on it ---------------------------------------- */
+.lm-eye {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 207, 64, 0.4);
+  background: rgba(255, 199, 92, 0.1);
+  color: #ffd76a;
+  font: inherit;
+  font-size: 10px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.lm-wait-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+}
+
+.lm-watchers {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.lm-watcher {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.04);
+  color: #fff;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.lm-watcher-main {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  flex: 1;
+  min-width: 0;
+}
+
+.lm-watcher-main b {
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.lm-watcher-tag {
+  font-size: 9px;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #ffe9a8, #ffc107);
+  color: #1a1206;
+}
+
+/* the mic sits inside my own name bar */
+.lm-player .lm-mic {
+  padding: 5px 7px;
+  border-radius: 10px;
+}
+
 /* result -------------------------------------------------------------------- */
 .lm-result {
   display: flex;

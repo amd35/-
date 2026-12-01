@@ -70,6 +70,8 @@ export interface LudoPlayer {
   seat: number;
   piecesHome: number;
   result: string | null;
+  /** Computer player (a free practice table). */
+  isBot: boolean;
   isHost: boolean;
   skin: LudoSkin;
 }
