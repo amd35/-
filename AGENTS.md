@@ -486,6 +486,11 @@
   heartbeat, and a full 2-seat round played to a winner): 27/27 and 10/10 checks, accounts deleted. The search
   sheet was captured in the preview at the 400px viewport.
 
+- Invites stay inside the app: «نسخ دعوة صديق» on the table copies the room code/link
+  (`web/src/lib/invite.ts` → `copyInvite` / `appLink`) and shows it in the app. The Ludo screens must never call
+  `navigator.share()`, `window.open()` or a `target="_blank"` link — Android hands those to the system
+  share/intent chooser («فتح باستخدام»: Chrome, browsers, other apps) and pulls the player out of the table.
+
 ### Ludo screens — the visual layer
 - Three screens follow the reference artwork: the selection sheet (`web/src/pages/Ludo.tsx`), the match-up screen
   (`web/src/components/ludo/LudoVsScreen.tsx`: wordmark + dice badge, coin pedestal, VS arena, invite actions) and
@@ -501,7 +506,6 @@
   seat 3 (`SEAT_COLORS`), so index-based lookups leave the opponent card empty.
 - Verified in the preview at the 400px viewport: no horizontal overflow on the three screens, the live table
   (4 seats) fits one screen, and the die settles on the server's number.
-
 ## Status link (رابط الحالة) referral bonus
 - Every member's share link is `<origin>/?ref=<account ID>`; the code is the numeric `users.username` and the
   owner earns `REFERRAL_REWARD = 50_000` diamonds for each **new account** that signs up through it.

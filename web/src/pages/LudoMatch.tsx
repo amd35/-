@@ -13,6 +13,7 @@ import { LudoWinEffects } from '../components/ludo/LudoWinEffects';
 import type { LudoFxEvent } from '../components/ludo/LudoFxLayer';
 import { LudoReactionLayer, LUDO_REACTIONS, type LudoReaction } from '../components/ludo/LudoReactions';
 import { useLudoEffects } from '../lib/ludoFx';
+import { appLink, copyInvite } from '../lib/invite';
 import { useLudoVoice } from '../lib/ludoVoice';
 import { playCapture, playDiceLand, playDiceRoll, playHome, playMove, playWin } from '../lib/ludoSound';
 import {
@@ -499,30 +500,22 @@ export default function LudoMatch() {
   const copyCode = async () => {
     const code = detail?.match.code;
     if (!code) return;
-    try {
-      await navigator.clipboard.writeText(code);
-      toast.push('تم نسخ كود الغرفة', 'success');
-    } catch {
-      toast.push(`كود الغرفة: ${code}`, 'info');
-    }
+    if (await copyInvite(code)) toast.push('تم نسخ كود الغرفة', 'success');
+    else toast.push(`كود الغرفة: ${code}`, 'info');
   };
 
+  /**
+   * The invite is copied and stays in the app: `navigator.share()` would hand it to
+   * the Android chooser («فتح باستخدام») and pull the player out of the table.
+   */
   const shareInvite = async () => {
     const code = detail?.match.code;
-    const url = `${window.location.origin}/ludo`;
-    try {
-      if (navigator.share) {
-        await navigator.share({
-          title: 'TON LUDO GOLD',
-          text: code ? `كود غرفتي ${code} — تعال نلعب لودو!` : 'تعال نلعب TON LUDO GOLD!',
-          url,
-        });
-        return;
-      }
-      await navigator.clipboard.writeText(code ? `${code} — ${url}` : url);
-      toast.push('تم نسخ دعوة اللعب', 'success');
-    } catch {
-      toast.push(code ? `كود الغرفة: ${code}` : url, 'info');
+    const link = appLink('/ludo');
+    const text = code ? `كود غرفتي ${code} — تعال نلعب لودو! ${link}` : `تعال نلعب TON LUDO GOLD! ${link}`;
+    if (await copyInvite(text)) {
+      toast.push(code ? 'تم نسخ الدعوة — الصقها في دردشة صديقك' : 'تم نسخ رابط اللعبة', 'success');
+    } else {
+      toast.push(code ? `كود الغرفة: ${code}` : link, 'info');
     }
   };
 
@@ -896,7 +889,7 @@ export default function LudoMatch() {
             <Icon name="eye" size={15} /> الأشخاص على الطاولة ({watchers} مشاهد)
           </button>
           <button type="button" className="btn btn-ghost" onClick={() => void shareInvite()}>
-            <Icon name="send" size={15} /> دعوة صديق
+            <Icon name="copy" size={15} /> نسخ دعوة صديق
           </button>
           <button type="button" className="btn btn-ghost" onClick={() => void leave()}>
             <Icon name="logout" size={15} /> {isPlaying ? 'مغادرة (خسارة)' : 'إغلاق الغرفة'}

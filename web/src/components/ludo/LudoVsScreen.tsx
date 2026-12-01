@@ -159,7 +159,7 @@ export function LudoVsScreen({
         )}
         <div className="lg-vs-actions">
           <button type="button" className="lg-chip" onClick={onShare}>
-            <Icon name="send" size={14} /> دعوة صديق
+            <Icon name="copy" size={14} /> نسخ دعوة صديق
           </button>
           {isHost && entryFee === 0 && filled < maxPlayers ? (
             <button type="button" className="lg-chip gold" disabled={busy} onClick={onAddBot}>
