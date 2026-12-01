@@ -1,0 +1,142 @@
+import { useEffect, useRef, useState } from 'react';
+import type { LudoArt } from '../../lib/ludoTypes';
+
+/** Rotation that brings a face of the cube towards the viewer. */
+const FACE_ROTATION: Record<number, string> = {
+  1: 'rotateX(0deg) rotateY(0deg)',
+  2: 'rotateX(-90deg) rotateY(0deg)',
+  3: 'rotateX(0deg) rotateY(-90deg)',
+  4: 'rotateX(0deg) rotateY(90deg)',
+  5: 'rotateX(90deg) rotateY(0deg)',
+  6: 'rotateX(0deg) rotateY(180deg)',
+};
+
+/** Cube faces: opposite faces always sum to 7, exactly like a real die. */
+const FACES: { value: number; placement: string }[] = [
+  { value: 1, placement: 'translateZ(var(--dice-half))' },
+  { value: 6, placement: 'rotateY(180deg) translateZ(var(--dice-half))' },
+  { value: 3, placement: 'rotateY(90deg) translateZ(var(--dice-half))' },
+  { value: 4, placement: 'rotateY(-90deg) translateZ(var(--dice-half))' },
+  { value: 2, placement: 'rotateX(90deg) translateZ(var(--dice-half))' },
+  { value: 5, placement: 'rotateX(-90deg) translateZ(var(--dice-half))' },
+];
+
+/** Grid position (row, column) of every pip on a 3×3 face. */
+const PIPS: Record<number, [number, number][]> = {
+  1: [[2, 2]],
+  2: [[1, 1], [3, 3]],
+  3: [[1, 1], [2, 2], [3, 3]],
+  4: [[1, 1], [1, 3], [3, 1], [3, 3]],
+  5: [[1, 1], [1, 3], [2, 2], [3, 1], [3, 3]],
+  6: [[1, 1], [1, 3], [2, 1], [2, 3], [3, 1], [3, 3]],
+};
+
+/** The die must keep tumbling at least this long, even on a fast response. */
+const MIN_TUMBLE_MS = 620;
+
+interface Props {
+  /** Dice value the server rolled — the face always settles on exactly this number. */
+  value: number | null;
+  rolling?: boolean;
+  art?: LudoArt;
+  /** Colour of the player throwing, used for the ambient glow. */
+  seatColor?: string;
+  size?: number;
+  ready?: boolean;
+  disabled?: boolean;
+  mini?: boolean;
+  onClick?: () => void;
+}
+
+export function LudoDice3D({
+  value,
+  rolling = false,
+  art = {},
+  seatColor,
+  size = 58,
+  ready = false,
+  disabled = false,
+  mini = false,
+  onClick,
+}: Props) {
+  const [shown, setShown] = useState<number>(value ?? 1);
+  const [tumbling, setTumbling] = useState(false);
+  const [landing, setLanding] = useState(false);
+  const rollStart = useRef(0);
+  const timer = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (rolling) {
+      rollStart.current = performance.now();
+      setTumbling(true);
+      setLanding(false);
+      return undefined;
+    }
+    if (value === null) {
+      setTumbling(false);
+      return undefined;
+    }
+    const elapsed = rollStart.current ? performance.now() - rollStart.current : MIN_TUMBLE_MS;
+    const wait = Math.max(0, MIN_TUMBLE_MS - elapsed);
+    timer.current = window.setTimeout(() => {
+      setShown(value);
+      setTumbling(false);
+      setLanding(true);
+      window.setTimeout(() => setLanding(false), 340);
+    }, wait);
+    return () => {
+      if (timer.current) window.clearTimeout(timer.current);
+    };
+  }, [rolling, value]);
+
+  const style = {
+    '--dice-size': `${size}px`,
+    '--dice-half': `${size / 2}px`,
+    '--dice-light': art.light ?? '#fffdf5',
+    '--dice-dark': art.dark ?? '#c9a227',
+    '--dice-glow': art.glow ?? '#ffd166',
+    '--dice-seat': seatColor ?? '#ffd166',
+  } as React.CSSProperties;
+
+  const cube = (
+    <span
+      className={`ludo-dice3d-cube ${tumbling ? 'tumbling' : ''} ${landing ? 'landing' : ''}`}
+      style={{ transform: FACE_ROTATION[shown] ?? FACE_ROTATION[1] }}
+    >
+      {FACES.map((face) => (
+        <span key={face.value} className="ludo-dice3d-face" style={{ transform: face.placement }}>
+          {Array.from({ length: 9 }, (_, index) => {
+            const row = Math.floor(index / 3) + 1;
+            const column = (index % 3) + 1;
+            const pip = PIPS[face.value].some(([r, c]) => r === row && c === column);
+            return <span key={index} className={`ludo-dice3d-pip ${pip ? 'on' : ''}`} />;
+          })}
+        </span>
+      ))}
+    </span>
+  );
+
+  const skinClass = `style-${art.style ?? 'classic'}`;
+
+  if (mini) {
+    return (
+      <span className={`ludo-dice3d mini ${skinClass}`} style={style} aria-hidden="true">
+        {cube}
+      </span>
+    );
+  }
+
+  return (
+    <button
+      type="button"
+      className={`ludo-dice3d ${skinClass} ${ready ? 'ready' : ''}`}
+      style={style}
+      onClick={onClick}
+      disabled={disabled}
+      aria-label="رمي النرد"
+    >
+      {cube}
+      <span className="ludo-dice3d-shadow" aria-hidden="true" />
+    </button>
+  );
+}

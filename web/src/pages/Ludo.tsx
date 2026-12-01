@@ -7,6 +7,8 @@ import { Avatar, formatCoins, formatCoinsCompact, Icon, Sheet, Spinner, useToast
 import { AppShell } from '../components/AppShell';
 import { CurrencyIcon } from '../components/CurrencyIcon';
 import { LudoShop } from '../components/ludo/LudoShop';
+import { LudoLogo } from '../components/ludo/LudoLogo';
+import { useLudoEffects } from '../lib/ludoFx';
 import type { LudoLobby } from '../lib/ludoTypes';
 
 /** TON LUDO GOLD lobby — real players only, 2 to 4 seats per table. */
@@ -24,6 +26,7 @@ export default function Ludo() {
   const [joinOpen, setJoinOpen] = useState(false);
   const [joinCode, setJoinCode] = useState('');
   const [shopOpen, setShopOpen] = useState(false);
+  const [fxOn, setFxOn] = useLudoEffects();
 
   const load = useCallback(async () => {
     try {
@@ -107,20 +110,13 @@ export default function Ludo() {
   return (
     <AppShell title="TON LUDO GOLD" subtitle="لودو أونلاين مع لاعبين حقيقيين" active="games">
       <div className="page ludo-page" dir="rtl">
-        <section className="ludo-hero">
-          <div className="ludo-hero-art">
-            <img src="/games/ludo-board.jpg" alt="لوحة TON LUDO GOLD" loading="lazy" />
-            <span className="ludo-hero-shine" aria-hidden="true" />
-          </div>
-          <div className="ludo-hero-copy">
-            <span className="ludo-hero-tag">GOLD EDITION</span>
-            <h1>TON LUDO GOLD</h1>
-            <p>لودو فاخر بغرفة انتظار حقيقية — من 2 إلى 4 لاعبين، ولا يوجد لعب ضد الكمبيوتر إطلاقاً.</p>
-            <span className="ludo-online">
-              <span className="ludo-online-dot" aria-hidden="true" />
-              {data?.online ?? 0} لاعب داخل غرف اللودو الآن
-            </span>
-          </div>
+        <section className={`ludo-hero ludo-hero-splash ${fxOn ? '' : 'calm'}`}>
+          <LudoLogo />
+          <p>لودو فاخر بغرفة انتظار حقيقية — من 2 إلى 4 لاعبين، ولا يوجد لعب ضد الكمبيوتر إطلاقاً.</p>
+          <span className="ludo-online">
+            <span className="ludo-online-dot" aria-hidden="true" />
+            {data?.online ?? 0} لاعب داخل غرف اللودو الآن
+          </span>
         </section>
 
         {loading && !data ? (
@@ -147,7 +143,15 @@ export default function Ludo() {
                 <span>فوز من {data?.stats.played ?? 0}</span>
               </div>
               <button type="button" className="ludo-shop-btn" onClick={() => setShopOpen(true)}>
-                <Icon name="sparkle" size={16} /> المتجر
+                <Icon name="sparkle" size={16} /> متجر القطع والنردات
+              </button>
+              <button
+                type="button"
+                className={`ludo-fx-toggle ${fxOn ? 'on' : ''}`}
+                onClick={() => setFxOn(!fxOn)}
+                aria-pressed={fxOn}
+              >
+                <Icon name={fxOn ? 'volume' : 'volumeOff'} size={15} /> المؤثرات {fxOn ? 'مفعّلة' : 'متوقفة'}
               </button>
             </section>
 
@@ -345,6 +349,7 @@ export default function Ludo() {
         onClose={() => setShopOpen(false)}
         cosmetics={data?.shop.cosmetics ?? []}
         diamonds={data?.shop.diamonds ?? 0}
+        gold={data?.shop.gold ?? 0}
         onChanged={() => void load()}
       />
     </AppShell>

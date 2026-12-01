@@ -13,6 +13,7 @@ import { captureStatusRef } from './lib/statusLink';
 import './styles.css';
 import './game.css';
 import './ludo.css';
+import './ludo-fx.css';
 import './lucky.css';
 import './country.css';
 import './giftBoutique.css';

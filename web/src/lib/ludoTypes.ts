@@ -32,10 +32,35 @@ export interface LudoState {
   last: LudoLastMove | null;
 }
 
-export interface LudoSkin {
-  dice?: { light?: string; dark?: string; glow?: string };
-  piece?: { light?: string; dark?: string; glow?: string };
+export interface LudoArt {
+  light?: string;
+  dark?: string;
+  glow?: string;
+  /** Visual treatment of the cosmetic: classic | gold | crystal | rare | royal | neon | legendary … */
+  style?: string;
 }
+
+export interface LudoSkin {
+  dice?: LudoArt;
+  piece?: LudoArt;
+  effect?: LudoArt;
+}
+
+/** Piece colours sit at the four corners of the board (green TL, red TR, blue BR, yellow BL). */
+export const LUDO_BASE_ORIGIN: Record<LudoColor, Cell> = {
+  green: [0, 0],
+  red: [9, 0],
+  blue: [9, 9],
+  yellow: [0, 9],
+};
+
+/** Where a piece sits inside its colour's centre triangle once it reached home. */
+export const LUDO_HOME_SPOT: Record<LudoColor, Cell> = {
+  green: [6.55, 7.5],
+  red: [7.5, 6.55],
+  blue: [8.45, 7.5],
+  yellow: [7.5, 8.45],
+};
 
 export interface LudoPlayer {
   userId: string;
@@ -88,9 +113,10 @@ export interface LudoCosmetic {
   id: string;
   slug: string;
   name: string;
-  kind: 'dice' | 'piece';
+  kind: 'dice' | 'piece' | 'effect';
   price: number;
-  art: { light?: string; dark?: string; glow?: string };
+  currency: 'diamond' | 'gold';
+  art: LudoArt;
   owned: boolean;
   equipped: boolean;
 }
@@ -136,7 +162,7 @@ export interface LudoLobby {
     hostName: string;
     hostAvatar: string | null;
   }[];
-  shop: { cosmetics: LudoCosmetic[]; diamonds: number };
+  shop: { cosmetics: LudoCosmetic[]; diamonds: number; gold: number };
   board: LudoBoardGeometry;
 }
 

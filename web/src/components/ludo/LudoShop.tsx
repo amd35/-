@@ -10,29 +10,35 @@ interface Props {
   onClose: () => void;
   cosmetics: LudoCosmetic[];
   diamonds: number;
+  gold: number;
   onChanged: () => void;
 }
 
-const KIND_LABEL: Record<LudoCosmetic['kind'], string> = {
-  dice: 'النرد',
-  piece: 'الأحجار',
-};
+const GROUPS: { kind: LudoCosmetic['kind']; label: string; hint: string }[] = [
+  { kind: 'piece', label: 'القطع', hint: 'قطع كريستالية وذهبية ونادرة تتحرك على اللوحة' },
+  { kind: 'dice', label: 'النرد', hint: 'نرد ثلاثي الأبعاد يدور ويتدحرج عند كل رمية' },
+  { kind: 'effect', label: 'تأثيرات الفوز', hint: 'انفجار ذهبي وألعاب نارية عند إعلان الفائز' },
+];
 
-/** In-game cosmetic store: bought with diamonds, equipped per kind. */
-export function LudoShop({ open, onClose, cosmetics, diamonds, onChanged }: Props) {
+/** In-game cosmetic store: bought with gold or diamonds, equipped per kind. */
+export function LudoShop({ open, onClose, cosmetics, diamonds, gold, onChanged }: Props) {
   const toast = useToast();
   const navigate = useNavigate();
   const [busy, setBusy] = useState<string | null>(null);
 
   const act = async (item: LudoCosmetic) => {
     if (busy) return;
+    const balance = item.currency === 'gold' ? gold : diamonds;
+    if (!item.owned && item.price > balance) {
+      toast.push(
+        item.currency === 'gold' ? 'رصيد الذهب لا يكفي لهذا العنصر' : 'رصيد الماس لا يكفي — اشحن محفظتك أولاً',
+        'error'
+      );
+      return;
+    }
     setBusy(item.id);
     try {
       if (!item.owned) {
-        if (item.price > diamonds) {
-          toast.push('رصيد الماس لا يكفي — اشحن محفظتك أولاً', 'error');
-          return;
-        }
         await api(`/ludo/shop/${item.id}/buy`, { method: 'POST' });
         toast.push(`تم شراء «${item.name}»`, 'success');
       } else {
@@ -48,33 +54,40 @@ export function LudoShop({ open, onClose, cosmetics, diamonds, onChanged }: Prop
   };
 
   return (
-    <Sheet open={open} onClose={onClose} title="متجر TON LUDO GOLD">
+    <Sheet open={open} onClose={onClose} title="متجر القطع والنردات">
       <div className="ludo-shop" dir="rtl">
         <div className="ludo-shop-wallet">
           <span>
-            <CurrencyIcon code="DIAMOND" size={18} /> {formatCoinsCompact(diamonds)} ماس
+            <CurrencyIcon code="GOLD" size={18} /> {formatCoinsCompact(gold)}
+          </span>
+          <span>
+            <CurrencyIcon code="DIAMOND" size={18} /> {formatCoinsCompact(diamonds)}
           </span>
           <button type="button" className="btn btn-ghost btn-sm" onClick={() => navigate('/wallet')}>
             شحن المحفظة
           </button>
         </div>
         <p className="tiny muted">
-          العناصر تجميلية فقط — لا تمنح أي أفضلية في اللعب. تُخصم قيمتها من رصيد الماس بعد تأكيد الشراء،
-          والشحن يتم من خلال متجر التطبيق ونظام الدفع الحالي.
+          العناصر تجميلية فقط — لا تمنح أي أفضلية في اللعب. تُخصم قيمتها من رصيد العملة المكتوبة على العنصر،
+          والملكية تُحفظ في حسابك وتظهر لكل خصومك على الطاولة.
         </p>
 
-        {(['dice', 'piece'] as const).map((kind) => (
-          <div key={kind} className="ludo-shop-group">
-            <h4>{KIND_LABEL[kind]}</h4>
-            <div className="ludo-shop-grid">
-              {cosmetics
-                .filter((item) => item.kind === kind)
-                .map((item) => (
+        {GROUPS.map((group) => {
+          const items = cosmetics.filter((item) => item.kind === group.kind);
+          if (!items.length) return null;
+          return (
+            <div key={group.kind} className="ludo-shop-group">
+              <h4>{group.label}</h4>
+              <p className="tiny muted ludo-shop-hint">{group.hint}</p>
+              <div className="ludo-shop-grid">
+                {items.map((item) => (
                   <article key={item.id} className={`ludo-shop-card ${item.equipped ? 'on' : ''}`}>
                     <span
-                      className="ludo-shop-swatch"
+                      className={`ludo-shop-swatch kind-${item.kind} style-${item.art.style ?? 'classic'}`}
                       style={{
-                        background: `radial-gradient(circle at 35% 30%, ${item.art.light ?? '#fff'}, ${item.art.dark ?? '#c9a227'})`,
+                        background: `radial-gradient(circle at 35% 28%, ${item.art.light ?? '#fff'}, ${
+                          item.art.dark ?? '#c9a227'
+                        })`,
                         boxShadow: `0 0 16px ${item.art.glow ?? '#ffd166'}66`,
                       }}
                     />
@@ -82,10 +95,13 @@ export function LudoShop({ open, onClose, cosmetics, diamonds, onChanged }: Prop
                     <span className="ludo-shop-price">
                       {item.owned ? (
                         item.equipped ? 'مجهّز' : 'مملوك'
-                      ) : (
+                      ) : item.price > 0 ? (
                         <>
-                          <CurrencyIcon code="DIAMOND" size={13} /> {formatCoins(item.price)}
+                          <CurrencyIcon code={item.currency === 'gold' ? 'GOLD' : 'DIAMOND'} size={13} />{' '}
+                          {formatCoins(item.price)}
                         </>
+                      ) : (
+                        'مجاني'
                       )}
                     </span>
                     <button
@@ -98,9 +114,10 @@ export function LudoShop({ open, onClose, cosmetics, diamonds, onChanged }: Prop
                     </button>
                   </article>
                 ))}
+              </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
     </Sheet>
   );

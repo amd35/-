@@ -6,9 +6,17 @@ import { useRealtime } from '../lib/realtime';
 import { Avatar, formatCoins, Icon, Sheet, Spinner, useToast } from '../lib/ui';
 import { CurrencyIcon } from '../components/CurrencyIcon';
 import { LudoBoard } from '../components/ludo/LudoBoard';
+import { LudoDice3D } from '../components/ludo/LudoDice3D';
+import { LudoLogo } from '../components/ludo/LudoLogo';
+import { LudoWinEffects } from '../components/ludo/LudoWinEffects';
+import type { LudoFxEvent } from '../components/ludo/LudoFxLayer';
+import { useLudoEffects } from '../lib/ludoFx';
+import { playCapture, playDiceLand, playDiceRoll, playHome, playWin } from '../lib/ludoSound';
 import {
+  cellFor,
   LUDO_COLOR_HEX,
   LUDO_COLOR_NAME,
+  LUDO_HOME_SPOT,
   type LudoMatchDetail,
   type LudoMessage,
   type LudoState,
@@ -27,15 +35,6 @@ function legalMoves(state: LudoState, color: keyof LudoState['pieces'], dice: nu
   });
   return moves;
 }
-
-const DICE_PIPS: Record<number, [number, number][]> = {
-  1: [[50, 50]],
-  2: [[28, 28], [72, 72]],
-  3: [[26, 26], [50, 50], [74, 74]],
-  4: [[30, 30], [70, 30], [30, 70], [70, 70]],
-  5: [[30, 30], [70, 30], [50, 50], [30, 70], [70, 70]],
-  6: [[30, 26], [70, 26], [30, 50], [70, 50], [30, 74], [70, 74]],
-};
 
 export default function LudoMatch() {
   const { id = '' } = useParams();
@@ -57,6 +56,24 @@ export default function LudoMatch() {
   const lastRefresh = useRef(0);
   const statusRef = useRef<string>('');
   const turnSecondsRef = useRef(25);
+
+  const [fxOn, setFxOn] = useLudoEffects();
+  const [rolling, setRolling] = useState(false);
+  const [diceFace, setDiceFace] = useState<number | null>(null);
+  const [fx, setFx] = useState<LudoFxEvent[]>([]);
+  const [intro, setIntro] = useState(() => {
+    try {
+      return !window.sessionStorage.getItem('yalal.ludo-intro');
+    } catch {
+      return true;
+    }
+  });
+  const fxId = useRef(0);
+  const fxKey = useRef('');
+  const fxSeen = useRef(false);
+  const shownDice = useRef(0);
+  const lastMoveKey = useRef('');
+  const rollTimer = useRef<number | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -88,6 +105,91 @@ export default function LudoMatch() {
     const timer = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(timer);
   }, []);
+
+  // Cinematic wordmark, once per session when the table opens.
+  useEffect(() => {
+    if (!intro) return;
+    try {
+      window.sessionStorage.setItem('yalal.ludo-intro', '1');
+    } catch {
+      // Private mode — the intro simply plays again next visit.
+    }
+    const timer = window.setTimeout(() => setIntro(false), 2100);
+    return () => window.clearTimeout(timer);
+  }, [intro]);
+
+  // The die always settles on the number the server rolled — never a client guess.
+  // A roll and the move that follows can arrive in the same batch (the server's own
+  // turn loop does exactly that), so the value is read from the pending dice first
+  // and from the last server move otherwise.
+  useEffect(() => {
+    const move = state?.last;
+    const moveKey = move ? `${move.color}-${move.piece}-${move.from}-${move.to}-${move.dice}` : '';
+    const isNewMove = moveKey !== lastMoveKey.current;
+    lastMoveKey.current = moveKey;
+
+    const rolled = state?.dice ?? (isNewMove ? move?.dice ?? null : null);
+    if (rolled === null || rolled === shownDice.current) return;
+    shownDice.current = rolled;
+    setDiceFace(rolled);
+    if (rolling) return;
+    setRolling(true);
+    // The settle timer lives in a ref: a later render must not cancel it, or the
+    // die would keep tumbling and never show its number.
+    if (rollTimer.current) window.clearTimeout(rollTimer.current);
+    rollTimer.current = window.setTimeout(() => setRolling(false), 620);
+  }, [state?.dice, state?.last, rolling]);
+
+  useEffect(
+    () => () => {
+      if (rollTimer.current) window.clearTimeout(rollTimer.current);
+    },
+    []
+  );
+
+  // Capture explosions and home-entry light, for my move and the opponents'.
+  useEffect(() => {
+    const last = state?.last;
+    const board = detail?.board;
+    if (!board) return;
+    const key = last ? `${state?.v}-${last.color}-${last.piece}-${last.to}-${last.dice}` : '';
+    // Opening a table mid-round must not replay the last capture as if it just happened.
+    if (!fxSeen.current) {
+      fxSeen.current = true;
+      fxKey.current = key;
+      return;
+    }
+    if (!last || !fxOn || fxKey.current === key) return;
+    fxKey.current = key;
+
+    const events: LudoFxEvent[] = [];
+    const destination = last.to >= 56 ? LUDO_HOME_SPOT[last.color] : cellFor(board, last.color, last.to);
+    if (last.captured.length && destination) {
+      fxId.current += 1;
+      events.push({
+        id: fxId.current,
+        kind: 'capture',
+        x: destination[0] + 0.5,
+        y: destination[1] + 0.5,
+        color: LUDO_COLOR_HEX[last.color],
+      });
+      playCapture();
+    }
+    if (last.to >= 56) {
+      fxId.current += 1;
+      const [hx, hy] = LUDO_HOME_SPOT[last.color];
+      events.push({ id: fxId.current, kind: 'home', x: hx, y: hy, color: LUDO_COLOR_HEX[last.color] });
+      playHome();
+    }
+    if (!events.length) return;
+    const ids = new Set(events.map((event) => event.id));
+    setFx((list) => [...list, ...events]);
+    window.setTimeout(() => setFx((list) => list.filter((event) => !ids.has(event.id))), 1500);
+  }, [state?.last, state?.v, detail?.board, fxOn]);
+
+  useEffect(() => {
+    if (detail?.match.status === 'finished') playWin();
+  }, [detail?.match.status]);
 
   useEffect(() => {
     const refresh = () => {
@@ -151,16 +253,28 @@ export default function LudoMatch() {
   const roll = async () => {
     if (busy || !myTurn || dice !== null) return;
     setBusy(true);
+    setRolling(true);
+    playDiceRoll();
+    const startedAt = performance.now();
     try {
-      const result = await api<{ state: LudoState; passed: boolean }>(`/ludo/matches/${id}/roll`, {
-        method: 'POST',
-      });
+      const result = await api<{ state: LudoState; passed: boolean; dice?: number }>(
+        `/ludo/matches/${id}/roll`,
+        { method: 'POST' }
+      );
       setState(result.state);
+      const landed = result.dice ?? result.state.dice ?? null;
+      if (landed) {
+        shownDice.current = landed;
+        setDiceFace(landed);
+        const wait = Math.max(0, 640 - (performance.now() - startedAt));
+        window.setTimeout(() => playDiceLand(landed), wait);
+      }
       if (result.passed) toast.push('لا توجد حركة بهذا الرقم — انتقل الدور', 'info');
     } catch (error) {
       toast.push((error as Error).message, 'error');
     } finally {
       setBusy(false);
+      setRolling(false);
     }
   };
 
@@ -235,21 +349,31 @@ export default function LudoMatch() {
     }
   };
 
+  const introNode =
+    intro && fxOn ? (
+      <div className="ludo-intro" role="presentation" onClick={() => setIntro(false)}>
+        <LudoLogo />
+        <span>جارٍ فتح الطاولة…</span>
+      </div>
+    ) : null;
+
   if (!detail) {
     return (
       <div className="ludo-match-screen">
         <Spinner label="جاري فتح الطاولة…" />
+        {introNode}
       </div>
     );
   }
 
-  const diceSkin = mySkin.dice ?? {};
+  const diceSkin = turnPlayer?.skin.dice ?? mySkin.dice ?? {};
   const seats = Array.from({ length: detail.match.maxPlayers }, (_, index) => {
     return players.find((player) => player.seat === index) ?? null;
   });
 
   return (
     <div className="ludo-match-screen" dir="rtl">
+      {introNode}
       <header className="lm-top">
         <button type="button" className="lm-icon-btn" onClick={() => void leave()} aria-label="رجوع">
           <Icon name="arrowLeft" size={17} />
@@ -297,6 +421,13 @@ export default function LudoMatch() {
                     {LUDO_COLOR_NAME[player.color]} • {state?.pieces?.[player.color]?.filter((pos) => pos >= 56).length ?? 0}/4
                   </span>
                 </span>
+                <LudoDice3D
+                  mini
+                  value={state?.turn === player.color ? diceFace : null}
+                  art={player.skin.dice}
+                  seatColor={LUDO_COLOR_HEX[player.color]}
+                  size={24}
+                />
               </>
             ) : (
               <span className="lm-seat-empty">
@@ -342,41 +473,23 @@ export default function LudoMatch() {
           movable={movable}
           onPiece={(piece) => void move(piece)}
           preview={!isPlaying}
+          fx={fx}
         />
       </div>
 
       {isPlaying ? (
         <section className="lm-controls">
           <div className="lm-dice-box">
-            <button
-              type="button"
-              className={`lm-dice ${myTurn && dice === null ? 'ready' : ''}`}
-              onClick={() => void roll()}
+            <LudoDice3D
+              value={diceFace}
+              rolling={rolling}
+              art={diceSkin}
+              seatColor={LUDO_COLOR_HEX[turnPlayer?.color ?? myColor ?? 'green']}
+              size={62}
+              ready={myTurn && dice === null}
               disabled={!myTurn || dice !== null || busy}
-              aria-label="رمي النرد"
-            >
-              {dice ? (
-                <svg viewBox="0 0 100 100" className="lm-dice-face">
-                  <rect
-                    x="4"
-                    y="4"
-                    width="92"
-                    height="92"
-                    rx="20"
-                    fill={diceSkin.light ?? '#fffdf5'}
-                    stroke={diceSkin.dark ?? '#c9a227'}
-                    strokeWidth="6"
-                  />
-                  {DICE_PIPS[dice].map(([cx, cy], index) => (
-                    <circle key={index} cx={cx} cy={cy} r="8.5" fill={diceSkin.dark ?? '#2a1440'} />
-                  ))}
-                </svg>
-              ) : (
-                <span className="lm-dice-idle">
-                  <Icon name="sparkle" size={26} />
-                </span>
-              )}
-            </button>
+              onClick={() => void roll()}
+            />
             <span className="lm-dice-hint">
               {myTurn
                 ? dice === null
@@ -400,6 +513,14 @@ export default function LudoMatch() {
                   }`
                 : 'المباراة بدأت — دور اللاعب الأول'}
             </span>
+            <button
+              type="button"
+              className={`lm-fx-btn ${fxOn ? 'on' : ''}`}
+              onClick={() => setFxOn(!fxOn)}
+              aria-pressed={fxOn}
+            >
+              <Icon name={fxOn ? 'volume' : 'volumeOff'} size={13} /> المؤثرات {fxOn ? 'مفعّلة' : 'متوقفة'}
+            </button>
           </div>
         </section>
       ) : null}
@@ -420,7 +541,8 @@ export default function LudoMatch() {
       ) : null}
 
       {isFinished ? (
-        <section className="lm-result">
+        <section className="lm-result win">
+          {fxOn ? <LudoWinEffects art={mySkin.effect} /> : null}
           <span className="lm-result-crown" aria-hidden="true">
             🏆
           </span>

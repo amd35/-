@@ -288,37 +288,57 @@ function emitUpdate(playerIds: string[], match: { id: string; status: string; tu
 const STARTER_COSMETICS: {
   slug: string;
   name: string;
-  kind: 'dice' | 'piece';
+  kind: 'dice' | 'piece' | 'effect';
   price: number;
+  currency: 'diamond' | 'gold';
   art: Record<string, string>;
   sort_order: number;
 }[] = [
-  { slug: 'dice-classic', name: 'نرد كلاسيكي', kind: 'dice', price: 0, sort_order: 1,
-    art: { light: '#fffdf5', dark: '#c9a227', glow: '#ffd166' } },
-  { slug: 'dice-neon', name: 'نرد نيون', kind: 'dice', price: 10000, sort_order: 2,
-    art: { light: '#ffe6fb', dark: '#ff3ea5', glow: '#ff8ad8' } },
-  { slug: 'dice-royal', name: 'نرد ملكي', kind: 'dice', price: 30000, sort_order: 3,
-    art: { light: '#efe6ff', dark: '#7b3ff2', glow: '#b78bff' } },
-  { slug: 'dice-ruby', name: 'نرد ياقوت', kind: 'dice', price: 60000, sort_order: 4,
-    art: { light: '#ffe9e9', dark: '#d81e3f', glow: '#ff7b8f' } },
-  { slug: 'piece-classic', name: 'أحجار كلاسيكية', kind: 'piece', price: 0, sort_order: 5,
-    art: { light: '#ffffff', dark: '#2a1440', glow: '#ffd166' } },
-  { slug: 'piece-crystal', name: 'أحجار كريستال', kind: 'piece', price: 15000, sort_order: 6,
-    art: { light: '#eaf9ff', dark: '#5bb8e6', glow: '#a8ecff' } },
-  { slug: 'piece-flame', name: 'أحجار لهب', kind: 'piece', price: 35000, sort_order: 7,
-    art: { light: '#fff1d6', dark: '#ff6a00', glow: '#ffb347' } },
-  { slug: 'piece-royal', name: 'أحجار ملكية', kind: 'piece', price: 75000, sort_order: 8,
-    art: { light: '#f3e9ff', dark: '#8b3dff', glow: '#d0a6ff' } },
+  // ---- قطع اللعب (أحجار اللودو) -------------------------------------------
+  { slug: 'piece-classic', name: 'أحجار كلاسيكية', kind: 'piece', price: 0, currency: 'diamond', sort_order: 1,
+    art: { light: '#ffffff', dark: '#2a1440', glow: '#ffd166', style: 'classic' } },
+  { slug: 'piece-gold', name: 'قطع ذهبية', kind: 'piece', price: 5000, currency: 'gold', sort_order: 2,
+    art: { light: '#fff6cf', dark: '#9a6512', glow: '#ffcf40', style: 'gold' } },
+  { slug: 'piece-crystal', name: 'قطع كريستالية', kind: 'piece', price: 15000, currency: 'diamond', sort_order: 3,
+    art: { light: '#ffffff', dark: '#4f9fd0', glow: '#a8ecff', style: 'crystal' } },
+  { slug: 'piece-flame', name: 'أحجار لهب', kind: 'piece', price: 35000, currency: 'diamond', sort_order: 4,
+    art: { light: '#fff1d6', dark: '#ff6a00', glow: '#ffb347', style: 'flame' } },
+  { slug: 'piece-royal', name: 'أحجار ملكية', kind: 'piece', price: 75000, currency: 'diamond', sort_order: 5,
+    art: { light: '#f3e9ff', dark: '#8b3dff', glow: '#d0a6ff', style: 'royal' } },
+  { slug: 'piece-rare', name: 'قطع نادرة', kind: 'piece', price: 200000, currency: 'diamond', sort_order: 6,
+    art: { light: '#ffe9ff', dark: '#6d1b9c', glow: '#e07bff', style: 'rare' } },
+
+  // ---- النرد --------------------------------------------------------------
+  { slug: 'dice-classic', name: 'نرد كلاسيكي', kind: 'dice', price: 0, currency: 'diamond', sort_order: 7,
+    art: { light: '#fffdf5', dark: '#c9a227', glow: '#ffd166', style: 'classic' } },
+  { slug: 'dice-gold', name: 'نرد ذهبي', kind: 'dice', price: 8000, currency: 'gold', sort_order: 8,
+    art: { light: '#fff3c4', dark: '#a4711a', glow: '#ffcf40', style: 'gold' } },
+  { slug: 'dice-neon', name: 'نرد متحرك نيون', kind: 'dice', price: 10000, currency: 'diamond', sort_order: 9,
+    art: { light: '#ffe6fb', dark: '#ff3ea5', glow: '#ff8ad8', style: 'neon' } },
+  { slug: 'dice-royal', name: 'نرد ملكي', kind: 'dice', price: 30000, currency: 'diamond', sort_order: 10,
+    art: { light: '#efe6ff', dark: '#7b3ff2', glow: '#b78bff', style: 'royal' } },
+  { slug: 'dice-ruby', name: 'نرد ياقوت', kind: 'dice', price: 60000, currency: 'diamond', sort_order: 11,
+    art: { light: '#ffe9e9', dark: '#d81e3f', glow: '#ff7b8f', style: 'ruby' } },
+  { slug: 'dice-legendary', name: 'نرد أسطوري', kind: 'dice', price: 250000, currency: 'diamond', sort_order: 12,
+    art: { light: '#3a1f66', dark: '#ffe27a', glow: '#ffd166', style: 'legendary' } },
+
+  // ---- تأثيرات الفوز ------------------------------------------------------
+  { slug: 'effect-gold', name: 'انفجار ذهبي', kind: 'effect', price: 0, currency: 'diamond', sort_order: 13,
+    art: { light: '#ffe9a8', dark: '#b07a12', glow: '#ffd166', style: 'gold' } },
+  { slug: 'effect-fireworks', name: 'ألعاب نارية', kind: 'effect', price: 50000, currency: 'diamond', sort_order: 14,
+    art: { light: '#d9f4ff', dark: '#2b7bd6', glow: '#7fe3ff', style: 'fireworks' } },
+  { slug: 'effect-royal', name: 'تاج ملكي', kind: 'effect', price: 120000, currency: 'diamond', sort_order: 15,
+    art: { light: '#fff2c0', dark: '#8b3dff', glow: '#ffe27a', style: 'royal' } },
 ];
 
 /** Seeds the cosmetic catalogue once; an admin edit survives every restart. */
 export async function ensureLudoCosmetics(): Promise<void> {
   for (const item of STARTER_COSMETICS) {
     await q(
-      `INSERT INTO ludo_cosmetics (slug, name, kind, price, art, sort_order)
-       VALUES ($1, $2, $3, $4, $5::jsonb, $6)
+      `INSERT INTO ludo_cosmetics (slug, name, kind, price, currency, art, sort_order)
+       VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7)
        ON CONFLICT (slug) DO NOTHING`,
-      [item.slug, item.name, item.kind, item.price, JSON.stringify(item.art), item.sort_order]
+      [item.slug, item.name, item.kind, item.price, item.currency, JSON.stringify(item.art), item.sort_order]
     );
   }
 }
@@ -327,8 +347,9 @@ interface CosmeticRow {
   id: string;
   slug: string;
   name: string;
-  kind: 'dice' | 'piece';
+  kind: 'dice' | 'piece' | 'effect';
   price: number;
+  currency: 'diamond' | 'gold';
   art: Record<string, string>;
   owned: boolean;
   equipped: boolean;
@@ -339,13 +360,14 @@ async function cosmeticList(userId: string): Promise<CosmeticRow[]> {
     id: string;
     slug: string;
     name: string;
-    kind: 'dice' | 'piece';
+    kind: 'dice' | 'piece' | 'effect';
     price: number;
+    currency: 'diamond' | 'gold';
     art: Record<string, string>;
     owned: boolean | null;
     equipped: boolean | null;
   }>(
-    `SELECT k.id, k.slug, k.name, k.kind, k.price, k.art,
+    `SELECT k.id, k.slug, k.name, k.kind, k.price, k.currency, k.art,
             (u.cosmetic_id IS NOT NULL) AS owned,
             COALESCE(u.equipped, false) AS equipped
        FROM ludo_cosmetics k
@@ -360,22 +382,28 @@ async function cosmeticList(userId: string): Promise<CosmeticRow[]> {
     name: row.name,
     kind: row.kind,
     price: Number(row.price),
+    currency: row.currency === 'gold' ? 'gold' : 'diamond',
     art: row.art ?? {},
     owned: Boolean(row.owned),
     equipped: Boolean(row.equipped),
   }));
 }
 
-/** Dice/piece artwork of every player's equipped cosmetics. */
-async function skinMap(userIds: string[]): Promise<Record<string, { dice?: Record<string, string>; piece?: Record<string, string> }>> {
+/** Dice/piece/win-effect artwork of every player's equipped cosmetics. */
+async function skinMap(
+  userIds: string[]
+): Promise<Record<string, { dice?: Record<string, string>; piece?: Record<string, string>; effect?: Record<string, string> }>> {
   if (!userIds.length) return {};
-  const rows = await q<{ user_id: string; kind: 'dice' | 'piece'; art: Record<string, string> }>(
+  const rows = await q<{ user_id: string; kind: 'dice' | 'piece' | 'effect'; art: Record<string, string> }>(
     `SELECT u.user_id, k.kind, k.art
        FROM user_ludo_cosmetics u JOIN ludo_cosmetics k ON k.id = u.cosmetic_id
       WHERE u.user_id = ANY($1::uuid[]) AND u.equipped`,
     [userIds]
   );
-  const map: Record<string, { dice?: Record<string, string>; piece?: Record<string, string> }> = {};
+  const map: Record<
+    string,
+    { dice?: Record<string, string>; piece?: Record<string, string>; effect?: Record<string, string> }
+  > = {};
   for (const row of rows) {
     map[row.user_id] = { ...(map[row.user_id] ?? {}), [row.kind]: row.art };
   }
@@ -384,8 +412,8 @@ async function skinMap(userIds: string[]): Promise<Record<string, { dice?: Recor
 
 export async function buyLudoCosmetic(userId: string, cosmeticId: string) {
   const result = await tx(async (c) => {
-    const found = await c.query<{ id: string; slug: string; price: number; is_active: boolean }>(
-      'SELECT id, slug, price, is_active FROM ludo_cosmetics WHERE id = $1',
+    const found = await c.query<{ id: string; slug: string; price: number; currency: string; is_active: boolean }>(
+      'SELECT id, slug, price, currency, is_active FROM ludo_cosmetics WHERE id = $1',
       [cosmeticId]
     );
     const cosmetic = found.rows[0];
@@ -396,23 +424,25 @@ export async function buyLudoCosmetic(userId: string, cosmeticId: string) {
     ]);
     if (!owned.rowCount) {
       if (Number(cosmetic.price) > 0) {
-        await moveCoins(c, {
+        const charge = {
           userId,
           amount: -Number(cosmetic.price),
           type: 'ludo_cosmetic',
           refType: 'ludo_cosmetic',
           refId: cosmetic.id,
           meta: { slug: cosmetic.slug },
-        });
+        };
+        if (cosmetic.currency === 'gold') await moveGold(c, charge);
+        else await moveCoins(c, charge);
       }
       await c.query(
         `INSERT INTO user_ludo_cosmetics (user_id, cosmetic_id) VALUES ($1, $2) ON CONFLICT DO NOTHING`,
         [userId, cosmetic.id]
       );
     }
-    return { owned: true as const, slug: cosmetic.slug };
+    return { owned: true as const, slug: cosmetic.slug, currency: cosmetic.currency === 'gold' ? 'gold' : 'diamond' };
   });
-  return { ...result, diamonds: await coinBalance(userId) };
+  return { ...result, diamonds: await coinBalance(userId), gold: await goldBalance(userId) };
 }
 
 export async function equipLudoCosmetic(userId: string, cosmeticId: string) {
@@ -545,7 +575,7 @@ export async function ludoLobby(userId: string) {
       hostName: row.host_name || 'لاعب',
       hostAvatar: row.host_avatar,
     })),
-    shop: { cosmetics, diamonds },
+    shop: { cosmetics, diamonds, gold },
     board: BOARD,
   };
 }
@@ -854,6 +884,7 @@ export async function rollLudoDice(userId: string, matchId: string) {
       state,
       turnUserId,
       passed,
+      dice,
       moves: passed ? [] : moves,
     };
   });

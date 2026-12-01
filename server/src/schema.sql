@@ -2103,13 +2103,20 @@ CREATE TABLE IF NOT EXISTS ludo_cosmetics (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   slug text NOT NULL UNIQUE,
   name text NOT NULL,
-  kind text NOT NULL CHECK (kind IN ('dice', 'piece')),
+  kind text NOT NULL CHECK (kind IN ('dice', 'piece', 'effect')),
   price integer NOT NULL DEFAULT 0 CHECK (price >= 0),
+  currency text NOT NULL DEFAULT 'diamond' CHECK (currency IN ('diamond', 'gold')),
   art jsonb NOT NULL DEFAULT '{}'::jsonb,
   is_active boolean NOT NULL DEFAULT true,
   sort_order integer NOT NULL DEFAULT 0,
   created_at timestamptz NOT NULL DEFAULT now()
 );
+-- Cosmetics are paid with diamonds or gold, and «تأثيرات الفوز» are a third kind.
+ALTER TABLE ludo_cosmetics ADD COLUMN IF NOT EXISTS currency text NOT NULL DEFAULT 'diamond';
+ALTER TABLE ludo_cosmetics DROP CONSTRAINT IF EXISTS ludo_cosmetics_kind_check;
+ALTER TABLE ludo_cosmetics ADD CONSTRAINT ludo_cosmetics_kind_check CHECK (kind IN ('dice', 'piece', 'effect'));
+ALTER TABLE ludo_cosmetics DROP CONSTRAINT IF EXISTS ludo_cosmetics_currency_check;
+ALTER TABLE ludo_cosmetics ADD CONSTRAINT ludo_cosmetics_currency_check CHECK (currency IN ('diamond', 'gold'));
 
 CREATE TABLE IF NOT EXISTS user_ludo_cosmetics (
   user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
