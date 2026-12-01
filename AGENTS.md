@@ -631,3 +631,21 @@
   provider (D-ID / HeyGen / Tavus) — nothing is wired, and the UI never claims live photoreal video.
 - Verified in the sandbox: library paging, gender filter, random call, text turn → reply, hang-up → call history row.
   Microphone/STT and Arabic TTS need a real device (the preview browser has no mic).
+
+## «مشاهدة يوتيوب» (YouTube inside the app)
+- `youtube_videos` (PK `(user_id, video_id)`) is each member's own history **and** favourites
+  (`favorite`, `watch_count`, `watched_at`). Nothing is downloaded, proxied or re-hosted, and no
+  YouTube account is ever requested.
+- `server/src/youtube.ts` → `parseVideoId()` reads the id from `youtube.com/watch?v=`, `youtu.be/…`,
+  `/shorts/`, `/embed/`, `/live/`, `music.youtube.com` or a bare id; anything else is `400 invalid_video`.
+  `lookupTitle()` asks the public oEmbed endpoint for the title and treats **400/401/403/404** as
+  «deleted/private» (YouTube answers 400 for a non-existent id) — such a video is refused and never stored.
+- Routes: `GET /api/youtube` (history + favourites), `POST /api/youtube/watch { videoId }`,
+  `POST /api/youtube/:videoId/favorite { favorite }`, `DELETE /api/youtube/:videoId`.
+- Client `web/src/components/youtube/`: `YouTubePlayer.tsx` creates YouTube's official IFrame player
+  (API script loaded once per session; error codes 2/5/100/101/150 mapped to Arabic messages, plus
+  play/pause, mute, volume and fullscreen controls). `YouTubeWatch.tsx` is the section itself.
+- It is reachable from the room's «المزيد» sheet as a full-screen overlay (`.yt-shell`, so the voice
+  room, the music and any call keep running) and as the `/youtube` page.
+- The sandbox preview IP is refused by YouTube's bot check («Sign in to confirm you're not a bot» → error
+  150). That is the datacenter network, not the app: a phone on a normal connection plays normally.

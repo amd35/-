@@ -55,6 +55,7 @@ const Families = lazy(() => import('./pages/Families'));
 const FamilyPage = lazy(() => import('./pages/FamilyPage'));
 const AiGirls = lazy(() => import('./pages/AiGirls'));
 const AiCall = lazy(() => import('./pages/AiCall'));
+const YouTube = lazy(() => import('./pages/YouTube'));
 
 function Protected({ children }: { children: ReactNode }) {
   const { token, loading, me } = useAuth();
@@ -224,6 +225,14 @@ export default function App() {
           element={
             <Protected>
               <Leaderboards />
+            </Protected>
+          }
+        />
+        <Route
+          path="/youtube"
+          element={
+            <Protected>
+              <YouTube />
             </Protected>
           }
         />

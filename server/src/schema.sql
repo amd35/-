@@ -2826,3 +2826,18 @@ ALTER TABLE rooms ADD COLUMN IF NOT EXISTS music_track_id uuid;
 ALTER TABLE rooms ADD COLUMN IF NOT EXISTS music_position_seconds integer NOT NULL DEFAULT 0;
 ALTER TABLE rooms ADD COLUMN IF NOT EXISTS music_playing boolean NOT NULL DEFAULT false;
 ALTER TABLE rooms ADD COLUMN IF NOT EXISTS music_updated_at timestamptz;
+
+-- «مشاهدة يوتيوب»: each member's own watch history and favourites. One row per
+-- (member, video), so the same video is never stored twice and the history and the
+-- favourites list both read the same record. Only the public video id and its title
+-- are kept — no video file, no download link and no YouTube account is involved.
+CREATE TABLE IF NOT EXISTS youtube_videos (
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  video_id text NOT NULL,
+  title text,
+  favorite boolean NOT NULL DEFAULT false,
+  watch_count integer NOT NULL DEFAULT 1,
+  watched_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (user_id, video_id)
+);
+CREATE INDEX IF NOT EXISTS youtube_videos_user_idx ON youtube_videos (user_id, watched_at DESC);

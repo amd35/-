@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Icon } from '../../lib/ui';
 import { setGiftBarsHidden, useGiftBarsHidden } from '../../lib/giftBars';
+import { YouTubeIcon } from '../youtube/YouTubeIcon';
 
 /** The stage dock: five main controls, with room tools behind "more". */
 export function RoomBottomBar({
@@ -13,6 +14,7 @@ export function RoomBottomBar({
   onMusic,
   onBetting,
   onFamilies,
+  onYouTube,
   onMic,
   micOn,
   micMuted,
@@ -28,6 +30,7 @@ export function RoomBottomBar({
   onMusic: () => void;
   onBetting: () => void;
   onFamilies: () => void;
+  onYouTube: () => void;
   onMic: () => void;
   micOn: boolean;
   micMuted: boolean;
@@ -74,6 +77,11 @@ export function RoomBottomBar({
             <button type="button" onClick={pick(onFamilies)}>
               <Icon name="shield" size={18} />
               <span>العائلات</span>
+            </button>
+            <button type="button" onClick={pick(onYouTube)}>
+              <YouTubeIcon size={18} />
+              <span>مشاهدة يوتيوب</span>
+              <span className="room-more-new">جديد</span>
             </button>
             <button type="button" onClick={pick(onInvite)}>
               <Icon name="plus" size={18} />

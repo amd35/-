@@ -26,6 +26,7 @@ import { RoomInvitePanel } from '../components/room/RoomInvitePanel';
 import { RoomSettingsPanel, type RoomSettingsPatch } from '../components/room/RoomSettingsPanel';
 import { RoomIdentitySheet, type RoomIdentityPatch } from '../components/room/RoomIdentitySheet';
 import { RoomMusicPanel } from '../components/room/RoomMusicPanel';
+import { YouTubeWatch } from '../components/youtube/YouTubeWatch';
 import { RoomChatPanel } from '../components/room/RoomChatPanel';
 import { RoomCup } from '../components/room/RoomCup';
 import { RoomFramesSheet, type WornFrame } from '../components/room/RoomFramesSheet';
@@ -50,7 +51,7 @@ import { RoomGiftMarquee } from '../components/room/RoomGiftMarquee';
 import { UserProfileCard } from '../components/profile/UserProfileCard';
 import { UserProfileScreen } from '../components/profile/UserProfileScreen';
 
-type Panel = 'chat' | 'members' | 'invite' | 'settings' | 'music' | 'identity' | null;
+type Panel = 'chat' | 'members' | 'invite' | 'settings' | 'music' | 'identity' | 'youtube' | null;
 
 /** A worn frame plus the local moment it disappears (server time converted once). */
 type LiveFrame = WornFrame & { endsAt: number };
@@ -1026,6 +1027,7 @@ export default function Room() {
           onMusic={() => setPanel('music')}
           onBetting={() => setBettingOpen(true)}
           onFamilies={() => navigate('/families')}
+          onYouTube={() => setPanel('youtube')}
           onMic={micButton}
           micOn={Boolean(myMic)}
           micMuted={Boolean(myMic?.muted)}
@@ -1149,6 +1151,11 @@ export default function Room() {
             localMuted={musicMuted}
             onToggleLocal={() => setMusicMuted((value) => !value)}
           />
+          {panel === 'youtube' ? (
+            <div className="yt-shell">
+              <YouTubeWatch onClose={() => setPanel(null)} />
+            </div>
+          ) : null}
           <RoomGiftSheet
             open={giftOpen}
             onClose={() => {
