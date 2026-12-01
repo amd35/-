@@ -40,6 +40,11 @@ export interface RoomRow {
   created_by: string | null;
   background: string;
   music_url: string | null;
+  /** Saved library entry that plays now, its position and playing state. */
+  music_track_id: string | null;
+  music_position_seconds: number;
+  music_playing: boolean;
+  music_updated_at: string | null;
   country: string;
   language: string;
   mic_style: string;
@@ -121,6 +126,9 @@ export function serializeRoom(row: RoomRow) {
     sortOrder: Number(row.sort_order),
     background: row.background || 'fire',
     musicUrl: row.music_url,
+    musicTrackId: row.music_track_id ?? null,
+    musicPosition: Number(row.music_position_seconds) || 0,
+    musicPlaying: Boolean(row.music_playing),
     country: row.country || 'العراق',
     language: row.language || 'العربية',
     micStyle: row.mic_style || 'fire',

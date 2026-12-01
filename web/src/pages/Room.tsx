@@ -409,8 +409,73 @@ export default function Room() {
     if (!audio) return;
     audio.volume = 0.7;
     audio.muted = musicMuted;
+    // A room whose saved song was stopped stays stopped; a legacy room (no saved track)
+    // keeps playing as before.
+    if (room?.musicPlaying === false && room?.musicTrackId) {
+      audio.pause();
+      return;
+    }
     void audio.play().catch(() => undefined);
-  }, [room?.musicUrl, musicMuted]);
+  }, [room?.musicUrl, room?.musicTrackId, room?.musicPlaying, musicMuted]);
+
+  // The room remembers where its song stopped: walking back in — or signing in on another
+  // device — resumes the same track at the same spot instead of starting over.
+  useEffect(() => {
+    const audio = musicRef.current;
+    if (!audio || !room?.musicUrl) return;
+    const saved = Number(room.musicPosition) || 0;
+    const seek = () => {
+      if (saved > 1 && Math.abs(audio.currentTime - saved) > 2) {
+        try {
+          audio.currentTime = saved;
+        } catch {
+          /* the file is not seekable yet */
+        }
+      }
+    };
+    if (audio.readyState >= 1) seek();
+    else audio.addEventListener('loadedmetadata', seek, { once: true });
+    return () => audio.removeEventListener('loadedmetadata', seek);
+  }, [room?.musicUrl, room?.musicTrackId]);
+
+  // Room management keeps the saved position, playing state and track length up to date,
+  // so the library and the resume point survive closing the app or everyone leaving.
+  useEffect(() => {
+    const audio = musicRef.current;
+    if (!audio || !room?.musicUrl || !room.canManage) return;
+    let playing = !audio.paused;
+    let lastSent = 0;
+    const send = (state: boolean, force = false) => {
+      if (!force && Date.now() - lastSent < 5000) return;
+      lastSent = Date.now();
+      void api(`/rooms/${id}/music/state`, {
+        method: 'POST',
+        body: {
+          position: Math.floor(audio.currentTime || 0),
+          playing: state,
+          durationSeconds: Number.isFinite(audio.duration) ? Math.floor(audio.duration) : 0,
+        },
+      }).catch(() => undefined);
+    };
+    const onTime = () => send(playing);
+    const onPlay = () => {
+      playing = true;
+      send(true, true);
+    };
+    const onPause = () => {
+      playing = false;
+      send(false, true);
+    };
+    audio.addEventListener('timeupdate', onTime);
+    audio.addEventListener('play', onPlay);
+    audio.addEventListener('pause', onPause);
+    return () => {
+      audio.removeEventListener('timeupdate', onTime);
+      audio.removeEventListener('play', onPlay);
+      audio.removeEventListener('pause', onPause);
+      send(playing, true);
+    };
+  }, [id, room?.musicUrl, room?.musicTrackId, room?.canManage]);
 
   // A different room starts with a clean announcement queue.
   useEffect(() => {
@@ -615,14 +680,30 @@ export default function Room() {
     toast.push('تم تحديث هوية الغرفة', 'success');
   };
 
-  const saveMusic = async (musicUrl: string) => {
-    const response = await api<{ room: RoomData }>(`/rooms/${id}/settings`, {
+  /** Plays a song for everyone and keeps it in the room's saved library. */
+  const playMusic = async (input: {
+    url: string;
+    title?: string;
+    coverUrl?: string;
+    durationSeconds?: number;
+    position?: number;
+  }) => {
+    const response = await api<{ room: RoomData }>(`/rooms/${id}/music/play`, {
       method: 'POST',
-      body: { musicUrl },
+      body: input,
     });
     setRoom(response.room);
     setMusicMuted(false);
-    toast.push(musicUrl ? 'تم تشغيل الموسيقى للجميع' : 'تم إيقاف الموسيقى', 'success');
+    toast.push(input.url ? 'تم تشغيل الأغنية للجميع' : 'تم إيقاف الموسيقى', 'success');
+  };
+
+  /** Removes a song from the saved list; the audio file itself stays where it is. */
+  const deleteMusic = async (trackId: string) => {
+    const response = await api<{ room: RoomData }>(`/rooms/${id}/music/tracks/${trackId}`, {
+      method: 'DELETE',
+    });
+    setRoom(response.room);
+    toast.push('تم حذف الأغنية من قائمة الغرفة', 'success');
   };
 
   const setRole = async (userId: string, role: 'admin' | 'supervisor' | null) => {
@@ -1063,7 +1144,8 @@ export default function Room() {
             onClose={() => setPanel(null)}
             room={room}
             canManage={room.canManage}
-            onSave={saveMusic}
+            onPlay={playMusic}
+            onDelete={deleteMusic}
             localMuted={musicMuted}
             onToggleLocal={() => setMusicMuted((value) => !value)}
           />

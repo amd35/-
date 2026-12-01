@@ -82,6 +82,10 @@ export interface RoomData {
   micStyle: string;
   micColor: string;
   musicUrl: string | null;
+  /** Saved library entry that plays now, where it stopped and whether it plays. */
+  musicTrackId: string | null;
+  musicPosition: number;
+  musicPlaying: boolean;
   country: string;
   language: string;
   ownerId: string | null;

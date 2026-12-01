@@ -2797,3 +2797,28 @@ CREATE TABLE IF NOT EXISTS ai_calls (
   ended_at timestamptz
 );
 CREATE INDEX IF NOT EXISTS ai_calls_user_idx ON ai_calls (user_id, started_at DESC);
+
+-- Room music library (الموسيقى المحفوظة). Every song a room plays is kept here, so the
+-- list survives closing the app, a sign-out, a restart and everyone leaving the room.
+-- Deleting a row only removes it from the list: the audio file in /uploads (or the
+-- remote URL) is never deleted.
+CREATE TABLE IF NOT EXISTS room_music_tracks (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  room_id uuid NOT NULL REFERENCES rooms(id) ON DELETE CASCADE,
+  title text NOT NULL,
+  url text NOT NULL,
+  cover_url text,
+  duration_seconds integer NOT NULL DEFAULT 0,
+  added_by uuid REFERENCES users(id) ON DELETE SET NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+-- One row per file per room: adding the same song again never duplicates it.
+CREATE UNIQUE INDEX IF NOT EXISTS room_music_tracks_room_url_idx ON room_music_tracks (room_id, url);
+CREATE INDEX IF NOT EXISTS room_music_tracks_room_idx ON room_music_tracks (room_id, created_at DESC);
+
+-- What the room plays now, where it stopped and whether it was playing, so a member who
+-- walks back in (or signs in on another device) resumes the same song at the same spot.
+ALTER TABLE rooms ADD COLUMN IF NOT EXISTS music_track_id uuid;
+ALTER TABLE rooms ADD COLUMN IF NOT EXISTS music_position_seconds integer NOT NULL DEFAULT 0;
+ALTER TABLE rooms ADD COLUMN IF NOT EXISTS music_playing boolean NOT NULL DEFAULT false;
+ALTER TABLE rooms ADD COLUMN IF NOT EXISTS music_updated_at timestamptz;

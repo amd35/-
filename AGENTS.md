@@ -327,6 +327,29 @@
   (member list) in one scroll ending with «حفظ التغييرات»; tab «ملاحظات» keeps the notes panel on its own. ملاحظات is shown only to members and room staff and reads
   `GET /api/rooms/:id/notes` (room upgrades + gifts sent in the room); a visitor gets `403 not_member`.
 
+## Room music library (الموسيقى المحفوظة)
+- `room_music_tracks` (one row per room + file, unique `(room_id, url)`) is the saved library:
+  `title`, `url`, `cover_url`, `duration_seconds`, `added_by`. The audio file itself lives in `/uploads`
+  (or a remote URL) and is **never** deleted — deleting a track removes only the library row.
+- `rooms.music_url` is still the single "what plays now" field (the stage audio element keeps using it);
+  `music_track_id`, `music_position_seconds`, `music_playing`, `music_updated_at` carry the saved library entry,
+  the resume point and the playing state, so a room resumes the same song where it stopped after a restart,
+  a sign-out or everyone leaving. `serializeRoom` returns `musicTrackId` / `musicPosition` / `musicPlaying`.
+- Routes (`server/src/routes/rooms.ts`, logic in `server/src/roomMusic.ts`):
+  `GET /api/rooms/:id/music` (tracks + state, any signed-in member), `POST /api/rooms/:id/music/play`
+  (`{ url, title?, coverUrl?, durationSeconds?, position? }` — upserts the track, sets it current and broadcasts
+  `room`; an empty `url` stops the music but keeps the library), `POST /api/rooms/:id/music/state`
+  (`{ position, playing, durationSeconds }`, written by room management every ~5 s and on pause/leave) and
+  `DELETE /api/rooms/:id/music/tracks/:trackId`. Play/stop/delete need `canManage` (owner, room admin, official admin).
+- Client: `web/src/components/room/RoomMusicPanel.tsx` renders the «الموسيقى المحفوظة» section (cover, title,
+  length, play, delete) and reloads it from the server on every open, so every device signed into the same
+  account sees the same list. `Room.tsx` restores `musicPosition` on entry, respects `musicPlaying === false`
+  (a legacy room without `musicTrackId` keeps autoplaying) and reports the position for managers only.
+- Re-adding the same URL never duplicates a row and never overwrites a title the member typed; the file name
+  becomes the title only the first time. Verified against the running API: save → duplicate → title kept →
+  position/playing → API restart (still there) → delete (room cleared), plus the panel flow in the preview
+  (play → reopen shows the saved song → delete → empty). Test accounts/rooms were removed afterwards.
+
 ## Activities: «نشاط الشحن» و«نشاط دعم الاستهلاك»
 - `activity_chests` (`activity` = `recharge` | `consumption`) + `activity_rewards` + `activity_claims`
   (unique per user/chest, keeps a snapshot) + `user_activity_rewards` (every granted reward stays on the account).

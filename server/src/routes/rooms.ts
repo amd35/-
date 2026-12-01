@@ -27,6 +27,7 @@ import {
 } from '../roomMembers';
 import { purchaseRoomUpgrade, roomStoreSnapshot } from '../roomStore';
 import { getSettings } from '../settings';
+import { isPlayableMusicUrl, listRoomMusic, musicState, saveRoomTrack } from '../roomMusic';
 import { pickLuckyPrize } from '../luckyGifts';
 import { BIG_GIFT_MIN_DIAMONDS, botCrowdEnters } from '../bigGift';
 import { moveCoins, moveGold } from '../wallet';
@@ -1234,6 +1235,137 @@ router.post(
     );
     broadcast('room', { roomId });
     res.json({ room: await getRoomDetail(roomId, me) });
+  })
+);
+
+router.param('trackId', uuidParam('trackId'));
+
+/** «الموسيقى المحفوظة»: the room's saved library plus what plays right now. */
+router.get(
+  '/:id/music',
+  requireAuth(),
+  asyncHandler(async (req, res) => {
+    const room = await one<RoomRow>('SELECT * FROM rooms WHERE id = $1', [req.params.id]);
+    if (!room) throw new HttpError(404, 'Room not found', 'room_not_found');
+    res.json({ tracks: await listRoomMusic(room.id), state: musicState(room) });
+  })
+);
+
+/** Plays a song for the whole room and keeps it in the saved library (one row per file). */
+router.post(
+  '/:id/music/play',
+  requireAuth(),
+  asyncHandler(async (req, res) => {
+    const me = reqUser(req).id;
+    const room = await one<RoomRow>('SELECT * FROM rooms WHERE id = $1', [req.params.id]);
+    if (!room) throw new HttpError(404, 'Room not found', 'room_not_found');
+    const access = await roomAccess(room.id, me, room.owner_id);
+    if (!access.canManage) throw new HttpError(403, 'Only room management can do this', 'not_manager');
+
+    const url = String(req.body?.url ?? '').trim().slice(0, 500);
+    if (!url) {
+      await q(
+        `UPDATE rooms SET music_url = NULL, music_track_id = NULL, music_position_seconds = 0,
+                music_playing = false, music_updated_at = now() WHERE id = $1`,
+        [room.id]
+      );
+      broadcast('room', { roomId: room.id });
+      const cleared = await one<RoomRow>('SELECT * FROM rooms WHERE id = $1', [room.id]);
+      res.json({
+        room: await getRoomDetail(room.id, me),
+        tracks: await listRoomMusic(room.id),
+        state: musicState(cleared!),
+      });
+      return;
+    }
+    if (!isPlayableMusicUrl(url)) throw new HttpError(400, 'رابط الملف غير صالح', 'invalid_music_url');
+
+    const track = await saveRoomTrack(
+      room.id,
+      {
+        url,
+        title: req.body?.title ? String(req.body.title) : '',
+        coverUrl: req.body?.coverUrl ? String(req.body.coverUrl) : null,
+        durationSeconds: Number(req.body?.durationSeconds) || 0,
+      },
+      me
+    );
+    const position = Math.max(0, Math.min(24 * 3600, Math.round(Number(req.body?.position) || 0)));
+    await q(
+      `UPDATE rooms SET music_url = $2, music_track_id = $3, music_position_seconds = $4,
+              music_playing = true, music_updated_at = now() WHERE id = $1`,
+      [room.id, track.url, track.id, position]
+    );
+    broadcast('room', { roomId: room.id });
+    const fresh = await one<RoomRow>('SELECT * FROM rooms WHERE id = $1', [room.id]);
+    res.json({
+      room: await getRoomDetail(room.id, me),
+      tracks: await listRoomMusic(room.id),
+      state: musicState(fresh!),
+      track,
+    });
+  })
+);
+
+/** Where the current song stopped and whether it plays — the room resumes from here. */
+router.post(
+  '/:id/music/state',
+  requireAuth(),
+  asyncHandler(async (req, res) => {
+    const me = reqUser(req).id;
+    const room = await one<RoomRow>('SELECT * FROM rooms WHERE id = $1', [req.params.id]);
+    if (!room) throw new HttpError(404, 'Room not found', 'room_not_found');
+    const access = await roomAccess(room.id, me, room.owner_id);
+    if (!access.canManage) throw new HttpError(403, 'Only room management can do this', 'not_manager');
+
+    const position = Math.max(0, Math.min(24 * 3600, Math.round(Number(req.body?.position) || 0)));
+    const playing = Boolean(req.body?.playing);
+    await q(
+      `UPDATE rooms SET music_position_seconds = $2, music_playing = $3, music_updated_at = now()
+       WHERE id = $1 AND music_url IS NOT NULL`,
+      [room.id, position, playing]
+    );
+    // The player reports the real duration once the file is loaded, so the saved song
+    // keeps its length for the list.
+    const duration = Math.round(Number(req.body?.durationSeconds) || 0);
+    if (duration > 0) {
+      await q(
+        `UPDATE room_music_tracks t SET duration_seconds = $2
+         FROM rooms r WHERE r.id = $1 AND t.id = r.music_track_id AND t.duration_seconds = 0`,
+        [room.id, Math.min(24 * 3600, duration)]
+      );
+    }
+    res.json({ ok: true });
+  })
+);
+
+/** Removes one song from the saved list. The audio file itself is never deleted. */
+router.delete(
+  '/:id/music/tracks/:trackId',
+  requireAuth(),
+  asyncHandler(async (req, res) => {
+    const me = reqUser(req).id;
+    const room = await one<RoomRow>('SELECT * FROM rooms WHERE id = $1', [req.params.id]);
+    if (!room) throw new HttpError(404, 'Room not found', 'room_not_found');
+    const access = await roomAccess(room.id, me, room.owner_id);
+    if (!access.canManage) throw new HttpError(403, 'Only room management can do this', 'not_manager');
+
+    const track = await one<{ id: string }>(
+      'SELECT id FROM room_music_tracks WHERE id = $1 AND room_id = $2',
+      [req.params.trackId, room.id]
+    );
+    if (!track) throw new HttpError(404, 'Track not found', 'track_not_found');
+    await q('DELETE FROM room_music_tracks WHERE id = $1', [track.id]);
+    // Only the library entry goes away: the uploaded file keeps its URL and its data.
+    await q(
+      `UPDATE rooms SET music_url = NULL, music_track_id = NULL, music_position_seconds = 0,
+              music_playing = false, music_updated_at = now()
+       WHERE id = $1 AND music_track_id = $2`,
+      [room.id, track.id]
+    );
+    broadcast('room', { roomId: room.id });
+    const fresh = await one<RoomRow>('SELECT * FROM rooms WHERE id = $1', [room.id]);
+    res.json({ room: await getRoomDetail(room.id, me), tracks: await listRoomMusic(room.id), state: musicState(fresh!) });
   })
 );
 

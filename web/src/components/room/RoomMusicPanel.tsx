@@ -1,15 +1,48 @@
 import { useEffect, useState } from 'react';
-import { api } from '../../lib/api';
+import { api, assetUrl } from '../../lib/api';
 import { Icon, Sheet } from '../../lib/ui';
 import type { RoomData } from './types';
 
-/** Shared room music: the owner picks a track, every member hears it. */
+/** One song kept in the room's saved library (الموسيقى المحفوظة). */
+export interface RoomMusicTrack {
+  id: string;
+  title: string;
+  url: string;
+  coverUrl: string | null;
+  durationSeconds: number;
+  addedBy: string | null;
+  createdAt: string;
+}
+
+export interface RoomMusicPlayInput {
+  url: string;
+  title?: string;
+  coverUrl?: string;
+  durationSeconds?: number;
+  position?: number;
+}
+
+function clock(seconds: number): string {
+  const total = Math.max(0, Math.round(seconds || 0));
+  const minutes = Math.floor(total / 60);
+  const rest = total % 60;
+  return `${minutes}:${String(rest).padStart(2, '0')}`;
+}
+
+/**
+ * Shared room music: the owner picks a track, every member hears it.
+ *
+ * Every song played here is also saved in the room's library, so it stays after the app
+ * closes, after a sign-out and after everyone leaves — «الموسيقى المحفوظة» lists them and
+ * plays any of them again without adding it a second time.
+ */
 export function RoomMusicPanel({
   open,
   onClose,
   room,
   canManage,
-  onSave,
+  onPlay,
+  onDelete,
   localMuted,
   onToggleLocal,
 }: {
@@ -17,7 +50,8 @@ export function RoomMusicPanel({
   onClose: () => void;
   room: RoomData;
   canManage: boolean;
-  onSave: (musicUrl: string) => Promise<void>;
+  onPlay: (input: RoomMusicPlayInput) => Promise<void>;
+  onDelete: (trackId: string) => Promise<void>;
   localMuted: boolean;
   onToggleLocal: () => void;
 }) {
@@ -25,22 +59,50 @@ export function RoomMusicPanel({
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState('');
+  const [tracks, setTracks] = useState<RoomMusicTrack[]>([]);
+  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     if (open) setUrl(room.musicUrl ?? '');
   }, [open, room.musicUrl]);
 
-  const save = async (value: string) => {
+  /** The saved list lives on the server, so every device shows the same songs. */
+  useEffect(() => {
+    if (!open) return;
+    let alive = true;
+    setLoading(true);
+    api<{ tracks: RoomMusicTrack[] }>(`/rooms/${room.id}/music`, { fresh: true })
+      .then((response) => {
+        if (alive) setTracks(response.tracks);
+      })
+      .catch(() => undefined)
+      .finally(() => {
+        if (alive) setLoading(false);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [open, room.id, room.musicTrackId, room.musicUrl]);
+
+  const play = async (input: RoomMusicPlayInput) => {
     setBusy(true);
+    setError('');
     try {
-      await onSave(value);
-      onClose();
+      await onPlay(input);
+      setTracks((await api<{ tracks: RoomMusicTrack[] }>(`/rooms/${room.id}/music`, { fresh: true })).tracks);
+    } catch (playError) {
+      setError((playError as Error).message);
     } finally {
       setBusy(false);
     }
   };
 
-  /** A song picked from the device becomes the room's shared track. */
+  const save = async (value: string) => {
+    await play({ url: value });
+    onClose();
+  };
+
+  /** A song picked from the device becomes the room's shared track and stays saved. */
   const upload = async (file: File) => {
     setUploading(true);
     setError('');
@@ -49,11 +111,25 @@ export function RoomMusicPanel({
       form.append('file', file);
       const uploaded = await api<{ url: string }>('/uploads', { method: 'POST', form });
       setUrl(uploaded.url);
-      await save(uploaded.url);
+      await play({ url: uploaded.url, title: file.name.replace(/\.[^.]+$/, '') });
+      onClose();
     } catch (uploadError) {
       setError((uploadError as Error).message);
     } finally {
       setUploading(false);
+    }
+  };
+
+  const remove = async (track: RoomMusicTrack) => {
+    setBusy(true);
+    setError('');
+    try {
+      await onDelete(track.id);
+      setTracks((await api<{ tracks: RoomMusicTrack[] }>(`/rooms/${room.id}/music`, { fresh: true })).tracks);
+    } catch (deleteError) {
+      setError((deleteError as Error).message);
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -120,6 +196,72 @@ export function RoomMusicPanel({
         ) : (
           <p className="tiny muted">صاحب الغرفة أو مديرها فقط يمكنه تغيير الموسيقى.</p>
         )}
+
+        <div className="room-field-label" style={{ marginTop: 6 }}>
+          الموسيقى المحفوظة
+        </div>
+        {loading && !tracks.length ? (
+          <p className="tiny muted">جارٍ تحميل القائمة…</p>
+        ) : tracks.length ? (
+          <div className="stack" style={{ gap: 8 }}>
+            {tracks.map((track) => (
+              <div
+                key={track.id}
+                className="inline"
+                style={{ gap: 10, alignItems: 'center', opacity: busy ? 0.7 : 1 }}
+              >
+                <span className="room-music-icon on" style={{ overflow: 'hidden', flex: '0 0 auto' }}>
+                  {track.coverUrl ? (
+                    <img
+                      src={assetUrl(track.coverUrl)}
+                      alt=""
+                      loading="lazy"
+                      decoding="async"
+                      style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                    />
+                  ) : (
+                    <Icon name="volume" size={16} />
+                  )}
+                </span>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <b
+                    className="tiny"
+                    style={{ display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
+                  >
+                    {track.title}
+                  </b>
+                  <div className="tiny muted" dir="ltr">
+                    {clock(track.durationSeconds)}
+                  </div>
+                </div>
+                {canManage ? (
+                  <>
+                    <button
+                      type="button"
+                      className="btn btn-ghost btn-sm"
+                      disabled={busy}
+                      onClick={() => void play({ url: track.url, title: track.title, coverUrl: track.coverUrl ?? undefined, durationSeconds: track.durationSeconds })}
+                    >
+                      تشغيل
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-ghost btn-sm"
+                      disabled={busy}
+                      aria-label="حذف الأغنية"
+                      onClick={() => void remove(track)}
+                    >
+                      <Icon name="x" size={14} />
+                    </button>
+                  </>
+                ) : null}
+              </div>
+            ))}
+          </div>
+        ) : (
+          <p className="tiny muted">لا توجد أغانٍ محفوظة بعد — أول أغنية تشغّلها تُحفظ هنا تلقائياً.</p>
+        )}
+        {error && !canManage ? <p className="tiny" style={{ color: '#ff8a8a' }}>{error}</p> : null}
       </div>
     </Sheet>
   );
