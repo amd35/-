@@ -2049,6 +2049,10 @@ CREATE TABLE IF NOT EXISTS ludo_settings (
   turn_seconds integer NOT NULL DEFAULT 25 CHECK (turn_seconds BETWEEN 10 AND 90),
   updated_at timestamptz NOT NULL DEFAULT now()
 );
+-- «تعبئة المقاعد»: after this many seconds of searching, the matchmaker seats the
+-- computer accounts in the empty seats of a **free** table so one member can always
+-- play a 2- or 4-seat round. 0 turns the fill off.
+ALTER TABLE ludo_settings ADD COLUMN IF NOT EXISTS bot_fill_seconds integer NOT NULL DEFAULT 6;
 INSERT INTO ludo_settings (id) VALUES (true) ON CONFLICT (id) DO NOTHING;
 
 -- A room is opened by its host and waits until `max_players` seats are taken.

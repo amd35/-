@@ -42,6 +42,11 @@ export interface LudoArt {
   image?: string;
   /** Piece sprite; `{color}` is replaced with the player's own colour. */
   sprite?: string;
+  /** Piece artwork uploaded per colour by the admin (wins over `sprite`). */
+  spriteGreen?: string;
+  spriteRed?: string;
+  spriteBlue?: string;
+  spriteYellow?: string;
 }
 
 export type LudoCosmeticKind = 'dice' | 'piece' | 'effect' | 'board' | 'table' | 'roll' | 'entry';

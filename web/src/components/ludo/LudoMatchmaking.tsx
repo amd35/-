@@ -170,7 +170,11 @@ export function LudoMatchmaking({
           </span>
         </div>
 
-        {needed > 0 && elapsed > 15 ? (
+        {needed > 0 && !status?.fee && elapsed >= 3 ? (
+          <p className="lg-find-hint">المقاعد الفارغة تُكمل بالحسابات الجاهزة خلال ثوانٍ إذا لم يصل لاعبون.</p>
+        ) : null}
+
+        {needed > 0 && Boolean(status?.fee) && elapsed > 15 ? (
           <p className="lg-find-hint">
             لا يوجد لاعبون متاحون الآن — يمكنك ترك البحث وفتح غرفة عامة أو اللعب مع اللاعب الآلي.
           </p>

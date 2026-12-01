@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { assetUrl } from '../../lib/api';
 import type { LudoArt } from '../../lib/ludoTypes';
 
 /** Rotation that brings a face of the cube towards the viewer. */
@@ -99,7 +100,11 @@ export function LudoDice3D({
     '--dice-dark': art.dark ?? '#c9a227',
     '--dice-glow': art.glow ?? '#ffd166',
     '--dice-seat': seatColor ?? '#ffd166',
+    // An admin-uploaded dice face is painted on every side; the pips still read on top.
+    ...(art.image ? { ['--dice-art' as string]: `url(${assetUrl(art.image) ?? art.image})` } : {}),
   } as React.CSSProperties;
+
+  const artClass = art.image ? ' has-face-art' : '';
 
   const cube = (
     <span
@@ -123,7 +128,7 @@ export function LudoDice3D({
 
   if (mini) {
     return (
-      <span className={`ludo-dice3d mini ${skinClass}`} style={style} aria-hidden="true">
+      <span className={`ludo-dice3d mini ${skinClass}${artClass}`} style={style} aria-hidden="true">
         {cube}
       </span>
     );
@@ -132,7 +137,7 @@ export function LudoDice3D({
   return (
     <button
       type="button"
-      className={`ludo-dice3d ${skinClass} ${ready ? 'ready' : ''}`}
+      className={`ludo-dice3d ${skinClass} ${ready ? 'ready' : ''}${artClass}`}
       style={style}
       onClick={onClick}
       disabled={disabled}

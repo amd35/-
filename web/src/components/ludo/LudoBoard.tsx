@@ -1,4 +1,5 @@
 import { useCallback, useId, useMemo, useRef } from 'react';
+import { assetUrl } from '../../lib/api';
 import {
   cellFor,
   LUDO_BASE_ORIGIN,
@@ -83,6 +84,20 @@ function lighten(hex: string, amount: number): string {
 }
 
 /** Crystal / gold / rare treatment of a piece, tinted by its colour when classic. */
+/** The piece artwork of one colour: the admin's per-colour upload wins over the shared sprite. */
+function pieceSprite(skin: LudoArt, color: LudoColor): string | null {
+  const perColor =
+    color === 'green'
+      ? skin.spriteGreen
+      : color === 'red'
+        ? skin.spriteRed
+        : color === 'blue'
+          ? skin.spriteBlue
+          : skin.spriteYellow;
+  const raw = perColor || skin.sprite;
+  return raw ? (assetUrl(raw.replace('{color}', color)) ?? null) : null;
+}
+
 function pieceStops(style: string | undefined, color: LudoColor, fallbackDark?: string): [string, string, string] {
   switch (style) {
     case 'gold':
@@ -560,7 +575,7 @@ export function LudoBoard({
           const skin = skinOf(item.color);
           const [light, mid, dark] = pieceStops(skin.style, item.color, skin.dark);
           const canMove = item.movable;
-          const sprite = skin.sprite ? skin.sprite.replace('{color}', item.color) : null;
+          const sprite = pieceSprite(skin, item.color);
           return (
             <g key={item.key}>
               {/* the shadow stays on the ground, upright, even when the board is turned */}

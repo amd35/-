@@ -513,6 +513,18 @@
   `web/public/games/skins/`, `piece` artwork is a per-colour PNG sprite in `web/public/games/pieces/`
   (`art.sprite` carries `{color}`). `skinMap()` fills any kind the member has not equipped with the free
   starter row of that kind, so every table looks complete before the first purchase.
+- Admin control: `/admin` → «لعبة لودو 🎲» (`web/src/components/admin/LudoTab.tsx` +
+  `LudoCosmeticForm.tsx`) over `server/src/routes/adminLudo.ts` (`/api/admin/ludo`, admin token or an
+  `is_admin` user token): `PATCH /settings`, `POST /upload` (real image files), cosmetics
+  `POST`/`PATCH`/`DELETE` and `POST /cosmetics/order` — the arrows save the **full order** of one kind
+  (1..n). Deleting a design nobody owns removes the row; one already bought is only hidden (`is_active`).
+- Uploaded artwork keys the game reads: `image` for a board cover / table background / **dice face**
+  (`LudoDice3D` paints it on every side, pips stay on top), and `spriteGreen`/`spriteRed`/`spriteBlue`/
+  `spriteYellow` for pieces (`pieceSprite()` in `LudoBoard.tsx`; falls back to `sprite`, then to the drawn token).
+- Matchmaking fills empty seats with the computer accounts: `ludo_settings.bot_fill_seconds` (admin field
+  «تعبئة المقاعد بعد», default 6, 0 = off) — after that wait `startBotFilledMatch()` seats the waiting members
+  plus the `is_bot` accounts and starts the table, so one member can play a 2- or 4-seat round alone.
+  **Free tables only**: a bot has no wallet, so a paid table still waits for real members.
 - `BASE_SLOTS` in `server/src/ludoBoard.ts` are **exact grid coordinates**, not cell indexes: the four base
   pads sit ±1.05 around each base centre, and the client draws a piece straight on its pad. The board only
   renders pieces for colours with a seated player (`players[].color`), and an unseated base is dimmed with its

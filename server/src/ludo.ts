@@ -37,6 +37,8 @@ export interface LudoSettings {
   maxEntry: number;
   appPercent: number;
   turnSeconds: number;
+  /** Seconds of searching before the computer accounts fill a free table (0 = off). */
+  botFillSeconds: number;
 }
 
 interface MatchRow {
@@ -98,7 +100,11 @@ export async function getLudoSettings(): Promise<LudoSettings> {
     max_entry: number;
     app_percent: number;
     turn_seconds: number;
-  }>('SELECT enabled, entry_fee, min_entry, max_entry, app_percent, turn_seconds FROM ludo_settings WHERE id = true');
+    bot_fill_seconds: number;
+  }>(
+    `SELECT enabled, entry_fee, min_entry, max_entry, app_percent, turn_seconds, bot_fill_seconds
+       FROM ludo_settings WHERE id = true`
+  );
   return {
     enabled: Boolean(row?.enabled ?? true),
     entryFee: Number(row?.entry_fee ?? 0),
@@ -106,6 +112,7 @@ export async function getLudoSettings(): Promise<LudoSettings> {
     maxEntry: Number(row?.max_entry ?? 5000),
     appPercent: Number(row?.app_percent ?? 10),
     turnSeconds: Math.max(10, Math.min(90, Number(row?.turn_seconds ?? 25))),
+    botFillSeconds: Math.max(0, Math.min(120, Number(row?.bot_fill_seconds ?? 6))),
   };
 }
 
@@ -118,6 +125,9 @@ export async function updateLudoSettings(patch: Record<string, unknown>): Promis
   if ('maxEntry' in patch) next.maxEntry = Math.max(0, Math.trunc(Number(patch.maxEntry) || 0));
   if ('appPercent' in patch) next.appPercent = Math.max(0, Math.min(50, Math.trunc(Number(patch.appPercent) || 0)));
   if ('turnSeconds' in patch) next.turnSeconds = Math.max(10, Math.min(90, Math.trunc(Number(patch.turnSeconds) || 25)));
+  if ('botFillSeconds' in patch) {
+    next.botFillSeconds = Math.max(0, Math.min(120, Math.trunc(Number(patch.botFillSeconds) || 0)));
+  }
   if (next.minEntry > next.maxEntry) {
     throw new HttpError(400, 'الحد الأدنى أكبر من الحد الأعلى', 'invalid_limits');
   }
@@ -125,9 +135,17 @@ export async function updateLudoSettings(patch: Record<string, unknown>): Promis
   await q(
     `UPDATE ludo_settings
         SET enabled = $1, entry_fee = $2, min_entry = $3, max_entry = $4, app_percent = $5,
-            turn_seconds = $6, updated_at = now()
+            turn_seconds = $6, bot_fill_seconds = $7, updated_at = now()
       WHERE id = true`,
-    [next.enabled, next.entryFee, next.minEntry, next.maxEntry, next.appPercent, next.turnSeconds]
+    [
+      next.enabled,
+      next.entryFee,
+      next.minEntry,
+      next.maxEntry,
+      next.appPercent,
+      next.turnSeconds,
+      next.botFillSeconds,
+    ]
   );
   return next;
 }
@@ -920,6 +938,63 @@ export async function startQueuedMatch(
     }
     const started = await startMatchTx(c, match);
     return { matchId: match.id, players: userIds, status: started ? ('playing' as const) : ('waiting' as const) };
+  });
+  if (!outcome) return null;
+  emitUpdate(outcome.players, { id: outcome.matchId, status: outcome.status }, null);
+  return outcome;
+}
+
+/**
+ * «تعبئة المقاعد»: a free table whose searchers have waited long enough starts with
+ * the computer accounts in the empty seats, so one member can always play a full
+ * 2- or 4-seat round. Only free tables are filled — a bot has no wallet, so no gold
+ * ever moves — and the seated members are returned so they get `ludo:matched`.
+ */
+export async function startBotFilledMatch(
+  maxPlayers: number,
+  waitedSeconds: number,
+  ttlSeconds = 20
+): Promise<{ matchId: string; players: string[]; status: 'waiting' | 'playing' } | null> {
+  const bots = await ensureLudoBots();
+  const outcome = await tx(async (c) => {
+    const waiting = await c.query<{ user_id: string }>(
+      `SELECT q.user_id FROM ludo_queue q
+         JOIN users u ON u.id = q.user_id
+        WHERE q.max_players = $1 AND q.entry_fee = 0
+          AND u.is_bot = false
+          AND q.last_seen_at > now() - ($2 || ' seconds')::interval
+          AND q.joined_at <= now() - ($3 || ' seconds')::interval
+          AND NOT EXISTS (
+            SELECT 1 FROM ludo_players p JOIN ludo_matches m ON m.id = p.match_id
+             WHERE p.user_id = q.user_id AND m.status IN ('waiting', 'playing'))
+        ORDER BY q.joined_at ASC
+        LIMIT $1
+        FOR UPDATE OF q SKIP LOCKED`,
+      [maxPlayers, ttlSeconds, waitedSeconds]
+    );
+    if (!waiting.rows.length) return null;
+    const userIds = waiting.rows.map((row) => row.user_id);
+    await c.query('DELETE FROM ludo_queue WHERE user_id = ANY($1::uuid[])', [userIds]);
+    const created = await c.query<MatchRow>(
+      `INSERT INTO ludo_matches (mode, host_id, max_players, entry_fee) VALUES ('public', $1, $2, 0) RETURNING *`,
+      [userIds[0], maxPlayers]
+    );
+    const match = created.rows[0];
+    for (let seat = 0; seat < maxPlayers; seat += 1) {
+      const userId =
+        seat < userIds.length ? userIds[seat] : bots[(seat - userIds.length) % bots.length];
+      await c.query(
+        `INSERT INTO ludo_players (match_id, user_id, color, seat) VALUES ($1, $2, $3, $4)
+         ON CONFLICT DO NOTHING`,
+        [match.id, userId, colorForSeat(seat), seat]
+      );
+    }
+    const started = await startMatchTx(c, match);
+    return {
+      matchId: match.id,
+      players: userIds,
+      status: started ? ('playing' as const) : ('waiting' as const),
+    };
   });
   if (!outcome) return null;
   emitUpdate(outcome.players, { id: outcome.matchId, status: outcome.status }, null);

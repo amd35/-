@@ -1389,6 +1389,18 @@
     0 0 12px rgba(0, 0, 0, 0.3);
 }
 
+/* an uploaded dice face is painted on every side; the pips stay drawn on top */
+.ludo-dice3d.has-face-art .ludo-dice3d-face {
+  background-image: var(--dice-art);
+  background-size: cover;
+  background-position: center;
+  background-color: #fffdf6;
+}
+
+.ludo-dice3d.has-face-art .ludo-dice3d-face::after {
+  opacity: 0.4;
+}
+
 .ludo-dice3d-face::after {
   content: '';
   position: absolute;

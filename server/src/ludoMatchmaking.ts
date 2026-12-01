@@ -25,6 +25,8 @@ import {
   assertPlayable,
   clampFee,
   clampPlayers,
+  getLudoSettings,
+  startBotFilledMatch,
   startQueuedMatch,
 } from './ludo';
 
@@ -217,6 +219,37 @@ export async function runLudoMatchmaker(): Promise<number> {
       // A bucket that cannot start (a wallet changed between the seat and the
       // charge) rolls back; the members keep their place for the next pass.
       console.error('[ludo] matchmaking bucket failed', (error as Error).message);
+    }
+  }
+
+  // «تعبئة المقاعد»: a free table that waited long enough gets the computer accounts
+  // in its empty seats, so a single member can play a full round without a second
+  // real player. Paid tables are never filled — a bot has no wallet.
+  const settings = await getLudoSettings();
+  if (settings.botFillSeconds > 0) {
+    const fillable = await q<{ max_players: number }>(
+      `SELECT max_players FROM ludo_queue
+        WHERE entry_fee = 0
+          AND last_seen_at > now() - ($1 || ' seconds')::interval
+          AND joined_at <= now() - ($2 || ' seconds')::interval
+        GROUP BY max_players`,
+      [LUDO_QUEUE_TTL_SECONDS, settings.botFillSeconds]
+    );
+    for (const bucket of fillable) {
+      try {
+        const outcome = await startBotFilledMatch(
+          Number(bucket.max_players),
+          settings.botFillSeconds,
+          LUDO_QUEUE_TTL_SECONDS
+        );
+        if (!outcome) continue;
+        started += 1;
+        for (const playerId of outcome.players) {
+          emitToUser(playerId, 'ludo:matched', { matchId: outcome.matchId, status: outcome.status });
+        }
+      } catch (error) {
+        console.error('[ludo] bot fill failed', (error as Error).message);
+      }
     }
   }
   return started;
