@@ -1307,6 +1307,38 @@ router.post(
   })
 );
 
+/**
+ * Saves songs in the room library without touching what plays now.
+ * Used by «إضافة موسيقى من الجهاز»: the member imports several files at once and the
+ * current song keeps playing until they press تشغيل.
+ */
+router.post(
+  '/:id/music/tracks',
+  requireAuth(),
+  asyncHandler(async (req, res) => {
+    const me = reqUser(req).id;
+    const room = await one<RoomRow>('SELECT * FROM rooms WHERE id = $1', [req.params.id]);
+    if (!room) throw new HttpError(404, 'Room not found', 'room_not_found');
+    const access = await roomAccess(room.id, me, room.owner_id);
+    if (!access.canManage) throw new HttpError(403, 'Only room management can do this', 'not_manager');
+
+    const url = String(req.body?.url ?? '').trim().slice(0, 500);
+    if (!isPlayableMusicUrl(url)) throw new HttpError(400, 'رابط الملف غير صالح', 'invalid_music_url');
+
+    const track = await saveRoomTrack(
+      room.id,
+      {
+        url,
+        title: req.body?.title ? String(req.body.title) : '',
+        coverUrl: req.body?.coverUrl ? String(req.body.coverUrl) : null,
+        durationSeconds: Number(req.body?.durationSeconds) || 0,
+      },
+      me
+    );
+    res.status(201).json({ track, tracks: await listRoomMusic(room.id) });
+  })
+);
+
 /** Where the current song stopped and whether it plays — the room resumes from here. */
 router.post(
   '/:id/music/state',

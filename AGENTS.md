@@ -351,6 +351,20 @@
   becomes the title only the first time. Verified against the running API: save → duplicate → title kept →
   position/playing → API restart (still there) → delete (room cleared), plus the panel flow in the preview
   (play → reopen shows the saved song → delete → empty). Test accounts/rooms were removed afterwards.
+- «قسم الموسيقى» UI: `web/src/components/room/RoomMusicPanel.tsx` is a full-screen green/gold section
+  (portal, `.ms-shell`, styles in `web/src/music.css` imported by `main.tsx`), opened from room tools → «الموسيقى».
+  It keeps the saved list (search, sort chips, shuffle, play, delete, mute, URL add/stop).
+- «إضافة موسيقى من الجهاز» (`web/src/components/room/music/MusicDeviceImport.tsx`) is the real device import:
+  access window → phone folders → songs. The picker is the platform's own file input
+  (`<input type="file" multiple accept="audio/*">`, plus `webkitdirectory` for whole folders on WebView 132+), so
+  every row is a real `File` the member chose — no sample names. Titles/artists come from the file name, duration
+  from the file's metadata, and a cancelled picker shows a clear refusal message (window-focus detection).
+  «تحميل» uploads each selected file to `/api/uploads` and then saves it with
+  `POST /api/rooms/:id/music/tracks` (`{ url, title?, durationSeconds? }`, `canManage` only) which writes the
+  library row **without** changing what plays now; the client then reloads `GET /music`. Verified in the preview:
+  permission window → 2 real folders → songs with checkboxes (grey «تحميل» → gold «تحميل (2)») → import →
+  the songs appear in the room library on the server → records deleted afterwards. The OS picker itself
+  (and the cancel/deny path) needs a real device.
 
 ## Activities: «نشاط الشحن» و«نشاط دعم الاستهلاك»
 - `activity_chests` (`activity` = `recharge` | `consumption`) + `activity_rewards` + `activity_claims`

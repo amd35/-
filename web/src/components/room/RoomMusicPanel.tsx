@@ -1,7 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { api, assetUrl } from '../../lib/api';
-import { Icon, Sheet } from '../../lib/ui';
+import { Icon } from '../../lib/ui';
 import type { RoomData } from './types';
+import { MusicDeviceImport, type DeviceSong } from './music/MusicDeviceImport';
+import { FolderGlyph, MusicNoteGlyph } from './music/MusicGlyphs';
 
 /** One song kept in the room's saved library (الموسيقى المحفوظة). */
 export interface RoomMusicTrack {
@@ -49,11 +52,12 @@ function clock(seconds: number): string {
 }
 
 /**
- * Shared room music: the owner picks a track, every member hears it.
+ * «قسم الموسيقى» — the room's shared music, in the app's green & gold identity.
  *
  * Every song played here is also saved in the room's library, so it stays after the app
  * closes, after a sign-out and after everyone leaves — «الموسيقى المحفوظة» lists them and
- * plays any of them again without adding it a second time.
+ * plays any of them again without adding it a second time. «إضافة موسيقى من الجهاز» opens
+ * the real phone picker (folders → songs → download) and saves what the member chose.
  */
 export function RoomMusicPanel({
   open,
@@ -76,11 +80,14 @@ export function RoomMusicPanel({
 }) {
   const [url, setUrl] = useState(room.musicUrl ?? '');
   const [busy, setBusy] = useState(false);
-  const [uploading, setUploading] = useState(false);
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
   const [tracks, setTracks] = useState<RoomMusicTrack[]>([]);
   const [loading, setLoading] = useState(false);
   const [sort, setSort] = useState<MusicSort>('new');
+  const [query, setQuery] = useState('');
+  const [importOpen, setImportOpen] = useState(false);
+  const [linkOpen, setLinkOpen] = useState(false);
 
   useEffect(() => {
     if (open) setUrl(room.musicUrl ?? '');
@@ -88,7 +95,14 @@ export function RoomMusicPanel({
 
   /** The saved list lives on the server, so every device shows the same songs. */
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      setImportOpen(false);
+      setLinkOpen(false);
+      setQuery('');
+      setNotice('');
+      setError('');
+      return;
+    }
     let alive = true;
     setLoading(true);
     api<{ tracks: RoomMusicTrack[] }>(`/rooms/${room.id}/music`, { fresh: true })
@@ -104,12 +118,18 @@ export function RoomMusicPanel({
     };
   }, [open, room.id, room.musicTrackId, room.musicUrl]);
 
+  const refreshTracks = async () => {
+    const response = await api<{ tracks: RoomMusicTrack[] }>(`/rooms/${room.id}/music`, { fresh: true });
+    setTracks(response.tracks);
+  };
+
   const play = async (input: RoomMusicPlayInput) => {
     setBusy(true);
     setError('');
+    setNotice('');
     try {
       await onPlay(input);
-      setTracks((await api<{ tracks: RoomMusicTrack[] }>(`/rooms/${room.id}/music`, { fresh: true })).tracks);
+      await refreshTracks();
     } catch (playError) {
       setError((playError as Error).message);
     } finally {
@@ -119,33 +139,43 @@ export function RoomMusicPanel({
 
   const save = async (value: string) => {
     await play({ url: value });
-    onClose();
+    setLinkOpen(false);
   };
 
-  /** A song picked from the device becomes the room's shared track and stays saved. */
-  const upload = async (file: File) => {
-    setUploading(true);
-    setError('');
+  /** Songs chosen on the phone: uploaded once, then saved in the room library. */
+  const importSongs = async (picked: DeviceSong[], report: (done: number, total: number) => void) => {
+    let done = 0;
     try {
-      const form = new FormData();
-      form.append('file', file);
-      const uploaded = await api<{ url: string }>('/uploads', { method: 'POST', form });
-      setUrl(uploaded.url);
-      await play({ url: uploaded.url, title: file.name.replace(/\.[^.]+$/, '') });
-      onClose();
-    } catch (uploadError) {
-      setError((uploadError as Error).message);
+      for (const song of picked) {
+        const form = new FormData();
+        form.append('file', song.file);
+        const uploaded = await api<{ url: string }>('/uploads', { method: 'POST', form });
+        await api(`/rooms/${room.id}/music/tracks`, {
+          method: 'POST',
+          body: {
+            url: uploaded.url,
+            title: song.title,
+            durationSeconds: Math.round(song.duration) || 0,
+          },
+        });
+        done += 1;
+        report(done, picked.length);
+      }
     } finally {
-      setUploading(false);
+      await refreshTracks().catch(() => undefined);
     }
+    setNotice(`تمت إضافة ${picked.length} أغنية إلى الموسيقى المحفوظة`);
+    setError('');
+    setImportOpen(false);
   };
 
   const remove = async (track: RoomMusicTrack) => {
     setBusy(true);
     setError('');
+    setNotice('');
     try {
       await onDelete(track.id);
-      setTracks((await api<{ tracks: RoomMusicTrack[] }>(`/rooms/${room.id}/music`, { fresh: true })).tracks);
+      await refreshTracks();
     } catch (deleteError) {
       setError((deleteError as Error).message);
     } finally {
@@ -166,91 +196,80 @@ export function RoomMusicPanel({
     });
   };
 
-  const shownTracks = sortedTracks(tracks, sort);
+  const currentTrack = tracks.find((track) => track.id === room.musicTrackId) ?? null;
 
-  return (
-    <Sheet open={open} onClose={onClose} title="موسيقى الغرفة">
-      <div className="room-settings">
-        <div className="room-music-state">
-          <span className={`room-music-icon${room.musicUrl ? ' on' : ''}`}>
-            <Icon name="volume" size={20} />
+  const visibleTracks = useMemo(() => {
+    const list = sortedTracks(tracks, sort);
+    const needle = query.trim().toLowerCase();
+    if (!needle) return list;
+    return list.filter((track) => track.title.toLowerCase().includes(needle));
+  }, [tracks, sort, query]);
+
+  if (!open) return null;
+
+  return createPortal(
+    <div className="ms-shell" dir="rtl">
+      <div className="ms-head">
+        <button type="button" className="ms-back" aria-label="رجوع" onClick={onClose}>
+          <Icon name="arrowLeft" size={20} />
+        </button>
+        <h2>قسم الموسيقى</h2>
+        <span className="ms-head-count">{tracks.length} أغنية</span>
+      </div>
+
+      <div className="ms-scroll">
+        <div className={`ms-now${room.musicUrl ? ' on' : ''}`}>
+          <span className="ms-now-icon">
+            <MusicNoteGlyph size={20} />
           </span>
-          <div>
+          <div className="ms-now-body">
             <b>{room.musicUrl ? 'موسيقى تعمل الآن' : 'لا توجد موسيقى'}</b>
-            <div className="tiny muted" dir="ltr">
-              {room.musicUrl || 'اختر رابط ملف صوتي MP3'}
-            </div>
+            <small dir="auto">
+              {currentTrack?.title || (room.musicUrl ? decodeURIComponent(room.musicUrl.split('/').pop() || '') : 'اختر أغنية من الموسيقى المحفوظة')}
+            </small>
           </div>
-          <button type="button" className="btn btn-ghost btn-sm" onClick={onToggleLocal}>
-            <Icon name={localMuted ? 'volumeOff' : 'volume'} size={14} /> {localMuted ? 'تشغيل لدي' : 'كتم لدي'}
+          <button type="button" className="ms-mini" onClick={onToggleLocal}>
+            <Icon name={localMuted ? 'volumeOff' : 'volume'} size={15} />
+            {localMuted ? 'تشغيل لدي' : 'كتم لدي'}
           </button>
         </div>
 
-        {canManage ? (
-          <>
-            <label className="room-field-label">أغنية من الجهاز (يسمعها الجميع)</label>
-            <label className="btn btn-ghost btn-block btn-sm" style={{ position: 'relative', overflow: 'hidden' }}>
-              <Icon name="volume" size={14} /> {uploading ? 'جارٍ رفع الأغنية…' : 'اختيار أغنية من الجهاز'}
-              <input
-                type="file"
-                accept="audio/*"
-                style={{ position: 'absolute', inset: 0, opacity: 0, cursor: 'pointer' }}
-                disabled={busy || uploading}
-                onChange={(event) => {
-                  const file = event.target.files?.[0];
-                  event.target.value = '';
-                  if (file) void upload(file);
-                }}
-              />
-            </label>
-            {error ? <p className="tiny" style={{ color: '#ff8a8a' }}>{error}</p> : null}
-            <label className="room-field-label">أو رابط ملف صوتي (يسمعه الجميع)</label>
-            <input
-              className="input"
-              dir="ltr"
-              value={url}
-              onChange={(event) => setUrl(event.target.value)}
-              placeholder="https://.../track.mp3"
-            />
-            <div className="row" style={{ gap: 8 }}>
-              <button
-                type="button"
-                className="btn btn-primary"
-                disabled={busy || !url.trim()}
-                onClick={() => void save(url.trim())}
-              >
-                تشغيل للجميع
-              </button>
-              {room.musicUrl ? (
-                <button type="button" className="btn btn-ghost" disabled={busy} onClick={() => void save('')}>
-                  إيقاف الموسيقى
-                </button>
-              ) : null}
-            </div>
-          </>
-        ) : (
-          <p className="tiny muted">صاحب الغرفة أو مديرها فقط يمكنه تغيير الموسيقى.</p>
-        )}
-
-        <div
-          className="room-field-label"
-          style={{ marginTop: 6, display: 'flex', alignItems: 'center', gap: 8 }}
-        >
-          <span style={{ flex: 1 }}>الموسيقى المحفوظة</span>
-          {canManage && tracks.length ? (
-            <button type="button" className="btn btn-ghost btn-sm" disabled={busy} onClick={() => void shuffle()}>
-              <Icon name="shuffle" size={14} /> عشوائي
+        <label className="ms-search">
+          <Icon name="search" size={16} />
+          <input
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="ابحث عن الموسيقى..."
+            inputMode="search"
+          />
+          {query ? (
+            <button type="button" className="ms-search-clear" aria-label="مسح البحث" onClick={() => setQuery('')}>
+              <Icon name="x" size={14} />
             </button>
           ) : null}
+        </label>
+
+        {notice ? <p className="ms-notice">{notice}</p> : null}
+        {error ? <p className="ms-error">{error}</p> : null}
+
+        <div className="ms-subhead">
+          <span>الموسيقى المحفوظة</span>
+          <div className="ms-subhead-actions">
+            {canManage && tracks.length > 1 ? (
+              <button type="button" className="ms-chip" disabled={busy} onClick={() => void shuffle()}>
+                <Icon name="shuffle" size={13} /> عشوائي
+              </button>
+            ) : null}
+          </div>
         </div>
+
         {tracks.length > 1 ? (
-          <div className="inline" style={{ gap: 4, flexWrap: 'wrap', alignItems: 'center' }}>
-            <span className="tiny muted">الترتيب</span>
+          <div className="ms-sorts">
             {MUSIC_SORTS.map((option) => (
               <button
                 key={option.key}
                 type="button"
-                className={`chip${sort === option.key ? ' on' : ''}`}
+                className={`ms-chip${sort === option.key ? ' on' : ''}`}
                 onClick={() => setSort(option.key)}
               >
                 {option.label}
@@ -258,69 +277,120 @@ export function RoomMusicPanel({
             ))}
           </div>
         ) : null}
+
         {loading && !tracks.length ? (
-          <p className="tiny muted">جارٍ تحميل القائمة…</p>
-        ) : tracks.length ? (
-          <div className="stack" style={{ gap: 8 }}>
-            {shownTracks.map((track) => (
-              <div
-                key={track.id}
-                className="inline"
-                style={{ gap: 10, alignItems: 'center', opacity: busy ? 0.7 : 1 }}
-              >
-                <span className="room-music-icon on" style={{ overflow: 'hidden', flex: '0 0 auto' }}>
-                  {track.coverUrl ? (
-                    <img
-                      src={assetUrl(track.coverUrl)}
-                      alt=""
-                      loading="lazy"
-                      decoding="async"
-                      style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                    />
-                  ) : (
-                    <Icon name="volume" size={16} />
-                  )}
-                </span>
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <b
-                    className="tiny"
-                    style={{ display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
-                  >
-                    {track.title}
-                  </b>
-                  <div className="tiny muted" dir="ltr">
-                    {clock(track.durationSeconds)}
+          <p className="ms-empty">جارٍ تحميل القائمة…</p>
+        ) : tracks.length && !visibleTracks.length ? (
+          <p className="ms-empty">لا توجد أغنية تطابق بحثك.</p>
+        ) : visibleTracks.length ? (
+          <div className="ms-saved">
+            {visibleTracks.map((track) => {
+              const playing = track.id === room.musicTrackId;
+              return (
+                <div key={track.id} className={`ms-track${playing ? ' playing' : ''}`}>
+                  <span className="ms-track-cover">
+                    {track.coverUrl ? (
+                      <img src={assetUrl(track.coverUrl)} alt="" loading="lazy" decoding="async" />
+                    ) : (
+                      <MusicNoteGlyph size={16} />
+                    )}
+                  </span>
+                  <div className="ms-track-body">
+                    <b>{track.title}</b>
+                    <small>{playing ? 'تعمل الآن' : clock(track.durationSeconds)}</small>
                   </div>
+                  {canManage ? (
+                    <div className="ms-track-actions">
+                      <button
+                        type="button"
+                        className="ms-play"
+                        aria-label={`تشغيل ${track.title}`}
+                        disabled={busy}
+                        onClick={() =>
+                          void play({
+                            url: track.url,
+                            title: track.title,
+                            coverUrl: track.coverUrl ?? undefined,
+                            durationSeconds: track.durationSeconds,
+                          })
+                        }
+                      >
+                        <Icon name="play" size={15} />
+                      </button>
+                      <button
+                        type="button"
+                        className="ms-remove"
+                        aria-label={`حذف ${track.title}`}
+                        disabled={busy}
+                        onClick={() => void remove(track)}
+                      >
+                        <Icon name="trash" size={15} />
+                      </button>
+                    </div>
+                  ) : (
+                    <span className="ms-lock">
+                      <Icon name="lock" size={14} />
+                    </span>
+                  )}
                 </div>
-                {canManage ? (
-                  <>
-                    <button
-                      type="button"
-                      className="btn btn-ghost btn-sm"
-                      disabled={busy}
-                      onClick={() => void play({ url: track.url, title: track.title, coverUrl: track.coverUrl ?? undefined, durationSeconds: track.durationSeconds })}
-                    >
-                      تشغيل
-                    </button>
-                    <button
-                      type="button"
-                      className="btn btn-ghost btn-sm"
-                      disabled={busy}
-                      aria-label="حذف الأغنية"
-                      onClick={() => void remove(track)}
-                    >
-                      <Icon name="x" size={14} />
-                    </button>
-                  </>
-                ) : null}
-              </div>
-            ))}
+              );
+            })}
           </div>
         ) : (
-          <p className="tiny muted">لا توجد أغانٍ محفوظة بعد — أول أغنية تشغّلها تُحفظ هنا تلقائياً.</p>
+          <p className="ms-empty">لا توجد أغانٍ محفوظة بعد — أضف موسيقى من جهازك لتظهر هنا وتبقى محفوظة.</p>
         )}
-        {error && !canManage ? <p className="tiny" style={{ color: '#ff8a8a' }}>{error}</p> : null}
+
+        {canManage ? (
+          <>
+            <button type="button" className="ms-link-toggle" onClick={() => setLinkOpen((value) => !value)}>
+              <Icon name={linkOpen ? 'x' : 'plus'} size={14} /> {linkOpen ? 'إغلاق الرابط' : 'إضافة أغنية برابط'}
+            </button>
+            {linkOpen ? (
+              <div className="ms-link-box">
+                <input
+                  className="ms-input"
+                  dir="ltr"
+                  value={url}
+                  onChange={(event) => setUrl(event.target.value)}
+                  placeholder="https://.../track.mp3"
+                />
+                <div className="ms-link-actions">
+                  <button
+                    type="button"
+                    className="ms-gold"
+                    disabled={busy || !url.trim()}
+                    onClick={() => void save(url.trim())}
+                  >
+                    تشغيل للجميع
+                  </button>
+                  {room.musicUrl ? (
+                    <button type="button" className="ms-ghost" disabled={busy} onClick={() => void save('')}>
+                      إيقاف الموسيقى
+                    </button>
+                  ) : null}
+                </div>
+              </div>
+            ) : room.musicUrl ? (
+              <button type="button" className="ms-ghost ms-stop" disabled={busy} onClick={() => void save('')}>
+                إيقاف الموسيقى للجميع
+              </button>
+            ) : null}
+          </>
+        ) : (
+          <p className="ms-empty">صاحب الغرفة أو مديرها فقط يمكنه تغيير الموسيقى.</p>
+        )}
       </div>
-    </Sheet>
+
+      {canManage ? (
+        <div className="ms-bar">
+          <button type="button" className="ms-gold ms-add" onClick={() => setImportOpen(true)}>
+            <FolderGlyph size={20} /> إضافة موسيقى من الجهاز
+          </button>
+        </div>
+      ) : null}
+
+      {importOpen ? <MusicDeviceImport onClose={() => setImportOpen(false)} onImport={importSongs} /> : null}
+    </div>,
+    document.body
   );
 }
