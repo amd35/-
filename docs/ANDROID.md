@@ -87,7 +87,9 @@ volume حتى لا يُعاد تنزيله):
 ```bash
 docker run -d --name apkbuild \
   -v "$BASE44_PROJECT_ROOT/web:/workspace/web" \
+  -v app_web_node_modules:/workspace/web/node_modules \
   -v android-sdk:/opt/android-sdk -v gradle-cache:/root/.gradle \
+  -v android-keystore:/root/.android \
   -w /workspace/web/android eclipse-temurin:21-jdk sleep infinity
 
 docker exec apkbuild sh -c 'apt-get update -qq && apt-get install -y -qq unzip curl zip'
@@ -105,6 +107,14 @@ docker exec -e ANDROID_HOME=/opt/android-sdk -w /workspace/web/android apkbuild 
   sh ./gradlew --no-daemon assembleDebug
 ```
 
+- ربط `app_web_node_modules` ضروري: Gradle يقرأ حزم Capacitor من `web/node_modules` (وهي volume في compose)،
+  وبلا ربطها يفشل البناء بـ «No matching variant of project :capacitor-…». وإذا أُضيفت إضافة Capacitor جديدة
+  شغّل `npm install` داخل حاوية `web` قبل البناء.
+- `android-keystore` يحفظ مفتاح debug بين عمليات البناء، فتبقى التحديثات تُثبَّت فوق النسخة السابقة.
+- لتوقيع نسخة release بالمفتاح نفسه: `assembleRelease` ثم
+  `zipalign -p -f 4 app-release-unsigned.apk aligned.apk` و
+  `apksigner sign --ks /root/.android/debug.keystore --ks-pass pass:android --ks-key-alias androiddebugkey aligned.apk`
+  (النسخة الناتجة غير قابلة للتصحيح `debuggable=false` وتحمل نفس البصمة).
 - الناتج: `web/android/app/build/outputs/apk/debug/app-debug.apk` (موقّع بمفتاح debug — قابل للتثبيت
   مباشرة على جهاز حقيقي بعد السماح بـ «تثبيت تطبيقات غير معروفة»).
 - `assembleRelease` ينتج `app-release-unsigned.apk` يحتاج توقيعك قبل التثبيت أو النشر.
