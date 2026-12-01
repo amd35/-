@@ -447,6 +447,20 @@
   has `turn_deadline`; `startLudoLoop()` (5 s) rolls and plays the first legal move for an expired turn, but
   **only while at least one player of that match is connected** — an empty table freezes instead of playing
   itself. Leaving a live round forfeits it (`result = 'left'`); the furthest remaining player wins.
+- Matchmaking (البحث التلقائي عن منافسين): `server/src/ludoMatchmaking.ts` + table `ludo_queue`
+  (one row per account: `max_players`, `entry_fee`, `joined_at`, `last_seen_at`).
+  `POST /api/ludo/queue` takes/keeps a place, `GET /api/ludo/queue` returns the status and **is the heartbeat**
+  (a row silent for `LUDO_QUEUE_TTL_SECONDS = 20` is deleted, so a closed tab or a sleeping phone never holds a
+  seat — a registered account is not an online player), `DELETE /api/ludo/queue` cancels. A seated member asking
+  again is returned to their live table instead of opening a second one.
+  `startLudoMatchmakingLoop()` (1.5 s) seats the longest-waiting fresh members of one
+  (`max_players`, `entry_fee`) bucket through `startQueuedMatch()` — the same engine a manual room uses, with
+  `FOR UPDATE OF q SKIP LOCKED` so a member can never be seated twice and a failed start rolls back to the queue —
+  then emits `ludo:matched` to each. Bots are refused by the queue and no wallet is touched by it: the entry fee is
+  charged by `startMatchTx` when the table starts, as for any other room.
+  Client: `web/src/components/ludo/LudoMatchmaking.tsx` (the «العب الآن» sheet, polls every 2 s and re-joins if the
+  seat expired in the background); the lobby size buttons show the live waiting count from `GET /api/ludo`
+  (`matchmaking.waiting`) and `GET /api/ludo` also carries `matchmaking.total`.
 - Cosmetics: `ludo_cosmetics` (seeded by `ensureLudoCosmetics()` at boot, `ON CONFLICT (slug) DO NOTHING`) +
   `user_ludo_cosmetics` (`equipped` per kind). Buying charges diamonds via `moveCoins`
   (`transactions.type = 'ludo_cosmetic'`, unique per item) — recharge stays the app's existing store/payment
@@ -467,6 +481,10 @@
   charge once), and the UI flow (tile → lobby → room → second player joins → dice → piece move) in the preview.
   `server/src/tests/e2e.ts` passes end to end (it reads prices, the free allowance and the withdrawal
   minimum from the admin settings, so it follows a config change instead of failing on it).
+  Matchmaking was driven with real throwaway accounts against the running API (2-seat pairing, 3-seat pairing,
+  no second table for a seated member, no fake opponent for a lone searcher, cancel, seat expiry after 20 s without a
+  heartbeat, and a full 2-seat round played to a winner): 27/27 and 10/10 checks, accounts deleted. The search
+  sheet was captured in the preview at the 400px viewport.
 
 ### Ludo screens — the visual layer
 - Three screens follow the reference artwork: the selection sheet (`web/src/pages/Ludo.tsx`), the match-up screen

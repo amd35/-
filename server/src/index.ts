@@ -66,6 +66,7 @@ import { registerGameSocket, startGameLoop } from './game';
 import ludoRoutes from './routes/ludo';
 import { ensureLudoBots, ensureLudoCosmetics, startLudoBotLoop, startLudoLoop } from './ludo';
 import { startRoomGameLoop } from './roomGames';
+import { startLudoMatchmakingLoop } from './ludoMatchmaking';
 
 const PORT = Number(process.env.PORT || 4000);
 const app = express();
@@ -227,6 +228,7 @@ async function bootstrap(): Promise<void> {
   startGameLoop();
   startLudoLoop();
   startLudoBotLoop();
+  startLudoMatchmakingLoop();
   startRoomGameLoop();
   startRandomCallSweeper();
   startRoyalCycleLoop();

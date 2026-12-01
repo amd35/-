@@ -2088,6 +2088,20 @@ CREATE TABLE IF NOT EXISTS ludo_players (
 );
 CREATE INDEX IF NOT EXISTS ludo_players_user_idx ON ludo_players (user_id, joined_at DESC);
 
+-- Matchmaking queue (البحث التلقائي عن منافسين). One row per searching member:
+-- the primary key is the account, so one member can never sit in two queues, and
+-- `last_seen_at` is the heartbeat of the open search sheet. A row that stops
+-- polling is deleted by the matchmaker loop, so a closed app never holds a seat.
+CREATE TABLE IF NOT EXISTS ludo_queue (
+  user_id uuid PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  max_players integer NOT NULL CHECK (max_players BETWEEN 2 AND 4),
+  entry_fee integer NOT NULL DEFAULT 0 CHECK (entry_fee >= 0),
+  joined_at timestamptz NOT NULL DEFAULT now(),
+  last_seen_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS ludo_queue_bucket_idx ON ludo_queue (max_players, entry_fee, joined_at);
+CREATE INDEX IF NOT EXISTS ludo_queue_seen_idx ON ludo_queue (last_seen_at);
+
 CREATE TABLE IF NOT EXISTS ludo_messages (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   match_id uuid NOT NULL REFERENCES ludo_matches(id) ON DELETE CASCADE,

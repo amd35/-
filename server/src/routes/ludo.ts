@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { reqUser, requireAuth } from '../auth';
 import { asyncHandler, HttpError, isUuid } from '../utils';
 import { ludoViewerCount } from '../wsHandlers';
+import { joinLudoQueue, leaveLudoQueue, ludoQueueCounts, ludoQueueStatus } from '../ludoMatchmaking';
 import {
   addLudoBots,
   buyLudoCosmetic,
@@ -34,7 +35,32 @@ function uuidParam(raw: unknown): string {
 router.get(
   '/',
   asyncHandler(async (req, res) => {
-    res.json(await ludoLobby(reqUser(req).id));
+    const [lobby, waiting] = await Promise.all([ludoLobby(reqUser(req).id), ludoQueueCounts()]);
+    // Real members searching right now, so the size buttons show live numbers.
+    res.json({ ...lobby, matchmaking: { waiting, total: Object.values(waiting).reduce((sum, n) => sum + n, 0) } });
+  })
+);
+
+/** Matchmaking: takes a place in the queue for the chosen table size. */
+router.post(
+  '/queue',
+  asyncHandler(async (req, res) => {
+    res.json(await joinLudoQueue(reqUser(req).id, { maxPlayers: req.body?.maxPlayers, fee: req.body?.fee }));
+  })
+);
+
+/** Matchmaking status; the poll is also the heartbeat that keeps the seat alive. */
+router.get(
+  '/queue',
+  asyncHandler(async (req, res) => {
+    res.json(await ludoQueueStatus(reqUser(req).id));
+  })
+);
+
+router.delete(
+  '/queue',
+  asyncHandler(async (req, res) => {
+    res.json(await leaveLudoQueue(reqUser(req).id));
   })
 );
 

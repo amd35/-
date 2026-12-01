@@ -8,6 +8,7 @@ import { AppShell } from '../components/AppShell';
 import { CurrencyIcon } from '../components/CurrencyIcon';
 import { LudoShop } from '../components/ludo/LudoShop';
 import { LudoLogo } from '../components/ludo/LudoLogo';
+import { LudoMatchmaking } from '../components/ludo/LudoMatchmaking';
 import { useLudoEffects } from '../lib/ludoFx';
 import type { LudoLobby } from '../lib/ludoTypes';
 
@@ -38,6 +39,7 @@ export default function Ludo() {
   const [mode, setMode] = useState<ModeKey>('classic');
   const [fee, setFee] = useState(0);
   const [joinOpen, setJoinOpen] = useState(false);
+  const [search, setSearch] = useState<{ maxPlayers: number; fee: number } | null>(null);
   const [joinCode, setJoinCode] = useState('');
   const [shopOpen, setShopOpen] = useState(false);
   const [fxOn, setFxOn] = useLudoEffects();
@@ -102,13 +104,25 @@ export default function Ludo() {
     setFee(Math.min(settings.maxEntry, Math.max(settings.minEntry, settings.entryFee * preset.bet)));
   };
 
-  const quick = () => {
+  /** «العب الآن»: real-time matchmaking with the other members searching now. */
+  const startSearch = () => {
     if (gold < fee) {
       toast.push('رصيد الذهب لا يكفي لرسوم الدخول', 'error');
       return;
     }
-    void go(() => api('/ludo/quick', { method: 'POST', body: { maxPlayers: players, fee } }));
+    setSearch({ maxPlayers: players, fee });
   };
+
+  const matched = useCallback(
+    (matchId: string) => {
+      setSearch(null);
+      navigate(`/ludo/${matchId}`);
+    },
+    [navigate]
+  );
+
+  /** Members searching for a table of this size right now. */
+  const waitingFor = (size: number) => data?.matchmaking?.waiting?.[String(size)] ?? 0;
 
   /** Free practice table with the computer player on the yellow base. */
   const playBot = () => {
@@ -169,6 +183,7 @@ export default function Ludo() {
                   }}
                 >
                   <i>4</i> أربعة لاعبين
+                  {waitingFor(4) ? <em className="lg-size-wait">{waitingFor(4)}</em> : null}
                 </button>
                 <button
                   type="button"
@@ -176,6 +191,7 @@ export default function Ludo() {
                   onClick={() => setPlayers(3)}
                 >
                   <i>3</i> ثلاثة
+                  {waitingFor(3) ? <em className="lg-size-wait">{waitingFor(3)}</em> : null}
                 </button>
                 <button
                   type="button"
@@ -186,8 +202,16 @@ export default function Ludo() {
                   }}
                 >
                   <i>2</i> 1 ضد 1
+                  {waitingFor(2) ? <em className="lg-size-wait">{waitingFor(2)}</em> : null}
                 </button>
               </div>
+
+              <p className="lg-find-note">
+                <Icon name="search" size={13} />
+                {data?.matchmaking?.total
+                  ? `${data.matchmaking.total} لاعب يبحثون عن طاولة الآن`
+                  : 'لا أحد يبحث الآن — كن أول المنتظرين'}
+              </p>
 
               <div className="lg-block">
                 <div className="lg-block-head">
@@ -264,8 +288,8 @@ export default function Ludo() {
               </span>
 
               <div className="lg-sheet-actions">
-                <button type="button" className="lg-gold-btn" disabled={busy} onClick={quick}>
-                  {busy ? 'جارٍ الفتح…' : 'ابدأ'}
+                <button type="button" className="lg-gold-btn" onClick={startSearch}>
+                  العب الآن
                 </button>
                 <div className="lg-quick">
                   <button type="button" onClick={playBot} disabled={busy}>
@@ -435,6 +459,14 @@ export default function Ludo() {
           </button>
         </div>
       </Sheet>
+
+      <LudoMatchmaking
+        open={Boolean(search)}
+        maxPlayers={search?.maxPlayers ?? players}
+        fee={search?.fee ?? fee}
+        onClose={() => setSearch(null)}
+        onMatched={matched}
+      />
 
       <LudoShop
         open={shopOpen}

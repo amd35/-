@@ -203,7 +203,7 @@ function coinBalance(userId: string): Promise<number> {
   ]).then((row) => Number(row?.balance ?? 0));
 }
 
-async function activeMatchFor(userId: string): Promise<MatchRow | null> {
+export async function activeMatchFor(userId: string): Promise<MatchRow | null> {
   return one<MatchRow>(
     `SELECT m.* FROM ludo_matches m
        JOIN ludo_players p ON p.match_id = m.id
@@ -241,7 +241,7 @@ function colorForSeat(seat: number): LudoColor {
   return SEAT_COLORS[seat % SEAT_COLORS.length];
 }
 
-async function assertPlayable(userId: string): Promise<LudoSettings> {
+export async function assertPlayable(userId: string): Promise<LudoSettings> {
   const settings = await getLudoSettings();
   if (!settings.enabled) throw new HttpError(403, 'لعبة اللودو متوقفة حالياً', 'ludo_disabled');
   const ban = await one<{ until: string; reason: string }>(
@@ -254,18 +254,18 @@ async function assertPlayable(userId: string): Promise<LudoSettings> {
   return settings;
 }
 
-function clampFee(settings: LudoSettings, input: unknown): number {
+export function clampFee(settings: LudoSettings, input: unknown): number {
   const raw = Math.trunc(Number(input));
   const fee = Number.isFinite(raw) && raw > 0 ? raw : settings.entryFee;
   return Math.max(settings.minEntry, Math.min(settings.maxEntry, fee));
 }
 
-function clampPlayers(input: unknown): number {
+export function clampPlayers(input: unknown): number {
   const count = Math.trunc(Number(input));
   return count === 3 || count === 4 ? count : 2;
 }
 
-async function assertCanAfford(userId: string, fee: number): Promise<void> {
+export async function assertCanAfford(userId: string, fee: number): Promise<void> {
   if (fee <= 0) return;
   const balance = await goldBalance(userId);
   if (balance < fee) {
@@ -382,6 +382,7 @@ export async function quickBotMatch(userId: string, input: { maxPlayers?: unknow
       match.rows[0].id,
       userId,
     ]);
+    await c.query('DELETE FROM ludo_queue WHERE user_id = $1', [userId]);
     return match.rows[0];
   });
   return addLudoBots(userId, created.id);
@@ -864,6 +865,8 @@ async function joinMatchTx(c: PoolClient, match: MatchRow, userId: string) {
      ON CONFLICT DO NOTHING`,
     [match.id, userId, colorForSeat(seat), seat]
   );
+  // A member can only be in one table: joining one leaves the search queue.
+  await c.query('DELETE FROM ludo_queue WHERE user_id = $1', [userId]);
   const started = await startMatchTx(c, match);
   return {
     matchId: match.id,
@@ -872,6 +875,55 @@ async function joinMatchTx(c: PoolClient, match: MatchRow, userId: string) {
     code: match.code,
     players: started?.players ?? [...players.map((player) => player.user_id), userId],
   };
+}
+
+/**
+ * Matchmaking: seats the longest-waiting real members of one bucket in a fresh
+ * public table and starts it. The queue rows are locked here, so a second pass can
+ * never seat the same member twice, and a table that fails to start rolls the whole
+ * transaction back — the members keep their place in the queue.
+ */
+export async function startQueuedMatch(
+  maxPlayers: number,
+  fee: number,
+  ttlSeconds = 20
+): Promise<{ matchId: string; players: string[]; status: 'waiting' | 'playing' } | null> {
+  const outcome = await tx(async (c) => {
+    const waiting = await c.query<{ user_id: string }>(
+      `SELECT q.user_id FROM ludo_queue q
+         JOIN users u ON u.id = q.user_id
+        WHERE q.max_players = $1 AND q.entry_fee = $2
+          AND u.is_bot = false
+          AND q.last_seen_at > now() - ($3 || ' seconds')::interval
+          AND COALESCE((SELECT w.gold FROM wallets w WHERE w.user_id = q.user_id), 0) >= q.entry_fee
+          AND NOT EXISTS (
+            SELECT 1 FROM ludo_players p JOIN ludo_matches m ON m.id = p.match_id
+             WHERE p.user_id = q.user_id AND m.status IN ('waiting', 'playing'))
+        ORDER BY q.joined_at ASC
+        LIMIT $1
+        FOR UPDATE OF q SKIP LOCKED`,
+      [maxPlayers, fee, ttlSeconds]
+    );
+    if (waiting.rows.length < maxPlayers) return null;
+    const userIds = waiting.rows.map((row) => row.user_id);
+    await c.query('DELETE FROM ludo_queue WHERE user_id = ANY($1::uuid[])', [userIds]);
+    const created = await c.query<MatchRow>(
+      `INSERT INTO ludo_matches (mode, host_id, max_players, entry_fee) VALUES ('public', $1, $2, $3) RETURNING *`,
+      [userIds[0], maxPlayers, fee]
+    );
+    const match = created.rows[0];
+    for (let seat = 0; seat < userIds.length; seat += 1) {
+      await c.query(
+        `INSERT INTO ludo_players (match_id, user_id, color, seat) VALUES ($1, $2, $3, $4)`,
+        [match.id, userIds[seat], colorForSeat(seat), seat]
+      );
+    }
+    const started = await startMatchTx(c, match);
+    return { matchId: match.id, players: userIds, status: started ? ('playing' as const) : ('waiting' as const) };
+  });
+  if (!outcome) return null;
+  emitUpdate(outcome.players, { id: outcome.matchId, status: outcome.status }, null);
+  return outcome;
 }
 
 export async function createLudoRoom(
@@ -897,6 +949,7 @@ export async function createLudoRoom(
       `INSERT INTO ludo_players (match_id, user_id, color, seat) VALUES ($1, $2, 'green', 0)`,
       [match.rows[0].id, userId]
     );
+    await c.query('DELETE FROM ludo_queue WHERE user_id = $1', [userId]);
     return match.rows[0];
   });
   return {

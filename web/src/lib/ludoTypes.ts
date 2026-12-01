@@ -145,6 +145,26 @@ export interface LudoCosmetic {
   equipped: boolean;
 }
 
+/** Live matchmaking state (البحث التلقائي عن منافسين). */
+export interface LudoQueueStatus {
+  /** This member is sitting in the queue right now. */
+  searching: boolean;
+  /** The matchmaker already seated this member. */
+  matched: boolean;
+  matchId: string | null;
+  status: 'waiting' | 'playing' | null;
+  maxPlayers: number;
+  fee: number;
+  /** Real searching members of this exact table size, this member included. */
+  waiting: number;
+  /** Seats still missing before the table starts. */
+  needed: number;
+  /** Members searching across every table size. */
+  total: number;
+  waitedMs: number;
+  bySize: Record<string, number>;
+}
+
 export interface LudoSettings {
   enabled: boolean;
   entryFee: number;
@@ -188,6 +208,8 @@ export interface LudoLobby {
   }[];
   shop: { cosmetics: LudoCosmetic[]; diamonds: number; gold: number };
   board: LudoBoardGeometry;
+  /** Members searching for a table right now, per table size. */
+  matchmaking?: { waiting: Record<string, number>; total: number };
 }
 
 export const LUDO_COLOR_HEX: Record<LudoColor, string> = {
