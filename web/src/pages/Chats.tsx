@@ -16,6 +16,7 @@ import {
 import { AppShell } from '../components/AppShell';
 import type { UserCardData } from '../components/UserCard';
 import { LevelBadge, VipBadge, type VipInfo } from '../components/ProgressionBadges';
+import { GenderBadge } from '../components/GenderPicker';
 
 interface Conversation {
   id: string;
@@ -26,6 +27,7 @@ interface Conversation {
     username: string;
     displayName: string;
     avatarUrl: string | null;
+    gender?: string | null;
     online: boolean;
     lastSeenAt: string | null;
     frame?: UserCardData['frame'];
@@ -131,6 +133,7 @@ export default function Chats() {
                   <div className="row-title name-with-rank">
                     <LevelBadge level={conversation.peer.level ?? 1} size={13} />
                     <VipBadge vip={conversation.peer.vip} size={12} />
+                    <GenderBadge gender={conversation.peer.gender} size={11} />
                     <span>{conversation.peer.displayName}</span>
                     {conversation.peer.isSupport ? (
                       <span className="official-badge">{t('officialBadge')}</span>

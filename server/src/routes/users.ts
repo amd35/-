@@ -102,11 +102,19 @@ router.get(
     // The "all" tab pages through the whole directory; the other tabs are filtered
     // client-side, so they keep reading a single (large) slice.
     const paged = filter === 'all';
+    // «بنت أو ولد»: the directory can be narrowed to one account gender.
+    const gender = ['male', 'female'].includes(String(req.query.gender || ''))
+      ? String(req.query.gender)
+      : '';
     const params: unknown[] = [me];
     let searchSql = '';
     if (search) {
       params.push(`%${search}%`);
       searchSql = ` AND (u.display_name ILIKE $${params.length} OR u.username ILIKE $${params.length})`;
+    }
+    if (gender) {
+      params.push(gender);
+      searchSql += ` AND u.gender = $${params.length}`;
     }
 
     let total = 0;

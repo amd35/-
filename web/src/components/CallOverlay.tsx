@@ -4,6 +4,7 @@ import { useCall } from '../lib/call';
 import { useI18n } from '../lib/i18n';
 import { api } from '../lib/api';
 import { Avatar, formatCoins, formatDuration, Icon, useToast } from '../lib/ui';
+import { GenderBadge } from './GenderPicker';
 
 const WAVE_BARS = 9;
 
@@ -101,7 +102,9 @@ export function CallOverlay() {
             <span className="pulse-ring delay" />
             <Avatar user={peer} size={132} />
           </div>
-          <div className="call-peer-name">{incoming.peer.displayName}</div>
+          <div className="call-peer-name">
+            {incoming.peer.displayName} <GenderBadge gender={incoming.peer.gender} size={14} />
+          </div>
           <div className="call-status">
             {t('incomingCall')} • {isVideo ? t('videoCall') : t('voiceCall')}
           </div>
@@ -236,7 +239,9 @@ export function CallOverlay() {
             {!inProgress ? <span className="pulse-ring" /> : null}
             <Avatar user={peer} size={132} />
           </div>
-          <div className="call-peer-name">{peer?.displayName ?? '—'}</div>
+          <div className="call-peer-name">
+            {peer?.displayName ?? '—'} <GenderBadge gender={peer?.gender} size={14} />
+          </div>
           <div className="call-status">{statusLabel}</div>
           <div className="call-timer">{formatDuration(elapsed)}</div>
           <div className="call-cost">

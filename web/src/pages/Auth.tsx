@@ -6,6 +6,7 @@ import { useAuth } from '../lib/auth';
 import { useI18n } from '../lib/i18n';
 import { Icon, useToast } from '../lib/ui';
 import { CountryPicker } from '../components/CountryPicker';
+import { GenderPicker, type Gender } from '../components/GenderPicker';
 import { clearStatusRef, getStatusRef } from '../lib/statusLink';
 
 function AuthHeader({ title, subtitle }: { title: string; subtitle: string }) {
@@ -116,6 +117,7 @@ export function Register() {
   const [confirm, setConfirm] = useState('');
   const [registered, setRegistered] = useState(false);
   const [country, setCountry] = useState('IQ');
+  const [gender, setGender] = useState<Gender | null>(null);
   const [otpSent, setOtpSent] = useState(false);
   const [code, setCode] = useState('');
   const [phoneToken, setPhoneToken] = useState('');
@@ -176,6 +178,10 @@ export function Register() {
       setError('أدخل اسمك الأول واسمك الأخير');
       return;
     }
+    if (!gender) {
+      setError(t('genderRequired'));
+      return;
+    }
     if (mode === 'phone' && !phoneToken) {
       setError('تحقق من رقم هاتفك أولاً');
       return;
@@ -190,6 +196,7 @@ export function Register() {
         displayName,
         password,
         country,
+        gender,
         email: mode === 'email' ? email : undefined,
         phone: mode === 'phone' ? phone : undefined,
         phoneToken: mode === 'phone' ? phoneToken : undefined,
@@ -296,6 +303,13 @@ export function Register() {
         )}
 
         <CountryPicker value={country} onChange={setCountry} label={t('country')} />
+
+        <div className="field">
+          <label>
+            {t('gender')} <span style={{ color: 'var(--pink)' }}>*</span>
+          </label>
+          <GenderPicker value={gender} onChange={setGender} />
+        </div>
 
         <div className="field">
           <label>{t('password')}</label>

@@ -8,6 +8,7 @@ import { Spinner } from './lib/ui';
 import { CallOverlay } from './components/CallOverlay';
 import { GiftTicker } from './components/GiftTicker';
 import { BigGiftBanner } from './components/BigGiftBanner';
+import { GenderPrompt } from './components/GenderPrompt';
 import { DailyBoxModal } from './components/DailyBoxModal';
 import { LoginRewardModal } from './components/LoginRewardModal';
 import { LevelUpOverlay } from './components/LevelUpOverlay';
@@ -82,6 +83,7 @@ export default function App() {
   return (
     <>
       <BackgroundLayer />
+      <GenderPrompt />
       <GiftTicker />
       <BigGiftBanner />
       <Suspense

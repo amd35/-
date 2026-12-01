@@ -15,6 +15,7 @@ import { CurrencyIcon } from '../CurrencyIcon';
 import { NameCard } from '../Cosmetics';
 import { rankName } from '../RankBadge';
 import { LevelBadge, formatXp } from '../ProgressionBadges';
+import { GenderBadge } from '../GenderPicker';
 import { countryFlag, countryName } from '../../lib/countries';
 import {
   CrownSvg,
@@ -230,7 +231,9 @@ export function ProfileHero({
               avatarUrl={me.user.avatarUrl}
             />
           ) : (
-            <span className="rp-plaque-name">{me.user.displayName}</span>
+            <span className="rp-plaque-name">
+              {me.user.displayName} <GenderBadge gender={me.user.gender} size={12} />
+            </span>
           )}
           {me.user.verified ? (
             <span className="rp-plaque-check" title={t('verified')} aria-label={t('verified')}>

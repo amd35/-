@@ -31,6 +31,15 @@
 - A room can instead own a **pinned ID** (`rooms.code_pinned = true`): the boot re-sync and the username-change
   updates skip it, so one owner can run rooms `1`, `2`, `3`. Pinned IDs are set in the database only.
 
+## Gender (الجنس)
+- `users.gender` is `male` | `female`. `POST /api/auth/register` **requires** it (`400 gender_required`),
+  `PATCH /api/auth/me` changes it (`400 invalid_gender` for anything else), and `toPublicUser()` returns it.
+- The member search accepts `GET /api/users?gender=male|female`; the random-call matcher already reads the same
+  column. Existing accounts keep their null gender — they see the «اختر جنسك» sheet once (dismissible, remembered
+  per device in `localStorage`) and can set it any time from «تعديل الملف».
+- `web/src/components/GenderPicker.tsx` holds the shared cards, the ♂/♀ badge and the search filter chips;
+  `GenderPrompt.tsx` is the first-entry sheet. New signups must pick a card before the form submits.
+
 ## Billing invariants (do not break)
 - Currency split: **gold is the games currency** (`game_settings.entry_fee`, `gold_transactions`),
   **diamonds are the gifts currency**. Gold is only credited by the admin/agents, never bought in the app.

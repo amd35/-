@@ -10,7 +10,7 @@ with a matching HTTP status (`400/401/402/403/404/409/429/500`).
 
 | Method | Path | Body | Notes |
 | --- | --- | --- | --- |
-| POST | `/auth/register` | `{ email?, phone?, phoneToken?, password, username?, displayName, avatarUrl? }` | Phone signup requires a `phoneToken` from OTP verification |
+| POST | `/auth/register` | `{ email?, phone?, phoneToken?, password, username?, displayName, gender, avatarUrl? }` | `gender` (`male`/`female`) is required; phone signup requires a `phoneToken` from OTP verification |
 | POST | `/auth/login` | `{ identifier, password }` | `identifier` = email, phone or username |
 | POST | `/auth/otp/request` | `{ phone }` | Returns `{ sent, expiresInSeconds, delivery, devCode? }` (`devCode` only in preview mode without an SMS gateway) |
 | POST | `/auth/otp/verify` | `{ phone, code }` | Returns `{ verified, phone, phoneToken }` (15 min) |

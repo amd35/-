@@ -33,6 +33,7 @@ interface Peer {
   username: string;
   displayName: string;
   avatarUrl: string | null;
+  gender?: string | null;
   online?: boolean;
   lastSeenAt?: string | null;
   frame?: { id: string; design: string | null; kind: string; imageUrl: string | null; rarity: string } | null;
@@ -278,7 +279,7 @@ export default function ChatRoom() {
 
   const callPeer = (kind: 'voice' | 'video') => {
     if (!peer) return;
-    void startCall({ id: peer.id, displayName: peer.displayName, avatarUrl: peer.avatarUrl }, kind);
+    void startCall({ id: peer.id, displayName: peer.displayName, avatarUrl: peer.avatarUrl, gender: peer.gender }, kind);
   };
 
   const deleteConversation = async () => {

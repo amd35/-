@@ -26,6 +26,10 @@ CREATE INDEX IF NOT EXISTS users_last_seen_idx ON users (last_seen_at DESC);
 CREATE INDEX IF NOT EXISTS users_display_name_idx ON users (lower(display_name));
 -- Public profile age, shown on the discovery cards.
 ALTER TABLE users ADD COLUMN IF NOT EXISTS age integer;
+-- Account gender ('male' | 'female'): set at signup, editable from the profile,
+-- and used by the directory filter and the random-call matcher.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS gender text;
+CREATE INDEX IF NOT EXISTS users_gender_idx ON users (gender);
 -- Automated companion account (Lina); hidden from discovery and admin user lists.
 ALTER TABLE users ADD COLUMN IF NOT EXISTS is_bot boolean NOT NULL DEFAULT false;
 

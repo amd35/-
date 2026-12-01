@@ -23,6 +23,7 @@ import { StaffDashboardCard } from '../components/profile/StaffDashboardCard';
 import { LevelBadge, VipBadge, formatXp } from '../components/ProgressionBadges';
 import { ProfileCustomize } from '../components/ProfileCustomize';
 import { CountryPicker } from '../components/CountryPicker';
+import { GenderBadge, GenderPicker } from '../components/GenderPicker';
 import { SecurityCenterSheet } from '../components/security/SecurityCenterSheet';
 import { GiftGallery } from '../components/profile/GiftGallery';
 import type { UserCardData } from '../components/UserCard';
@@ -53,6 +54,7 @@ export function Profile() {
   const [bio, setBio] = useState(me?.user.bio ?? '');
   const [age, setAge] = useState(me?.user.age ? String(me.user.age) : '');
   const [country, setCountry] = useState(me?.user.country ?? 'IQ');
+  const [gender, setGender] = useState<string | null>(me?.user.gender ?? null);
   const [busy, setBusy] = useState(false);
 
   const userId = me?.user.id;
@@ -75,6 +77,7 @@ export function Profile() {
     setBio(me.user.bio ?? '');
     setAge(me.user.age ? String(me.user.age) : '');
     setCountry(me.user.country ?? 'IQ');
+    setGender(me.user.gender ?? null);
     void loadStats();
   }, [userId, loadStats]);
 
@@ -112,7 +115,7 @@ export function Profile() {
     try {
       await api('/auth/me', {
         method: 'PATCH',
-        body: { displayName: name, bio, country, age: age ? Number(age) : undefined },
+        body: { displayName: name, bio, country, gender: gender ?? undefined, age: age ? Number(age) : undefined },
       });
       await refresh();
       setEditOpen(false);
@@ -305,6 +308,10 @@ export function Profile() {
           <div className="field">
             <label>{t('name')}</label>
             <input className="input" value={name} onChange={(event) => setName(event.target.value)} />
+          </div>
+          <div className="field">
+            <label>{t('gender')}</label>
+            <GenderPicker value={gender} onChange={setGender} />
           </div>
           <div className="field">
             <label>{t('age')}</label>
@@ -544,6 +551,7 @@ export function UserProfile() {
               <b className="royal-id-value" dir="ltr">
                 {user.username}
               </b>
+              <GenderBadge gender={user.gender} size={13} />
               <LevelBadge level={user.level ?? 1} size={22} />
             </span>
             <VipBadge vip={user.vip} size={18} showTitle />
@@ -599,13 +607,13 @@ export function UserProfile() {
             </button>
             <button
               className="btn btn-ghost btn-sm grow"
-              onClick={() => void startCall({ id: user.id, displayName: user.displayName, avatarUrl: user.avatarUrl }, 'voice')}
+              onClick={() => void startCall({ id: user.id, displayName: user.displayName, avatarUrl: user.avatarUrl, gender: user.gender }, 'voice')}
             >
               <Icon name="phone" size={15} /> {t('voiceCall')}
             </button>
             <button
               className="btn btn-ghost btn-sm grow"
-              onClick={() => void startCall({ id: user.id, displayName: user.displayName, avatarUrl: user.avatarUrl }, 'video')}
+              onClick={() => void startCall({ id: user.id, displayName: user.displayName, avatarUrl: user.avatarUrl, gender: user.gender }, 'video')}
             >
               <Icon name="video" size={15} /> {t('videoCall')}
             </button>

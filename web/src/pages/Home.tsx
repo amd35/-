@@ -15,6 +15,7 @@ import {
 } from '../lib/ui';
 import { AppShell, BellButton, CoinPill } from '../components/AppShell';
 import { UserCard, type UserCardData } from '../components/UserCard';
+import { GenderFilter, type Gender } from '../components/GenderPicker';
 import { HomeActivityRow } from '../components/activities/HomeActivityRow';
 
 type Tab = 'all' | 'online' | 'favorites';
@@ -42,6 +43,8 @@ export default function Home() {
   const toast = useToast();
 
   const [tab, setTab] = useState<Tab>('all');
+  // «بنت أو ولد»: narrows the member directory by the account's saved gender.
+  const [gender, setGender] = useState<'' | Gender>('');
   const [query, setQuery] = useState('');
   const debouncedQuery = useDebounced(query);
   const [users, setUsers] = useState<UserCardData[]>([]);
@@ -54,7 +57,7 @@ export default function Home() {
     if (!quiet) setLoading(true);
     try {
       const response = await api<{ users: UserCardData[]; total?: number }>(
-        `/users?filter=${tab}&q=${encodeURIComponent(debouncedQuery)}&limit=${PAGE}&offset=${offset}`
+        `/users?filter=${tab}&q=${encodeURIComponent(debouncedQuery)}&gender=${gender}&limit=${PAGE}&offset=${offset}`
       );
       setTotal(response.total ?? response.users.length);
       setUsers((current) => {
@@ -73,7 +76,7 @@ export default function Home() {
     } finally {
       setLoading(false);
     }
-  }, [tab, debouncedQuery, toast]);
+  }, [tab, debouncedQuery, gender, toast]);
 
   const loadMore = useCallback(async () => {
     setLoadingMore(true);
@@ -203,7 +206,9 @@ export default function Home() {
           </button>
         </div>
 
-        {suggestions.length > 0 && tab === 'all' && !query ? (
+        <GenderFilter value={gender} onChange={setGender} />
+
+        {suggestions.length > 0 && tab === 'all' && !query && !gender ? (
           <section className="stack">
             <div className="section-head">
               <h2>{t('suggestions')}</h2>

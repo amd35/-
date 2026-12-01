@@ -5,6 +5,7 @@ import { RankTag } from '../RankBadge';
 import { LevelBadge, VipBadge } from '../ProgressionBadges';
 import { isArtFrame } from '../AvatarFrame';
 import { GiftGallery } from './GiftGallery';
+import { GenderBadge } from '../GenderPicker';
 import { useUserProfile } from './useUserProfile';
 
 /**
@@ -41,7 +42,9 @@ export function UserProfileScreen({ userId, onClose }: { userId: string; onClose
                 </span>
               ) : null}
             </span>
-            <h2>{user.displayName}</h2>
+            <h2>
+              {user.displayName} <GenderBadge gender={user.gender} size={14} />
+            </h2>
             {user.rank ? <RankTag rank={user.rank} size={17} /> : null}
             <div className="inline" style={{ gap: 6 }}>
               <LevelBadge level={user.level ?? 1} size={22} />

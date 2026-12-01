@@ -35,6 +35,8 @@ export interface CallPeer {
   id: string;
   displayName: string;
   avatarUrl?: string | null;
+  /** Account gender ('male' | 'female') — shown beside the name on the call screen. */
+  gender?: string | null;
   online?: boolean;
   frame?: { id: string; design: string | null; kind: string; imageUrl: string | null; rarity: string } | null;
 }

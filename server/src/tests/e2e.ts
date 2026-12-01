@@ -63,7 +63,8 @@ async function register(tag: string): Promise<Session> {
   const password = 'Passw0rd!2026';
   const response = await call('/auth/register', {
     method: 'POST',
-    body: { email, password, displayName: `Test ${tag}`, username: `${tag}${stamp}`.slice(0, 20) },
+    // Gender is a required signup field.
+    body: { email, password, displayName: `Test ${tag}`, gender: 'female', username: `${tag}${stamp}`.slice(0, 20) },
   });
   if (response.status !== 201) {
     throw new Error(`register ${tag} failed: ${response.status} ${JSON.stringify(response.data)}`);

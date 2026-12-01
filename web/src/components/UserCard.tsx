@@ -7,6 +7,7 @@ import { useToast } from '../lib/ui';
 import { Avatar, formatCoins, formatDuration, Icon } from '../lib/ui';
 import { RankBadge } from './RankBadge';
 import { LevelBadge, VipBadge, type VipInfo } from './ProgressionBadges';
+import { GenderBadge } from './GenderPicker';
 
 export interface UserCardData {
   id: string;
@@ -18,6 +19,8 @@ export interface UserCardData {
   level?: number;
   vip?: VipInfo | null;
   bio?: string | null;
+  /** Account gender ('male' | 'female') — drives the ♂/♀ mark. */
+  gender?: string | null;
   verified?: boolean;
   createdAt?: string | null;
   online?: boolean;
@@ -45,7 +48,7 @@ export function UserCard({
   const isOnline = online.has(user.id) || user.online;
 
   const call = async (kind: 'voice' | 'video') => {
-    await startCall({ id: user.id, displayName: user.displayName, avatarUrl: user.avatarUrl }, kind);
+    await startCall({ id: user.id, displayName: user.displayName, avatarUrl: user.avatarUrl, gender: user.gender }, kind);
   };
 
   return (
@@ -65,6 +68,7 @@ export function UserCard({
         {user.rank ? <RankBadge rank={user.rank} size={15} /> : null}
         <LevelBadge level={user.level ?? 1} size={15} />
         <VipBadge vip={user.vip} size={15} />
+        <GenderBadge gender={user.gender} size={11} />
         <span>{user.displayName}</span>
       </div>
       {user.age || isOnline ? (
@@ -121,6 +125,7 @@ export function UserRow({
           {user.rank ? <RankBadge rank={user.rank} size={14} /> : null}
           <LevelBadge level={user.level ?? 1} size={14} />
           <VipBadge vip={user.vip} size={14} />
+          <GenderBadge gender={user.gender} size={11} />
           <span>{user.displayName}</span>
         </div>
         <div className="row-sub">#{user.username}</div>
@@ -171,6 +176,6 @@ export function useStartCallAction() {
       toast.push('You cannot call yourself', 'error');
       return;
     }
-    await startCall({ id: user.id, displayName: user.displayName, avatarUrl: user.avatarUrl }, kind);
+    await startCall({ id: user.id, displayName: user.displayName, avatarUrl: user.avatarUrl, gender: user.gender }, kind);
   };
 }
