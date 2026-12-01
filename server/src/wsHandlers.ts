@@ -67,6 +67,29 @@ export function registerSocketHandlers(): void {
     });
   });
 
+  // Ludo table voice: the players of a match relay WebRTC offers/answers/candidates
+  // and their mute state through the same socket. Nobody outside the table can join.
+  onSocketEvent('ludo:voice', async ({ userId, data }) => {
+    const matchId = String(data.matchId || '');
+    if (!isUuid(matchId)) return;
+    const rows = await q<{ user_id: string }>('SELECT user_id FROM ludo_players WHERE match_id = $1', [
+      matchId,
+    ]);
+    const players = rows.map((row) => row.user_id);
+    if (!players.includes(userId)) return;
+    const to = String(data.to || '');
+    if (to) {
+      if (!players.includes(to)) return;
+      emitToUser(to, 'ludo:voice', { matchId, from: userId, kind: data.kind, payload: data.payload ?? null });
+      return;
+    }
+    emitToUsers(
+      players.filter((id) => id !== userId),
+      'ludo:voice',
+      { matchId, from: userId, kind: data.kind, payload: data.payload ?? null }
+    );
+  });
+
   onSocketEvent('chat:typing', async ({ userId, data }) => {
     const conversationId = String(data.conversationId || '');
     if (!isUuid(conversationId)) return;

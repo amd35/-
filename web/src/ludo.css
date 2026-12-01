@@ -777,6 +777,7 @@
 }
 
 /* controls ------------------------------------------------------------------ */
+/* the dice and its buttons float over the table — no frame behind them */
 .lm-controls {
   display: flex;
   flex-direction: column;
@@ -785,22 +786,85 @@
   width: 100%;
   max-width: 440px;
   margin: 0 auto;
-  padding: 8px 12px 10px;
-  border-radius: 18px;
-  border: 1px solid var(--line);
-  background: linear-gradient(180deg, rgba(28, 20, 44, 0.92), rgba(10, 7, 16, 0.94));
+  padding: 2px 0 4px;
 }
 
 .lm-dice-row {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 14px;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.lm-avatar-btn {
+  display: inline-flex;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+}
+
+.lm-player-mute {
+  display: inline-flex;
+  color: #ff9a9a;
+}
+
+.lm-mic {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 8px 11px;
+  border-radius: 14px;
+  border: 1px solid rgba(160, 160, 190, 0.4);
+  background: rgba(40, 40, 60, 0.35);
+  color: #e6e6f2;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.lm-mic.on {
+  border-color: rgba(120, 235, 160, 0.5);
+  background: rgba(20, 80, 50, 0.4);
+  color: #c9ffdd;
+}
+
+.lm-mic.off {
+  border-color: rgba(255, 140, 140, 0.5);
+  background: rgba(90, 25, 30, 0.4);
+  color: #ffd0d0;
+}
+
+.lm-profile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0 12px;
+  text-align: center;
+}
+
+.lm-profile b {
+  font-size: 15px;
+  color: #ffe9a8;
+}
+
+.lm-profile-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  margin-top: 6px;
 }
 
 .lm-reroll {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
   gap: 5px;
   padding: 8px 11px;
   border-radius: 14px;
@@ -823,6 +887,12 @@
 .lm-reroll:disabled {
   opacity: 0.42;
   cursor: default;
+}
+
+.lm-reroll-left {
+  font-size: 9px;
+  font-weight: 600;
+  color: var(--muted);
 }
 
 .lm-dice {

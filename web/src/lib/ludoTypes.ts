@@ -91,6 +91,10 @@ export interface LudoMatchDetail {
     turnSeconds: number;
     /** Diamonds charged for a paid re-roll of the current dice. */
     rerollCost: number;
+    /** Diamonds this player already spent on re-rolls in this match. */
+    rerollSpent: number;
+    /** Diamonds a player may spend on re-rolls in one match before the button locks. */
+    rerollCap: number;
     state: LudoState | Record<string, never>;
     startedAt: string | null;
     endedAt: string | null;

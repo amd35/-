@@ -11,7 +11,8 @@ import { LudoLogo } from '../components/ludo/LudoLogo';
 import { LudoWinEffects } from '../components/ludo/LudoWinEffects';
 import type { LudoFxEvent } from '../components/ludo/LudoFxLayer';
 import { useLudoEffects } from '../lib/ludoFx';
-import { playCapture, playDiceLand, playDiceRoll, playHome, playWin } from '../lib/ludoSound';
+import { useLudoVoice } from '../lib/ludoVoice';
+import { playCapture, playDiceLand, playDiceRoll, playHome, playMove, playWin } from '../lib/ludoSound';
 import {
   cellFor,
   LUDO_COLOR_HEX,
@@ -25,10 +26,10 @@ import {
 } from '../lib/ludoTypes';
 
 /**
- * Turn the board so the viewer's own base sits at the bottom of the screen and the
- * opponent's on top — the way a real Ludo table faces you.
+ * Turn the board so the viewer's own base sits in the bottom-left corner (the seat
+ * the blue base occupies on the untouched board), with the opponents around it.
  */
-const BOARD_ROTATION: Record<LudoColor, number> = { green: 180, blue: 0, red: 90, yellow: -90 };
+const BOARD_ROTATION: Record<LudoColor, number> = { green: -90, blue: 90, red: 180, yellow: 0 };
 
 /** Client-side preview of the legal moves; the server is the real judge. */
 function legalMoves(state: LudoState, color: keyof LudoState['pieces'], dice: number): number[] {
@@ -48,7 +49,7 @@ export default function LudoMatch() {
   const { id = '' } = useParams();
   const navigate = useNavigate();
   const { me } = useAuth();
-  const { on } = useRealtime();
+  const { on, send } = useRealtime();
   const toast = useToast();
 
   const [detail, setDetail] = useState<LudoMatchDetail | null>(null);
@@ -56,6 +57,7 @@ export default function LudoMatch() {
   const [busy, setBusy] = useState(false);
   const [messages, setMessages] = useState<LudoMessage[]>([]);
   const [chatOpen, setChatOpen] = useState(false);
+  const [profilePlayer, setProfilePlayer] = useState<LudoPlayer | null>(null);
   const [draft, setDraft] = useState('');
   const [unread, setUnread] = useState(0);
   const [now, setNow] = useState(Date.now());
@@ -167,8 +169,11 @@ export default function LudoMatch() {
       fxKey.current = key;
       return;
     }
-    if (!last || !fxOn || fxKey.current === key) return;
+    if (!last || fxKey.current === key) return;
     fxKey.current = key;
+    // Every move clacks, whoever played it; bursts and chimes follow below.
+    playMove();
+    if (!fxOn) return;
 
     const events: LudoFxEvent[] = [];
     const destination = last.to >= 56 ? LUDO_HOME_SPOT[last.color] : cellFor(board, last.color, last.to);
@@ -259,6 +264,22 @@ export default function LudoMatch() {
   const mySkin = myPlayer?.skin ?? {};
   const opponents = players.filter((player) => player.userId !== me?.user.id);
   const rerollCost = detail?.match.rerollCost ?? 2;
+  const rerollSpent = detail?.match.rerollSpent ?? 0;
+  const rerollCap = detail?.match.rerollCap ?? 100;
+  const rerollLeft = Math.max(0, rerollCap - rerollSpent);
+  const rerollLocked = rerollSpent + rerollCost > rerollCap;
+
+  const voice = useLudoVoice({
+    matchId: id,
+    meId: me?.user.id ?? null,
+    peers: opponents.map((player) => player.userId),
+    send,
+    on,
+  });
+
+  useEffect(() => {
+    if (voice.error) toast.push(voice.error, 'error');
+  }, [voice.error, toast]);
 
   // Safety net for a dropped socket: while a round is live the board re-reads the
   // server every few seconds, so a missed event never leaves the table frozen.
@@ -308,19 +329,31 @@ export default function LudoMatch() {
     setRolling(true);
     playDiceRoll();
     try {
-      const result = await api<{ state: LudoState; passed: boolean; dice?: number; diamonds?: number }>(
-        `/ludo/matches/${id}/reroll`,
-        { method: 'POST' }
-      );
+      const result = await api<{
+        state: LudoState;
+        passed: boolean;
+        dice?: number;
+        diamonds?: number;
+        rerollSpent?: number;
+      }>(`/ludo/matches/${id}/reroll`, { method: 'POST' });
       setState(result.state);
       const landed = result.dice ?? result.state.dice ?? null;
       if (landed) {
         shownDice.current = landed;
         setDiceFace(landed);
       }
-      if (typeof result.diamonds === 'number') {
-        setDetail((current) => (current ? { ...current, diamonds: result.diamonds! } : current));
-      }
+      setDetail((current) =>
+        current
+          ? {
+              ...current,
+              diamonds: typeof result.diamonds === 'number' ? result.diamonds : current.diamonds,
+              match: {
+                ...current.match,
+                rerollSpent: result.rerollSpent ?? current.match.rerollSpent,
+              },
+            }
+          : current
+      );
       if (result.passed) toast.push('لا توجد حركة بهذا الرقم — انتقل الدور', 'info');
     } catch (error) {
       toast.push((error as Error).message, 'error');
@@ -403,6 +436,15 @@ export default function LudoMatch() {
     }
   };
 
+  const addFriend = async (userId: string) => {
+    try {
+      const result = await api<{ status: string }>(`/users/${userId}/friend`, { method: 'POST' });
+      toast.push(result.status === 'accepted' ? 'تمت الصداقة ✅' : 'أُرسل طلب الصداقة ✅', 'success');
+    } catch (error) {
+      toast.push((error as Error).message, 'error');
+    }
+  };
+
   const introNode =
     intro && fxOn ? (
       <div className="ludo-intro" role="presentation" onClick={() => setIntro(false)}>
@@ -425,7 +467,7 @@ export default function LudoMatch() {
     return players.find((player) => player.seat === index) ?? null;
   });
 
-  const seatCard = (player: LudoPlayer | null, key: string, big = false) => {
+  const seatCard = (player: LudoPlayer | null, key: string, big = false, mine = false) => {
     if (!player) {
       return (
         <div key={key} className="lm-player empty">
@@ -442,7 +484,19 @@ export default function LudoMatch() {
         className={`lm-player ${live ? 'live' : ''}`}
         style={{ ['--seat' as string]: LUDO_COLOR_HEX[player.color] }}
       >
-        <Avatar user={{ displayName: player.displayName, avatarUrl: player.avatarUrl }} size={big ? 44 : 34} />
+        {mine ? null : (
+          <button
+            type="button"
+            className="lm-avatar-btn"
+            onClick={() => setProfilePlayer(player)}
+            aria-label={`بيانات ${player.displayName}`}
+          >
+            <Avatar
+              user={{ displayName: player.displayName, avatarUrl: player.avatarUrl }}
+              size={big ? 44 : 34}
+            />
+          </button>
+        )}
         <span className="lm-player-copy">
           <b>{player.displayName}</b>
           <span className="lm-player-meta">
@@ -450,6 +504,11 @@ export default function LudoMatch() {
             {state?.pieces?.[player.color]?.filter((pos) => pos >= 56).length ?? 0}/4
           </span>
         </span>
+        {voice.theirMute[player.userId] || voice.blocked[player.userId] ? (
+          <span className="lm-player-mute" title="المايك مكتوم">
+            <Icon name="volumeOff" size={13} />
+          </span>
+        ) : null}
         <LudoDice3D
           mini
           value={state?.turn === player.color ? diceFace : null}
@@ -564,13 +623,24 @@ export default function LudoMatch() {
               type="button"
               className="lm-reroll"
               onClick={() => void reroll()}
-              disabled={!myTurn || dice === null || busy}
+              disabled={!myTurn || dice === null || busy || rerollLocked}
             >
               <Icon name="refresh" size={15} />
-              <span>إعادة الرمي</span>
+              <span>{rerollLocked ? 'انتهى حد الرمي' : 'إعادة الرمي'}</span>
               <b>
                 {rerollCost} <CurrencyIcon code="DIAMOND" size={12} />
               </b>
+              <span className="lm-reroll-left">متبقي {rerollLeft}</span>
+            </button>
+
+            <button
+              type="button"
+              className={`lm-mic ${voice.active ? (voice.micOn ? 'on' : 'off') : ''}`}
+              onClick={() => (voice.active ? voice.toggleMic() : void voice.start())}
+              aria-pressed={voice.active && voice.micOn}
+            >
+              <Icon name={voice.active && !voice.micOn ? 'micOff' : 'mic'} size={15} />
+              <span>{voice.active ? (voice.micOn ? 'المايك يعمل' : 'المايك مكتوم') : 'تشغيل المايك'}</span>
             </button>
           </div>
 
@@ -587,7 +657,7 @@ export default function LudoMatch() {
       ) : null}
 
       {myPlayer && !isWaiting && !isCancelled ? (
-        <div className="lm-me">{seatCard(myPlayer, 'me', true)}</div>
+        <div className="lm-me">{seatCard(myPlayer, 'me', true, true)}</div>
       ) : null}
 
       {isPlaying ? (
@@ -651,6 +721,43 @@ export default function LudoMatch() {
           </div>
         </section>
       ) : null}
+
+      <Sheet open={Boolean(profilePlayer)} onClose={() => setProfilePlayer(null)} title="بيانات اللاعب">
+        {profilePlayer ? (
+          <div className="lm-profile" dir="rtl">
+            <Avatar
+              user={{ displayName: profilePlayer.displayName, avatarUrl: profilePlayer.avatarUrl }}
+              size={76}
+            />
+            <b>{profilePlayer.displayName}</b>
+            <span className="tiny muted">
+              {LUDO_COLOR_NAME[profilePlayer.color]} •{' '}
+              {state?.pieces?.[profilePlayer.color]?.filter((pos) => pos >= 56).length ?? 0}/4
+            </span>
+            <div className="lm-profile-actions">
+              <button
+                type="button"
+                className="btn btn-ghost"
+                onClick={() => navigate(`/u/${profilePlayer.userId}`)}
+              >
+                <Icon name="user" size={15} /> الملف الشخصي
+              </button>
+              <button type="button" className="btn btn-gold" onClick={() => void addFriend(profilePlayer.userId)}>
+                <Icon name="users" size={15} /> إضافة صديق
+              </button>
+              <button
+                type="button"
+                className={`btn btn-ghost ${voice.blocked[profilePlayer.userId] ? 'on' : ''}`}
+                disabled={!voice.active}
+                onClick={() => voice.toggleBlock(profilePlayer.userId)}
+              >
+                <Icon name={voice.blocked[profilePlayer.userId] ? 'volume' : 'volumeOff'} size={15} />
+                {voice.blocked[profilePlayer.userId] ? 'إلغاء كتم الصوت' : 'كتم الصوت'}
+              </button>
+            </div>
+          </div>
+        ) : null}
+      </Sheet>
 
       <Sheet open={chatOpen} onClose={() => setChatOpen(false)} title="دردشة الطاولة">
         <div className="lm-chat" dir="rtl">

@@ -810,6 +810,8 @@ export async function ludoMatchDetail(matchId: string, userId: string) {
       turnDeadline: match.turn_deadline,
       turnSeconds: settings.turnSeconds,
       rerollCost: LUDO_REROLL_COST,
+      rerollSpent: await rerollSpent(matchId, userId),
+      rerollCap: LUDO_REROLL_MATCH_CAP,
       state: match.state,
       startedAt: match.started_at,
       endedAt: match.ended_at,
@@ -907,6 +909,19 @@ export async function rollLudoDice(userId: string, matchId: string) {
 /** A paid re-roll costs this many diamonds, charged through the normal wallet ledger. */
 export const LUDO_REROLL_COST = 2;
 
+/** Diamonds one player may spend on re-rolls in a single match before the button locks. */
+export const LUDO_REROLL_MATCH_CAP = 100;
+
+/** How much this player already spent on re-rolls in this match (read from the ledger). */
+async function rerollSpent(matchId: string, userId: string): Promise<number> {
+  const row = await one<{ spent: string }>(
+    `SELECT COALESCE(SUM(-amount), 0)::text AS spent FROM transactions
+      WHERE user_id = $1 AND type = 'ludo_reroll' AND meta->>'matchId' = $2`,
+    [userId, matchId]
+  );
+  return Number(row?.spent ?? 0);
+}
+
 /**
  * Paid re-roll: the player keeps the turn but swaps the dice they just threw for a
  * fresh server throw. The charge and the new board commit in the same transaction, so
@@ -922,6 +937,15 @@ export async function rerollLudoDice(userId: string, matchId: string) {
     if (match.turn_user_id !== userId) throw new HttpError(409, 'ليس دورك الآن', 'not_your_turn');
     const state = match.state as LudoState;
     if (state.dice === null) throw new HttpError(409, 'ارمِ النرد أولاً', 'roll_first');
+
+    const spent = await rerollSpent(matchId, userId);
+    if (spent + LUDO_REROLL_COST > LUDO_REROLL_MATCH_CAP) {
+      throw new HttpError(
+        403,
+        `انتهى حد إعادة الرمي في هذه المباراة (${LUDO_REROLL_MATCH_CAP} ماسة)`,
+        'reroll_limit'
+      );
+    }
 
     try {
       await moveCoins(c, {
@@ -977,6 +1001,8 @@ export async function rerollLudoDice(userId: string, matchId: string) {
     dice: outcome.dice,
     moves: outcome.moves,
     diamonds: await coinBalance(userId),
+    rerollSpent: await rerollSpent(matchId, userId),
+    rerollCap: LUDO_REROLL_MATCH_CAP,
   };
 }
 

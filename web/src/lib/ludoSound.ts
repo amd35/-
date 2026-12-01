@@ -59,6 +59,12 @@ export function playDiceLand(value: number): void {
   tone({ freq: 320 + value * 24, duration: 0.12, type: 'square', gain: 0.045, slideTo: 180 });
 }
 
+/** A piece sliding over the board and settling on its square. */
+export function playMove(): void {
+  tone({ freq: 420, duration: 0.1, type: 'triangle', gain: 0.045, slideTo: 300 });
+  tone({ freq: 240, delay: 0.09, duration: 0.09, type: 'sine', gain: 0.04, slideTo: 170 });
+}
+
 export function playCapture(): void {
   tone({ freq: 220, duration: 0.32, type: 'sawtooth', gain: 0.07, slideTo: 60 });
   tone({ freq: 90, delay: 0.02, duration: 0.4, type: 'sine', gain: 0.09, slideTo: 40 });
