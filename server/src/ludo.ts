@@ -1,0 +1,1203 @@
+/**
+ * TON LUDO GOLD — real-time Ludo for 2–4 real players.
+ *
+ * The server owns the whole game: it rolls the dice, validates every move, applies
+ * captures, decides the winner and moves the money. A client can only ask to roll or
+ * to move a piece, so a tampered client cannot cheat. Match state lives in
+ * `ludo_matches.state`, which is why a player who loses connection finds the same
+ * board (and the same turn) when they come back.
+ *
+ * Economy: the entry fee is charged in gold (the games currency) when the room
+ * fills up, the winner takes the pot minus the app cut, and cosmetics are bought
+ * with diamonds through the normal wallet ledger. Every credit is idempotent.
+ */
+
+import { randomInt } from 'node:crypto';
+import type { PoolClient } from 'pg';
+import { one, q, tx } from './db';
+import { emitToUsers, onlineUserIds } from './realtime';
+import { notify } from './notify';
+import { moveCoins, moveGold } from './wallet';
+import { moderateTextForUser } from './security/service';
+import { HttpError } from './utils';
+import {
+  BOARD,
+  HOME_STEP,
+  LUDO_COLORS,
+  cellFor,
+  isSafeStep,
+  sameCell,
+  type LudoColor,
+} from './ludoBoard';
+
+export interface LudoSettings {
+  enabled: boolean;
+  entryFee: number;
+  minEntry: number;
+  maxEntry: number;
+  appPercent: number;
+  turnSeconds: number;
+}
+
+interface MatchRow {
+  id: string;
+  mode: 'public' | 'private';
+  code: string | null;
+  host_id: string | null;
+  status: 'waiting' | 'playing' | 'finished' | 'cancelled';
+  max_players: number;
+  entry_fee: number;
+  pot: number;
+  app_cut: number;
+  prize: number;
+  winner_id: string | null;
+  turn_user_id: string | null;
+  turn_deadline: string | null;
+  state: LudoState | Record<string, never>;
+  created_at: string;
+  started_at: string | null;
+  ended_at: string | null;
+}
+
+interface PlayerRow {
+  user_id: string;
+  color: LudoColor;
+  seat: number;
+  paid: number;
+  pieces_home: number;
+  result: string | null;
+  display_name: string | null;
+  avatar_url: string | null;
+}
+
+export interface LudoState {
+  v: number;
+  pieces: Record<LudoColor, number[]>;
+  turn: LudoColor;
+  dice: number | null;
+  sixes: number;
+  finished: LudoColor[];
+  last: {
+    color: LudoColor;
+    piece: number;
+    from: number;
+    to: number;
+    dice: number;
+    captured: { color: LudoColor; piece: number }[];
+  } | null;
+}
+
+/* ------------------------------------------------------------------ settings */
+
+export async function getLudoSettings(): Promise<LudoSettings> {
+  const row = await one<{
+    enabled: boolean;
+    entry_fee: number;
+    min_entry: number;
+    max_entry: number;
+    app_percent: number;
+    turn_seconds: number;
+  }>('SELECT enabled, entry_fee, min_entry, max_entry, app_percent, turn_seconds FROM ludo_settings WHERE id = true');
+  return {
+    enabled: Boolean(row?.enabled ?? true),
+    entryFee: Number(row?.entry_fee ?? 0),
+    minEntry: Number(row?.min_entry ?? 0),
+    maxEntry: Number(row?.max_entry ?? 5000),
+    appPercent: Number(row?.app_percent ?? 10),
+    turnSeconds: Math.max(10, Math.min(90, Number(row?.turn_seconds ?? 25))),
+  };
+}
+
+export async function updateLudoSettings(patch: Record<string, unknown>): Promise<LudoSettings> {
+  const current = await getLudoSettings();
+  const next: LudoSettings = { ...current };
+  if ('enabled' in patch) next.enabled = Boolean(patch.enabled);
+  if ('entryFee' in patch) next.entryFee = Math.max(0, Math.trunc(Number(patch.entryFee) || 0));
+  if ('minEntry' in patch) next.minEntry = Math.max(0, Math.trunc(Number(patch.minEntry) || 0));
+  if ('maxEntry' in patch) next.maxEntry = Math.max(0, Math.trunc(Number(patch.maxEntry) || 0));
+  if ('appPercent' in patch) next.appPercent = Math.max(0, Math.min(50, Math.trunc(Number(patch.appPercent) || 0)));
+  if ('turnSeconds' in patch) next.turnSeconds = Math.max(10, Math.min(90, Math.trunc(Number(patch.turnSeconds) || 25)));
+  if (next.minEntry > next.maxEntry) {
+    throw new HttpError(400, 'الحد الأدنى أكبر من الحد الأعلى', 'invalid_limits');
+  }
+  next.entryFee = Math.max(next.minEntry, Math.min(next.maxEntry, next.entryFee));
+  await q(
+    `UPDATE ludo_settings
+        SET enabled = $1, entry_fee = $2, min_entry = $3, max_entry = $4, app_percent = $5,
+            turn_seconds = $6, updated_at = now()
+      WHERE id = true`,
+    [next.enabled, next.entryFee, next.minEntry, next.maxEntry, next.appPercent, next.turnSeconds]
+  );
+  return next;
+}
+
+/* -------------------------------------------------------------------- state */
+
+function freshState(colors: LudoColor[]): LudoState {
+  const pieces: Record<LudoColor, number[]> = {
+    green: [-1, -1, -1, -1],
+    red: [-1, -1, -1, -1],
+    blue: [-1, -1, -1, -1],
+    yellow: [-1, -1, -1, -1],
+  };
+  return { v: 1, pieces, turn: colors[0], dice: null, sixes: 0, finished: [], last: null };
+}
+
+/** Piece indexes the player may move with this dice value. */
+export function legalMoves(state: LudoState, color: LudoColor, dice: number): number[] {
+  const moves: number[] = [];
+  state.pieces[color].forEach((pos, index) => {
+    if (pos === HOME_STEP) return;
+    if (pos < 0) {
+      if (dice === 6) moves.push(index);
+      return;
+    }
+    if (pos + dice <= HOME_STEP) moves.push(index);
+  });
+  return moves;
+}
+
+function applyMove(state: LudoState, color: LudoColor, piece: number, dice: number) {
+  const pieces = state.pieces[color];
+  const from = pieces[piece];
+  const to = from < 0 ? 0 : from + dice;
+  pieces[piece] = to;
+  const captured: { color: LudoColor; piece: number }[] = [];
+  if (to <= 50) {
+    const target = cellFor(color, to);
+    for (const other of LUDO_COLORS) {
+      if (other === color) continue;
+      state.pieces[other].forEach((pos, index) => {
+        if (pos < 0 || pos > 50) return;
+        if (!sameCell(cellFor(other, pos), target)) return;
+        if (isSafeStep(other, pos)) return;
+        state.pieces[other][index] = -1;
+        captured.push({ color: other, piece: index });
+      });
+    }
+  }
+  return { from, to, captured };
+}
+
+function nextColor(state: LudoState, seats: LudoColor[]): LudoColor {
+  const start = seats.indexOf(state.turn);
+  for (let step = 1; step <= seats.length; step += 1) {
+    const color = seats[(start + step) % seats.length];
+    if (!state.pieces[color].every((pos) => pos === HOME_STEP)) return color;
+  }
+  return state.turn;
+}
+
+/* ------------------------------------------------------------------ helpers */
+
+function goldBalance(userId: string): Promise<number> {
+  return one<{ gold: number }>('SELECT COALESCE(gold, 0) AS gold FROM wallets WHERE user_id = $1', [userId]).then(
+    (row) => Number(row?.gold ?? 0)
+  );
+}
+
+function coinBalance(userId: string): Promise<number> {
+  return one<{ balance: number }>('SELECT COALESCE(balance, 0) AS balance FROM wallets WHERE user_id = $1', [
+    userId,
+  ]).then((row) => Number(row?.balance ?? 0));
+}
+
+async function activeMatchFor(userId: string): Promise<MatchRow | null> {
+  return one<MatchRow>(
+    `SELECT m.* FROM ludo_matches m
+       JOIN ludo_players p ON p.match_id = m.id
+      WHERE p.user_id = $1 AND m.status IN ('waiting', 'playing')
+      ORDER BY m.created_at DESC
+      LIMIT 1`,
+    [userId]
+  );
+}
+
+async function matchPlayers(matchId: string, client?: PoolClient): Promise<PlayerRow[]> {
+  const sql = `SELECT p.user_id, p.color, p.seat, p.paid, p.pieces_home, p.result,
+                      u.display_name, u.avatar_url
+                 FROM ludo_players p JOIN users u ON u.id = p.user_id
+                WHERE p.match_id = $1
+                ORDER BY p.seat ASC`;
+  if (client) {
+    const result = await client.query<PlayerRow>(sql, [matchId]);
+    return result.rows;
+  }
+  return q<PlayerRow>(sql, [matchId]);
+}
+
+function seatsOf(players: PlayerRow[]): LudoColor[] {
+  return players.slice().sort((a, b) => a.seat - b.seat).map((player) => player.color);
+}
+
+async function assertPlayable(userId: string): Promise<LudoSettings> {
+  const settings = await getLudoSettings();
+  if (!settings.enabled) throw new HttpError(403, 'لعبة اللودو متوقفة حالياً', 'ludo_disabled');
+  const ban = await one<{ until: string; reason: string }>(
+    'SELECT until, reason FROM game_bans WHERE user_id = $1 AND until > now()',
+    [userId]
+  );
+  if (ban) {
+    throw new HttpError(403, 'أنت محظور من الألعاب', 'game_banned', { until: ban.until, reason: ban.reason });
+  }
+  return settings;
+}
+
+function clampFee(settings: LudoSettings, input: unknown): number {
+  const raw = Math.trunc(Number(input));
+  const fee = Number.isFinite(raw) && raw > 0 ? raw : settings.entryFee;
+  return Math.max(settings.minEntry, Math.min(settings.maxEntry, fee));
+}
+
+function clampPlayers(input: unknown): number {
+  const count = Math.trunc(Number(input));
+  return count === 3 || count === 4 ? count : 2;
+}
+
+async function assertCanAfford(userId: string, fee: number): Promise<void> {
+  if (fee <= 0) return;
+  const balance = await goldBalance(userId);
+  if (balance < fee) {
+    throw new HttpError(402, 'رصيد الذهب لا يكفي لرسوم الدخول', 'insufficient_gold', {
+      balance,
+      required: fee,
+    });
+  }
+}
+
+async function newCode(): Promise<string> {
+  for (let attempt = 0; attempt < 10; attempt += 1) {
+    const code = String(randomInt(100000, 1000000));
+    const taken = await one('SELECT 1 FROM ludo_matches WHERE code = $1 AND status = $2', [code, 'waiting']);
+    if (!taken) return code;
+  }
+  throw new HttpError(503, 'تعذر إنشاء كود الغرفة', 'code_failed');
+}
+
+function emitUpdate(playerIds: string[], match: { id: string; status: string; turnUserId?: string | null }, state?: unknown) {
+  emitToUsers(playerIds, 'ludo:update', {
+    matchId: match.id,
+    status: match.status,
+    turnUserId: match.turnUserId ?? null,
+    state: state ?? null,
+  });
+}
+
+/* --------------------------------------------------------------- cosmetics */
+
+const STARTER_COSMETICS: {
+  slug: string;
+  name: string;
+  kind: 'dice' | 'piece';
+  price: number;
+  art: Record<string, string>;
+  sort_order: number;
+}[] = [
+  { slug: 'dice-classic', name: 'نرد كلاسيكي', kind: 'dice', price: 0, sort_order: 1,
+    art: { light: '#fffdf5', dark: '#c9a227', glow: '#ffd166' } },
+  { slug: 'dice-neon', name: 'نرد نيون', kind: 'dice', price: 10000, sort_order: 2,
+    art: { light: '#ffe6fb', dark: '#ff3ea5', glow: '#ff8ad8' } },
+  { slug: 'dice-royal', name: 'نرد ملكي', kind: 'dice', price: 30000, sort_order: 3,
+    art: { light: '#efe6ff', dark: '#7b3ff2', glow: '#b78bff' } },
+  { slug: 'dice-ruby', name: 'نرد ياقوت', kind: 'dice', price: 60000, sort_order: 4,
+    art: { light: '#ffe9e9', dark: '#d81e3f', glow: '#ff7b8f' } },
+  { slug: 'piece-classic', name: 'أحجار كلاسيكية', kind: 'piece', price: 0, sort_order: 5,
+    art: { light: '#ffffff', dark: '#2a1440', glow: '#ffd166' } },
+  { slug: 'piece-crystal', name: 'أحجار كريستال', kind: 'piece', price: 15000, sort_order: 6,
+    art: { light: '#eaf9ff', dark: '#5bb8e6', glow: '#a8ecff' } },
+  { slug: 'piece-flame', name: 'أحجار لهب', kind: 'piece', price: 35000, sort_order: 7,
+    art: { light: '#fff1d6', dark: '#ff6a00', glow: '#ffb347' } },
+  { slug: 'piece-royal', name: 'أحجار ملكية', kind: 'piece', price: 75000, sort_order: 8,
+    art: { light: '#f3e9ff', dark: '#8b3dff', glow: '#d0a6ff' } },
+];
+
+/** Seeds the cosmetic catalogue once; an admin edit survives every restart. */
+export async function ensureLudoCosmetics(): Promise<void> {
+  for (const item of STARTER_COSMETICS) {
+    await q(
+      `INSERT INTO ludo_cosmetics (slug, name, kind, price, art, sort_order)
+       VALUES ($1, $2, $3, $4, $5::jsonb, $6)
+       ON CONFLICT (slug) DO NOTHING`,
+      [item.slug, item.name, item.kind, item.price, JSON.stringify(item.art), item.sort_order]
+    );
+  }
+}
+
+interface CosmeticRow {
+  id: string;
+  slug: string;
+  name: string;
+  kind: 'dice' | 'piece';
+  price: number;
+  art: Record<string, string>;
+  owned: boolean;
+  equipped: boolean;
+}
+
+async function cosmeticList(userId: string): Promise<CosmeticRow[]> {
+  const rows = await q<{
+    id: string;
+    slug: string;
+    name: string;
+    kind: 'dice' | 'piece';
+    price: number;
+    art: Record<string, string>;
+    owned: boolean | null;
+    equipped: boolean | null;
+  }>(
+    `SELECT k.id, k.slug, k.name, k.kind, k.price, k.art,
+            (u.cosmetic_id IS NOT NULL) AS owned,
+            COALESCE(u.equipped, false) AS equipped
+       FROM ludo_cosmetics k
+       LEFT JOIN user_ludo_cosmetics u ON u.cosmetic_id = k.id AND u.user_id = $1
+      WHERE k.is_active
+      ORDER BY k.sort_order ASC, k.created_at ASC`,
+    [userId]
+  );
+  return rows.map((row) => ({
+    id: row.id,
+    slug: row.slug,
+    name: row.name,
+    kind: row.kind,
+    price: Number(row.price),
+    art: row.art ?? {},
+    owned: Boolean(row.owned),
+    equipped: Boolean(row.equipped),
+  }));
+}
+
+/** Dice/piece artwork of every player's equipped cosmetics. */
+async function skinMap(userIds: string[]): Promise<Record<string, { dice?: Record<string, string>; piece?: Record<string, string> }>> {
+  if (!userIds.length) return {};
+  const rows = await q<{ user_id: string; kind: 'dice' | 'piece'; art: Record<string, string> }>(
+    `SELECT u.user_id, k.kind, k.art
+       FROM user_ludo_cosmetics u JOIN ludo_cosmetics k ON k.id = u.cosmetic_id
+      WHERE u.user_id = ANY($1::uuid[]) AND u.equipped`,
+    [userIds]
+  );
+  const map: Record<string, { dice?: Record<string, string>; piece?: Record<string, string> }> = {};
+  for (const row of rows) {
+    map[row.user_id] = { ...(map[row.user_id] ?? {}), [row.kind]: row.art };
+  }
+  return map;
+}
+
+export async function buyLudoCosmetic(userId: string, cosmeticId: string) {
+  const result = await tx(async (c) => {
+    const found = await c.query<{ id: string; slug: string; price: number; is_active: boolean }>(
+      'SELECT id, slug, price, is_active FROM ludo_cosmetics WHERE id = $1',
+      [cosmeticId]
+    );
+    const cosmetic = found.rows[0];
+    if (!cosmetic || !cosmetic.is_active) throw new HttpError(404, 'العنصر غير موجود', 'cosmetic_not_found');
+    const owned = await c.query('SELECT 1 FROM user_ludo_cosmetics WHERE user_id = $1 AND cosmetic_id = $2', [
+      userId,
+      cosmetic.id,
+    ]);
+    if (!owned.rowCount) {
+      if (Number(cosmetic.price) > 0) {
+        await moveCoins(c, {
+          userId,
+          amount: -Number(cosmetic.price),
+          type: 'ludo_cosmetic',
+          refType: 'ludo_cosmetic',
+          refId: cosmetic.id,
+          meta: { slug: cosmetic.slug },
+        });
+      }
+      await c.query(
+        `INSERT INTO user_ludo_cosmetics (user_id, cosmetic_id) VALUES ($1, $2) ON CONFLICT DO NOTHING`,
+        [userId, cosmetic.id]
+      );
+    }
+    return { owned: true as const, slug: cosmetic.slug };
+  });
+  return { ...result, diamonds: await coinBalance(userId) };
+}
+
+export async function equipLudoCosmetic(userId: string, cosmeticId: string) {
+  const cosmetic = await one<{ id: string; kind: string }>('SELECT id, kind FROM ludo_cosmetics WHERE id = $1', [
+    cosmeticId,
+  ]);
+  if (!cosmetic) throw new HttpError(404, 'العنصر غير موجود', 'cosmetic_not_found');
+  const owned = await one('SELECT 1 FROM user_ludo_cosmetics WHERE user_id = $1 AND cosmetic_id = $2', [
+    userId,
+    cosmetic.id,
+  ]);
+  if (!owned) throw new HttpError(403, 'لم تشترِ هذا العنصر بعد', 'cosmetic_not_owned');
+  await q(
+    `UPDATE user_ludo_cosmetics u
+        SET equipped = (u.cosmetic_id = $2)
+       FROM ludo_cosmetics k
+      WHERE k.id = u.cosmetic_id AND k.kind = $3 AND u.user_id = $1`,
+    [userId, cosmetic.id, cosmetic.kind]
+  );
+  return { equipped: true, cosmeticId: cosmetic.id };
+}
+
+/* ------------------------------------------------------------------- lobby */
+
+export async function ludoLobby(userId: string) {
+  const settings = await getLudoSettings();
+  const active = await activeMatchFor(userId);
+  const [gold, diamonds, stats, history, leaderboard, openRooms, cosmetics, live] = await Promise.all([
+    goldBalance(userId),
+    coinBalance(userId),
+    one<{ played: string; wins: string }>(
+      `SELECT count(*)::text AS played,
+              count(*) FILTER (WHERE m.winner_id = $1)::text AS wins
+         FROM ludo_players p JOIN ludo_matches m ON m.id = p.match_id
+        WHERE p.user_id = $1 AND m.status = 'finished' AND p.result IS NOT NULL`,
+      [userId]
+    ),
+    q<{
+      id: string;
+      status: string;
+      entry_fee: number;
+      prize: number;
+      winner_id: string | null;
+      ended_at: string | null;
+      max_players: number;
+    }>(
+      `SELECT m.id, m.status, m.entry_fee, m.prize, m.winner_id, m.ended_at, m.max_players
+         FROM ludo_matches m JOIN ludo_players p ON p.match_id = m.id AND p.user_id = $1
+        WHERE m.status = 'finished'
+        ORDER BY m.ended_at DESC NULLS LAST
+        LIMIT 8`,
+      [userId]
+    ),
+    q<{ user_id: string; display_name: string | null; avatar_url: string | null; wins: string; played: string }>(
+      `SELECT m.winner_id AS user_id, u.display_name, u.avatar_url,
+              count(*)::text AS wins,
+              (SELECT count(*)::text FROM ludo_players gp WHERE gp.user_id = m.winner_id) AS played
+         FROM ludo_matches m JOIN users u ON u.id = m.winner_id
+        WHERE m.status = 'finished' AND m.winner_id IS NOT NULL
+        GROUP BY m.winner_id, u.display_name, u.avatar_url
+        ORDER BY count(*) DESC
+        LIMIT 10`
+    ),
+    q<{
+      id: string;
+      entry_fee: number;
+      max_players: number;
+      host_name: string | null;
+      host_avatar: string | null;
+      players: string;
+    }>(
+      `SELECT m.id, m.entry_fee, m.max_players,
+              u.display_name AS host_name, u.avatar_url AS host_avatar,
+              (SELECT count(*)::text FROM ludo_players lp WHERE lp.match_id = m.id) AS players
+         FROM ludo_matches m JOIN users u ON u.id = m.host_id
+        WHERE m.status = 'waiting' AND m.mode = 'public'
+          AND NOT EXISTS (SELECT 1 FROM ludo_players lp WHERE lp.match_id = m.id AND lp.user_id = $1)
+        ORDER BY m.created_at DESC
+        LIMIT 12`,
+      [userId]
+    ),
+    cosmeticList(userId),
+    one<{ live: string }>(
+      `SELECT count(DISTINCT lp.user_id)::text AS live
+         FROM ludo_players lp JOIN ludo_matches m ON m.id = lp.match_id
+        WHERE m.status IN ('waiting', 'playing')`
+    ),
+  ]);
+
+  const played = Number(stats?.played ?? 0);
+  const wins = Number(stats?.wins ?? 0);
+  return {
+    settings,
+    gold,
+    diamonds,
+    online: Math.max(Number(live?.live ?? 0), 0),
+    appOnline: onlineUserIds().length,
+    stats: { played, wins, losses: Math.max(0, played - wins) },
+    active: active
+      ? {
+          matchId: active.id,
+          status: active.status,
+          mode: active.mode,
+          code: active.code,
+          fee: Number(active.entry_fee),
+          maxPlayers: Number(active.max_players),
+        }
+      : null,
+    history: history.map((row) => ({
+      id: row.id,
+      entryFee: Number(row.entry_fee),
+      prize: Number(row.prize),
+      won: row.winner_id === userId,
+      players: Number(row.max_players),
+      endedAt: row.ended_at,
+    })),
+    leaderboard: leaderboard.map((row, index) => ({
+      rank: index + 1,
+      userId: row.user_id,
+      displayName: row.display_name || 'لاعب',
+      avatarUrl: row.avatar_url,
+      wins: Number(row.wins),
+      played: Number(row.played),
+    })),
+    openRooms: openRooms.map((row) => ({
+      id: row.id,
+      entryFee: Number(row.entry_fee),
+      maxPlayers: Number(row.max_players),
+      players: Number(row.players),
+      hostName: row.host_name || 'لاعب',
+      hostAvatar: row.host_avatar,
+    })),
+    shop: { cosmetics, diamonds },
+    board: BOARD,
+  };
+}
+
+/* ---------------------------------------------------------------- matchmaking */
+
+/** Charges every player and starts the round. Must run inside a transaction. */
+async function startMatchTx(c: PoolClient, match: MatchRow) {
+  const players = await matchPlayers(match.id, c);
+  if (players.length < Number(match.max_players)) return null;
+  const settings = await getLudoSettings();
+  const seats = seatsOf(players);
+  const state = freshState(seats);
+
+  for (const player of players) {
+    if (Number(match.entry_fee) > 0) {
+      await moveGold(c, {
+        userId: player.user_id,
+        amount: -Number(match.entry_fee),
+        type: 'ludo_entry',
+        refType: 'ludo_match',
+        refId: match.id,
+        meta: { fee: match.entry_fee, players: players.length },
+      });
+      await c.query('UPDATE ludo_players SET paid = $2 WHERE match_id = $1 AND user_id = $3', [
+        match.id,
+        match.entry_fee,
+        player.user_id,
+      ]);
+    }
+  }
+
+  const pot = Number(match.entry_fee) * players.length;
+  const appCut = Math.floor((pot * settings.appPercent) / 100);
+  const prize = pot - appCut;
+  const first = players.find((player) => player.seat === 0) ?? players[0];
+  await c.query(
+    `UPDATE ludo_matches
+        SET status = 'playing', pot = $2, app_cut = $3, prize = $4, state = $5::jsonb,
+            turn_user_id = $6, started_at = now(),
+            turn_deadline = now() + ($7 || ' seconds')::interval
+      WHERE id = $1`,
+    [match.id, pot, appCut, prize, JSON.stringify(state), first.user_id, settings.turnSeconds]
+  );
+  return { players: players.map((player) => player.user_id), state, turnUserId: first.user_id };
+}
+
+async function joinMatchTx(c: PoolClient, match: MatchRow, userId: string) {
+  const players = await matchPlayers(match.id, c);
+  if (players.length >= Number(match.max_players)) throw new HttpError(409, 'الغرفة مكتملة', 'room_full');
+  if (players.some((player) => player.user_id === userId)) {
+    return {
+      matchId: match.id,
+      status: match.status,
+      mode: match.mode,
+      code: match.code,
+      players: players.map((player) => player.user_id),
+    };
+  }
+  if (Number(match.entry_fee) > 0) {
+    const wallet = await c.query<{ gold: number }>('SELECT COALESCE(gold, 0) AS gold FROM wallets WHERE user_id = $1', [
+      userId,
+    ]);
+    if (Number(wallet.rows[0]?.gold ?? 0) < Number(match.entry_fee)) {
+      throw new HttpError(402, 'رصيد الذهب لا يكفي لرسوم الدخول', 'insufficient_gold');
+    }
+  }
+  const taken = new Set(players.map((player) => player.seat));
+  const seat = [0, 1, 2, 3].find((value) => !taken.has(value)) ?? players.length;
+  await c.query(
+    `INSERT INTO ludo_players (match_id, user_id, color, seat) VALUES ($1, $2, $3, $4)
+     ON CONFLICT DO NOTHING`,
+    [match.id, userId, LUDO_COLORS[seat % LUDO_COLORS.length], seat]
+  );
+  const started = await startMatchTx(c, match);
+  return {
+    matchId: match.id,
+    status: started ? ('playing' as const) : ('waiting' as const),
+    mode: match.mode,
+    code: match.code,
+    players: started?.players ?? [...players.map((player) => player.user_id), userId],
+  };
+}
+
+export async function createLudoRoom(
+  userId: string,
+  input: { mode?: string; maxPlayers?: unknown; fee?: unknown }
+) {
+  const settings = await assertPlayable(userId);
+  const active = await activeMatchFor(userId);
+  if (active) return { matchId: active.id, status: active.status, mode: active.mode, code: active.code };
+  const mode = input.mode === 'private' ? 'private' : 'public';
+  const maxPlayers = clampPlayers(input.maxPlayers);
+  const fee = clampFee(settings, input.fee);
+  await assertCanAfford(userId, fee);
+  const code = await newCode();
+
+  const created = await tx(async (c) => {
+    const match = await c.query<MatchRow>(
+      `INSERT INTO ludo_matches (mode, host_id, max_players, entry_fee, code)
+       VALUES ($1, $2, $3, $4, $5) RETURNING *`,
+      [mode, userId, maxPlayers, fee, mode === 'private' ? code : null]
+    );
+    await c.query(
+      `INSERT INTO ludo_players (match_id, user_id, color, seat) VALUES ($1, $2, 'green', 0)`,
+      [match.rows[0].id, userId]
+    );
+    return match.rows[0];
+  });
+  return {
+    matchId: created.id,
+    status: 'waiting' as const,
+    mode,
+    code: created.code,
+    maxPlayers,
+    fee,
+  };
+}
+
+/** Quick match: joins the oldest public room with the same setup, or opens one. */
+export async function quickLudoMatch(userId: string, input: { maxPlayers?: unknown; fee?: unknown }) {
+  const settings = await assertPlayable(userId);
+  const active = await activeMatchFor(userId);
+  if (active) return { matchId: active.id, status: active.status, mode: active.mode, code: active.code };
+  const maxPlayers = clampPlayers(input.maxPlayers);
+  const fee = clampFee(settings, input.fee);
+  await assertCanAfford(userId, fee);
+
+  const outcome = await tx(async (c) => {
+    const waiting = await c.query<MatchRow>(
+      `SELECT m.* FROM ludo_matches m
+        WHERE m.status = 'waiting' AND m.mode = 'public'
+          AND m.max_players = $1 AND m.entry_fee = $2
+          AND (SELECT count(*) FROM ludo_players lp WHERE lp.match_id = m.id) < m.max_players
+          AND NOT EXISTS (SELECT 1 FROM ludo_players lp WHERE lp.match_id = m.id AND lp.user_id = $3)
+        ORDER BY m.created_at ASC
+        LIMIT 1
+        FOR UPDATE SKIP LOCKED`,
+      [maxPlayers, fee, userId]
+    );
+    if (waiting.rowCount) return joinMatchTx(c, waiting.rows[0], userId);
+    const created = await c.query<MatchRow>(
+      `INSERT INTO ludo_matches (mode, host_id, max_players, entry_fee) VALUES ('public', $1, $2, $3) RETURNING *`,
+      [userId, maxPlayers, fee]
+    );
+    await c.query(`INSERT INTO ludo_players (match_id, user_id, color, seat) VALUES ($1, $2, 'green', 0)`, [
+      created.rows[0].id,
+      userId,
+    ]);
+    return { matchId: created.rows[0].id, status: 'waiting' as const, mode: 'public', code: null, players: [userId] };
+  });
+
+  emitUpdate(outcome.players ?? [], { id: outcome.matchId, status: outcome.status }, null);
+  return outcome;
+}
+
+export async function joinLudoByCode(userId: string, rawCode: string) {
+  await assertPlayable(userId);
+  const code = String(rawCode || '').trim();
+  if (!/^\d{6}$/.test(code)) throw new HttpError(400, 'كود الغرفة غير صحيح', 'invalid_code');
+  const active = await activeMatchFor(userId);
+  if (active) return { matchId: active.id, status: active.status, mode: active.mode, code: active.code };
+
+  const outcome = await tx(async (c) => {
+    const found = await c.query<MatchRow>(
+      `SELECT * FROM ludo_matches WHERE code = $1 AND status = 'waiting' FOR UPDATE`,
+      [code]
+    );
+    if (!found.rowCount) throw new HttpError(404, 'الغرفة غير موجودة أو انتهت', 'room_not_found');
+    return joinMatchTx(c, found.rows[0], userId);
+  });
+  emitUpdate(outcome.players ?? [], { id: outcome.matchId, status: outcome.status }, null);
+  return outcome;
+}
+
+export async function joinLudoRoom(userId: string, matchId: string) {
+  await assertPlayable(userId);
+  const active = await activeMatchFor(userId);
+  if (active) return { matchId: active.id, status: active.status, mode: active.mode, code: active.code };
+  const outcome = await tx(async (c) => {
+    const found = await c.query<MatchRow>('SELECT * FROM ludo_matches WHERE id = $1 FOR UPDATE', [matchId]);
+    const match = found.rows[0];
+    if (!match || match.status !== 'waiting') throw new HttpError(404, 'الغرفة غير متاحة', 'room_not_found');
+    return joinMatchTx(c, match, userId);
+  });
+  emitUpdate(outcome.players ?? [], { id: outcome.matchId, status: outcome.status }, null);
+  return outcome;
+}
+
+/* --------------------------------------------------------------- match detail */
+
+export async function ludoMatchDetail(matchId: string, userId: string) {
+  const match = await one<MatchRow>('SELECT * FROM ludo_matches WHERE id = $1', [matchId]);
+  if (!match) throw new HttpError(404, 'المباراة غير موجودة', 'match_not_found');
+  const players = await matchPlayers(matchId);
+  const me = players.find((player) => player.user_id === userId);
+  if (!me) throw new HttpError(403, 'أنت لست لاعباً في هذه المباراة', 'not_a_player');
+  const [messages, skins, gold, diamonds, settings] = await Promise.all([
+    q<{ id: string; user_id: string; kind: string; body: string; created_at: string }>(
+      `SELECT id, user_id, kind, body, created_at FROM ludo_messages
+        WHERE match_id = $1 ORDER BY created_at ASC LIMIT 60`,
+      [matchId]
+    ),
+    skinMap(players.map((player) => player.user_id)),
+    goldBalance(userId),
+    coinBalance(userId),
+    getLudoSettings(),
+  ]);
+  return {
+    match: {
+      id: match.id,
+      mode: match.mode,
+      code: match.code,
+      status: match.status,
+      maxPlayers: Number(match.max_players),
+      entryFee: Number(match.entry_fee),
+      pot: Number(match.pot),
+      appCut: Number(match.app_cut),
+      prize: Number(match.prize),
+      winnerId: match.winner_id,
+      turnUserId: match.turn_user_id,
+      turnDeadline: match.turn_deadline,
+      turnSeconds: settings.turnSeconds,
+      state: match.state,
+      startedAt: match.started_at,
+      endedAt: match.ended_at,
+    },
+    players: players.map((player) => ({
+      userId: player.user_id,
+      displayName: player.display_name || 'لاعب',
+      avatarUrl: player.avatar_url,
+      color: player.color,
+      seat: Number(player.seat),
+      piecesHome: Number(player.pieces_home),
+      result: player.result,
+      isHost: player.user_id === match.host_id,
+      skin: skins[player.user_id] ?? {},
+    })),
+    myColor: me.color,
+    messages: messages.map((row) => ({
+      id: row.id,
+      userId: row.user_id,
+      kind: row.kind,
+      body: row.body,
+      createdAt: row.created_at,
+    })),
+    gold,
+    diamonds,
+    board: BOARD,
+  };
+}
+
+/* ------------------------------------------------------------------- play */
+
+async function bumpTurn(
+  c: PoolClient,
+  matchId: string,
+  state: LudoState,
+  turnUserId: string,
+  turnSeconds: number
+) {
+  await c.query(
+    `UPDATE ludo_matches
+        SET state = $2::jsonb, turn_user_id = $3, last_action_at = now(),
+            turn_deadline = now() + ($4 || ' seconds')::interval
+      WHERE id = $1`,
+    [matchId, JSON.stringify(state), turnUserId, turnSeconds]
+  );
+}
+
+/** Roll: only the player on turn, once per turn. The server picks the value. */
+export async function rollLudoDice(userId: string, matchId: string) {
+  const settings = await getLudoSettings();
+  const outcome = await tx(async (c) => {
+    const found = await c.query<MatchRow>('SELECT * FROM ludo_matches WHERE id = $1 FOR UPDATE', [matchId]);
+    const match = found.rows[0];
+    if (!match) throw new HttpError(404, 'المباراة غير موجودة', 'match_not_found');
+    if (match.status !== 'playing') throw new HttpError(409, 'المباراة لم تبدأ بعد', 'match_not_playing');
+    if (match.turn_user_id !== userId) throw new HttpError(409, 'ليس دورك الآن', 'not_your_turn');
+    const state = match.state as LudoState;
+    if (state.dice !== null) throw new HttpError(409, 'حرّك حجرك أولاً', 'move_pending');
+
+    const players = await matchPlayers(matchId, c);
+    const seats = seatsOf(players);
+    const dice = randomInt(1, 7);
+    state.v += 1;
+    state.dice = dice;
+    state.sixes = dice === 6 ? state.sixes + 1 : 0;
+
+    const moves = legalMoves(state, state.turn, dice);
+    let passed = false;
+    if (state.sixes >= 3 || moves.length === 0) {
+      // Three sixes in a row, or nothing can move: the turn passes.
+      state.dice = null;
+      state.sixes = 0;
+      state.turn = nextColor(state, seats);
+      state.v += 1;
+      passed = true;
+    }
+    const turnUserId = passed
+      ? players.find((player) => player.color === state.turn)?.user_id ?? userId
+      : userId;
+    await bumpTurn(c, matchId, state, turnUserId, settings.turnSeconds);
+    return {
+      players: players.map((player) => player.user_id),
+      state,
+      turnUserId,
+      passed,
+      moves: passed ? [] : moves,
+    };
+  });
+
+  emitUpdate(outcome.players, { id: matchId, status: 'playing', turnUserId: outcome.turnUserId }, outcome.state);
+  return { state: outcome.state, turnUserId: outcome.turnUserId, passed: outcome.passed, moves: outcome.moves };
+}
+
+async function settleMatch(
+  c: PoolClient,
+  match: MatchRow,
+  winnerId: string | null,
+  reason: string,
+  results: Record<string, 'win' | 'loss' | 'left'>
+) {
+  const players = await matchPlayers(match.id, c);
+  const state = match.state as LudoState;
+  for (const player of players) {
+    const result = results[player.user_id] ?? (winnerId === player.user_id ? 'win' : 'loss');
+    const home = state.pieces?.[player.color]?.filter((pos) => pos === HOME_STEP).length ?? 0;
+    await c.query(
+      'UPDATE ludo_players SET result = $2, pieces_home = $3 WHERE match_id = $1 AND user_id = $4',
+      [match.id, result, home, player.user_id]
+    );
+  }
+  if (winnerId && Number(match.prize) > 0) {
+    await moveGold(c, {
+      userId: winnerId,
+      amount: Number(match.prize),
+      type: 'ludo_prize',
+      refType: 'ludo_match',
+      refId: match.id,
+      meta: { reason, pot: match.pot, appCut: match.app_cut },
+    });
+  } else if (!winnerId && Number(match.entry_fee) > 0) {
+    for (const player of players) {
+      if (Number(player.paid) > 0) {
+        await moveGold(c, {
+          userId: player.user_id,
+          amount: Number(player.paid),
+          type: 'ludo_refund',
+          refType: 'ludo_match',
+          refId: match.id,
+          meta: { reason },
+        });
+      }
+    }
+  }
+  await c.query(
+    `UPDATE ludo_matches SET status = 'finished', winner_id = $2, ended_at = now(), turn_deadline = NULL
+      WHERE id = $1`,
+    [match.id, winnerId]
+  );
+  return { prize: winnerId ? Number(match.prize) : 0, refunded: !winnerId };
+}
+
+async function afterMatch(playerIds: string[], matchId: string, winnerId: string | null, prize: number) {
+  const match = await one<MatchRow>('SELECT * FROM ludo_matches WHERE id = $1', [matchId]);
+  if (!match) return;
+  for (const userId of playerIds) {
+    const won = winnerId === userId;
+    await notify(
+      userId,
+      won ? 'game_win' : 'game_play',
+      won ? 'فوز في TON LUDO GOLD 🏆' : 'انتهت مباراة TON LUDO GOLD',
+      won ? `فزت بالمباراة وحصلت على ${prize} ذهب.` : 'حظاً أوفر في المباراة القادمة!',
+      { matchId, won }
+    ).catch(() => undefined);
+  }
+}
+
+/** Move: validated against the dice value the server rolled. */
+export async function moveLudoPiece(userId: string, matchId: string, piece: number) {
+  const settings = await getLudoSettings();
+  const outcome = await tx(async (c) => {
+    const found = await c.query<MatchRow>('SELECT * FROM ludo_matches WHERE id = $1 FOR UPDATE', [matchId]);
+    const match = found.rows[0];
+    if (!match) throw new HttpError(404, 'المباراة غير موجودة', 'match_not_found');
+    if (match.status !== 'playing') throw new HttpError(409, 'المباراة لم تبدأ بعد', 'match_not_playing');
+    if (match.turn_user_id !== userId) throw new HttpError(409, 'ليس دورك الآن', 'not_your_turn');
+    const state = match.state as LudoState;
+    if (state.dice === null) throw new HttpError(409, 'ارمِ النرد أولاً', 'roll_first');
+    const dice = state.dice;
+    const moves = legalMoves(state, state.turn, dice);
+    if (!moves.includes(piece)) throw new HttpError(409, 'هذه الحركة غير مسموحة', 'illegal_move');
+
+    const players = await matchPlayers(matchId, c);
+    const seats = seatsOf(players);
+    const color = state.turn;
+    const from = state.pieces[color][piece];
+    const { to, captured } = applyMove(state, color, piece, dice);
+    state.last = { color, piece, from, to, dice, captured };
+    state.dice = null;
+    state.v += 1;
+
+    const finishedPiece = to === HOME_STEP;
+    const won = state.pieces[color].every((pos) => pos === HOME_STEP);
+    if (won && !state.finished.includes(color)) state.finished.push(color);
+    const extraTurn = !won && (dice === 6 || captured.length > 0 || finishedPiece);
+
+    if (!won) {
+      if (extraTurn) {
+        state.sixes = dice === 6 ? state.sixes : 0;
+      } else {
+        state.sixes = 0;
+        state.turn = nextColor(state, seats);
+      }
+    }
+
+    const turnUserId = won
+      ? userId
+      : players.find((player) => player.color === state.turn)?.user_id ?? userId;
+
+    if (won) {
+      const winnerId = players.find((player) => player.color === color)?.user_id ?? userId;
+      const results: Record<string, 'win' | 'loss'> = {};
+      for (const player of players) results[player.user_id] = player.user_id === winnerId ? 'win' : 'loss';
+      state.turn = color;
+      const settled = await settleMatch(c, match, winnerId, 'finished', results);
+      return {
+        players: players.map((player) => player.user_id),
+        state,
+        turnUserId,
+        winnerId,
+        finished: true,
+        prize: settled.prize,
+        captured,
+      };
+    }
+
+    await bumpTurn(c, matchId, state, turnUserId, settings.turnSeconds);
+    return {
+      players: players.map((player) => player.user_id),
+      state,
+      turnUserId,
+      winnerId: null,
+      finished: false,
+      prize: 0,
+      captured,
+    };
+  });
+
+  emitUpdate(outcome.players, { id: matchId, status: outcome.finished ? 'finished' : 'playing', turnUserId: outcome.turnUserId }, outcome.state);
+  if (outcome.finished) {
+    emitToUsers(outcome.players, 'ludo:ended', {
+      matchId,
+      winnerId: outcome.winnerId,
+      prize: outcome.prize,
+    });
+    await afterMatch(outcome.players, matchId, outcome.winnerId, outcome.prize);
+  }
+  return {
+    state: outcome.state,
+    turnUserId: outcome.turnUserId,
+    captured: outcome.captured,
+    finished: outcome.finished,
+    winnerId: outcome.winnerId,
+    prize: outcome.prize,
+  };
+}
+
+/** Leaving a live round forfeits it; the furthest remaining player wins. */
+export async function leaveLudoMatch(userId: string, matchId: string) {
+  const outcome = await tx(async (c) => {
+    const found = await c.query<MatchRow>('SELECT * FROM ludo_matches WHERE id = $1 FOR UPDATE', [matchId]);
+    const match = found.rows[0];
+    if (!match) throw new HttpError(404, 'المباراة غير موجودة', 'match_not_found');
+    const players = await matchPlayers(matchId, c);
+    if (!players.some((player) => player.user_id === userId)) {
+      throw new HttpError(403, 'أنت لست لاعباً في هذه المباراة', 'not_a_player');
+    }
+    const ids = players.map((player) => player.user_id);
+
+    if (match.status === 'waiting') {
+      await c.query(`UPDATE ludo_matches SET status = 'cancelled', ended_at = now() WHERE id = $1`, [matchId]);
+      await c.query(`DELETE FROM ludo_players WHERE match_id = $1 AND user_id = $2`, [matchId, userId]);
+      return { status: 'cancelled' as const, winnerId: null, prize: 0, players: ids };
+    }
+    if (match.status !== 'playing') return { status: match.status, winnerId: match.winner_id, prize: 0, players: [] };
+
+    const state = match.state as LudoState;
+    const remaining = players.filter((player) => player.user_id !== userId);
+    const progress = (player: PlayerRow) => {
+      const pieces = state.pieces[player.color] ?? [];
+      const home = pieces.filter((pos) => pos === HOME_STEP).length;
+      const travelled = pieces.filter((pos) => pos > 0 && pos < HOME_STEP).reduce((sum, pos) => sum + pos, 0);
+      return home * 1000 + travelled;
+    };
+    remaining.sort((a, b) => progress(b) - progress(a));
+    const winnerId = remaining[0]?.user_id ?? null;
+    const results: Record<string, 'win' | 'loss' | 'left'> = {};
+    for (const player of players) {
+      results[player.user_id] = player.user_id === userId ? 'left' : player.user_id === winnerId ? 'win' : 'loss';
+    }
+    const settled = await settleMatch(c, match, winnerId, 'forfeit', results);
+    return { status: 'finished' as const, winnerId, prize: settled.prize, players: ids };
+  });
+
+  if (outcome.status === 'cancelled') {
+    emitToUsers(outcome.players, 'ludo:ended', { matchId, cancelled: true });
+  } else if (outcome.status === 'finished') {
+    emitToUsers(outcome.players, 'ludo:ended', { matchId, winnerId: outcome.winnerId, forfeit: true });
+    await afterMatch(outcome.players, matchId, outcome.winnerId, outcome.prize);
+  }
+  return outcome;
+}
+
+export async function postLudoMessage(userId: string, matchId: string, kind: 'text' | 'emoji', rawBody: string) {
+  const match = await one<MatchRow>('SELECT * FROM ludo_matches WHERE id = $1', [matchId]);
+  if (!match) throw new HttpError(404, 'المباراة غير موجودة', 'match_not_found');
+  if (match.status !== 'playing' && match.status !== 'waiting') {
+    throw new HttpError(409, 'المباراة انتهت', 'match_not_playing');
+  }
+  const players = await matchPlayers(matchId);
+  if (!players.some((player) => player.user_id === userId)) {
+    throw new HttpError(403, 'أنت لست لاعباً في هذه المباراة', 'not_a_player');
+  }
+  const body = String(rawBody || '').slice(0, 200).trim();
+  if (!body) throw new HttpError(400, 'الرسالة فارغة', 'empty_message');
+  if (kind === 'text') {
+    const verdict = await moderateTextForUser({ userId, text: body, surface: 'game_chat' });
+    if (!verdict.allowed) {
+      throw new HttpError(403, verdict.reason || 'الرسالة مخالفة لسياسة المحتوى', 'message_blocked');
+    }
+  }
+  const inserted = await one<{ id: string; created_at: string }>(
+    `INSERT INTO ludo_messages (match_id, user_id, kind, body) VALUES ($1, $2, $3, $4)
+     RETURNING id, created_at`,
+    [matchId, userId, kind, body]
+  );
+  const message = { id: inserted!.id, userId, kind, body, createdAt: inserted!.created_at };
+  emitToUsers(
+    players.map((player) => player.user_id),
+    'ludo:message',
+    { matchId, message }
+  );
+  return message;
+}
+
+/* -------------------------------------------------------------------- loop */
+
+/**
+ * Drives turns that were left hanging: a player who disconnects keeps their seat and
+ * the board is untouched, but once their turn expires the server plays the dice and
+ * the first legal move so the others are not stuck. It never acts for a match whose
+ * players are all offline — that game simply waits for them to come back.
+ */
+async function autoPlay(matchId: string) {
+  const settings = await getLudoSettings();
+  const outcome = await tx(async (c) => {
+    const found = await c.query<MatchRow>('SELECT * FROM ludo_matches WHERE id = $1 FOR UPDATE', [matchId]);
+    const match = found.rows[0];
+    if (!match || match.status !== 'playing') return null;
+    const players = await matchPlayers(matchId, c);
+    const seats = seatsOf(players);
+    const state = match.state as LudoState;
+    let dice = state.dice;
+    if (dice === null) {
+      dice = randomInt(1, 7);
+      state.dice = dice;
+      state.sixes = dice === 6 ? state.sixes + 1 : 0;
+    }
+    const moves = legalMoves(state, state.turn, dice);
+    let finished = false;
+    let winnerId: string | null = null;
+    let prize = 0;
+
+    if (state.sixes >= 3 || moves.length === 0) {
+      state.dice = null;
+      state.sixes = 0;
+      state.turn = nextColor(state, seats);
+      state.v += 1;
+    } else {
+      const color = state.turn;
+      const piece = moves[0];
+      const from = state.pieces[color][piece];
+      const applied = applyMove(state, color, piece, dice);
+      state.last = { color, piece, from, to: applied.to, dice, captured: applied.captured };
+      state.dice = null;
+      state.v += 1;
+      const won = state.pieces[color].every((pos) => pos === HOME_STEP);
+      const extraTurn = !won && (dice === 6 || applied.captured.length > 0 || applied.to === HOME_STEP);
+      if (won) {
+        state.finished.push(color);
+        winnerId = players.find((player) => player.color === color)?.user_id ?? null;
+        const results: Record<string, 'win' | 'loss'> = {};
+        for (const player of players) results[player.user_id] = player.user_id === winnerId ? 'win' : 'loss';
+        const settled = await settleMatch(c, match, winnerId, 'timeout_finish', results);
+        prize = settled.prize;
+        finished = true;
+      } else if (!extraTurn) {
+        state.sixes = 0;
+        state.turn = nextColor(state, seats);
+      }
+    }
+
+    const turnUserId = finished
+      ? match.turn_user_id
+      : players.find((player) => player.color === state.turn)?.user_id ?? match.turn_user_id;
+    if (!finished) await bumpTurn(c, matchId, state, turnUserId as string, settings.turnSeconds);
+    return {
+      players: players.map((player) => player.user_id),
+      state,
+      turnUserId,
+      finished,
+      winnerId,
+      prize,
+    };
+  });
+  if (!outcome) return;
+  emitUpdate(outcome.players, {
+    id: matchId,
+    status: outcome.finished ? 'finished' : 'playing',
+    turnUserId: outcome.turnUserId,
+  }, outcome.state);
+  if (outcome.finished) {
+    emitToUsers(outcome.players, 'ludo:ended', { matchId, winnerId: outcome.winnerId, prize: outcome.prize });
+    await afterMatch(outcome.players, matchId, outcome.winnerId, outcome.prize);
+  }
+}
+
+export function startLudoLoop(): ReturnType<typeof setInterval> {
+  return setInterval(() => {
+    void (async () => {
+      try {
+        await q(
+          `UPDATE ludo_matches SET status = 'cancelled', ended_at = now()
+            WHERE status = 'waiting' AND created_at < now() - interval '20 minutes'`
+        );
+        const due = await q<MatchRow>(
+          `SELECT * FROM ludo_matches
+            WHERE status = 'playing' AND turn_deadline IS NOT NULL AND turn_deadline < now()
+            LIMIT 40`
+        );
+        if (!due.length) return;
+        const online = new Set(onlineUserIds());
+        for (const match of due) {
+          const players = await matchPlayers(match.id);
+          if (!players.some((player) => online.has(player.user_id))) continue;
+          await autoPlay(match.id);
+        }
+      } catch (error) {
+        console.error('[ludo] loop failed', (error as Error).message);
+      }
+    })();
+  }, 5000);
+}

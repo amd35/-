@@ -2032,6 +2032,93 @@ CREATE TABLE IF NOT EXISTS game_bans (
   created_at timestamptz NOT NULL DEFAULT now()
 );
 
+-- ------------------------------------------------------- TON LUDO GOLD (لودو)
+-- One row of settings for the Ludo stage. `entry_fee` is paid in gold (the games
+-- currency) by every seat when the room fills up; the winner takes the pot.
+CREATE TABLE IF NOT EXISTS ludo_settings (
+  id boolean PRIMARY KEY DEFAULT true CHECK (id),
+  enabled boolean NOT NULL DEFAULT true,
+  entry_fee integer NOT NULL DEFAULT 0 CHECK (entry_fee >= 0),
+  min_entry integer NOT NULL DEFAULT 0 CHECK (min_entry >= 0),
+  max_entry integer NOT NULL DEFAULT 5000 CHECK (max_entry >= 0),
+  app_percent integer NOT NULL DEFAULT 10 CHECK (app_percent BETWEEN 0 AND 50),
+  turn_seconds integer NOT NULL DEFAULT 25 CHECK (turn_seconds BETWEEN 10 AND 90),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+INSERT INTO ludo_settings (id) VALUES (true) ON CONFLICT (id) DO NOTHING;
+
+-- A room is opened by its host and waits until `max_players` seats are taken.
+-- `state` holds the whole board, so a player who drops out resumes exactly where
+-- the round stood; the server is the only writer of it.
+CREATE TABLE IF NOT EXISTS ludo_matches (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  mode text NOT NULL DEFAULT 'public' CHECK (mode IN ('public', 'private')),
+  code text,
+  host_id uuid REFERENCES users(id) ON DELETE SET NULL,
+  status text NOT NULL DEFAULT 'waiting' CHECK (status IN ('waiting', 'playing', 'finished', 'cancelled')),
+  max_players integer NOT NULL DEFAULT 2 CHECK (max_players BETWEEN 2 AND 4),
+  entry_fee integer NOT NULL DEFAULT 0 CHECK (entry_fee >= 0),
+  pot integer NOT NULL DEFAULT 0,
+  app_cut integer NOT NULL DEFAULT 0,
+  prize integer NOT NULL DEFAULT 0,
+  winner_id uuid REFERENCES users(id) ON DELETE SET NULL,
+  turn_user_id uuid REFERENCES users(id) ON DELETE SET NULL,
+  turn_deadline timestamptz,
+  state jsonb NOT NULL DEFAULT '{}'::jsonb,
+  last_action_at timestamptz NOT NULL DEFAULT now(),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  started_at timestamptz,
+  ended_at timestamptz
+);
+CREATE INDEX IF NOT EXISTS ludo_matches_status_idx ON ludo_matches (status, created_at DESC);
+CREATE UNIQUE INDEX IF NOT EXISTS ludo_matches_code_uidx
+  ON ludo_matches (code) WHERE code IS NOT NULL AND status = 'waiting';
+
+CREATE TABLE IF NOT EXISTS ludo_players (
+  match_id uuid NOT NULL REFERENCES ludo_matches(id) ON DELETE CASCADE,
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  color text NOT NULL CHECK (color IN ('green', 'red', 'blue', 'yellow')),
+  seat integer NOT NULL DEFAULT 0,
+  paid integer NOT NULL DEFAULT 0,
+  pieces_home integer NOT NULL DEFAULT 0,
+  result text CHECK (result IN ('win', 'loss', 'left')),
+  joined_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (match_id, user_id),
+  UNIQUE (match_id, seat)
+);
+CREATE INDEX IF NOT EXISTS ludo_players_user_idx ON ludo_players (user_id, joined_at DESC);
+
+CREATE TABLE IF NOT EXISTS ludo_messages (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  match_id uuid NOT NULL REFERENCES ludo_matches(id) ON DELETE CASCADE,
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  kind text NOT NULL DEFAULT 'text' CHECK (kind IN ('text', 'emoji', 'system')),
+  body text NOT NULL DEFAULT '',
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS ludo_messages_match_idx ON ludo_messages (match_id, created_at);
+
+-- Cosmetic shop: dice skins and piece skins bought with diamonds.
+CREATE TABLE IF NOT EXISTS ludo_cosmetics (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  slug text NOT NULL UNIQUE,
+  name text NOT NULL,
+  kind text NOT NULL CHECK (kind IN ('dice', 'piece')),
+  price integer NOT NULL DEFAULT 0 CHECK (price >= 0),
+  art jsonb NOT NULL DEFAULT '{}'::jsonb,
+  is_active boolean NOT NULL DEFAULT true,
+  sort_order integer NOT NULL DEFAULT 0,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS user_ludo_cosmetics (
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  cosmetic_id uuid NOT NULL REFERENCES ludo_cosmetics(id) ON DELETE CASCADE,
+  equipped boolean NOT NULL DEFAULT false,
+  purchased_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (user_id, cosmetic_id)
+);
+
 -- --------------------------------------------------------------- lucky gifts
 -- «هدايا الحظ» inside voice rooms: every spin is one paid try. `request_id`
 -- makes a retried request idempotent (one row, one charge, one prize).

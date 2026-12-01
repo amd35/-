@@ -6,22 +6,24 @@ import { formatCoins, Icon, Spinner } from '../lib/ui';
 import { AppShell } from '../components/AppShell';
 import { CurrencyIcon } from '../components/CurrencyIcon';
 import type { GameSnapshot } from '../lib/gameTypes';
+import type { LudoLobby } from '../lib/ludoTypes';
 
 /** Games section: a stage for the app's games only. */
 export default function Games() {
   const { t, dir } = useI18n();
   const navigate = useNavigate();
   const [data, setData] = useState<GameSnapshot | null>(null);
+  const [ludo, setLudo] = useState<LudoLobby | null>(null);
   const [loading, setLoading] = useState(true);
 
   const load = useCallback(async () => {
-    try {
-      setData(await api<GameSnapshot>('/game'));
-    } catch {
-      setData(null);
-    } finally {
-      setLoading(false);
-    }
+    const [stones, ludoLobby] = await Promise.all([
+      api<GameSnapshot>('/game').catch(() => null),
+      api<LudoLobby>('/ludo').catch(() => null),
+    ]);
+    setData(stones);
+    setLudo(ludoLobby);
+    setLoading(false);
   }, []);
 
   useEffect(() => {
@@ -102,6 +104,37 @@ export default function Games() {
               <span className="games-tile-cta">
                 <Icon name="play" size={15} fill="currentColor" />
                 {t('gamesPlayNow')}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              className="games-tile games-tile-ludo"
+              onClick={() => navigate(ludo?.active ? `/ludo/${ludo.active.matchId}` : '/ludo')}
+            >
+              <span className="games-tile-cover">
+                <img src="/games/ludo-board.jpg" alt="لوحة TON LUDO GOLD" loading="lazy" />
+                <span className="games-tile-cover-tag">GOLD</span>
+              </span>
+              <span className="games-tile-body">
+                <span className="games-tile-badge">
+                  <span className="game-online-dot" aria-hidden="true" />
+                  {ludo && !ludo.settings.enabled
+                    ? t('gamesOffline')
+                    : t('gamesPlayersOnline', { n: ludo?.online ?? 0 })}
+                </span>
+                <b className="games-tile-name">TON LUDO GOLD</b>
+                <span className="games-tile-sub">لودو أونلاين — من 2 إلى 4 لاعبين حقيقيين</span>
+                <span className="games-tile-meta">
+                  <span>
+                    {ludo?.active ? 'لديك طاولة قائمة' : 'غرف عامة وخاصة'}
+                  </span>
+                  <span>دردشة داخل الطاولة</span>
+                </span>
+              </span>
+              <span className="games-tile-cta">
+                <Icon name="play" size={15} fill="currentColor" />
+                {ludo?.active ? 'متابعة' : t('gamesPlayNow')}
               </span>
             </button>
           </>

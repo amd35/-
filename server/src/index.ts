@@ -63,6 +63,8 @@ import adminAiPersonaRoutes from './routes/adminAiPersonas';
 import { ensureAiPersonas } from './aiPersonas';
 import { startRoyalCycleLoop } from './royalLevels';
 import { registerGameSocket, startGameLoop } from './game';
+import ludoRoutes from './routes/ludo';
+import { ensureLudoCosmetics, startLudoLoop } from './ludo';
 import { startRoomGameLoop } from './roomGames';
 
 const PORT = Number(process.env.PORT || 4000);
@@ -140,6 +142,7 @@ app.use('/api/login-rewards', loginRewardRoutes);
 app.use('/api/activities', activityRoutes);
 app.use('/api/admin', adminActivityRoutes);
 app.use('/api/game', gameRoutes);
+app.use('/api/ludo', ludoRoutes);
 app.use('/api/admin/game', adminGameRoutes);
 app.use('/api/security', securityRoutes);
 app.use('/api/admin', adminSecurityRoutes);
@@ -210,12 +213,16 @@ async function bootstrap(): Promise<void> {
   await ensureAiPersonas().catch((error) =>
     console.error('[ai] persona seed failed', (error as Error).message)
   );
+  await ensureLudoCosmetics().catch((error) =>
+    console.error('[ludo] cosmetic seed failed', (error as Error).message)
+  );
   await recoverStaleCalls();
   await syncAllRoomMics();
   startBillingLoop();
   startCupLoop();
   startRoomLevelLoop();
   startGameLoop();
+  startLudoLoop();
   startRoomGameLoop();
   startRandomCallSweeper();
   startRoyalCycleLoop();

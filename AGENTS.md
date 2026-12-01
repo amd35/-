@@ -383,6 +383,40 @@
 - Requires room membership (`room_members`) or ownership; `GET /api/room-games/:roomId` returns the sheet state.
   Web: `components/room/RoomBettingGames.tsx`, opened from the room «المزيد» sheet.
 
+## TON LUDO GOLD (لودو) — the games section's second game
+- Routes: `server/src/ludo.ts` (engine) + `server/src/routes/ludo.ts` (`/api/ludo`); web `/ludo` (lobby) and
+  `/ludo/:id` (waiting room + board). The tile lives on `/games` and reads the same lobby payload.
+- Board geometry is `server/src/ludoBoard.ts` and is sent to the client as `board`, so piece positions can
+  never drift from the rules: 52-cell `RING`, 5-cell `HOME_COLUMN` per colour, step 0..50 ring, 51..55 home
+  column, 56 = home. Bases are green TL, red TR, blue BR, yellow BL; start ring indexes 0/13/26/39, safe
+  squares = the four starts + index+8. Reference artwork `web/public/games/ludo-board.jpg` is the tile cover;
+  the playable board is an SVG replica of the same arrangement (exact piece coordinates).
+- **The server owns the game**: `POST /matches/:id/roll` picks the dice (`crypto.randomInt`),
+  `POST /matches/:id/move` validates it against `legalMoves`. Six = extra turn, capture = extra turn, piece
+  home = extra turn, three sixes in a row pass the turn, exact roll needed to finish. Real players only —
+  there is no bot/AI opponent anywhere in this game.
+- Rooms (`ludo_matches`) are `public` (listed, joinable by id) or `private` (6-digit `code`), 2–4 seats
+  (`max_players`), and start automatically when the last seat fills (`startMatchTx`). Entry fee is charged
+  **only at start**, in **gold** (`gold_transactions.type = 'ludo_entry'`); the winner takes
+  `pot - app_cut` (`'ludo_prize'`), a cancelled round refunds (`'ludo_refund'`). Settings: `ludo_settings`
+  (`enabled`, `entry_fee`, `min_entry`, `max_entry`, `app_percent`, `turn_seconds`); `entry_fee` defaults to 0,
+  so free tables work out of the box.
+- Resume: the whole board lives in `ludo_matches.state`, so a dropped player reopens the same turn. Each turn
+  has `turn_deadline`; `startLudoLoop()` (5 s) rolls and plays the first legal move for an expired turn, but
+  **only while at least one player of that match is connected** — an empty table freezes instead of playing
+  itself. Leaving a live round forfeits it (`result = 'left'`); the furthest remaining player wins.
+- Cosmetics: `ludo_cosmetics` (seeded by `ensureLudoCosmetics()` at boot, `ON CONFLICT (slug) DO NOTHING`) +
+  `user_ludo_cosmetics` (`equipped` per kind). Buying charges diamonds via `moveCoins`
+  (`transactions.type = 'ludo_cosmetic'`, unique per item) — recharge stays the app's existing store/payment
+  flow, nothing is credited before a confirmed payment.
+- Realtime: `ludo:update` (board + status), `ludo:ended`, `ludo:message`. The client applies `state` from the
+  event and only refetches when the status changes.
+- Verification: the whole money/rules path was checked with throwaway accounts (roll/move, out-of-turn and
+  illegal-move refusals, forfeit payout 1000 → 900 prize + 100 cut, entry charged only at start, cosmetic
+  charge once), and the UI flow (tile → lobby → room → second player joins → dice → piece move) in the preview.
+  `server/src/tests/e2e.ts` still fails on its legacy billing/withdrawal expectations (see known issues) —
+  those failures are unrelated to the Ludo tables.
+
 ## Status link (رابط الحالة) referral bonus
 - Every member's share link is `<origin>/?ref=<account ID>`; the code is the numeric `users.username` and the
   owner earns `REFERRAL_REWARD = 50_000` diamonds for each **new account** that signs up through it.
