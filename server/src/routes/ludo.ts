@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { reqUser, requireAuth } from '../auth';
 import { asyncHandler, HttpError, isUuid } from '../utils';
+import { ludoViewerCount } from '../wsHandlers';
 import {
   addLudoBots,
   buyLudoCosmetic,
@@ -88,7 +89,10 @@ router.post(
 router.get(
   '/matches/:id',
   asyncHandler(async (req, res) => {
-    res.json(await ludoMatchDetail(uuidParam(req.params.id), reqUser(req).id));
+    const id = uuidParam(req.params.id);
+    const detail = await ludoMatchDetail(id, reqUser(req).id);
+    // Live viewers come from the socket layer, so the header counter is right on first paint.
+    res.json({ ...detail, watchers: ludoViewerCount(id) });
   })
 );
 

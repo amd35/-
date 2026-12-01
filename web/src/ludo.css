@@ -981,6 +981,40 @@
   cursor: pointer;
 }
 
+/* live count of everyone with the table open ----------------------------- */
+.lm-eye-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-variant-numeric: tabular-nums;
+  color: #7ef0a8;
+}
+
+.lm-eye-live i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #7ef0a8;
+  box-shadow: 0 0 6px rgba(126, 240, 168, 0.85);
+  animation: lmLivePulse 1.6s ease-in-out infinite;
+}
+
+.lm-eye-sep {
+  opacity: 0.4;
+}
+
+@keyframes lmLivePulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.35;
+    transform: scale(0.7);
+  }
+}
+
 .lm-wait-actions {
   display: flex;
   flex-wrap: wrap;

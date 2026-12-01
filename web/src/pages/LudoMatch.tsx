@@ -49,7 +49,7 @@ export default function LudoMatch() {
   const { id = '' } = useParams();
   const navigate = useNavigate();
   const { me } = useAuth();
-  const { on, send } = useRealtime();
+  const { on, send, connected } = useRealtime();
   const toast = useToast();
 
   const [detail, setDetail] = useState<LudoMatchDetail | null>(null);
@@ -61,6 +61,7 @@ export default function LudoMatch() {
   const [profilePlayer, setProfilePlayer] = useState<LudoPlayer | null>(null);
   const [draft, setDraft] = useState('');
   const [unread, setUnread] = useState(0);
+  const [watchers, setWatchers] = useState(0);
   const [now, setNow] = useState(Date.now());
   const [deadline, setDeadline] = useState<number | null>(null);
   const chatOpenRef = useRef(false);
@@ -91,6 +92,7 @@ export default function LudoMatch() {
       const payload = await api<LudoMatchDetail>(`/ludo/matches/${id}`);
       setDetail(payload);
       setMessages(payload.messages);
+      setWatchers(Number(payload.watchers) || 0);
       const next = payload.match.state as LudoState;
       if (next && Array.isArray(next.pieces?.green)) setState(next);
       if (payload.match.status === 'waiting') setState(null);
@@ -242,6 +244,22 @@ export default function LudoMatch() {
       offMessage();
     };
   }, [on, id, load, me?.user.id]);
+
+  // Live viewer counter: the table registers this socket as a viewer while it is
+  // open, and the server pushes the new count to everyone watching the match.
+  useEffect(() => {
+    const offWatchers = on('ludo:watchers', (event) => {
+      if (String(event.matchId) !== id) return;
+      setWatchers(Number(event.count) || 0);
+    });
+    return offWatchers;
+  }, [on, id]);
+
+  useEffect(() => {
+    if (!connected) return undefined;
+    send('ludo:watch', { matchId: id });
+    return () => send('ludo:unwatch', { matchId: id });
+  }, [connected, id, send]);
 
   const players = detail?.players ?? [];
   const myColor = detail?.myColor ?? null;
@@ -556,9 +574,16 @@ export default function LudoMatch() {
             type="button"
             className="lm-eye"
             onClick={() => setTableOpen(true)}
-            aria-label="الأشخاص على الطاولة"
+            aria-label={`الأشخاص على الطاولة — عدد المشاهدين الآن: ${watchers}`}
           >
             <Icon name="eye" size={13} />
+            <span className="lm-eye-live">
+              <i aria-hidden="true" />
+              {watchers}
+            </span>
+            <span className="lm-eye-sep" aria-hidden="true">
+              •
+            </span>
             <span>{players.length} على الطاولة</span>
           </button>
           <span className={`lm-turn ${myTurn ? 'mine' : ''}`}>

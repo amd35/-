@@ -107,6 +107,8 @@ export interface LudoMatchDetail {
   gold: number;
   diamonds: number;
   board: LudoBoardGeometry;
+  /** People with the table open right now (players + spectators). */
+  watchers?: number;
 }
 
 export interface LudoMessage {

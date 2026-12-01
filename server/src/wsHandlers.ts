@@ -19,6 +19,18 @@ export function roomPresenceCounts(): Map<string, number> {
   return new Map([...roomPresence].map(([roomId, users]) => [roomId, users.size]));
 }
 
+/**
+ * Ludo spectators, keyed match → user → number of open sockets. Anyone with the
+ * table open (player or spectator) counts once, so the header can show how many
+ * people are watching the match right now.
+ */
+const ludoViewers = new Map<string, Map<string, number>>();
+
+/** How many people currently have this Ludo table open. */
+export function ludoViewerCount(matchId: string): number {
+  return ludoViewers.get(matchId)?.size ?? 0;
+}
+
 /** Bridges realtime events (call control + WebRTC signaling + typing) to the call service. */
 export function registerSocketHandlers(): void {
   onSocketEvent('call:invite', async ({ userId, data }) => {
@@ -223,7 +235,67 @@ export function registerSocketHandlers(): void {
     emitToUser(to, 'room:signal', { roomId, from: userId, payload: data.payload ?? null });
   });
 
+  // ------------------------------------------------------- ludo spectators
+  // The table header shows a live counter of everyone who has the match open.
+  const clientMatches = new Map<number, Set<string>>();
+
+  const viewerIds = (matchId: string) => [...(ludoViewers.get(matchId)?.keys() ?? [])];
+
+  const pushViewers = (matchId: string) => {
+    emitToUsers(viewerIds(matchId), 'ludo:watchers', { matchId, count: ludoViewerCount(matchId) });
+  };
+
+  /** Removes one socket from a table; returns true when it really was in it. */
+  const leaveMatch = (clientId: number, matchId: string, userId: string) => {
+    const joined = clientMatches.get(clientId);
+    if (!joined?.has(matchId)) return false;
+    joined.delete(matchId);
+    if (joined.size === 0) clientMatches.delete(clientId);
+    const viewers = ludoViewers.get(matchId);
+    const count = (viewers?.get(userId) ?? 1) - 1;
+    if (viewers) {
+      if (count <= 0) viewers.delete(userId);
+      else viewers.set(userId, count);
+    }
+    return true;
+  };
+
+  onSocketEvent('ludo:watch', async ({ userId, data, client }) => {
+    const matchId = String(data.matchId || '');
+    if (!isUuid(matchId)) return;
+    // Only the people seated at the table can watch it.
+    const seated = await one('SELECT 1 FROM ludo_players WHERE match_id = $1 AND user_id = $2', [
+      matchId,
+      userId,
+    ]);
+    if (!seated) return;
+    const joined = clientMatches.get(client.id) ?? new Set<string>();
+    // One socket watches one table at a time.
+    for (const previous of [...joined]) {
+      if (previous === matchId) continue;
+      if (leaveMatch(client.id, previous, userId)) pushViewers(previous);
+    }
+    const first = !joined.has(matchId);
+    joined.add(matchId);
+    clientMatches.set(client.id, joined);
+    if (first) {
+      if (!ludoViewers.has(matchId)) ludoViewers.set(matchId, new Map());
+      const viewers = ludoViewers.get(matchId)!;
+      viewers.set(userId, (viewers.get(userId) ?? 0) + 1);
+    }
+    pushViewers(matchId);
+  });
+
+  onSocketEvent('ludo:unwatch', ({ userId, data, client }) => {
+    const matchId = String(data.matchId || '');
+    if (!matchId) return;
+    if (leaveMatch(client.id, matchId, userId)) pushViewers(matchId);
+  });
+
   onSocketClose((userId, clientId) => {
+    for (const matchId of [...(clientMatches.get(clientId) ?? [])]) {
+      if (leaveMatch(clientId, matchId, userId)) pushViewers(matchId);
+    }
     const rooms = [...(clientRooms.get(clientId) ?? [])];
     for (const roomId of rooms) {
       if (!leaveRoom(clientId, roomId, userId)) continue;
