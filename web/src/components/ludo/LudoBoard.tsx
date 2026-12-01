@@ -24,6 +24,8 @@ interface Props {
   preview?: boolean;
   /** Capture / home-entry bursts drawn over the squares. */
   fx?: LudoFxEvent[];
+  /** Turns the whole board so the viewer's own base sits at the bottom. */
+  rotate?: number;
 }
 
 const COLORS: LudoColor[] = ['green', 'red', 'blue', 'yellow'];
@@ -77,6 +79,7 @@ export function LudoBoard({
   onPiece,
   preview = false,
   fx = [],
+  rotate = 0,
 }: Props) {
   const raw = useId();
   const uid = raw.replace(/[^a-zA-Z0-9]/g, '');
@@ -156,7 +159,10 @@ export function LudoBoard({
   const { pieceRef, shadowRef } = usePieceMotion(board, state, targetOf);
 
   return (
-    <div className={`ludo-board-stage ${preview ? 'preview' : ''}`}>
+    <div
+      className={`ludo-board-stage ${preview ? 'preview' : ''}`}
+      style={rotate ? { transform: `rotate(${rotate}deg)` } : undefined}
+    >
       <svg
         className={`ludo-board-svg ${preview ? 'preview' : ''}`}
         viewBox="-0.42 -0.42 15.84 15.84"

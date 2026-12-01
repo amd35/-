@@ -13,6 +13,7 @@ import {
   moveLudoPiece,
   postLudoMessage,
   quickLudoMatch,
+  rerollLudoDice,
   rollLudoDice,
 } from '../ludo';
 
@@ -85,6 +86,14 @@ router.post(
   '/matches/:id/roll',
   asyncHandler(async (req, res) => {
     res.json(await rollLudoDice(reqUser(req).id, uuidParam(req.params.id)));
+  })
+);
+
+/** Paid re-roll (2 diamonds) of the dice that is already on the table. */
+router.post(
+  '/matches/:id/reroll',
+  asyncHandler(async (req, res) => {
+    res.json(await rerollLudoDice(reqUser(req).id, uuidParam(req.params.id)));
   })
 );
 

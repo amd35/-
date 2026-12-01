@@ -17,10 +17,18 @@ import {
   LUDO_COLOR_HEX,
   LUDO_COLOR_NAME,
   LUDO_HOME_SPOT,
+  type LudoColor,
   type LudoMatchDetail,
   type LudoMessage,
+  type LudoPlayer,
   type LudoState,
 } from '../lib/ludoTypes';
+
+/**
+ * Turn the board so the viewer's own base sits at the bottom of the screen and the
+ * opponent's on top — the way a real Ludo table faces you.
+ */
+const BOARD_ROTATION: Record<LudoColor, number> = { green: 180, blue: 0, red: 90, yellow: -90 };
 
 /** Client-side preview of the legal moves; the server is the real judge. */
 function legalMoves(state: LudoState, color: keyof LudoState['pieces'], dice: number): number[] {
@@ -249,6 +257,18 @@ export default function LudoMatch() {
   const winner = players.find((player) => player.userId === detail?.match.winnerId) ?? null;
   const myPlayer = players.find((player) => player.userId === me?.user.id) ?? null;
   const mySkin = myPlayer?.skin ?? {};
+  const opponents = players.filter((player) => player.userId !== me?.user.id);
+  const rerollCost = detail?.match.rerollCost ?? 2;
+
+  // Safety net for a dropped socket: while a round is live the board re-reads the
+  // server every few seconds, so a missed event never leaves the table frozen.
+  useEffect(() => {
+    if (!isPlaying) return undefined;
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') void load();
+    }, 4000);
+    return () => window.clearInterval(timer);
+  }, [isPlaying, load]);
 
   const roll = async () => {
     if (busy || !myTurn || dice !== null) return;
@@ -272,6 +292,39 @@ export default function LudoMatch() {
       if (result.passed) toast.push('لا توجد حركة بهذا الرقم — انتقل الدور', 'info');
     } catch (error) {
       toast.push((error as Error).message, 'error');
+      // The server refused (turn already passed or a dice was still pending):
+      // pull the real board so the die never stays stuck on a dead turn.
+      void load();
+    } finally {
+      setBusy(false);
+      setRolling(false);
+    }
+  };
+
+  /** Paid re-roll: swaps the dice on the table for a fresh one for a few diamonds. */
+  const reroll = async () => {
+    if (busy || !myTurn || dice === null) return;
+    setBusy(true);
+    setRolling(true);
+    playDiceRoll();
+    try {
+      const result = await api<{ state: LudoState; passed: boolean; dice?: number; diamonds?: number }>(
+        `/ludo/matches/${id}/reroll`,
+        { method: 'POST' }
+      );
+      setState(result.state);
+      const landed = result.dice ?? result.state.dice ?? null;
+      if (landed) {
+        shownDice.current = landed;
+        setDiceFace(landed);
+      }
+      if (typeof result.diamonds === 'number') {
+        setDetail((current) => (current ? { ...current, diamonds: result.diamonds! } : current));
+      }
+      if (result.passed) toast.push('لا توجد حركة بهذا الرقم — انتقل الدور', 'info');
+    } catch (error) {
+      toast.push((error as Error).message, 'error');
+      void load();
     } finally {
       setBusy(false);
       setRolling(false);
@@ -290,6 +343,7 @@ export default function LudoMatch() {
       if (result.finished) await load();
     } catch (error) {
       toast.push((error as Error).message, 'error');
+      void load();
     } finally {
       setBusy(false);
     }
@@ -371,6 +425,42 @@ export default function LudoMatch() {
     return players.find((player) => player.seat === index) ?? null;
   });
 
+  const seatCard = (player: LudoPlayer | null, key: string, big = false) => {
+    if (!player) {
+      return (
+        <div key={key} className="lm-player empty">
+          <span className="lm-seat-empty">
+            <Icon name="users" size={15} /> مقعد فارغ
+          </span>
+        </div>
+      );
+    }
+    const live = isPlaying && detail.match.turnUserId === player.userId;
+    return (
+      <div
+        key={key}
+        className={`lm-player ${live ? 'live' : ''}`}
+        style={{ ['--seat' as string]: LUDO_COLOR_HEX[player.color] }}
+      >
+        <Avatar user={{ displayName: player.displayName, avatarUrl: player.avatarUrl }} size={big ? 44 : 34} />
+        <span className="lm-player-copy">
+          <b>{player.displayName}</b>
+          <span className="lm-player-meta">
+            {LUDO_COLOR_NAME[player.color]} •{' '}
+            {state?.pieces?.[player.color]?.filter((pos) => pos >= 56).length ?? 0}/4
+          </span>
+        </span>
+        <LudoDice3D
+          mini
+          value={state?.turn === player.color ? diceFace : null}
+          art={player.skin.dice}
+          seatColor={LUDO_COLOR_HEX[player.color]}
+          size={24}
+        />
+      </div>
+    );
+  };
+
   return (
     <div className="ludo-match-screen" dir="rtl">
       {introNode}
@@ -403,40 +493,19 @@ export default function LudoMatch() {
         </button>
       </header>
 
-      <div className="lm-players">
-        {seats.map((player, index) => (
-          <div
-            key={player?.userId ?? `empty-${index}`}
-            className={`lm-player ${player ? '' : 'empty'} ${
-              player && detail.match.turnUserId === player.userId && isPlaying ? 'live' : ''
-            }`}
-            style={player ? { ['--seat' as string]: LUDO_COLOR_HEX[player.color] } : undefined}
-          >
-            {player ? (
-              <>
-                <Avatar user={{ displayName: player.displayName, avatarUrl: player.avatarUrl }} size={34} />
-                <span className="lm-player-copy">
-                  <b>{player.displayName}</b>
-                  <span className="lm-player-meta">
-                    {LUDO_COLOR_NAME[player.color]} • {state?.pieces?.[player.color]?.filter((pos) => pos >= 56).length ?? 0}/4
-                  </span>
-                </span>
-                <LudoDice3D
-                  mini
-                  value={state?.turn === player.color ? diceFace : null}
-                  art={player.skin.dice}
-                  seatColor={LUDO_COLOR_HEX[player.color]}
-                  size={24}
-                />
-              </>
-            ) : (
-              <span className="lm-seat-empty">
-                <Icon name="users" size={15} /> مقعد فارغ
-              </span>
-            )}
-          </div>
-        ))}
-      </div>
+      {isWaiting || isCancelled ? (
+        <div className="lm-players">
+          {seats.map((player, index) => seatCard(player, player?.userId ?? `empty-${index}`))}
+        </div>
+      ) : (
+        <div className="lm-seat-row">
+          {opponents.length ? (
+            opponents.map((player) => seatCard(player, player.userId, true))
+          ) : (
+            <span className="tiny muted">بانتظار الخصم…</span>
+          )}
+        </div>
+      )}
 
       {isWaiting ? (
         <section className="lm-waiting">
@@ -474,12 +543,13 @@ export default function LudoMatch() {
           onPiece={(piece) => void move(piece)}
           preview={!isPlaying}
           fx={fx}
+          rotate={myColor ? BOARD_ROTATION[myColor] : 0}
         />
       </div>
 
       {isPlaying ? (
         <section className="lm-controls">
-          <div className="lm-dice-box">
+          <div className="lm-dice-row">
             <LudoDice3D
               value={diceFace}
               rolling={rolling}
@@ -490,18 +560,38 @@ export default function LudoMatch() {
               disabled={!myTurn || dice !== null || busy}
               onClick={() => void roll()}
             />
-            <span className="lm-dice-hint">
-              {myTurn
-                ? dice === null
-                  ? 'اضغط لرمي النرد'
-                  : movable.length
-                    ? 'اختر حجراً مضيئاً'
-                    : 'لا حركة متاحة'
-                : `بانتظار ${turnPlayer?.displayName ?? 'الخصم'}`}
-            </span>
+            <button
+              type="button"
+              className="lm-reroll"
+              onClick={() => void reroll()}
+              disabled={!myTurn || dice === null || busy}
+            >
+              <Icon name="refresh" size={15} />
+              <span>إعادة الرمي</span>
+              <b>
+                {rerollCost} <CurrencyIcon code="DIAMOND" size={12} />
+              </b>
+            </button>
           </div>
 
-          <div className="lm-meta">
+          <span className="lm-dice-hint">
+            {myTurn
+              ? dice === null
+                ? 'اضغط النرد لترمي'
+                : movable.length
+                  ? 'اختر حجراً مضيئاً'
+                  : 'لا حركة متاحة'
+              : `بانتظار ${turnPlayer?.displayName ?? 'الخصم'}`}
+          </span>
+        </section>
+      ) : null}
+
+      {myPlayer && !isWaiting && !isCancelled ? (
+        <div className="lm-me">{seatCard(myPlayer, 'me', true)}</div>
+      ) : null}
+
+      {isPlaying ? (
+        <div className="lm-meta">
             <span>
               <CurrencyIcon code="GOLD" size={13} /> رسوم {formatCoins(detail.match.entryFee)} • الجائزة{' '}
               {formatCoins(detail.match.prize)}
@@ -522,7 +612,6 @@ export default function LudoMatch() {
               <Icon name={fxOn ? 'volume' : 'volumeOff'} size={13} /> المؤثرات {fxOn ? 'مفعّلة' : 'متوقفة'}
             </button>
           </div>
-        </section>
       ) : null}
 
       {isCancelled ? (

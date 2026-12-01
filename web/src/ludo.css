@@ -597,6 +597,30 @@
   padding-bottom: 2px;
 }
 
+/* opponent above the board, my own card below it */
+.lm-seat-row,
+.lm-me {
+  width: 100%;
+  max-width: 440px;
+  margin: 0 auto;
+}
+
+.lm-seat-row {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+}
+
+.lm-seat-row .lm-player {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.lm-me .lm-player {
+  border-color: rgba(255, 207, 64, 0.45);
+  background: rgba(255, 199, 92, 0.1);
+}
+
 .lm-player {
   display: flex;
   align-items: center;
@@ -755,22 +779,50 @@
 /* controls ------------------------------------------------------------------ */
 .lm-controls {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 12px;
+  gap: 6px;
   width: 100%;
   max-width: 440px;
   margin: 0 auto;
-  padding: 10px 12px;
+  padding: 8px 12px 10px;
   border-radius: 18px;
   border: 1px solid var(--line);
   background: linear-gradient(180deg, rgba(28, 20, 44, 0.92), rgba(10, 7, 16, 0.94));
 }
 
-.lm-dice-box {
+.lm-dice-row {
   display: flex;
-  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+}
+
+.lm-reroll {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 8px 11px;
+  border-radius: 14px;
+  border: 1px solid rgba(120, 226, 255, 0.42);
+  background: rgba(20, 60, 90, 0.35);
+  color: #d8f6ff;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.lm-reroll b {
+  display: inline-flex;
   align-items: center;
   gap: 3px;
+  color: #8fe6ff;
+}
+
+.lm-reroll:disabled {
+  opacity: 0.42;
+  cursor: default;
 }
 
 .lm-dice {
@@ -817,18 +869,23 @@
 }
 
 .lm-dice-hint {
-  font-size: 9.5px;
+  font-size: 10px;
   color: var(--muted);
   text-align: center;
-  max-width: 78px;
+  max-width: 100%;
 }
 
 .lm-meta {
   display: flex;
   flex-direction: column;
+  align-items: center;
   gap: 3px;
+  width: 100%;
+  max-width: 440px;
+  margin: 0 auto;
   font-size: 11px;
   color: #ffe9a8;
+  text-align: center;
   min-width: 0;
 }
 

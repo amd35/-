@@ -395,6 +395,14 @@
   `POST /matches/:id/move` validates it against `legalMoves`. Six = extra turn, capture = extra turn, piece
   home = extra turn, three sixes in a row pass the turn, exact roll needed to finish. Real players only —
   there is no bot/AI opponent anywhere in this game.
+- Seats take **opposite** corners (`SEAT_COLORS` in `server/src/ludo.ts`: green TL, blue BR, red TR, yellow BL),
+  so a two-player table never sits on one side. The client turns the whole board (`BOARD_ROTATION` in
+  `LudoMatch.tsx`) so the viewer's own base is always at the bottom: opponent card above the board, the dice
+  centred under it, the player's own card below.
+- `POST /matches/:id/reroll` re-rolls a dice that is already pending on the player's own turn for
+  `LUDO_REROLL_COST = 2` diamonds (`transactions.type = 'ludo_reroll'`, fresh uuid `ref_id` so every re-roll is
+  its own charge). It keeps the turn and passes it only when the new value has no legal move. While a round is
+  live the client re-reads the board every 4 s, so a missed socket event cannot leave the dice stuck.
 - Rooms (`ludo_matches`) are `public` (listed, joinable by id) or `private` (6-digit `code`), 2–4 seats
   (`max_players`), and start automatically when the last seat fills (`startMatchTx`). Entry fee is charged
   **only at start**, in **gold** (`gold_transactions.type = 'ludo_entry'`); the winner takes

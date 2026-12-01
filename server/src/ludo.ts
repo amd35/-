@@ -12,7 +12,7 @@
  * with diamonds through the normal wallet ledger. Every credit is idempotent.
  */
 
-import { randomInt } from 'node:crypto';
+import { randomInt, randomUUID } from 'node:crypto';
 import type { PoolClient } from 'pg';
 import { one, q, tx } from './db';
 import { emitToUsers, onlineUserIds } from './realtime';
@@ -228,6 +228,16 @@ async function matchPlayers(matchId: string, client?: PoolClient): Promise<Playe
 
 function seatsOf(players: PlayerRow[]): LudoColor[] {
   return players.slice().sort((a, b) => a.seat - b.seat).map((player) => player.color);
+}
+
+/**
+ * Corner each seat takes: 0 = top-left, 1 = bottom-right, 2 = top-right, 3 = bottom-left.
+ * A two-player table therefore sits on **opposite** corners instead of side by side.
+ */
+const SEAT_COLORS: LudoColor[] = ['green', 'blue', 'red', 'yellow'];
+
+function colorForSeat(seat: number): LudoColor {
+  return SEAT_COLORS[seat % SEAT_COLORS.length];
 }
 
 async function assertPlayable(userId: string): Promise<LudoSettings> {
@@ -648,7 +658,7 @@ async function joinMatchTx(c: PoolClient, match: MatchRow, userId: string) {
   await c.query(
     `INSERT INTO ludo_players (match_id, user_id, color, seat) VALUES ($1, $2, $3, $4)
      ON CONFLICT DO NOTHING`,
-    [match.id, userId, LUDO_COLORS[seat % LUDO_COLORS.length], seat]
+    [match.id, userId, colorForSeat(seat), seat]
   );
   const started = await startMatchTx(c, match);
   return {
@@ -799,6 +809,7 @@ export async function ludoMatchDetail(matchId: string, userId: string) {
       turnUserId: match.turn_user_id,
       turnDeadline: match.turn_deadline,
       turnSeconds: settings.turnSeconds,
+      rerollCost: LUDO_REROLL_COST,
       state: match.state,
       startedAt: match.started_at,
       endedAt: match.ended_at,
@@ -891,6 +902,82 @@ export async function rollLudoDice(userId: string, matchId: string) {
 
   emitUpdate(outcome.players, { id: matchId, status: 'playing', turnUserId: outcome.turnUserId }, outcome.state);
   return { state: outcome.state, turnUserId: outcome.turnUserId, passed: outcome.passed, moves: outcome.moves };
+}
+
+/** A paid re-roll costs this many diamonds, charged through the normal wallet ledger. */
+export const LUDO_REROLL_COST = 2;
+
+/**
+ * Paid re-roll: the player keeps the turn but swaps the dice they just threw for a
+ * fresh server throw. The charge and the new board commit in the same transaction, so
+ * a refused or failed re-roll never costs a diamond.
+ */
+export async function rerollLudoDice(userId: string, matchId: string) {
+  const settings = await getLudoSettings();
+  const outcome = await tx(async (c) => {
+    const found = await c.query<MatchRow>('SELECT * FROM ludo_matches WHERE id = $1 FOR UPDATE', [matchId]);
+    const match = found.rows[0];
+    if (!match) throw new HttpError(404, 'المباراة غير موجودة', 'match_not_found');
+    if (match.status !== 'playing') throw new HttpError(409, 'المباراة لم تبدأ بعد', 'match_not_playing');
+    if (match.turn_user_id !== userId) throw new HttpError(409, 'ليس دورك الآن', 'not_your_turn');
+    const state = match.state as LudoState;
+    if (state.dice === null) throw new HttpError(409, 'ارمِ النرد أولاً', 'roll_first');
+
+    try {
+      await moveCoins(c, {
+        userId,
+        amount: -LUDO_REROLL_COST,
+        type: 'ludo_reroll',
+        refType: 'ludo_match',
+        refId: randomUUID(),
+        meta: { matchId, cost: LUDO_REROLL_COST },
+      });
+    } catch (error) {
+      if ((error as HttpError).status === 402) {
+        throw new HttpError(402, `تحتاج ${LUDO_REROLL_COST} ماسات لإعادة الرمي`, 'insufficient_diamonds');
+      }
+      throw error;
+    }
+
+    const players = await matchPlayers(matchId, c);
+    const seats = seatsOf(players);
+    const dice = randomInt(1, 7);
+    state.v += 1;
+    state.dice = dice;
+    state.sixes = dice === 6 ? state.sixes + 1 : 0;
+
+    const moves = legalMoves(state, state.turn, dice);
+    let passed = false;
+    if (state.sixes >= 3 || moves.length === 0) {
+      state.dice = null;
+      state.sixes = 0;
+      state.turn = nextColor(state, seats);
+      state.v += 1;
+      passed = true;
+    }
+    const turnUserId = passed
+      ? players.find((player) => player.color === state.turn)?.user_id ?? userId
+      : userId;
+    await bumpTurn(c, matchId, state, turnUserId, settings.turnSeconds);
+    return {
+      players: players.map((player) => player.user_id),
+      state,
+      turnUserId,
+      passed,
+      dice,
+      moves: passed ? [] : moves,
+    };
+  });
+
+  emitUpdate(outcome.players, { id: matchId, status: 'playing', turnUserId: outcome.turnUserId }, outcome.state);
+  return {
+    state: outcome.state,
+    turnUserId: outcome.turnUserId,
+    passed: outcome.passed,
+    dice: outcome.dice,
+    moves: outcome.moves,
+    diamonds: await coinBalance(userId),
+  };
 }
 
 async function settleMatch(

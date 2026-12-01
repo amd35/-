@@ -89,6 +89,8 @@ export interface LudoMatchDetail {
     turnUserId: string | null;
     turnDeadline: string | null;
     turnSeconds: number;
+    /** Diamonds charged for a paid re-roll of the current dice. */
+    rerollCost: number;
     state: LudoState | Record<string, never>;
     startedAt: string | null;
     endedAt: string | null;
