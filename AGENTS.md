@@ -343,7 +343,9 @@
   `DELETE /api/rooms/:id/music/tracks/:trackId`. Play/stop/delete need `canManage` (owner, room admin, official admin).
 - Client: `web/src/components/room/RoomMusicPanel.tsx` renders the «الموسيقى المحفوظة» section (cover, title,
   length, play, delete) and reloads it from the server on every open, so every device signed into the same
-  account sees the same list. `Room.tsx` restores `musicPosition` on entry, respects `musicPlaying === false`
+  account sees the same list. The list is ordered client-side only (chips «الأحدث» default, «الأقدم», «الاسم»,
+  «المدة» — `sortedTracks()`); «عشوائي» picks a random saved song (never the one already on) and plays it through
+  the same `POST /music/play` route, so shuffle needs `canManage` like every other play. `Room.tsx` restores `musicPosition` on entry, respects `musicPlaying === false`
   (a legacy room without `musicTrackId` keeps autoplaying) and reports the position for managers only.
 - Re-adding the same URL never duplicates a row and never overwrites a title the member typed; the file name
   becomes the title only the first time. Verified against the running API: save → duplicate → title kept →

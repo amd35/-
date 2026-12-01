@@ -22,6 +22,25 @@ export interface RoomMusicPlayInput {
   position?: number;
 }
 
+/** How «الموسيقى المحفوظة» is ordered. */
+type MusicSort = 'new' | 'old' | 'title' | 'duration';
+
+const MUSIC_SORTS: Array<{ key: MusicSort; label: string }> = [
+  { key: 'new', label: 'الأحدث' },
+  { key: 'old', label: 'الأقدم' },
+  { key: 'title', label: 'الاسم' },
+  { key: 'duration', label: 'المدة' },
+];
+
+/** Sorts a copy of the library; the server list itself is left untouched. */
+function sortedTracks(tracks: RoomMusicTrack[], sort: MusicSort): RoomMusicTrack[] {
+  const list = [...tracks];
+  if (sort === 'title') return list.sort((a, b) => a.title.localeCompare(b.title, 'ar'));
+  if (sort === 'duration') return list.sort((a, b) => b.durationSeconds - a.durationSeconds);
+  const direction = sort === 'new' ? -1 : 1;
+  return list.sort((a, b) => direction * a.createdAt.localeCompare(b.createdAt));
+}
+
 function clock(seconds: number): string {
   const total = Math.max(0, Math.round(seconds || 0));
   const minutes = Math.floor(total / 60);
@@ -61,6 +80,7 @@ export function RoomMusicPanel({
   const [error, setError] = useState('');
   const [tracks, setTracks] = useState<RoomMusicTrack[]>([]);
   const [loading, setLoading] = useState(false);
+  const [sort, setSort] = useState<MusicSort>('new');
 
   useEffect(() => {
     if (open) setUrl(room.musicUrl ?? '');
@@ -133,6 +153,21 @@ export function RoomMusicPanel({
     }
   };
 
+  /** «تشغيل عشوائي»: plays one saved song at random for everyone (never the one already on). */
+  const shuffle = async () => {
+    if (!tracks.length) return;
+    const pool = tracks.length > 1 ? tracks.filter((track) => track.id !== room.musicTrackId) : tracks;
+    const pick = pool[Math.floor(Math.random() * pool.length)];
+    await play({
+      url: pick.url,
+      title: pick.title,
+      coverUrl: pick.coverUrl ?? undefined,
+      durationSeconds: pick.durationSeconds,
+    });
+  };
+
+  const shownTracks = sortedTracks(tracks, sort);
+
   return (
     <Sheet open={open} onClose={onClose} title="موسيقى الغرفة">
       <div className="room-settings">
@@ -197,14 +232,37 @@ export function RoomMusicPanel({
           <p className="tiny muted">صاحب الغرفة أو مديرها فقط يمكنه تغيير الموسيقى.</p>
         )}
 
-        <div className="room-field-label" style={{ marginTop: 6 }}>
-          الموسيقى المحفوظة
+        <div
+          className="room-field-label"
+          style={{ marginTop: 6, display: 'flex', alignItems: 'center', gap: 8 }}
+        >
+          <span style={{ flex: 1 }}>الموسيقى المحفوظة</span>
+          {canManage && tracks.length ? (
+            <button type="button" className="btn btn-ghost btn-sm" disabled={busy} onClick={() => void shuffle()}>
+              <Icon name="shuffle" size={14} /> عشوائي
+            </button>
+          ) : null}
         </div>
+        {tracks.length > 1 ? (
+          <div className="inline" style={{ gap: 4, flexWrap: 'wrap', alignItems: 'center' }}>
+            <span className="tiny muted">الترتيب</span>
+            {MUSIC_SORTS.map((option) => (
+              <button
+                key={option.key}
+                type="button"
+                className={`chip${sort === option.key ? ' on' : ''}`}
+                onClick={() => setSort(option.key)}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
+        ) : null}
         {loading && !tracks.length ? (
           <p className="tiny muted">جارٍ تحميل القائمة…</p>
         ) : tracks.length ? (
           <div className="stack" style={{ gap: 8 }}>
-            {tracks.map((track) => (
+            {shownTracks.map((track) => (
               <div
                 key={track.id}
                 className="inline"
