@@ -23,9 +23,12 @@ import {
   updateFamily,
   type FamilyRole,
 } from '../families';
-import { asyncHandler } from '../utils';
+import { asyncHandler, uuidParam } from '../utils';
 
 const router = Router();
+
+// A mistyped or shared family id reads as 404, never a uuid cast error.
+router.param('id', uuidParam());
 
 /** Every family route is for signed-in players. */
 router.use(requireAuth());

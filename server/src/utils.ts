@@ -27,6 +27,20 @@ export function isUuid(value: unknown): value is string {
   return typeof value === 'string' && UUID_RE.test(value);
 }
 
+/**
+ * Express param guard for uuid path segments: a mistyped or shared id reads as
+ * "not found" (404) instead of a Postgres `invalid input syntax for type uuid` 500.
+ */
+export function uuidParam(name = 'id') {
+  return (req: Request, _res: Response, next: NextFunction) => {
+    if (!isUuid(req.params[name])) {
+      next(new HttpError(404, 'Not found', 'not_found'));
+      return;
+    }
+    next();
+  };
+}
+
 /** Iraq has a single fixed UTC+3 offset (no daylight saving since 2008). */
 export const BAGHDAD_TZ = 'Asia/Baghdad';
 const BAGHDAD_OFFSET_MS = 3 * 60 * 60 * 1000;

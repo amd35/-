@@ -108,7 +108,13 @@ async function main(): Promise<void> {
   ok(Boolean(alice.token && bob.token), 'two real accounts registered');
 
   const start = await me(alice.token);
-  ok(start.freeCalls.remaining === 5 && start.freeCalls.perDay === 5, 'new user starts with 5/5 free attempts', start.freeCalls);
+  // The allowance is an admin setting: read it instead of assuming a number.
+  const perDay = start.freeCalls.perDay;
+  ok(
+    perDay > 0 && start.freeCalls.remaining === perDay,
+    `new user starts with ${perDay}/${perDay} free attempts`,
+    start.freeCalls
+  );
   ok(start.wallet.balance === 0, 'new user wallet starts at 0 coins');
   ok(start.user.id !== bob.id, 'each account gets its own ID');
 
@@ -131,7 +137,11 @@ async function main(): Promise<void> {
   ok(freeCall.invited.status === 201 && freeCall.invited.data.freeAvailable === true, 'invite reports a free attempt available');
   ok(freeCall.accepted?.data.isFree === true, 'accepted call is marked free');
   const afterFree = await me(alice.token);
-  ok(afterFree.freeCalls.remaining === 4 && afterFree.freeCalls.used === 1, 'exactly one attempt consumed', afterFree.freeCalls);
+  ok(
+    afterFree.freeCalls.remaining === perDay - 1 && afterFree.freeCalls.used === 1,
+    'exactly one attempt consumed',
+    afterFree.freeCalls
+  );
   ok(afterFree.wallet.balance === 0, 'free call deducts no coins');
   ok(freeCall.ended?.data.call.coinsCharged === 0, 'free call is charged 0 coins');
   const bobAfterFree = await me(bob.token);
@@ -141,20 +151,31 @@ async function main(): Promise<void> {
   const rejectedInvite = await invite(alice.token, bob.id, 'video');
   await call(`/calls/${rejectedInvite.data.callId}/reject`, { method: 'POST', token: bob.token });
   const afterReject = await me(alice.token);
-  ok(afterReject.freeCalls.remaining === 4, 'rejected call does not consume a free attempt', afterReject.freeCalls);
+  ok(
+    afterReject.freeCalls.remaining === perDay - 1,
+    'rejected call does not consume a free attempt',
+    afterReject.freeCalls
+  );
   ok(afterReject.wallet.balance === 0, 'rejected call charges nothing');
 
   const cancelledInvite = await invite(alice.token, bob.id, 'voice');
   await call(`/calls/${cancelledInvite.data.callId}/cancel`, { method: 'POST', token: alice.token });
   const afterCancel = await me(alice.token);
-  ok(afterCancel.freeCalls.remaining === 4, 'unanswered/cancelled call does not consume an attempt');
+  ok(
+    afterCancel.freeCalls.remaining === perDay - 1,
+    'unanswered/cancelled call does not consume an attempt'
+  );
 
   section('Exhaust the remaining free attempts');
-  for (let index = 0; index < 4; index += 1) {
+  for (let index = 0; index < perDay - 1; index += 1) {
     await runCall(alice, bob, index % 2 === 0 ? 'video' : 'voice', 900);
   }
   const exhausted = await me(alice.token);
-  ok(exhausted.freeCalls.remaining === 0 && exhausted.freeCalls.used === 5, 'all 5 shared attempts consumed by voice+video', exhausted.freeCalls);
+  ok(
+    exhausted.freeCalls.remaining === 0 && exhausted.freeCalls.used === perDay,
+    `all ${perDay} shared attempts consumed by voice+video`,
+    exhausted.freeCalls
+  );
   ok(exhausted.wallet.balance === 0, 'no coins were spent on free calls');
 
   section('Paid call is blocked without coins');
@@ -174,16 +195,31 @@ async function main(): Promise<void> {
     ok(adminLogin.status === 200 && Boolean(adminLogin.data.token), 'admin signs in with the configured password');
     const adminToken: string = adminLogin.data.token;
 
+    // Prices, shares and limits are admin settings — the suite reads them instead of
+    // hardcoding numbers, so it keeps checking the billing rules after a config change.
+    const settings = (await call('/admin/settings', { token: adminToken })).data.settings;
+    const voiceRate = Number(settings.voice_price);
+    const videoRate = Number(settings.video_price);
+    const hostPercent = Number(settings.host_percent);
+    const minWithdrawal = Number(settings.min_withdrawal_beans);
+    const topUpAmount = videoRate * 3;
+
     const topUp = await call(`/admin/users/${alice.id}/coins`, {
       method: 'POST',
       token: adminToken,
-      body: { amount: 500, note: 'e2e top-up' },
+      body: { amount: topUpAmount, note: 'e2e top-up' },
     });
-    ok(topUp.status === 200 && topUp.data.balance === 500, 'admin credits 500 coins', topUp.data);
+    ok(
+      topUp.status === 200 && topUp.data.balance === topUpAmount,
+      `admin credits ${topUpAmount} coins`,
+      topUp.data
+    );
 
     const ledger = await call('/wallet', { token: alice.token });
     ok(
-      ledger.data.transactions.some((entry: any) => entry.type === 'admin_adjust' && entry.amount === 500),
+      ledger.data.transactions.some(
+        (entry: any) => entry.type === 'admin_adjust' && entry.amount === topUpAmount
+      ),
       'top-up is written to the wallet ledger'
     );
 
@@ -191,26 +227,34 @@ async function main(): Promise<void> {
     const paid = await runCall(alice, bob, 'video', 3200);
     ok(paid.invited.data.freeAvailable === false, 'invite now reports a paid call');
     ok(paid.accepted?.data.isFree === false, 'accepted call is paid');
-    ok(paid.accepted?.data.balance === 400, 'one minute (100 coins) reserved on accept', paid.accepted?.data);
+    ok(
+      paid.accepted?.data.balance === topUpAmount - videoRate,
+      'one minute of the video rate is reserved on accept',
+      paid.accepted?.data
+    );
 
     const duration = paid.ended?.data.call.durationSeconds ?? 0;
-    const expectedCharge = Math.min(100, Math.ceil((duration * 100) / 60));
-    const expectedHost = Math.floor((expectedCharge * 50) / 100);
+    const expectedCharge = Math.min(videoRate, Math.ceil((duration * videoRate) / 60));
+    const expectedHost = Math.floor((expectedCharge * hostPercent) / 100);
     ok(duration >= 3, 'call duration measured on the server', { duration });
     ok(paid.ended?.data.call.coinsCharged === expectedCharge, 'charge is pro-rata for elapsed seconds', {
       charged: paid.ended?.data.call.coinsCharged,
       expectedCharge,
     });
     ok(
-      paid.ended?.data.call.coinsRefunded === 100 - expectedCharge,
+      paid.ended?.data.call.coinsRefunded === videoRate - expectedCharge,
       'unused part of the reservation is refunded',
       { refunded: paid.ended?.data.call.coinsRefunded }
     );
     const alicePaid = await me(alice.token);
-    ok(alicePaid.wallet.balance === 500 - expectedCharge, 'caller balance equals 500 - charge', alicePaid.wallet);
+    ok(
+      alicePaid.wallet.balance === topUpAmount - expectedCharge,
+      'caller balance equals the top-up minus the charge',
+      alicePaid.wallet
+    );
     ok(alicePaid.wallet.reserved === 0, 'no coins stay reserved after the call');
     const bobPaid = await me(bob.token);
-    ok(bobPaid.wallet.earned === expectedHost, 'receiver earns 50% of the charge', {
+    ok(bobPaid.wallet.earned === expectedHost, 'receiver earns the configured host share', {
       earned: bobPaid.wallet.earned,
       expectedHost,
     });
@@ -222,7 +266,7 @@ async function main(): Promise<void> {
     await call(`/admin/users/${alice.id}/coins`, {
       method: 'POST',
       token: adminToken,
-      body: { amount: 100 - before.wallet.balance, note: 'set balance to 100' },
+      body: { amount: voiceRate - before.wallet.balance, note: 'set balance to one voice minute' },
     });
     const invited = await invite(alice.token, bob.id, 'voice');
     const accepted = await call(`/calls/${invited.data.callId}/accept`, {
@@ -241,12 +285,17 @@ async function main(): Promise<void> {
       }
     }
     ok(endedRecord?.endReason === 'insufficient_balance', 'call auto-ends when the next minute cannot be reserved', endedRecord?.endReason);
-    ok(endedRecord?.coinsCharged === 100, 'exactly one minute charged before auto-end', endedRecord?.coinsCharged);
+    ok(
+      endedRecord?.coinsCharged === voiceRate,
+      'exactly one minute charged before auto-end',
+      endedRecord?.coinsCharged
+    );
     ok(endedRecord?.coinsRefunded === 0, 'nothing to refund when the minute was used');
 
     section('Recharge order and server-side confirmation');
     const packages = await call('/wallet/packages', { token: alice.token });
     const pack = packages.data.packages[0];
+    const balanceBeforeOrder = (await me(alice.token)).wallet.balance;
     const order = await call('/wallet/orders', {
       method: 'POST',
       token: alice.token,
@@ -259,7 +308,11 @@ async function main(): Promise<void> {
       body: { note: 'paid via transfer' },
     });
     const balanceBeforeConfirm = (await me(alice.token)).wallet.balance;
-    ok(balanceBeforeConfirm === 0, 'balance does not change before confirmation');
+    ok(
+      balanceBeforeConfirm === balanceBeforeOrder,
+      'balance does not change before confirmation',
+      { balanceBeforeOrder, balanceBeforeConfirm }
+    );
 
     const confirm = await call(`/admin/orders/${order.data.order.id}/confirm`, {
       method: 'POST',
@@ -268,10 +321,21 @@ async function main(): Promise<void> {
     });
     ok(confirm.status === 200 && confirm.data.credited === true, 'admin confirmation credits the coins');
     const afterConfirm = await me(alice.token);
-    ok(afterConfirm.wallet.balance === balanceBeforeConfirm + pack.totalCoins, 'exact package coins added', {
-      balance: afterConfirm.wallet.balance,
-      expected: balanceBeforeConfirm + pack.totalCoins,
-    });
+    // Confirming also pays out any level reward the recharge unlocks, so the wallet may grow
+    // by more than the package: the package itself must credit exactly its coins, once.
+    const rechargeRow = (await call('/wallet', { token: alice.token })).data.transactions.find(
+      (entry: any) => entry.type === 'recharge'
+    );
+    ok(
+      rechargeRow?.amount === pack.totalCoins &&
+        afterConfirm.wallet.balance >= balanceBeforeConfirm + pack.totalCoins,
+      'exact package coins added',
+      {
+        balance: afterConfirm.wallet.balance,
+        credited: rechargeRow?.amount,
+        expected: pack.totalCoins,
+      }
+    );
 
     const doubleConfirm = await call(`/admin/orders/${order.data.order.id}/confirm`, {
       method: 'POST',
@@ -285,26 +349,44 @@ async function main(): Promise<void> {
     await call(`/admin/users/${alice.id}/beans`, {
       method: 'POST',
       token: adminToken,
-      body: { amount: 2000, note: 'e2e withdrawal float' },
+      body: { amount: minWithdrawal + 1000, note: 'e2e withdrawal float' },
     });
     const beforeWithdraw = (await call('/gifts/earnings', { token: alice.token })).data.wallet
       .available;
     const tooSmall = await call('/wallet/withdrawals', {
       method: 'POST',
       token: alice.token,
-      body: { beans: 10, currency: 'IQD', method: 'manual', details: 'e2e wallet' },
+      body: {
+        beans: Math.max(1, minWithdrawal - 1),
+        currency: 'IQD',
+        method: 'manual',
+        details: 'e2e wallet',
+      },
     });
-    ok(tooSmall.status === 400, 'withdrawal below the minimum is rejected');
+    ok(
+      minWithdrawal <= 1 || tooSmall.status === 400,
+      'withdrawal below the minimum is rejected',
+      { minWithdrawal, status: tooSmall.status }
+    );
 
     const withdrawal = await call('/wallet/withdrawals', {
       method: 'POST',
       token: alice.token,
-      body: { beans: 1000, currency: 'IQD', method: 'manual', details: 'e2e wallet 07700000000' },
+      body: {
+        beans: minWithdrawal,
+        currency: 'IQD',
+        method: 'manual',
+        details: 'e2e wallet 07700000000',
+      },
     });
     ok(withdrawal.status === 201, 'withdrawal request created', withdrawal.data);
     const afterRequest = (await call('/gifts/earnings', { token: alice.token })).data.wallet;
-    ok(afterRequest.available === beforeWithdraw - 1000, 'beans are held on request');
-    ok(afterRequest.pending === 1000, 'held beans are pending');
+    ok(
+      afterRequest.available === beforeWithdraw - minWithdrawal,
+      'beans are held on request',
+      { available: afterRequest.available, expected: beforeWithdraw - minWithdrawal }
+    );
+    ok(afterRequest.pending === minWithdrawal, 'held beans are pending');
 
     const reject = await call(`/admin/withdrawals/${withdrawal.data.withdrawal.id}/reject`, {
       method: 'POST',
@@ -322,7 +404,7 @@ async function main(): Promise<void> {
     await call(`/admin/users/${alice.id}/coins`, {
       method: 'POST',
       token: adminToken,
-      body: { amount: 300, note: 'e2e concurrency float' },
+      body: { amount: voiceRate * 2, note: 'e2e concurrency float' },
     });
     const first = await invite(alice.token, bob.id, 'voice');
     await call(`/calls/${first.data.callId}/accept`, { method: 'POST', token: bob.token });
@@ -431,34 +513,36 @@ async function main(): Promise<void> {
       ok(broke.status === 402 && broke.data.code === 'insufficient_coins', 'a gift without enough coins is refused', broke.data);
     }
 
-    section('Gift earnings withdrawal: hold, approve, pay');
-    await call(`/admin/users/${alice.id}/coins`, {
+    section('Withdrawal approval and payout');
+    // Gifts and calls pay the recipient in diamonds; the withdrawable beans wallet is funded
+    // by the administration, so the payout path runs on a granted balance.
+    await call(`/admin/users/${bob.id}/beans`, {
       method: 'POST',
       token: adminToken,
-      body: { amount: 30000, note: 'e2e gift float' },
+      body: { amount: minWithdrawal + 1000, note: 'e2e payout float' },
     });
-    const legend = catalog.data.gifts.find((gift: any) => gift.slug === 'legend-dragon');
-    if (legend) {
-      const big = await call('/gifts/send', {
-        method: 'POST',
-        token: alice.token,
-        body: { giftId: legend.id, conversationId, requestId: `e2e-legend-${Date.now()}` },
-      });
-      ok(big.status === 201, 'expensive gift is sent after top-up', big.data);
-    }
     const bobProfit = await call('/gifts/earnings', { token: bob.token });
-    ok(bobProfit.data.wallet.available >= 1000, 'recipient can now withdraw earnings', bobProfit.data.wallet);
+    ok(
+      bobProfit.data.wallet.available >= minWithdrawal,
+      'granted beans are available to withdraw',
+      bobProfit.data.wallet
+    );
 
     const profitWithdrawal = await call('/gifts/withdrawals', {
       method: 'POST',
       token: bob.token,
-      body: { coins: 1000, currency: 'IQD', method: 'zaincash', details: '07700000000' },
+      body: {
+        coins: minWithdrawal,
+        currency: 'IQD',
+        method: 'zaincash',
+        details: '07700000000',
+      },
     });
     ok(profitWithdrawal.status === 201, 'earnings withdrawal request created', profitWithdrawal.data);
     const bobHeld = await call('/gifts/earnings', { token: bob.token });
-    ok(bobHeld.data.wallet.pending === 1000, 'requested coins are held as pending');
+    ok(bobHeld.data.wallet.pending === minWithdrawal, 'requested coins are held as pending');
     ok(
-      bobHeld.data.wallet.available === bobProfit.data.wallet.available - 1000,
+      bobHeld.data.wallet.available === bobProfit.data.wallet.available - minWithdrawal,
       'requested coins leave the available balance'
     );
 
@@ -476,7 +560,7 @@ async function main(): Promise<void> {
     ok(paidOut.status === 200, 'admin records the actual payment');
     const bobPaidOut = await call('/gifts/earnings', { token: bob.token });
     ok(bobPaidOut.data.wallet.pending === 0, 'pending is cleared once paid');
-    ok(bobPaidOut.data.wallet.withdrawn === 1000, 'withdrawn total is recorded');
+    ok(bobPaidOut.data.wallet.withdrawn === minWithdrawal, 'withdrawn total is recorded');
     ok(
       bobPaidOut.data.withdrawals[0]?.status === 'paid',
       'the user sees the paid status',

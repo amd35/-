@@ -22,6 +22,9 @@
   regenerates non-numeric legacy usernames (`username !~ '^[0-9]{1,12}$'`), so a short ID survives a restart.
   Account `1` is the general admin's permanent ID; it is not in `premium_ids` and cannot be bought.
 - Admins can push that ID to a user as an in-app notification: `POST /api/admin/users/:id/send-id`.
+- `GET /api/users/:id` accepts the uuid **or** that numeric account ID (`users.username`), so a shared
+  `/u/1` link opens the profile; anything else is a clean 404. Path uuids elsewhere (rooms, families) are
+  guarded by `uuidParam()` in `server/src/utils.ts` — never let a malformed id reach a uuid column.
 - A room's public ID (`rooms.code`) is **the owner's account ID** — one number for the profile and the room.
   `schema.sql` re-syncs it at boot, and every username change (admin set-id, premium-ID purchase) updates the
   owner's rooms in the same transaction. `roomCode(uuid)` is only a fallback for ownerless admin rooms.
@@ -34,8 +37,9 @@
 - A gift pays in its own currency: a **gold** gift (`gifts.currency = 'gold'`) credits the recipient's
   and host's share to `wallets.gold` via `moveGold`, a **diamond** gift credits their **diamond balance**
   (`wallets.balance`, ledger `transactions.type = 'gift_earning' | 'gift_host_earning'`) via `moveCoins`,
-  so the member can spend it. The earnings wallet (`profit_wallets`, beans, withdrawals) is fed by calls
-  only. Never mix the two currencies.
+  so the member can spend it. Call earnings follow the same rule (`transactions.type = 'earning'`).
+  Beans (`profit_wallets`, withdrawals) are a separate withdrawable wallet credited by the administration
+  (`POST /admin/users/:id/beans`) and by room-cup prizes — never by a gift or a call. Never mix the currencies.
 - `gifts.currency` (`diamond` default | `gold`) is set **per gift by the admin only** (Gifts tab → «عملة الهدية»);
   the sender cannot choose. `POST /gifts/send` and `POST /rooms/:id/gifts` ignore any client `currency`
   and charge the gift's own currency (`moveGold` vs `moveCoins`), still gated by the `gold_gifts_enabled` master switch.
@@ -49,9 +53,13 @@
 - On boot, `recoverStaleCalls()` closes calls left open by a restart and refunds unspent reservations.
 
 ## Verification
-- `docker compose exec -T api npx tsx src/tests/e2e.ts` — 63 real checks (accounts, free attempts,
+- `docker compose exec -T api npx tsx src/tests/e2e.ts` — 88 real checks (accounts, free attempts,
   reject/cancel, paid billing, refunds, earnings, auto-end, recharge idempotency, withdrawal,
-  concurrency, chat read receipts, ban). It deletes the accounts it creates.
+  concurrency, chat read receipts, gifts, ban). It deletes the accounts it creates.
+  Prices, the daily allowance, the host share and the withdrawal minimum are read from
+  `GET /admin/settings` (and `/auth/me`), never hardcoded — a config change must not fail the suite.
+  A confirmed recharge can also pay a level reward, so it asserts the `recharge` ledger row equals
+  the package and that the balance grew by at least that much.
 - Type checks: `npx tsc --noEmit` in both `server/` and `web/`.
 
 ## Notifications (إشعارات يلا فون)
@@ -432,8 +440,8 @@
 - Verification: the whole money/rules path was checked with throwaway accounts (roll/move, out-of-turn and
   illegal-move refusals, forfeit payout 1000 → 900 prize + 100 cut, entry charged only at start, cosmetic
   charge once), and the UI flow (tile → lobby → room → second player joins → dice → piece move) in the preview.
-  `server/src/tests/e2e.ts` still fails on its legacy billing/withdrawal expectations (see known issues) —
-  those failures are unrelated to the Ludo tables.
+  `server/src/tests/e2e.ts` passes end to end (it reads prices, the free allowance and the withdrawal
+  minimum from the admin settings, so it follows a config change instead of failing on it).
 
 ## Status link (رابط الحالة) referral bonus
 - Every member's share link is `<origin>/?ref=<account ID>`; the code is the numeric `users.username` and the

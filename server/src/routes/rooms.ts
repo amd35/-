@@ -32,7 +32,7 @@ import { BIG_GIFT_MIN_DIAMONDS, botCrowdEnters } from '../bigGift';
 import { moveCoins, moveGold } from '../wallet';
 import { awardXpSafe, getXpSettings, xpForCoins } from '../progression';
 import { activeRankFor, isOfficialAdmin } from '../ranks';
-import { HttpError, asyncHandler } from '../utils';
+import { HttpError, asyncHandler, uuidParam } from '../utils';
 import {
   assertCapability,
   detectSpamBurst,
@@ -40,6 +40,9 @@ import {
 } from '../security/service';
 
 const router = Router();
+
+// A mistyped or shared room id reads as 404, never a uuid cast error.
+router.param('id', uuidParam());
 
 router.get(
   '/',

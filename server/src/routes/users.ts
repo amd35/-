@@ -15,9 +15,28 @@ import {
   toPublicUser,
   vipJoins,
 } from '../serializers';
-import { HttpError, asyncHandler, intParam } from '../utils';
+import { HttpError, asyncHandler, intParam, isUuid } from '../utils';
 
 const router = Router();
+
+/**
+ * Profiles are addressed by uuid internally, but every member is shown a numeric account ID
+ * (users.username) — that is the number people share and search. Accept either, and answer a
+ * clean 404 for anything else instead of a Postgres uuid cast error.
+ */
+async function resolveUserId(value: string): Promise<string> {
+  if (isUuid(value)) return value;
+  const row = await one<{ id: string }>('SELECT id FROM users WHERE username = $1', [value]);
+  if (!row) throw new HttpError(404, 'User not found', 'user_not_found');
+  return row.id;
+}
+
+router.param('id', (req, _res, next, value: string) => {
+  void resolveUserId(value).then((id) => {
+    req.params.id = id;
+    next();
+  }, next);
+});
 
 interface FeedRow {
   id: string;
