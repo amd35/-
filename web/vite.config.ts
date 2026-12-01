@@ -33,5 +33,15 @@ export default defineConfig({
       '/ws': { target: wsTarget, ws: true, changeOrigin: true },
     },
   },
-  build: { outDir: 'dist', sourcemap: false },
+  build: {
+    outDir: 'dist',
+    sourcemap: false,
+    rollupOptions: {
+      output: {
+        // React + router change only between releases: one long-cached vendor
+        // chunk keeps the app's own chunk small on slow connections.
+        manualChunks: { vendor: ['react', 'react-dom', 'react-router-dom'] },
+      },
+    },
+  },
 });

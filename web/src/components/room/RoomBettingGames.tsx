@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { api, assetUrl } from '../../lib/api';
 import { useRealtime } from '../../lib/realtime';
+import { visibleInterval } from '../../lib/timers';
 import { Icon, Sheet, Spinner, formatCoins, useToast } from '../../lib/ui';
 
 /**
@@ -190,8 +191,7 @@ export function RoomBettingGames({
 
   useEffect(() => {
     if (!open) return;
-    const timer = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(timer);
+    return visibleInterval(() => setNow(Date.now()), 1000);
   }, [open]);
 
   const activeRound = useMemo(

@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { api } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { useRealtime } from '../lib/realtime';
+import { visibleInterval } from '../lib/timers';
 import { Avatar, formatCoins, Icon, Sheet, Spinner, useToast } from '../lib/ui';
 import { CurrencyIcon } from '../components/CurrencyIcon';
 import { LudoBoard } from '../components/ludo/LudoBoard';
@@ -118,8 +119,7 @@ export default function LudoMatch() {
   }, [chatOpen]);
 
   useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(timer);
+    return visibleInterval(() => setNow(Date.now()), 1000);
   }, []);
 
   // The die always settles on the number the server rolled — never a client guess.

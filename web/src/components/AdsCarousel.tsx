@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { adText, trackAdClick, trackAdView, type AdItem } from '../lib/ads';
 import { useI18n } from '../lib/i18n';
+import { visibleInterval } from '../lib/timers';
 import { Icon } from '../lib/ui';
 import AdMedia from './AdMedia';
 
@@ -24,10 +25,9 @@ export default function AdsCarousel({ ads }: { ads: AdItem[] }) {
 
   useEffect(() => {
     if (bannerAds.length < 2) return;
-    const timer = window.setInterval(() => {
+    return visibleInterval(() => {
       setIndex((current) => (current + 1) % bannerAds.length);
     }, AUTOPLAY_MS);
-    return () => window.clearInterval(timer);
   }, [bannerAds.length, index]);
 
   const current = bannerAds[Math.min(index, bannerAds.length - 1)];

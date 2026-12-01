@@ -50,9 +50,56 @@ interface RequestOptions {
   body?: unknown;
   admin?: boolean;
   form?: FormData;
+  /** Skip the short-lived GET cache (use for data that must always be fresh). */
+  fresh?: boolean;
+}
+
+/**
+ * Two screens mounting at once (or a burst of realtime events) used to fire the
+ * same GET twice. Identical in-flight GETs now share one promise, and a GET
+ * answered milliseconds ago is served from a very short cache — so a tab switch
+ * or a re-render never hits the network again for data it already has.
+ */
+const inflight = new Map<string, Promise<unknown>>();
+const recent = new Map<string, { at: number; data: unknown }>();
+const CACHE_MS = 1500;
+
+/** Drops cached GET responses (call after a write that changes what lists show). */
+export function clearApiCache(): void {
+  recent.clear();
 }
 
 export async function api<T = unknown>(path: string, options: RequestOptions = {}): Promise<T> {
+  const isGet = !options.form && options.body === undefined && (options.method || 'GET') === 'GET';
+  const key = `${options.admin ? 'a' : 'u'}:${path}`;
+  if (isGet && !options.fresh) {
+    const cached = recent.get(key);
+    if (cached && Date.now() - cached.at < CACHE_MS) return cached.data as T;
+    const pending = inflight.get(key);
+    if (pending) return pending as Promise<T>;
+  }
+  const run = request<T>(path, options);
+  if (!isGet) {
+    // A write changes what lists show: drop the short cache so the next read is real.
+    run.then(() => clearApiCache(), () => undefined);
+  }
+  if (isGet) {
+    inflight.set(key, run);
+    run.then(
+      (data) => {
+        recent.set(key, { at: Date.now(), data });
+        if (recent.size > 120) {
+          const oldest = [...recent.entries()].sort((a, b) => a[1].at - b[1].at)[0];
+          if (oldest) recent.delete(oldest[0]);
+        }
+      },
+      () => undefined
+    ).finally(() => inflight.delete(key));
+  }
+  return run;
+}
+
+async function request<T>(path: string, options: RequestOptions): Promise<T> {
   const headers: Record<string, string> = {};
   const token = options.admin ? getAdminToken() : getToken();
   if (token) headers.authorization = `Bearer ${token}`;
@@ -64,16 +111,23 @@ export async function api<T = unknown>(path: string, options: RequestOptions = {
     body = JSON.stringify(options.body);
   }
 
-  let response: Response;
-  try {
-    response = await fetch(`${API_BASE}/api${path}`, {
-      method: options.method || (body ? 'POST' : 'GET'),
-      headers,
-      body,
-    });
-  } catch {
-    throw new ApiError(0, 'Network error — check your connection', 'network_error');
+  const method = options.method || (body ? 'POST' : 'GET');
+  // A GET is safe to repeat: on a weak connection a dropped request is retried
+  // once before the screen shows an error. Writes are never repeated here.
+  const attempts = method === 'GET' ? 2 : 1;
+  let response: Response | null = null;
+  for (let attempt = 0; attempt < attempts; attempt += 1) {
+    try {
+      response = await fetch(`${API_BASE}/api${path}`, { method, headers, body });
+      break;
+    } catch {
+      if (attempt + 1 >= attempts) {
+        throw new ApiError(0, 'Network error — check your connection', 'network_error');
+      }
+      await new Promise((resolve) => setTimeout(resolve, 450));
+    }
   }
+  if (!response) throw new ApiError(0, 'Network error — check your connection', 'network_error');
 
   const text = await response.text();
   const data = text ? (JSON.parse(text) as Record<string, unknown>) : {};

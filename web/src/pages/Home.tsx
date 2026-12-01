@@ -37,7 +37,7 @@ function HomeCover() {
 export default function Home() {
   const { t, lang } = useI18n();
   const { me } = useAuth();
-  const { online, on } = useRealtime();
+  const { online, onCoalesced } = useRealtime();
   const navigate = useNavigate();
   const toast = useToast();
 
@@ -85,9 +85,17 @@ export default function Home() {
     void loadUsers();
   }, [loadUsers]);
 
-  // Keep the online counter and the people list live as users come online / go offline.
+  // Keep the online counter and the people list live. Presence arrives in bursts
+  // (one event per member coming online), so they are merged into one refresh —
+  // and nothing is fetched while the screen is in the background.
   useEffect(() => {
-    const off = on('presence', () => void loadUsers(true));
+    const off = onCoalesced(
+      'presence',
+      () => {
+        if (!document.hidden) void loadUsers(true);
+      },
+      2500
+    );
     const onVisible = () => {
       if (document.visibilityState === 'visible') void loadUsers(true);
     };
@@ -96,7 +104,7 @@ export default function Home() {
       off();
       document.removeEventListener('visibilitychange', onVisible);
     };
-  }, [on, loadUsers]);
+  }, [onCoalesced, loadUsers]);
 
   useEffect(() => {
     api<{ users: UserCardData[] }>('/users/suggestions')

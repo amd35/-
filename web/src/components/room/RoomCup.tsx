@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../../lib/api';
 import { useRealtime } from '../../lib/realtime';
+import { visibleInterval } from '../../lib/timers';
 import { Avatar, formatCoins, Sheet } from '../../lib/ui';
 import { CurrencyIcon } from '../CurrencyIcon';
 
@@ -93,8 +94,7 @@ export function RoomCup({ roomId }: { roomId: string }) {
   }, [on, roomId, load]);
 
   useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(timer);
+    return visibleInterval(() => setNow(Date.now()), 1000);
   }, []);
 
   // Keep the open sheet fresh when a gift lands while the user is reading it.

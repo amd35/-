@@ -59,10 +59,14 @@ export interface LevelRowInfo {
   isActive: boolean;
 }
 
-/** The royal badge artwork shipped with the app: one transparent PNG per level. */
+/**
+ * The royal badge artwork shipped with the app: one transparent image per level.
+ * WebP is ~5× lighter than the original PNG (28 KB instead of 160 KB), which is
+ * what the 100-card ladder loads on a phone.
+ */
 export function levelArtUrl(level: number): string {
   const n = Math.min(100, Math.max(1, Math.trunc(Number(level) || 1)));
-  return assetUrl(`/levels/level-${n}.png`) as string;
+  return assetUrl(`/levels/level-${n}.webp`) as string;
 }
 
 /**
@@ -110,9 +114,17 @@ export function LevelBadge({
   imageUrl?: string | null;
   className?: string;
 }) {
-  const [broken, setBroken] = useState(false);
-  const src = assetUrl(imageUrl || levelArtUrl(level));
-  if (src && !broken) {
+  // 0 = the light WebP copy, 1 = the original artwork, 2 = the drawn medallion.
+  const [stage, setStage] = useState(0);
+  const original = assetUrl(imageUrl || levelArtUrl(level));
+  // The ladder rows store the original .png path; the shipped WebP copy of the
+  // same artwork is ~5× lighter, so it is tried first and the PNG is the fallback.
+  const webp =
+    original && /\/levels\/level-\d+\.png$/i.test(original)
+      ? original.replace(/\.png$/i, '.webp')
+      : null;
+  const src = stage === 0 && webp ? webp : original;
+  if (src && stage < 2) {
     return (
       <img
         className={`level-badge-img ${className ?? ''}`}
@@ -122,7 +134,7 @@ export function LevelBadge({
         title={`Level ${level}`}
         loading="lazy"
         decoding="async"
-        onError={() => setBroken(true)}
+        onError={() => setStage((current) => (current === 0 && webp ? 1 : 2))}
       />
     );
   }

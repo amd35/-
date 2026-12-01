@@ -57,7 +57,7 @@ function formatDate(value: string): string {
  * gift's animation once (never looping in the grid) so the list stays light.
  */
 export function GiftGallery({ userId }: { userId: string }) {
-  const { on } = useRealtime();
+  const { onCoalesced } = useRealtime();
   const [items, setItems] = useState<ReceivedGift[]>([]);
   const [totals, setTotals] = useState({ count: 0, coins: 0 });
   const [loading, setLoading] = useState(true);
@@ -86,16 +86,20 @@ export function GiftGallery({ userId }: { userId: string }) {
 
   // A new gift lands in the gallery the moment it is broadcast.
   useEffect(() => {
-    const offGift = on('room_message', (data) => {
-      const message = data.message as { type?: string } | null;
-      if (message?.type === 'gift') void load();
-    });
-    const offWallet = on('wallet:update', () => void load());
+    const offGift = onCoalesced(
+      'room_message',
+      (data) => {
+        const message = data.message as { type?: string } | null;
+        if (message?.type === 'gift') void load();
+      },
+      800
+    );
+    const offWallet = onCoalesced('wallet:update', () => void load(), 1500);
     return () => {
       offGift();
       offWallet();
     };
-  }, [on, load]);
+  }, [onCoalesced, load]);
 
   const visible = useMemo(() => {
     const list = filter === 'all' ? items : items.filter((item) => item.rarity === filter);

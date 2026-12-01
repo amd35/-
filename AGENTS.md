@@ -144,6 +144,22 @@
   `users.last_login_at`. Admin → «المستخدمون» shows verification pills, last login and a «سجل الدخول» sheet;
   `GET /api/admin/accounts/stats` feeds the counters. Neither route ever exposes password hashes or OTP codes.
 
+## Performance rules (follow when adding screens)
+- Only `Home` and `Chats` are in the first bundle; every other page is `lazy()` in `App.tsx`.
+  Keep it that way — the first-load bundle is ~357 kB (77 kB gzip) with React in a separate
+  `vendor` chunk (`vite.config.ts` → `manualChunks`).
+- Realtime events that refresh a list must go through `onCoalesced(event, cb, ms)` from
+  `lib/realtime.tsx`, never raw `on(...)`: presence and message bursts arrive in clusters and each
+  one used to refetch the whole list. Use `visibleInterval(cb, ms)` (`lib/timers.ts`) for clocks,
+  countdowns and polls so nothing ticks while the app is in the background.
+- `api()` (`lib/api.ts`) shares identical in-flight GETs, caches a GET for 1.5 s and drops that
+  cache after any write; a failed GET is retried once. Don't add a second fetch layer on top.
+- `useAsyncData` keeps the previous data on screen while reloading (`hasData` ref), so a background
+  refresh never flashes the skeleton.
+- Level badge artwork: the DB stores `/levels/level-N.png`; the client tries the shipped WebP copy
+  (`/levels/level-N.webp`, ~28 KB instead of ~160 KB) and falls back to the PNG. Both files must stay.
+- Images in lists are `loading="lazy" decoding="async"`. Compress new public artwork before adding it.
+
 ## Preview specifics
 - `web/vite.config.ts` adds the sandbox host wildcard and the public preview host to `allowedHosts`
   only when `BASE44_PREVIEW_MODE === '1'`; `__VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS` is passed through.

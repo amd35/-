@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, assetUrl } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { useI18n } from '../lib/i18n';
+import { visibleInterval } from '../lib/timers';
 import { formatCoins, Icon, Sheet, Spinner, useToast } from '../lib/ui';
 import { GiftCatalog } from './GiftCatalog';
 import { GiftCover } from './GiftAnimation';
@@ -170,8 +171,7 @@ export function RoomGiftSheet({
   useEffect(() => {
     if (!open || tab !== 'daily') return;
     setClock(Date.now());
-    const timer = window.setInterval(() => setClock(Date.now()), 1000);
-    return () => window.clearInterval(timer);
+    return visibleInterval(() => setClock(Date.now()), 1000);
   }, [open, tab]);
 
   // The gift's own currency decides the wallet: gold only for the gifts the

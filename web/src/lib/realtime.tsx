@@ -18,6 +18,12 @@ interface RealtimeValue {
   online: Set<string>;
   send: (event: string, data?: Record<string, unknown>) => void;
   on: (event: string, handler: Handler) => () => void;
+  /**
+   * Like `on`, but bursts of the same event are merged into a single call.
+   * Presence, room updates and message streams arrive in clusters; without this
+   * every event refetched the whole list and the screen stuttered.
+   */
+  onCoalesced: (event: string, handler: Handler, ms?: number) => () => void;
 }
 
 const RealtimeContext = createContext<RealtimeValue | null>(null);
@@ -48,6 +54,29 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
       listeners.current.get(event)?.delete(handler);
     };
   }, []);
+
+  const onCoalesced = useCallback(
+    (event: string, handler: Handler, ms = 700) => {
+      let timer: ReturnType<typeof setTimeout> | null = null;
+      let pending: Record<string, unknown> | null = null;
+      const wrapped: Handler = (data) => {
+        pending = data;
+        if (timer) return;
+        timer = setTimeout(() => {
+          timer = null;
+          const payload = pending ?? {};
+          pending = null;
+          handler(payload);
+        }, ms);
+      };
+      const off = on(event, wrapped);
+      return () => {
+        if (timer) clearTimeout(timer);
+        off();
+      };
+    },
+    [on]
+  );
 
   const send = useCallback((event: string, data: Record<string, unknown> = {}) => {
     const socket = socketRef.current;
@@ -151,8 +180,8 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
   }, [token, dispatch, scheduleRefresh]);
 
   const value = useMemo<RealtimeValue>(
-    () => ({ connected, online, send, on }),
-    [connected, online, send, on]
+    () => ({ connected, online, send, on, onCoalesced }),
+    [connected, online, send, on, onCoalesced]
   );
 
   return <RealtimeContext.Provider value={value}>{children}</RealtimeContext.Provider>;

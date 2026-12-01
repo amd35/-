@@ -61,7 +61,7 @@ export default function Room() {
   const { me } = useAuth();
   const navigate = useNavigate();
   const toast = useToast();
-  const { on, send, connected } = useRealtime();
+  const { on, onCoalesced, send, connected } = useRealtime();
   // «المزيد» → إعلانات الهدايا: this member's own switch for the gift strips.
   const giftBarsOff = useGiftBarsHidden();
 
@@ -254,9 +254,15 @@ export default function Room() {
 
   // Seats, roles, background and music change: refresh the stage.
   useEffect(() => {
-    const off = on('room', (data) => {
-      if (data.roomId === id) void load();
-    });
+    // Seats, roles and level-up events arrive in bursts; one refresh per burst
+    // keeps the stage live without reloading it on every single change.
+    const off = onCoalesced(
+      'room',
+      (data) => {
+        if (data.roomId === id) void load();
+      },
+      400
+    );
     return off;
   }, [on, id, load]);
 

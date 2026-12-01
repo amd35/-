@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties }
 import { useNavigate } from 'react-router-dom';
 import { api, assetUrl } from '../lib/api';
 import { useRealtime } from '../lib/realtime';
+import { visibleInterval } from '../lib/timers';
 import { Icon, Spinner, formatCoins, formatCoinsCompact } from '../lib/ui';
 import { AppShell } from '../components/AppShell';
 import { VipBadge, type VipInfo } from '../components/ProgressionBadges';
@@ -184,7 +185,7 @@ function Avatar({
 
 export default function Leaderboards() {
   const navigate = useNavigate();
-  const { on } = useRealtime();
+  const { onCoalesced } = useRealtime();
   const [view, setView] = useState<View>('supporters');
   const [period, setPeriod] = useState<Period>('all');
   const [sort, setSort] = useState<RoomSort>('active');
@@ -230,20 +231,25 @@ export default function Leaderboards() {
   // The board keeps itself current: a light poll plus an immediate refresh when
   // the room presence changes or the tab becomes visible again.
   useEffect(() => {
-    const timer = setInterval(() => void load(), 25_000);
-    const off = on('presence', () => {
-      if (view === 'rooms') void load();
-    });
+    // Polls only while the board is on screen, and presence bursts refresh once.
+    const stopPolling = visibleInterval(() => void load(), 25_000);
+    const off = onCoalesced(
+      'presence',
+      () => {
+        if (view === 'rooms') void load();
+      },
+      2500
+    );
     const onVisible = () => {
       if (document.visibilityState === 'visible') void load();
     };
     document.addEventListener('visibilitychange', onVisible);
     return () => {
-      clearInterval(timer);
+      stopPolling();
       off();
       document.removeEventListener('visibilitychange', onVisible);
     };
-  }, [load, on, view]);
+  }, [load, onCoalesced, view]);
 
   const podium = useMemo(() => {
     const list = view === 'supporters' ? supporters : rooms;

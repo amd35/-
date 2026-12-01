@@ -38,7 +38,7 @@ interface ProfileResponse {
 export function Profile() {
   const { me, refresh } = useAuth();
   const { t, lang } = useI18n();
-  const { on } = useRealtime();
+  const { onCoalesced } = useRealtime();
   const navigate = useNavigate();
   const toast = useToast();
   const [editOpen, setEditOpen] = useState(false);
@@ -82,13 +82,17 @@ export function Profile() {
   // relevant event arrives or the app regains focus, instead of freezing on load values.
   useEffect(() => {
     if (!userId) return;
-    const offNotification = on('notification', () => void loadStats());
-    const offWallet = on('wallet:update', () => void loadStats());
+    const offNotification = onCoalesced('notification', () => void loadStats(), 1200);
+    const offWallet = onCoalesced('wallet:update', () => void loadStats(), 1200);
     // The profits card reads the beans balance from the session payload.
-    const offProfit = on('profit:update', () => {
-      void loadStats();
-      void refresh();
-    });
+    const offProfit = onCoalesced(
+      'profit:update',
+      () => {
+        void loadStats();
+        void refresh();
+      },
+      1500
+    );
     const onVisible = () => {
       if (document.visibilityState === 'visible') void loadStats();
     };
@@ -99,7 +103,7 @@ export function Profile() {
       offProfit();
       document.removeEventListener('visibilitychange', onVisible);
     };
-  }, [userId, on, loadStats, refresh]);
+  }, [userId, onCoalesced, loadStats, refresh]);
 
   if (!me) return null;
 

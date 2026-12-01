@@ -82,7 +82,7 @@ const DIAMOND_LABELS: Record<string, string> = {
 export default function Wallet() {
   const { t, lang } = useI18n();
   const { me } = useAuth();
-  const { on } = useRealtime();
+  const { onCoalesced } = useRealtime();
   const toast = useToast();
 
   const [data, setData] = useState<WalletData | null>(null);
@@ -122,9 +122,10 @@ export default function Wallet() {
   }, [load]);
 
   useEffect(() => {
-    const offWallet = on('wallet:update', () => void load(true));
-    const offProfit = on('profit:update', () => void load(true));
-    const offFree = on('free:update', () => void load(true));
+    // Wallet events arrive together (balance + profits + free attempts): refresh once.
+    const offWallet = onCoalesced('wallet:update', () => void load(true), 900);
+    const offProfit = onCoalesced('profit:update', () => void load(true), 900);
+    const offFree = onCoalesced('free:update', () => void load(true), 900);
     const onVisible = () => {
       if (document.visibilityState === 'visible') void load(true);
     };
@@ -135,7 +136,7 @@ export default function Wallet() {
       offFree();
       document.removeEventListener('visibilitychange', onVisible);
     };
-  }, [on, load]);
+  }, [onCoalesced, load]);
 
   const createOrder = async () => {
     if (!selected) return;

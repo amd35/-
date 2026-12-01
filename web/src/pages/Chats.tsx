@@ -40,7 +40,7 @@ export default function Chats() {
   const { t, lang } = useI18n();
   const navigate = useNavigate();
   const toast = useToast();
-  const { online, on } = useRealtime();
+  const { online, onCoalesced } = useRealtime();
   const { refresh } = useAuth();
   const { data, loading, reload } = useAsyncData(
     () => api<{ conversations: Conversation[] }>('/chat/conversations'),
@@ -50,14 +50,16 @@ export default function Chats() {
   const [search, setSearch] = useState('');
   const [people, setPeople] = useState<UserCardData[]>([]);
 
+  // A busy conversation sends many events per second; one reload per burst keeps
+  // the list fresh without refetching it for every single message.
   useEffect(() => {
-    const off = on('message:new', () => reload());
-    const offRead = on('message:read', () => reload());
+    const off = onCoalesced('message:new', () => reload(), 600);
+    const offRead = onCoalesced('message:read', () => reload(), 1200);
     return () => {
       off();
       offRead();
     };
-  }, [on, reload]);
+  }, [onCoalesced, reload]);
 
   useEffect(() => {
     if (!sheetOpen) return;

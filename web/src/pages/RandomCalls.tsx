@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../lib/api';
 import { useCall, type CallKind, type GenderPref } from '../lib/call';
+import { visibleInterval } from '../lib/timers';
 import { Icon } from '../lib/ui';
 import { AppShell } from '../components/AppShell';
 import '../random-calls.css';
@@ -64,8 +65,7 @@ export default function RandomCalls() {
 
   useEffect(() => {
     if (!randomSearch) return;
-    const timer = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(timer);
+    return visibleInterval(() => setNow(Date.now()), 1000);
   }, [randomSearch]);
 
   const elapsed = randomSearch ? Math.floor((now - randomSearch.since) / 1000) : 0;

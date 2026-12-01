@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { api } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { useRealtime } from '../lib/realtime';
+import { visibleInterval } from '../lib/timers';
 import { Avatar, Icon, Sheet, Spinner, useToast } from '../lib/ui';
 import { useGameVoice } from '../lib/gameVoice';
 import {
@@ -136,8 +137,7 @@ export default function GameMatch() {
     const started = new Date(detail.match.startedAt).getTime();
     const tick = () => setElapsed(Math.max(0, (Date.now() - started) / 1000));
     tick();
-    const timer = setInterval(tick, 1000);
-    return () => clearInterval(timer);
+    return visibleInterval(tick, 1000);
   }, [detail?.match.startedAt, detail?.match.status]);
 
   const players = detail?.players ?? [];

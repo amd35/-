@@ -12,18 +12,23 @@ import { DailyBoxModal } from './components/DailyBoxModal';
 import { LoginRewardModal } from './components/LoginRewardModal';
 import { LevelUpOverlay } from './components/LevelUpOverlay';
 import { BottomNav } from './components/AppShell';
-import Welcome from './pages/Welcome';
-import { Login, Register, ForgotPassword } from './pages/Auth';
-import VerifyEmail from './pages/VerifyEmail';
 import Home from './pages/Home';
 import Chats from './pages/Chats';
-import ChatRoom from './pages/ChatRoom';
-import Calls from './pages/Calls';
-import RandomCalls from './pages/RandomCalls';
-import Wallet from './pages/Wallet';
-import Notifications from './pages/Notifications';
-import { Profile, UserProfile } from './pages/Profile';
-import Settings from './pages/Settings';
+// Only the two first screens stay in the initial bundle; every other route is
+// fetched when it is opened, so the app starts fast on low-end phones.
+const Welcome = lazy(() => import('./pages/Welcome'));
+const Login = lazy(() => import('./pages/Auth').then((m) => ({ default: m.Login })));
+const Register = lazy(() => import('./pages/Auth').then((m) => ({ default: m.Register })));
+const ForgotPassword = lazy(() => import('./pages/Auth').then((m) => ({ default: m.ForgotPassword })));
+const VerifyEmail = lazy(() => import('./pages/VerifyEmail'));
+const ChatRoom = lazy(() => import('./pages/ChatRoom'));
+const Calls = lazy(() => import('./pages/Calls'));
+const RandomCalls = lazy(() => import('./pages/RandomCalls'));
+const Wallet = lazy(() => import('./pages/Wallet'));
+const Notifications = lazy(() => import('./pages/Notifications'));
+const Profile = lazy(() => import('./pages/Profile').then((m) => ({ default: m.Profile })));
+const UserProfile = lazy(() => import('./pages/Profile').then((m) => ({ default: m.UserProfile })));
+const Settings = lazy(() => import('./pages/Settings'));
 // Heavy screens (the admin panel alone pulls ~35 tabs) are split out of the first
 // bundle and loaded on demand, so opening the app stays fast on phones.
 const Frames = lazy(() => import('./pages/Frames'));

@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from 'react';
 import { createPortal } from 'react-dom';
+import { visibleInterval } from './timers';
 import { assetUrl } from './api';
 import { AvatarFrame, type FrameInfo } from '../components/AvatarFrame';
 import goldCoinArt from '../assets/currency/gold-coin.png';
@@ -418,7 +419,11 @@ export function Avatar({
       className={`avatar ${className}`}
       style={{ width: size, height: size, background: user?.avatarUrl ? undefined : gradient, fontSize: size * 0.38 }}
     >
-      {user?.avatarUrl ? <img src={assetUrl(user.avatarUrl)} alt={name} /> : initial}
+      {user?.avatarUrl ? (
+        <img src={assetUrl(user.avatarUrl)} alt={name} loading="lazy" decoding="async" />
+      ) : (
+        initial
+      )}
       {user?.online ? <span className="online-dot" /> : null}
     </div>
   );
@@ -575,8 +580,8 @@ export function formatCountdown(ms: number, lang: 'ar' | 'en'): string {
 export function useCountdown(target: string | null | undefined): number {
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(timer);
+    // Ticks only while the screen is visible; a background tab costs nothing.
+    return visibleInterval(() => setNow(Date.now()), 1000);
   }, []);
   if (!target) return 0;
   return Math.max(0, new Date(target).getTime() - now);
@@ -599,13 +604,17 @@ export function useAsyncData<T>(
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [nonce, setNonce] = useState(0);
+  const hasData = useRef(false);
 
   useEffect(() => {
     let alive = true;
-    setLoading(true);
+    // A background refresh keeps the current list on screen instead of flashing
+    // the skeleton again — the page never blinks when realtime data arrives.
+    setLoading(!hasData.current);
     loader()
       .then((result) => {
         if (alive) {
+          hasData.current = true;
           setData(result);
           setError(null);
         }
