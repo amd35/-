@@ -11,6 +11,19 @@ import { LudoLogo } from '../components/ludo/LudoLogo';
 import { useLudoEffects } from '../lib/ludoFx';
 import type { LudoLobby } from '../lib/ludoTypes';
 
+/**
+ * Table presets of the selection screen. Each one really shapes the table it
+ * opens — the seat count and the entry coins sent to the server.
+ */
+const MODES = [
+  { key: 'arrow', name: 'السهم', desc: 'طاولة سريعة للثنائي', icon: 'arrowRight', players: 2, bet: 1, hot: true },
+  { key: 'classic', name: 'الكلاسيكي', desc: 'الطاولة الكاملة', icon: 'game', players: 4, bet: 1, hot: false },
+  { key: 'master', name: 'الماستر', desc: 'رهان أعلى وجائزة أكبر', icon: 'star', players: 4, bet: 5, hot: false },
+  { key: 'speed', name: 'السريع', desc: 'جولة خاطفة', icon: 'sparkle', players: 2, bet: 2, hot: false },
+] as const;
+
+type ModeKey = (typeof MODES)[number]['key'];
+
 /** TON LUDO GOLD lobby — real players only, 2 to 4 seats per table. */
 export default function Ludo() {
   const { me } = useAuth();
@@ -21,7 +34,8 @@ export default function Ludo() {
   const [data, setData] = useState<LudoLobby | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
-  const [players, setPlayers] = useState(2);
+  const [players, setPlayers] = useState(4);
+  const [mode, setMode] = useState<ModeKey>('classic');
   const [fee, setFee] = useState(0);
   const [joinOpen, setJoinOpen] = useState(false);
   const [joinCode, setJoinCode] = useState('');
@@ -79,6 +93,15 @@ export default function Ludo() {
     }
   };
 
+  /** A preset only changes the real table parameters: seat count and entry coins. */
+  const pickMode = (next: ModeKey) => {
+    const preset = MODES.find((entry) => entry.key === next);
+    if (!preset || !settings) return;
+    setMode(next);
+    setPlayers(preset.players);
+    setFee(Math.min(settings.maxEntry, Math.max(settings.minEntry, settings.entryFee * preset.bet)));
+  };
+
   const quick = () => {
     if (gold < fee) {
       toast.push('رصيد الذهب لا يكفي لرسوم الدخول', 'error');
@@ -92,12 +115,12 @@ export default function Ludo() {
     void go(() => api('/ludo/bot', { method: 'POST', body: { maxPlayers: players } }));
   };
 
-  const createRoom = (mode: 'public' | 'private') => {
+  const createRoom = (kind: 'public' | 'private') => {
     if (gold < fee) {
       toast.push('رصيد الذهب لا يكفي لرسوم الدخول', 'error');
       return;
     }
-    void go(() => api('/ludo/rooms', { method: 'POST', body: { mode, maxPlayers: players, fee } }));
+    void go(() => api('/ludo/rooms', { method: 'POST', body: { mode: kind, maxPlayers: players, fee } }));
   };
 
   const joinByCode = () => {
@@ -114,226 +137,287 @@ export default function Ludo() {
 
   return (
     <AppShell title="TON LUDO GOLD" subtitle="لودو أونلاين مع لاعبين حقيقيين" active="games">
-      <div className="page ludo-page" dir="rtl">
-        <section className={`ludo-hero ludo-hero-splash ${fxOn ? '' : 'calm'}`}>
-          <LudoLogo />
-          <p>لودو فاخر بغرفة انتظار حقيقية — من 2 إلى 4 لاعبين، أو طاولة تدريب مجانية ضد لاعب آلي.</p>
-          <span className="ludo-online">
-            <span className="ludo-online-dot" aria-hidden="true" />
-            {data?.online ?? 0} لاعب داخل غرف اللودو الآن
-          </span>
-        </section>
+      <div className="page ludo-page lg-splash" dir="rtl">
+        <section className="lg-sheet">
+          <div className="lg-sheet-top">
+            <span className="lg-wallet-mini">
+              <CurrencyIcon code="GOLD" size={15} />
+              <b>{formatCoinsCompact(gold)}</b>
+            </span>
+            <LudoLogo className="lg-sheet-logo" />
+            <button type="button" className="lg-close" onClick={() => navigate('/games')} aria-label="إغلاق">
+              <Icon name="x" size={18} />
+            </button>
+          </div>
 
-        {loading && !data ? (
-          <Spinner label="جاري تحميل ساحة اللودو…" />
-        ) : !settings?.enabled ? (
-          <section className="ludo-panel">
-            <p className="ludo-offline">لعبة اللودو متوقفة مؤقتاً من الإدارة — عاود المحاولة لاحقاً.</p>
-          </section>
-        ) : (
-          <>
-            <section className="ludo-wallets">
-              <div className="ludo-wallet">
-                <CurrencyIcon code="GOLD" size={20} />
-                <b>{formatCoinsCompact(gold)}</b>
-                <span>ذهب</span>
-              </div>
-              <div className="ludo-wallet">
-                <CurrencyIcon code="DIAMOND" size={20} />
-                <b>{formatCoinsCompact(data?.diamonds ?? 0)}</b>
-                <span>ماس</span>
-              </div>
-              <div className="ludo-wallet">
-                <b>{data?.stats.wins ?? 0}</b>
-                <span>فوز من {data?.stats.played ?? 0}</span>
-              </div>
-              <button type="button" className="ludo-shop-btn" onClick={() => setShopOpen(true)}>
-                <Icon name="sparkle" size={16} /> متجر المظاهر والمؤثرات
-              </button>
-              <button
-                type="button"
-                className={`ludo-fx-toggle ${fxOn ? 'on' : ''}`}
-                onClick={() => setFxOn(!fxOn)}
-                aria-pressed={fxOn}
-              >
-                <Icon name={fxOn ? 'volume' : 'volumeOff'} size={15} /> المؤثرات {fxOn ? 'مفعّلة' : 'متوقفة'}
-              </button>
-            </section>
-
-            {data?.active ? (
-              <section className="ludo-panel ludo-resume">
-                <div>
-                  <b>
-                    لديك {data.active.status === 'playing' ? 'مباراة جارية' : 'غرفة بانتظار اللاعبين'}
-                  </b>
-                  <span className="tiny muted">
-                    {data.active.mode === 'private' ? 'غرفة خاصة' : 'غرفة عامة'} • {data.active.maxPlayers}{' '}
-                    لاعبين • {data.active.fee > 0 ? `${formatCoins(data.active.fee)} ذهب` : 'مجاناً'}
-                  </span>
-                </div>
+          {loading && !data ? (
+            <Spinner label="جاري تحميل ساحة اللودو…" />
+          ) : !settings?.enabled ? (
+            <div className="lg-panel">
+              <p className="ludo-offline">لعبة اللودو متوقفة مؤقتاً من الإدارة — عاود المحاولة لاحقاً.</p>
+            </div>
+          ) : (
+            <>
+              {/* 4 players / 1 vs 1 */}
+              <div className="lg-size" role="group" aria-label="عدد اللاعبين">
                 <button
                   type="button"
-                  className="btn btn-gold"
-                  onClick={() => navigate(`/ludo/${data.active!.matchId}`)}
+                  className={players === 4 ? 'on' : ''}
+                  onClick={() => {
+                    setPlayers(4);
+                    setMode((current) => (MODES.find((entry) => entry.key === current)?.players === 4 ? current : 'classic'));
+                  }}
                 >
-                  متابعة
+                  <i>4</i> أربعة لاعبين
                 </button>
-              </section>
-            ) : null}
+                <button
+                  type="button"
+                  className={players === 3 ? 'on' : ''}
+                  onClick={() => setPlayers(3)}
+                >
+                  <i>3</i> ثلاثة
+                </button>
+                <button
+                  type="button"
+                  className={players === 2 ? 'on' : ''}
+                  onClick={() => {
+                    setPlayers(2);
+                    setMode((current) => (MODES.find((entry) => entry.key === current)?.players === 2 ? current : 'arrow'));
+                  }}
+                >
+                  <i>2</i> 1 ضد 1
+                </button>
+              </div>
 
-            <section className="ludo-panel">
-              <h3 className="ludo-panel-title">طاولة جديدة</h3>
-
-              <div className="ludo-seats">
-                <span className="ludo-field-label">عدد اللاعبين</span>
-                <div className="ludo-seat-options">
-                  {[2, 3, 4].map((count) => (
+              <div className="lg-block">
+                <div className="lg-block-head">
+                  <b>نمط اللعب</b>
+                  <span>النمط يحدّد المقاعد ورسوم الدخول</span>
+                </div>
+                <div className="lg-modes">
+                  {MODES.map((preset) => (
                     <button
-                      key={count}
+                      key={preset.key}
                       type="button"
-                      className={`ludo-seat-option ${players === count ? 'on' : ''}`}
-                      onClick={() => setPlayers(count)}
+                      className={`lg-mode ${mode === preset.key ? 'on' : ''}`}
+                      onClick={() => pickMode(preset.key)}
                     >
-                      {count}
-                      <span>لاعبين</span>
+                      <span className="lg-mode-art">
+                        <Icon name={preset.icon} size={17} />
+                      </span>
+                      <span className="lg-mode-copy">
+                        <b>{preset.name}</b>
+                        <span>{preset.desc}</span>
+                      </span>
+                      {preset.hot ? <span className="lg-hot">Hot 🔥</span> : null}
                     </button>
                   ))}
                 </div>
               </div>
 
-              <div className="ludo-fee-row">
-                <span className="ludo-field-label">رسوم الدخول (ذهب)</span>
-                <div className="ludo-fee">
-                  <button
-                    type="button"
-                    onClick={() => setFee((value) => Math.max(settings.minEntry, value - step))}
-                    aria-label="تقليل الرسوم"
-                  >
-                    −
+              <div className="lg-magic">
+                <span className="lg-magic-art">
+                  <Icon name="sparkle" size={17} />
+                </span>
+                <span className="lg-magic-copy">
+                  <b>أدوات سحرية</b>
+                  <span>مؤثرات وأصوات الطاولة (إضاءة، رمي النرد، الاحتفالات)</span>
+                </span>
+                <button
+                  type="button"
+                  className={`lg-switch ${fxOn ? 'on' : ''}`}
+                  onClick={() => setFxOn(!fxOn)}
+                  aria-pressed={fxOn}
+                  aria-label="تشغيل المؤثرات"
+                />
+              </div>
+
+              <div className="lg-bet">
+                <button
+                  type="button"
+                  className="lg-bet-step"
+                  onClick={() => setFee((value) => Math.max(settings.minEntry, value - step))}
+                  disabled={fee <= settings.minEntry}
+                  aria-label="تقليل عملات الدخول"
+                >
+                  −
+                </button>
+                <span className="lg-bet-value">
+                  <b>
+                    <CurrencyIcon code="GOLD" size={20} /> {fee > 0 ? formatCoins(fee) : 'مجاناً'}
+                  </b>
+                  <span>عملات الدخول</span>
+                </span>
+                <button
+                  type="button"
+                  className="lg-bet-step"
+                  onClick={() => setFee((value) => Math.min(settings.maxEntry, value + step))}
+                  disabled={fee >= settings.maxEntry}
+                  aria-label="زيادة عملات الدخول"
+                >
+                  +
+                </button>
+              </div>
+
+              <span className="lg-bet-prize">
+                الجائزة للفائز: {formatCoins(prize)} ذهب • نسبة التطبيق {settings.appPercent}%
+              </span>
+
+              <div className="lg-sheet-actions">
+                <button type="button" className="lg-gold-btn" disabled={busy} onClick={quick}>
+                  {busy ? 'جارٍ الفتح…' : 'ابدأ'}
+                </button>
+                <div className="lg-quick">
+                  <button type="button" onClick={playBot} disabled={busy}>
+                    <Icon name="sparkle" size={16} /> لاعب آلي
                   </button>
-                  <span className="ludo-fee-value">
-                    {fee > 0 ? (
-                      <>
-                        <CurrencyIcon code="GOLD" size={17} /> {formatCoins(fee)}
-                      </>
-                    ) : (
-                      'مجاناً'
-                    )}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setFee((value) => Math.min(settings.maxEntry, value + step))}
-                    aria-label="زيادة الرسوم"
-                  >
-                    +
+                  <button type="button" onClick={() => createRoom('public')} disabled={busy}>
+                    <Icon name="users" size={16} /> غرفة عامة
+                  </button>
+                  <button type="button" onClick={() => createRoom('private')} disabled={busy}>
+                    <Icon name="lock" size={16} /> غرفة خاصة
+                  </button>
+                  <button type="button" onClick={() => setJoinOpen(true)}>
+                    <Icon name="plus" size={16} /> كود غرفة
                   </button>
                 </div>
               </div>
+            </>
+          )}
+        </section>
 
-              <div className="ludo-prize">
-                <span>الجائزة للفائز</span>
-                <b>
-                  <CurrencyIcon code="GOLD" size={15} /> {formatCoins(prize)}
-                </b>
-              </div>
-              <p className="tiny muted">
-                تُخصم الرسوم من الذهب عند اكتمال الطاولة فقط • نسبة التطبيق {settings.appPercent}%
-              </p>
+        {data?.active ? (
+          <section className="lg-panel lg-resume">
+            <div>
+              <b>{data.active.status === 'playing' ? 'لديك مباراة جارية' : 'غرفة بانتظار اللاعبين'}</b>
+              <span className="tiny muted" style={{ display: 'block' }}>
+                {data.active.mode === 'private' ? 'غرفة خاصة' : 'غرفة عامة'} • {data.active.maxPlayers} لاعبين •{' '}
+                {data.active.fee > 0 ? `${formatCoins(data.active.fee)} ذهب` : 'مجاناً'}
+              </span>
+            </div>
+            <button type="button" className="btn btn-gold" onClick={() => navigate(`/ludo/${data.active!.matchId}`)}>
+              متابعة
+            </button>
+          </section>
+        ) : null}
 
-              <button type="button" className="ludo-play-btn" disabled={busy} onClick={quick}>
-                ابحث عن طاولة ▶
-              </button>
-              <div className="ludo-actions">
-                <button type="button" onClick={playBot} disabled={busy}>
-                  <Icon name="sparkle" size={15} /> لاعب آلي
-                </button>
-                <button type="button" onClick={() => createRoom('public')} disabled={busy}>
-                  <Icon name="users" size={15} /> غرفة عامة
-                </button>
-                <button type="button" onClick={() => createRoom('private')} disabled={busy}>
-                  <Icon name="lock" size={15} /> غرفة خاصة
-                </button>
-                <button type="button" onClick={() => setJoinOpen(true)}>
-                  <Icon name="plus" size={15} /> الانضمام بكود
-                </button>
-              </div>
-            </section>
+        <section className="lg-strip">
+          <div className="lg-stat">
+            <b>
+              <CurrencyIcon code="GOLD" size={16} /> {formatCoinsCompact(gold)}
+            </b>
+            <span>ذهب</span>
+          </div>
+          <div className="lg-stat">
+            <b>
+              <CurrencyIcon code="DIAMOND" size={16} /> {formatCoinsCompact(data?.diamonds ?? 0)}
+            </b>
+            <span>ماس</span>
+          </div>
+          <div className="lg-stat">
+            <b>
+              <Icon name="star" size={14} /> {data?.stats.wins ?? 0}
+            </b>
+            <span>فوز من {data?.stats.played ?? 0}</span>
+          </div>
+        </section>
 
-            {data?.openRooms.length ? (
-              <section className="ludo-panel">
-                <h3 className="ludo-panel-title">طاولات بانتظار لاعبين</h3>
-                <ul className="ludo-rooms">
-                  {data.openRooms.map((room) => (
-                    <li key={room.id}>
-                      <Avatar user={{ displayName: room.hostName, avatarUrl: room.hostAvatar }} size={34} />
-                      <span className="ludo-room-main">
-                        <b>{room.hostName}</b>
-                        <span className="tiny muted">
-                          {room.players}/{room.maxPlayers} لاعبين •{' '}
-                          {room.entryFee > 0 ? `${formatCoins(room.entryFee)} ذهب` : 'مجاناً'}
-                        </span>
-                      </span>
-                      <button type="button" className="btn btn-gold btn-sm" onClick={() => joinRoom(room.id)}>
-                        انضم
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            ) : null}
+        <section className="lg-panel">
+          <div className="lg-quick">
+            <button type="button" onClick={() => setShopOpen(true)}>
+              <Icon name="package" size={16} /> متجر المظاهر
+            </button>
+            <button type="button" onClick={() => setFxOn(!fxOn)}>
+              <Icon name={fxOn ? 'volume' : 'volumeOff'} size={16} /> المؤثرات {fxOn ? 'مفعّلة' : 'متوقفة'}
+            </button>
+            <button type="button" onClick={() => navigate('/leaderboards')}>
+              <Icon name="chart" size={16} /> الترتيب
+            </button>
+            <button type="button" onClick={() => navigate('/games')}>
+              <Icon name="game" size={16} /> كل الألعاب
+            </button>
+          </div>
+        </section>
 
-            <section className="ludo-panel">
-              <h3 className="ludo-panel-title">سجل مبارياتي</h3>
-              {data?.history.length ? (
-                <ul className="ludo-history">
-                  {data.history.map((match) => (
-                    <li key={match.id}>
-                      <span className={`ludo-history-badge ${match.won ? 'won' : 'lost'}`}>
-                        {match.won ? 'فوز' : 'خسارة'}
-                      </span>
-                      <span className="ludo-room-main">
-                        <b>{match.players} لاعبين</b>
-                        <span className="tiny muted">
-                          {match.endedAt ? new Date(match.endedAt).toLocaleDateString('ar-IQ') : ''}
-                        </span>
-                      </span>
-                      <span className={`ludo-history-gold ${match.won ? 'won' : ''}`}>
-                        {match.won ? `+${formatCoins(match.prize)}` : match.entryFee ? `-${formatCoins(match.entryFee)}` : '—'}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="tiny muted">لا مباريات بعد — افتح أول طاولة لتدخل السجل.</p>
-              )}
-            </section>
+        {data?.openRooms.length ? (
+          <section className="lg-panel">
+            <h3>
+              <Icon name="users" size={15} /> طاولات بانتظار لاعبين
+            </h3>
+            <ul>
+              {data.openRooms.map((room) => (
+                <li key={room.id}>
+                  <Avatar user={{ displayName: room.hostName, avatarUrl: room.hostAvatar }} size={34} />
+                  <span className="ludo-room-main">
+                    <b>{room.hostName}</b>
+                    <span className="tiny muted">
+                      {room.players}/{room.maxPlayers} لاعبين •{' '}
+                      {room.entryFee > 0 ? `${formatCoins(room.entryFee)} ذهب` : 'مجاناً'}
+                    </span>
+                  </span>
+                  <button type="button" className="btn btn-gold btn-sm" onClick={() => joinRoom(room.id)}>
+                    انضم
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
 
-            <section className="ludo-panel">
-              <h3 className="ludo-panel-title">أفضل لاعبي اللودو</h3>
-              {data?.leaderboard.length ? (
-                <ul className="ludo-leaderboard">
-                  {data.leaderboard.map((entry) => (
-                    <li key={entry.userId}>
-                      <span className="ludo-rank">{entry.rank}</span>
-                      <Avatar user={entry} size={30} />
-                      <span className="ludo-room-main">
-                        <b>{entry.displayName}</b>
-                        <span className="tiny muted">{entry.played} مباراة</span>
-                      </span>
-                      <span className="ludo-wins">{entry.wins} فوز</span>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="tiny muted">الترتيب يُفتح مع أول مباراة منتهية.</p>
-              )}
-            </section>
+        <section className="lg-panel">
+          <h3>
+            <Icon name="clock" size={15} /> سجل مبارياتي
+          </h3>
+          {data?.history.length ? (
+            <ul>
+              {data.history.map((match) => (
+                <li key={match.id}>
+                  <span className={`ludo-history-badge ${match.won ? 'won' : 'lost'}`}>
+                    {match.won ? 'فوز' : 'خسارة'}
+                  </span>
+                  <span className="ludo-room-main">
+                    <b>{match.players} لاعبين</b>
+                    <span className="tiny muted">
+                      {match.endedAt ? new Date(match.endedAt).toLocaleDateString('ar-IQ') : ''}
+                    </span>
+                  </span>
+                  <span className={`ludo-history-gold ${match.won ? 'won' : ''}`}>
+                    {match.won ? `+${formatCoins(match.prize)}` : match.entryFee ? `-${formatCoins(match.entryFee)}` : '—'}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="tiny muted">لا مباريات بعد — افتح أول طاولة لتدخل السجل.</p>
+          )}
+        </section>
 
-            <p className="ludo-me">
-              حسابك: <b>{me?.user?.displayName}</b> • الآي دي {me?.user?.username ?? '—'}
-            </p>
-          </>
-        )}
+        <section className="lg-panel">
+          <h3>
+            <Icon name="star" size={15} /> أفضل لاعبي اللودو
+          </h3>
+          {data?.leaderboard.length ? (
+            <ul>
+              {data.leaderboard.map((entry) => (
+                <li key={entry.userId}>
+                  <span className="ludo-rank">{entry.rank}</span>
+                  <Avatar user={entry} size={30} />
+                  <span className="ludo-room-main">
+                    <b>{entry.displayName}</b>
+                    <span className="tiny muted">{entry.played} مباراة</span>
+                  </span>
+                  <span className="ludo-wins">{entry.wins} فوز</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="tiny muted">الترتيب يُفتح مع أول مباراة منتهية.</p>
+          )}
+        </section>
+
+        <p className="ludo-me">
+          حسابك: <b>{me?.user?.displayName}</b> • الآي دي {me?.user?.username ?? '—'}
+        </p>
       </div>
 
       <Sheet open={joinOpen} onClose={() => setJoinOpen(false)} title="الانضمام بكود الغرفة">

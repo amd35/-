@@ -452,6 +452,22 @@
   `server/src/tests/e2e.ts` passes end to end (it reads prices, the free allowance and the withdrawal
   minimum from the admin settings, so it follows a config change instead of failing on it).
 
+### Ludo screens — the visual layer
+- Three screens follow the reference artwork: the selection sheet (`web/src/pages/Ludo.tsx`), the match-up screen
+  (`web/src/components/ludo/LudoVsScreen.tsx`: wordmark + dice badge, coin pedestal, VS arena, invite actions) and
+  the play room (`web/src/pages/LudoMatch.tsx`). Styling lives in `web/src/ludo-gold.css`, imported after
+  `ludo.css` / `ludo-fx.css`; it restyles only, it holds no rule.
+- Backgrounds are authored SVG scenes: `web/public/games/bg-space.svg` (selection + match-up) and
+  `web/public/games/bg-palace.svg` (play room, drawn behind the member's equipped table art).
+- `LudoBoard.tsx` draws the royal frame itself (gold bevel, violet inset band, gem studs). An equipped board cover
+  textures **only** the violet band (`bandClip`), so the frame stays gold.
+- The selection screen's presets (السهم / الكلاسيكي / الماستر / السريع) only set real table parameters — seat
+  count and entry coins. No game rule changes with them.
+- Table seats come from the `players` array, not from seat indexes: a 2-seat table can seat the computer player on
+  seat 3 (`SEAT_COLORS`), so index-based lookups leave the opponent card empty.
+- Verified in the preview at the 400px viewport: no horizontal overflow on the three screens, the live table
+  (4 seats) fits one screen, and the die settles on the server's number.
+
 ## Status link (رابط الحالة) referral bonus
 - Every member's share link is `<origin>/?ref=<account ID>`; the code is the numeric `users.username` and the
   owner earns `REFERRAL_REWARD = 50_000` diamonds for each **new account** that signs up through it.

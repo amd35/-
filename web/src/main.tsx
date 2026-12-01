@@ -14,6 +14,7 @@ import './styles.css';
 import './game.css';
 import './ludo.css';
 import './ludo-fx.css';
+import './ludo-gold.css';
 import './lucky.css';
 import './country.css';
 import './giftBoutique.css';
