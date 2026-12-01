@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { api } from '../lib/api';
 import { useAuth } from '../lib/auth';
@@ -32,6 +32,23 @@ import {
  * the blue base occupies on the untouched board), with the opponents around it.
  */
 const BOARD_ROTATION: Record<LudoColor, number> = { green: -90, blue: 90, red: 180, yellow: 0 };
+
+/** Screen corners, clockwise from the top-left. */
+const CORNERS = ['tl', 'tr', 'br', 'bl'] as const;
+type Corner = (typeof CORNERS)[number];
+
+/** Base corner of each colour on the untouched board (green TL, red TR, blue BR, yellow BL). */
+const BASE_CORNER: Record<LudoColor, number> = { green: 0, red: 1, blue: 2, yellow: 3 };
+
+/**
+ * The corner a colour's player card belongs to on screen. The board is turned so the
+ * viewer's own base is bottom-left, so every card sits over its own base on every
+ * device instead of a fixed slot that can show a player in the wrong seat.
+ */
+function cornerFor(color: LudoColor, myColor: LudoColor | null): Corner {
+  const rotate = myColor ? BOARD_ROTATION[myColor] / 90 : 0;
+  return CORNERS[(BASE_CORNER[color] + rotate + 4) % 4];
+}
 
 /** Client-side preview of the legal moves; the server is the real judge. */
 function legalMoves(state: LudoState, color: keyof LudoState['pieces'], dice: number): number[] {
@@ -303,9 +320,32 @@ export default function LudoMatch() {
 
   const remaining = deadline ? Math.max(0, Math.ceil((deadline - now) / 1000)) : 0;
 
-  const turnPlayer = players.find((player) => player.userId === detail?.match.turnUserId) ?? null;
+  // The turn colour is the board's own truth, so the indicator can never point at a
+  // different player than the one the server is waiting for.
+  const turnColor = isPlaying ? state?.turn ?? null : null;
+  const turnPlayer =
+    players.find((player) => player.color === turnColor) ??
+    players.find((player) => player.userId === detail?.match.turnUserId) ??
+    null;
   const winner = players.find((player) => player.userId === detail?.match.winnerId) ?? null;
   const myPlayer = players.find((player) => player.userId === me?.user.id) ?? null;
+
+  /**
+   * One card per real seat, each in the corner of its own base. A repeated account
+   * or a colour claimed twice is dropped, and an empty seat renders no card at all.
+   */
+  const seats = useMemo(() => {
+    const seenUser = new Set<string>();
+    const seenColor = new Set<LudoColor>();
+    return players
+      .filter((player) => {
+        if (seenUser.has(player.userId) || seenColor.has(player.color)) return false;
+        seenUser.add(player.userId);
+        seenColor.add(player.color);
+        return true;
+      })
+      .map((player) => ({ player, corner: cornerFor(player.color, myColor) }));
+  }, [players, myColor]);
   const mySkin = myPlayer?.skin ?? {};
   playersRef.current = players;
   // The equipped «خلفية الطاولة» is a real artwork behind the board, per member.
@@ -524,50 +564,58 @@ export default function LudoMatch() {
       (state?.pieces?.[a.color]?.filter((pos) => pos >= 56).length ?? 0)
   );
 
-  /** Compact glass card of one opponent, above the board. */
-  const seatCard = (player: LudoPlayer | null, key: string, trailing: ReactNode = null) => {
-    if (!player) {
-      return (
-        <div key={key} className="lm-seat empty" style={{ justifyContent: 'center' }}>
-          <span className="tiny muted">مقعد فارغ</span>
-        </div>
-      );
-    }
-    const live = isPlaying && detail.match.turnUserId === player.userId;
+  /** One player's card, pinned over the corner its own base sits in. */
+  const seatCard = (player: LudoPlayer, corner: Corner) => {
+    const live = isPlaying && turnColor === player.color;
+    const mine = player.userId === me?.user.id;
+    const home = state?.pieces?.[player.color]?.filter((pos) => pos >= 56).length ?? 0;
     return (
-      <div key={key} className={`lm-seat ${live ? 'live' : ''}`} style={{ ['--seat' as string]: LUDO_COLOR_HEX[player.color] }}>
-        <button
-          type="button"
-          className="lm-seat-avatar"
-          onClick={() => (player.isBot ? undefined : setProfilePlayer(player))}
-          disabled={player.isBot}
-          aria-label={`بيانات ${player.displayName}`}
-        >
-          <Avatar user={{ displayName: player.displayName, avatarUrl: player.avatarUrl }} size={30} />
-        </button>
-        <span className="lm-seat-copy">
-          <b>{player.displayName}</b>
-          <span>
-            {player.isBot ? 'آلي • ' : ''}
-            {LUDO_COLOR_NAME[player.color]} •{' '}
-            {state?.pieces?.[player.color]?.filter((pos) => pos >= 56).length ?? 0}/4
-          </span>
-        </span>
-        <span className="lm-seat-die">
-          <LudoDice3D
-            mini
-            value={state?.turn === player.color ? diceFace : null}
-            art={player.skin.dice}
-            seatColor={LUDO_COLOR_HEX[player.color]}
-            size={22}
-          />
-        </span>
-        {voice.theirMute[player.userId] || voice.blocked[player.userId] ? (
-          <span className="lm-player-mute" title="المايك مكتوم">
-            <Icon name="volumeOff" size={12} />
+      <div key={player.userId} className={`lm-slot lm-slot-${corner}`}>
+        {live ? (
+          <span className="lm-turn-pin" role="status" aria-live="polite">
+            <i aria-hidden="true" />
+            {mine ? 'دورك' : `دور ${player.displayName}`}
+            <b>{remaining}s</b>
           </span>
         ) : null}
-        {trailing}
+        <div
+          className={`lm-seat ${live ? 'live' : ''} ${player.userId === me?.user.id ? 'mine' : ''}`}
+          style={{ ['--seat' as string]: LUDO_COLOR_HEX[player.color] }}
+        >
+          <button
+            type="button"
+            className="lm-seat-avatar"
+            onClick={() => (player.isBot ? undefined : setProfilePlayer(player))}
+            disabled={player.isBot}
+            aria-label={`بيانات ${player.displayName}`}
+          >
+            <Avatar user={{ displayName: player.displayName, avatarUrl: player.avatarUrl }} size={30} />
+          </button>
+          <span className="lm-seat-copy">
+            <b>
+              {player.displayName}
+              {player.userId === me?.user.id ? ' (أنت)' : ''}
+            </b>
+            <span>
+              {player.isBot ? 'آلي · ' : ''}
+              {LUDO_COLOR_NAME[player.color]} • {home}/4
+            </span>
+          </span>
+          <span className="lm-seat-die">
+            <LudoDice3D
+              mini
+              value={player.color === turnColor ? diceFace : null}
+              art={player.skin.dice}
+              seatColor={LUDO_COLOR_HEX[player.color]}
+              size={22}
+            />
+          </span>
+          {voice.theirMute[player.userId] || voice.blocked[player.userId] ? (
+            <span className="lm-player-mute" title="المايك مكتوم">
+              <Icon name="volumeOff" size={12} />
+            </span>
+          ) : null}
+        </div>
       </div>
     );
   };
@@ -665,23 +713,24 @@ export default function LudoMatch() {
         />
       ) : (
         <>
-          <div className={`lm-seats ${opponents.length > 2 ? 'dense' : ''}`}>
-            {opponents.map((player) => seatCard(player, player.userId))}
-          </div>
-
-          <div className="lm-board-wrap">
-            <LudoBoard
-              board={detail.board}
-              state={state}
-              players={players}
-              myColor={myColor}
-              movable={movable}
-              onPiece={(piece) => void move(piece)}
-              preview={!isPlaying}
-              fx={fx}
-              rotate={myColor ? BOARD_ROTATION[myColor] : 0}
-              cover={mySkin.board}
-            />
+          {/* One card per seat, pinned over the corner its own base occupies; an
+              empty seat renders nothing, so no name can land on the wrong corner. */}
+          <div className="lm-stage" dir="ltr">
+            {seats.map(({ player, corner }) => seatCard(player, corner))}
+            <div className="lm-board-wrap">
+              <LudoBoard
+                board={detail.board}
+                state={state}
+                players={players}
+                myColor={myColor}
+                movable={movable}
+                onPiece={(piece) => void move(piece)}
+                preview={!isPlaying}
+                fx={fx}
+                rotate={myColor ? BOARD_ROTATION[myColor] : 0}
+                cover={mySkin.board}
+              />
+            </div>
           </div>
 
           {isPlaying ? (
@@ -722,31 +771,6 @@ export default function LudoMatch() {
                   : `بانتظار ${turnPlayer?.displayName ?? 'الخصم'}`}
               </span>
             </section>
-          ) : null}
-
-          {myPlayer ? (
-            <div className="lm-self" style={{ ['--seat' as string]: LUDO_COLOR_HEX[myPlayer.color] }}>
-              <button type="button" className="lm-self-avatar" onClick={() => setProfilePlayer(myPlayer)} aria-label="ملفي">
-                <Avatar user={{ displayName: myPlayer.displayName, avatarUrl: myPlayer.avatarUrl }} size={34} />
-              </button>
-              <span className="lm-self-copy">
-                <b>{myPlayer.displayName}</b>
-                <span>
-                  {LUDO_COLOR_NAME[myPlayer.color]} •{' '}
-                  {state?.pieces?.[myPlayer.color]?.filter((pos) => pos >= 56).length ?? 0}/4 في البيت
-                  {voice.active ? (voice.micOn ? ' • المايك يعمل' : ' • المايك مكتوم') : ''}
-                </span>
-              </span>
-              <span className="lm-seat-die">
-                <LudoDice3D
-                  mini
-                  value={state?.turn === myPlayer.color ? diceFace : null}
-                  art={myPlayer.skin.dice}
-                  seatColor={LUDO_COLOR_HEX[myPlayer.color]}
-                  size={22}
-                />
-              </span>
-            </div>
           ) : null}
 
           {myPlayer && !isCancelled ? (
