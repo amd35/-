@@ -39,7 +39,10 @@ function easeInOut(t: number): number {
 export function usePieceMotion(
   board: LudoBoardGeometry,
   state: LudoState | null,
-  targetOf: (color: LudoColor, piece: number) => PiecePoint
+  targetOf: (color: LudoColor, piece: number) => PiecePoint,
+  /** Board rotation in degrees: the ground shadow is kept upright under the piece. */
+  rotate = 0,
+  scaleOf: (key: string) => number = () => 1
 ) {
   const groups = useRef(new Map<string, SVGGElement>());
   const shadows = useRef(new Map<string, SVGEllipseElement>());
@@ -53,10 +56,10 @@ export function usePieceMotion(
     if (node) node.setAttribute('transform', `translate(${x} ${y - hop})`);
     const shadow = shadows.current.get(key);
     if (shadow) {
-      shadow.setAttribute('cx', String(x));
-      shadow.setAttribute('cy', String(y + 0.24));
-      shadow.setAttribute('rx', String(Math.max(0.16, 0.32 - hop * 0.45)));
-      shadow.setAttribute('ry', String(Math.max(0.07, 0.15 - hop * 0.22)));
+      const size = scaleOf(key);
+      shadow.setAttribute('transform', `translate(${x} ${y}) rotate(${-rotate})`);
+      shadow.setAttribute('rx', String(Math.max(0.14, (0.32 - hop * 0.45) * size)));
+      shadow.setAttribute('ry', String(Math.max(0.06, (0.15 - hop * 0.22) * size)));
       shadow.setAttribute('opacity', String(Math.max(0.06, 0.34 - hop * 0.75)));
     }
   };

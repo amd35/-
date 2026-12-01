@@ -37,6 +37,10 @@ const COLORS: LudoColor[] = ['green', 'red', 'blue', 'yellow'];
 const PIECE_R = 0.36;
 /** Half-size of the square a piece sprite is drawn into. */
 const SPRITE_HALF = 0.44;
+/** How far apart pieces sharing one path square are fanned out (index = pieces on it). */
+const STACK_SPREAD = [0, 0, 0.27, 0.32, 0.36];
+/** A stacked piece is drawn smaller, so every token on the square stays visible. */
+const STACK_SCALE = [1, 1, 0.76, 0.7, 0.64];
 
 function starPath(cx: number, cy: number, r: number): string {
   const points: string[] = [];
@@ -107,9 +111,23 @@ export function LudoBoard({
       piece: number;
       x: number;
       y: number;
+      scale: number;
       movable: boolean;
     }[] = [];
-    const stacks = new Map<string, number>();
+    // Count the pieces on each path square first: two or more tokens there are
+    // fanned around the cell instead of sitting on top of each other.
+    const totals = new Map<string, number>();
+    for (const color of COLORS) {
+      if (!seated.has(color)) continue;
+      for (const step of state?.pieces?.[color] ?? [-1, -1, -1, -1]) {
+        if (step < 0 || step >= 56) continue;
+        const cell = cellFor(board, color, step);
+        if (!cell) continue;
+        const cellKey = `${cell[0]}:${cell[1]}`;
+        totals.set(cellKey, (totals.get(cellKey) ?? 0) + 1);
+      }
+    }
+    const placed = new Map<string, number>();
 
     for (const color of COLORS) {
       if (!seated.has(color)) continue;
@@ -119,6 +137,7 @@ export function LudoBoard({
       pieces.forEach((step, piece) => {
         let x: number;
         let y: number;
+        let scale = 1;
         if (step < 0) {
           // Base pads are exact grid coordinates, already centred on their circle.
           const slot = board.bases[color][piece] ?? board.bases[color][0];
@@ -136,11 +155,15 @@ export function LudoBoard({
             x = 7.5;
             y = 7.5;
           } else {
-            const key = `${cell[0]}:${cell[1]}`;
-            const index = stacks.get(key) ?? 0;
-            stacks.set(key, index + 1);
-            x = cell[0] + 0.5 + (index ? Math.cos((index * Math.PI) / 2) * 0.17 : 0);
-            y = cell[1] + 0.5 + (index ? Math.sin((index * Math.PI) / 2) * 0.17 : 0);
+            const cellKey = `${cell[0]}:${cell[1]}`;
+            const total = Math.min(totals.get(cellKey) ?? 1, STACK_SPREAD.length - 1);
+            const index = placed.get(cellKey) ?? 0;
+            placed.set(cellKey, index + 1);
+            const angle = (index / total) * Math.PI * 2 - Math.PI / 2;
+            const spread = STACK_SPREAD[total];
+            x = cell[0] + 0.5 + Math.cos(angle) * spread;
+            y = cell[1] + 0.5 + Math.sin(angle) * spread;
+            scale = STACK_SCALE[total];
           }
         }
         items.push({
@@ -149,6 +172,7 @@ export function LudoBoard({
           piece,
           x,
           y,
+          scale,
           movable: !preview && myColor === color && movable.includes(piece),
         });
       });
@@ -164,7 +188,11 @@ export function LudoBoard({
     return found ? { x: found.x, y: found.y } : { x: 7.5, y: 7.5 };
   }, []);
 
-  const { pieceRef, shadowRef } = usePieceMotion(board, state, targetOf);
+  const scaleRef = useRef(new Map<string, number>());
+  scaleRef.current = new Map(layout.map((item) => [item.key, item.scale]));
+  const scaleOf = useCallback((key: string) => scaleRef.current.get(key) ?? 1, []);
+
+  const { pieceRef, shadowRef } = usePieceMotion(board, state, targetOf, rotate, scaleOf);
 
   return (
     <div
@@ -215,12 +243,6 @@ export function LudoBoard({
             <stop offset="55%" stopColor="#ffffff" stopOpacity="0.08" />
             <stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
           </linearGradient>
-          {/* the white resting pad: lit from above, shadowed at its lower rim */}
-          <radialGradient id={`pad${uid}`} cx="42%" cy="34%" r="72%">
-            <stop offset="0%" stopColor="#ffffff" />
-            <stop offset="62%" stopColor="#fbf7ec" />
-            <stop offset="100%" stopColor="#ddd3bd" />
-          </radialGradient>
           <filter id={`soft${uid}`} x="-30%" y="-30%" width="160%" height="160%">
             <feDropShadow dx="0" dy="0.05" stdDeviation="0.05" floodColor="#2a1600" floodOpacity="0.5" />
           </filter>
@@ -263,24 +285,18 @@ export function LudoBoard({
               <rect x={bx} y={by} width={6} height={6} rx={0.45} fill={`url(#base${uid}-${color})`} />
               <rect x={bx + 0.12} y={by + 0.12} width={5.76} height={5.76} rx={0.4} fill="none" stroke="#ffffff" strokeOpacity={0.4} strokeWidth={0.05} />
               <rect x={bx + 1.1} y={by + 1.1} width={3.8} height={3.8} rx={0.6} fill="#fffdf7" fillOpacity={0.18} />
+              {/* an empty spot reads as a slot, never as a white piece */}
               {(active ? board.bases[color] : []).map((slot, index) => (
                 <g key={`pad-${color}-${index}`}>
                   <circle
                     cx={slot[0]}
                     cy={slot[1]}
                     r={0.62}
-                    fill={`url(#pad${uid})`}
+                    fill="#ffffff"
+                    fillOpacity={0.14}
                     stroke={colorHex(color)}
-                    strokeOpacity={0.55}
-                    strokeWidth={0.05}
-                  />
-                  <ellipse
-                    cx={slot[0]}
-                    cy={slot[1] + 0.42}
-                    rx={0.5}
-                    ry={0.12}
-                    fill="#000000"
-                    opacity={0.12}
+                    strokeOpacity={0.75}
+                    strokeWidth={0.07}
                   />
                 </g>
               ))}
@@ -366,14 +382,16 @@ export function LudoBoard({
           const sprite = skin.sprite ? skin.sprite.replace('{color}', item.color) : null;
           return (
             <g key={item.key}>
+              {/* the shadow stays on the ground, upright, even when the board is turned */}
               <ellipse
                 ref={shadowRef(item.key)}
                 className="ludo-piece-shadow"
-                cx={item.x}
-                cy={item.y + 0.24}
-                rx={0.32}
-                ry={0.15}
+                cx={0}
+                cy={0.24}
+                rx={0.32 * item.scale}
+                ry={0.15 * item.scale}
                 opacity={0.34}
+                transform={`translate(${item.x} ${item.y}) rotate(${-rotate})`}
               />
               <g
                 ref={pieceRef(item.key)}
@@ -383,36 +401,39 @@ export function LudoBoard({
                 role={canMove ? 'button' : undefined}
                 aria-label={canMove ? `تحريك الحجر ${item.piece + 1}` : undefined}
               >
-                {canMove ? <circle r={0.52} className="ludo-piece-halo" /> : null}
-                {sprite ? (
-                  <>
-                    <image
-                      href={sprite}
-                      x={-SPRITE_HALF}
-                      y={-SPRITE_HALF - 0.03}
-                      width={SPRITE_HALF * 2}
-                      height={SPRITE_HALF * 2}
-                      preserveAspectRatio="xMidYMid meet"
-                    />
-                    {canMove ? <circle r={PIECE_R} fill="#ffffff" fillOpacity={0.14} /> : null}
-                  </>
-                ) : (
-                  <>
-                    <circle r={PIECE_R} fill={`url(#piece${uid}-${item.color})`} stroke={light} strokeWidth={0.045} />
-                    <circle r={PIECE_R} fill="none" stroke={dark} strokeOpacity={0.65} strokeWidth={0.035} />
-                    <circle r={PIECE_R * 0.73} fill={`url(#gloss${uid})`} opacity={0.42} />
-                    <ellipse
-                      cx={-0.09}
-                      cy={-0.13}
-                      rx={0.11}
-                      ry={0.068}
-                      fill="#ffffff"
-                      opacity={0.85}
-                      transform="rotate(-28 -0.09 -0.13)"
-                    />
-                    <circle r={PIECE_R} fill="none" stroke={mid} strokeOpacity={0.35} strokeWidth={0.02} />
-                  </>
-                )}
+                {/* the token artwork keeps its own light and never turns with the board */}
+                <g transform={`rotate(${-rotate})${item.scale === 1 ? '' : ` scale(${item.scale})`}`}>
+                  {canMove ? <circle r={0.52} className="ludo-piece-halo" /> : null}
+                  {sprite ? (
+                    <>
+                      <image
+                        href={sprite}
+                        x={-SPRITE_HALF}
+                        y={-SPRITE_HALF - 0.03}
+                        width={SPRITE_HALF * 2}
+                        height={SPRITE_HALF * 2}
+                        preserveAspectRatio="xMidYMid meet"
+                      />
+                      {canMove ? <circle r={PIECE_R} fill="#ffffff" fillOpacity={0.14} /> : null}
+                    </>
+                  ) : (
+                    <>
+                      <circle r={PIECE_R} fill={`url(#piece${uid}-${item.color})`} stroke={light} strokeWidth={0.045} />
+                      <circle r={PIECE_R} fill="none" stroke={dark} strokeOpacity={0.65} strokeWidth={0.035} />
+                      <circle r={PIECE_R * 0.73} fill={`url(#gloss${uid})`} opacity={0.42} />
+                      <ellipse
+                        cx={-0.09}
+                        cy={-0.13}
+                        rx={0.11}
+                        ry={0.068}
+                        fill="#ffffff"
+                        opacity={0.85}
+                        transform="rotate(-28 -0.09 -0.13)"
+                      />
+                      <circle r={PIECE_R} fill="none" stroke={mid} strokeOpacity={0.35} strokeWidth={0.02} />
+                    </>
+                  )}
+                </g>
               </g>
             </g>
           );
