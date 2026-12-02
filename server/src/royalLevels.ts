@@ -460,6 +460,8 @@ export interface RoyalStateView {
   nextRewards: ReturnType<typeof serializeRoyalReward>[];
   /** Every active level's rewards, so the ladder shows what each one pays. */
   levelRewards: { level: number; rewards: ReturnType<typeof serializeRoyalReward>[] }[];
+  /** «الدخوليات الملكية»: the exclusive room entry each level unlocks. */
+  levelEntries: { id: string; level: number; name: string; design: string | null; rarity: string; owned: boolean; equipped: boolean }[];
   /** Delivered rewards — the member's reward log (nothing here is unpaid). */
   claims: ReturnType<typeof serializeClaim>[];
   vault: Awaited<ReturnType<typeof royalVault>>;
@@ -492,6 +494,7 @@ export async function royalState(userId: string): Promise<RoyalStateView> {
     idRows,
     rewardRows,
     reached,
+    levelEntryRows,
   ] = await Promise.all([
     getRoyalLevels(),
     getRoyalPrivileges(),
@@ -539,6 +542,25 @@ export async function royalState(userId: string): Promise<RoyalStateView> {
     one<{ at: string | null }>(
       `SELECT min(created_at) AS at FROM royal_level_history WHERE user_id = $1 AND level >= $2`,
       [userId, state.level]
+    ),
+    q<{
+      id: string;
+      level: number;
+      name: string;
+      design: string | null;
+      rarity: string;
+      owned: boolean;
+      equipped: boolean;
+    }>(
+      `SELECT f.id, f.royal_level AS level, f.name, f.design, f.rarity,
+              (uaf.user_id IS NOT NULL) AS owned,
+              EXISTS (SELECT 1 FROM user_cosmetics uc
+                       WHERE uc.user_id = $1 AND uc.category = 'entry' AND uc.item_id = f.id) AS equipped
+         FROM avatar_frames f
+         LEFT JOIN user_avatar_frames uaf ON uaf.user_id = $1 AND uaf.frame_id = f.id
+        WHERE f.category = 'entry' AND f.royal_level IS NOT NULL AND f.is_active = true
+        ORDER BY f.royal_level`,
+      [userId]
     ),
   ]);
 
@@ -635,6 +657,15 @@ export async function royalState(userId: string): Promise<RoyalStateView> {
     levelRewards: levels
       .filter((row) => row.is_active)
       .map((row) => ({ level: Number(row.level), rewards: grouped.get(Number(row.level)) ?? [] })),
+    levelEntries: levelEntryRows.map((row) => ({
+      id: row.id,
+      level: Number(row.level),
+      name: row.name,
+      design: row.design,
+      rarity: row.rarity,
+      owned: Boolean(row.owned),
+      equipped: Boolean(row.equipped),
+    })),
     claims: claimRows.map(serializeClaim),
     vault,
     idHistory: idRows.map((row) => ({

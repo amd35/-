@@ -7,6 +7,7 @@
 import type { CSSProperties } from 'react';
 import { assetUrl } from '../lib/api';
 import { AdminBubbleDecor, AdminRoyalEntry, AdminRoyalNameCard, adminLabel, isAdminDesign } from './AdminRoyal';
+import { RoyalLevelEntry } from './looks/RoyalLevelEntry';
 import { VipEntryScene } from './looks/VipEntryScene';
 
 export interface CosmeticInfo {
@@ -173,6 +174,14 @@ export function EntryBanner({
   // row supplies its name and the design its stars (vip-1 … vip-5).
   if (cosmetic.design?.startsWith('vip-')) {
     return <VipEntryScene name={cosmetic.name || name} stars={Number(cosmetic.design.slice(4)) || 5} />;
+  }
+  // «الدخوليات الملكية 1–50»: one arrival scene per royal level, the design
+  // number is the level the member reached.
+  if (cosmetic.design?.startsWith('royal-')) {
+    const level = Number(cosmetic.design.slice(6));
+    if (level >= 1 && level <= 50) {
+      return <RoyalLevelEntry level={level} name={cosmetic.name || name} label={label} />;
+    }
   }
   return (
     <div className={`entry-banner entry-banner${suffix(cosmetic.design)}`}>

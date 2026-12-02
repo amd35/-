@@ -28,6 +28,8 @@ interface FrameItem {
   equipped: boolean;
   description: string;
   tier: string;
+  /** Royal level that unlocks an exclusive entry. */
+  royalLevel?: number | null;
   mediaType: 'design' | 'image' | 'video';
   videoUrl: string | null;
   videoPosterUrl: string | null;
@@ -337,6 +339,10 @@ export default function Frames() {
                     <>
                       <Icon name="coins" size={13} /> {formatCoins(frame.price)}
                     </>
+                  ) : frame.tier === 'exclusive' ? (
+                    <span className="pill rarity-vip" style={{ fontSize: 10 }}>
+                      حصري
+                    </span>
                   ) : (
                     <span className="pill pill-green" style={{ fontSize: 10 }}>
                       {t('freeFrame')}
@@ -351,6 +357,10 @@ export default function Frames() {
                   ) : frame.owned ? (
                     <button className="btn btn-primary btn-xs grow" disabled={busyId === frame.id} onClick={() => void equip(frame)}>
                       {t('equip')}
+                    </button>
+                  ) : frame.tier === 'exclusive' ? (
+                    <button className="btn btn-outline btn-xs grow" disabled>
+                      {frame.royalLevel ? `يفتح في المستوى الملكي ${frame.royalLevel}` : 'يُمنح من الإدارة'}
                     </button>
                   ) : (
                     <button
@@ -413,6 +423,13 @@ export default function Frames() {
               <button className="btn btn-primary btn-block" onClick={() => void equip(tryFrame).then(() => setTryFrame(null))}>
                 {t('equip')}
               </button>
+            ) : tryFrame.tier === 'exclusive' ? (
+              <span className="pill rarity-vip">
+                <Icon name="lock" size={11} />{' '}
+                {tryFrame.royalLevel
+                  ? `يفتح في المستوى الملكي ${tryFrame.royalLevel}`
+                  : 'يُمنح من الإدارة'}
+              </span>
             ) : (
               <>
                 {tryFrame.minVip > 0 ? (

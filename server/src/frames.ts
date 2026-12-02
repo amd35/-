@@ -55,6 +55,8 @@ export interface FrameRow {
   video_loop?: boolean;
   video_sound?: boolean;
   tier?: string;
+  /** Royal level that unlocks an exclusive entry (null for every other item). */
+  royal_level?: number | null;
 }
 
 export interface FrameCatalogItem {
@@ -77,6 +79,7 @@ export interface FrameCatalogItem {
   adminRank: string | null;
   description: string;
   tier: string;
+  royalLevel: number | null;
   mediaType: 'design' | 'image' | 'video';
   videoUrl: string | null;
   videoPosterUrl: string | null;
@@ -109,6 +112,7 @@ export function serializeFrame(row: FrameRow): Omit<FrameCatalogItem, 'owned' | 
     adminRank: row.admin_rank ?? null,
     description: row.description ?? '',
     tier: row.tier ?? (Number(row.price) > 0 ? 'purchasable' : 'free'),
+    royalLevel: row.royal_level === undefined || row.royal_level === null ? null : Number(row.royal_level),
     mediaType: row.kind === 'video' ? 'video' : row.kind === 'image' ? 'image' : 'design',
     videoUrl: row.video_url ?? null,
     videoPosterUrl: row.video_poster_url ?? null,
@@ -147,7 +151,7 @@ export async function ownsFrame(userId: string, frameId: string): Promise<boolea
 const CATALOG_SELECT = `
   SELECT f.id, f.slug, f.name, f.name_en, f.kind, f.design, f.image_url, f.price, f.rarity,
          f.duration_days, f.is_rare, f.is_active, f.sort_order, f.category, f.min_vip,
-         f.admin_only, f.admin_rank, f.description, f.tier,
+         f.admin_only, f.admin_rank, f.description, f.tier, f.royal_level,
          f.video_url, f.video_poster_url, f.video_duration_seconds, f.video_loop, f.video_sound,
          (uaf.user_id IS NOT NULL) AS owned,
          uaf.expires_at AS owned_expires_at,

@@ -16213,6 +16213,28 @@ button.ad-hit {
   object-fit: cover;
 }
 
+/* «دخولية المستوى» chip — previews that level's royal entry. */
+.royal-level-entry {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-family: inherit;
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+  color: #e8d6ff;
+  border: 1px solid rgba(176, 107, 255, 0.42);
+  background: rgba(176, 107, 255, 0.14);
+}
+
+.royal-level-entry.is-on {
+  color: #1a0a24;
+  border-color: #ffd75e;
+  background: linear-gradient(180deg, #ffe9a8, #ffcf40);
+}
+
 .royal-level-side {
   display: flex;
   flex-direction: column;

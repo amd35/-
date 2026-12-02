@@ -2,10 +2,11 @@ import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api, assetUrl } from '../lib/api';
 import { useAuth } from '../lib/auth';
-import { Avatar, formatCoins, Icon, Spinner, useToast } from '../lib/ui';
+import { Avatar, formatCoins, Icon, Sheet, Spinner, useToast } from '../lib/ui';
 import { AppShell } from '../components/AppShell';
 import { RoyalLevelBadge } from '../components/profile/RoyalLevelBadge';
 import { RoyalVault, type RoyalVaultData } from '../components/royal/RoyalVault';
+import { CosmeticPreview } from '../components/Cosmetics';
 import { PalaceEmperorCard, RoyalPalaceSheet } from '../components/royal/RoyalPalaceSheet';
 
 interface RoyalLevelInfo {
@@ -75,6 +76,15 @@ interface RoyalState {
   currentRewards: RoyalReward[];
   nextRewards: RoyalReward[];
   levelRewards: { level: number; rewards: RoyalReward[] }[];
+  levelEntries: {
+    id: string;
+    level: number;
+    name: string;
+    design: string | null;
+    rarity: string;
+    owned: boolean;
+    equipped: boolean;
+  }[];
   claims: RoyalClaim[];
   vault: RoyalVaultData;
   idHistory: {
@@ -194,6 +204,7 @@ export default function Royal() {
   const [busy, setBusy] = useState(false);
   const [vaultOpen, setVaultOpen] = useState(false);
   const [palaceUser, setPalaceUser] = useState<string | null>(null);
+  const [entryPreview, setEntryPreview] = useState<RoyalState['levelEntries'][number] | null>(null);
 
   const load = useCallback(async () => {
     const [nextState, nextHall] = await Promise.all([
@@ -437,6 +448,7 @@ export default function Royal() {
               const rowPrivs = state.privileges.filter((item) => item.level === row.level);
               const rowGifts = state.levelGifts.filter((gift) => gift.minRoyalLevel === row.level);
               const rowRewards = rewardMap.get(row.level) ?? [];
+              const rowEntry = state.levelEntries.find((item) => item.level === row.level);
               return (
                 <div
                   key={row.level}
@@ -452,8 +464,17 @@ export default function Royal() {
                       <span className="tiny muted">{row.titleAr}</span>
                     ) : null}
                     <RewardChips rewards={rowRewards} compact />
-                    {rowPrivs.length || rowGifts.length ? (
+                    {rowPrivs.length || rowGifts.length || rowEntry ? (
                       <span className="royal-level-chips">
+                        {rowEntry ? (
+                          <button
+                            type="button"
+                            className={`royal-level-entry${rowEntry.equipped ? ' is-on' : ''}`}
+                            onClick={() => setEntryPreview(rowEntry)}
+                          >
+                            <Icon name="play" size={11} /> دخولية المستوى
+                          </button>
+                        ) : null}
                         {rowPrivs.map((item) => (
                           <span key={item.key} className="royal-level-chip">
                             <Icon name={PRIV_ICONS[item.kind] ?? 'star'} size={11} /> {item.nameAr}
@@ -634,6 +655,35 @@ export default function Royal() {
         onClose={() => setPalaceUser(null)}
         userId={palaceUser}
       />
+      <Sheet
+        open={Boolean(entryPreview)}
+        onClose={() => setEntryPreview(null)}
+        title={entryPreview?.name}
+        center
+      >
+        {entryPreview ? (
+          <div className="stack center-col" style={{ gap: 12 }}>
+            <CosmeticPreview
+              cosmetic={{
+                id: entryPreview.id,
+                design: entryPreview.design,
+                kind: 'design',
+                imageUrl: null,
+                rarity: entryPreview.rarity,
+                name: entryPreview.name,
+              }}
+              category="entry"
+              sampleName={me?.user.displayName ?? 'أنت'}
+            />
+            <span className="tiny muted">تظهر بملء الشاشة عند دخولك الغرفة</span>
+            {entryPreview.owned ? (
+              <span className="pill pill-green">تملكها — المستوى {entryPreview.level}</span>
+            ) : (
+              <span className="pill rarity-vip">تُفتح في المستوى الملكي {entryPreview.level}</span>
+            )}
+          </div>
+        ) : null}
+      </Sheet>
     </AppShell>
   );
 }

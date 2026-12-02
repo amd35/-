@@ -3197,3 +3197,142 @@ SELECT * FROM (VALUES
   ('badge-vip-gold',     'وسام VIP الذهبي','Gold VIP Badge','design', 'gold', 0, 'vip',  0, false, 10, 'badge',      'وسام ذهبي بجانب اسمك',               'free')
 ) AS seed(slug, name, name_en, kind, design, price, rarity, duration_days, is_rare, sort_order, category, description, tier)
 ON CONFLICT (slug) DO NOTHING;
+
+-- ============================================================================
+-- «الدخوليات الملكية 1–50» — one exclusive room entry per royal level
+-- ----------------------------------------------------------------------------
+-- Each level of the royal ladder owns its own arrival scene. The catalog row is
+-- the single source (category = 'entry', design = 'royal-<level>', royal_level
+-- = the level that unlocks it); the client draws the scene from that number, so
+-- all fifty stay razor sharp without downloading a single video.
+-- The entries are `exclusive`: they are granted by the ladder, never sold.
+-- ============================================================================
+ALTER TABLE avatar_frames ADD COLUMN IF NOT EXISTS royal_level integer;
+CREATE INDEX IF NOT EXISTS avatar_frames_royal_level_idx
+  ON avatar_frames (royal_level) WHERE royal_level IS NOT NULL;
+
+INSERT INTO avatar_frames
+  (slug, name, name_en, kind, design, price, rarity, duration_days, is_rare,
+   sort_order, category, description, tier, royal_level, is_active)
+SELECT
+  'royal-entry-' || rl.level,
+  'دخولية ' || rl.name_ar,
+  'Royal Entry ' || rl.level,
+  'design',
+  'royal-' || rl.level,
+  0, 'vip', 0, true,
+  1000 + rl.level,
+  'entry',
+  'دخولية ملكية حصرية تفتح في المستوى ' || rl.level || ' — تُمنح تلقائياً ولا تُشترى',
+  'exclusive',
+  rl.level,
+  true
+FROM royal_levels rl
+ON CONFLICT (slug) DO NOTHING;
+
+-- Everyone already on the ladder owns every entry up to their level (permanent).
+INSERT INTO user_avatar_frames (user_id, frame_id)
+SELECT s.user_id, f.id
+  FROM user_royal_state s
+  JOIN avatar_frames f ON f.royal_level IS NOT NULL AND f.royal_level <= s.level
+ WHERE s.level >= 1
+ON CONFLICT (user_id, frame_id) DO NOTHING;
+
+-- ... and wears the entry of their current level unless they chose another look.
+INSERT INTO user_cosmetics (user_id, category, item_id)
+SELECT s.user_id, 'entry', f.id
+  FROM user_royal_state s
+  JOIN avatar_frames f ON f.category = 'entry' AND f.royal_level = s.level
+ WHERE s.level >= 1
+   AND NOT EXISTS (
+     SELECT 1 FROM user_cosmetics uc WHERE uc.user_id = s.user_id AND uc.category = 'entry'
+   )
+ON CONFLICT (user_id, category) DO NOTHING;
+
+-- A royal entry already worn follows the level up; a look the member picked stays.
+UPDATE user_cosmetics uc
+   SET item_id = up.id, equipped_at = now()
+  FROM user_royal_state s, avatar_frames up, avatar_frames cur
+ WHERE uc.user_id = s.user_id
+   AND uc.category = 'entry'
+   AND up.category = 'entry' AND up.royal_level = s.level
+   AND cur.id = uc.item_id
+   AND cur.royal_level IS NOT NULL
+   AND cur.royal_level < s.level;
+
+-- The ladder hands the entries out itself: whenever a member's royal level is
+-- created or changes, the trigger grants every entry up to that level and moves
+-- the worn one up (a look the member chose on purpose is never replaced).
+CREATE OR REPLACE FUNCTION grant_royal_entries() RETURNS trigger AS $$
+BEGIN
+  IF NEW.level >= 1 THEN
+    INSERT INTO user_avatar_frames (user_id, frame_id)
+    SELECT NEW.user_id, f.id FROM avatar_frames f
+     WHERE f.royal_level IS NOT NULL AND f.royal_level <= NEW.level
+    ON CONFLICT (user_id, frame_id) DO NOTHING;
+
+    INSERT INTO user_cosmetics (user_id, category, item_id)
+    SELECT NEW.user_id, 'entry', f.id FROM avatar_frames f
+     WHERE f.category = 'entry' AND f.royal_level = NEW.level
+    ON CONFLICT (user_id, category) DO NOTHING;
+
+    UPDATE user_cosmetics uc
+       SET item_id = up.id, equipped_at = now()
+      FROM avatar_frames up, avatar_frames cur
+     WHERE uc.user_id = NEW.user_id AND uc.category = 'entry'
+       AND up.category = 'entry' AND up.royal_level = NEW.level
+       AND cur.id = uc.item_id
+       AND cur.royal_level IS NOT NULL AND cur.royal_level < NEW.level;
+  END IF;
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+DROP TRIGGER IF EXISTS royal_entries_grant ON user_royal_state;
+CREATE TRIGGER royal_entries_grant
+  AFTER INSERT OR UPDATE OF level ON user_royal_state
+  FOR EACH ROW EXECUTE FUNCTION grant_royal_entries();
+
+-- A brand-new account is level 1 on the ladder, so it receives the level-1 royal
+-- entry the moment it is created (no royal state row is forced here: the ladder
+-- still creates that lazily, exactly as before). Bots stay out of the ladder.
+CREATE OR REPLACE FUNCTION grant_start_royal_entry() RETURNS trigger AS $$
+BEGIN
+  IF NOT NEW.is_bot THEN
+    INSERT INTO user_avatar_frames (user_id, frame_id)
+    SELECT NEW.id, f.id FROM avatar_frames f
+     WHERE f.category = 'entry' AND f.royal_level = 1
+    ON CONFLICT (user_id, frame_id) DO NOTHING;
+
+    INSERT INTO user_cosmetics (user_id, category, item_id)
+    SELECT NEW.id, 'entry', f.id FROM avatar_frames f
+     WHERE f.category = 'entry' AND f.royal_level = 1
+       AND NOT EXISTS (
+         SELECT 1 FROM user_cosmetics uc WHERE uc.user_id = NEW.id AND uc.category = 'entry'
+       )
+    ON CONFLICT (user_id, category) DO NOTHING;
+  END IF;
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+DROP TRIGGER IF EXISTS users_royal_entry ON users;
+CREATE TRIGGER users_royal_entry
+  AFTER INSERT ON users
+  FOR EACH ROW EXECUTE FUNCTION grant_start_royal_entry();
+
+-- One-time backfill: every existing member who wears no entry at all gets the
+-- level-1 one (the level trigger handles everyone above level 1).
+INSERT INTO user_avatar_frames (user_id, frame_id)
+SELECT u.id, f.id FROM users u
+  JOIN avatar_frames f ON f.category = 'entry' AND f.royal_level = 1
+ WHERE NOT u.is_bot
+   AND NOT EXISTS (SELECT 1 FROM user_cosmetics uc WHERE uc.user_id = u.id AND uc.category = 'entry')
+ON CONFLICT (user_id, frame_id) DO NOTHING;
+
+INSERT INTO user_cosmetics (user_id, category, item_id)
+SELECT u.id, 'entry', f.id FROM users u
+  JOIN avatar_frames f ON f.category = 'entry' AND f.royal_level = 1
+ WHERE NOT u.is_bot
+   AND NOT EXISTS (SELECT 1 FROM user_cosmetics uc WHERE uc.user_id = u.id AND uc.category = 'entry')
+ON CONFLICT (user_id, category) DO NOTHING;

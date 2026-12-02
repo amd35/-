@@ -725,3 +725,29 @@
 - Verified in the preview at the mobile viewport: the General Admin video entry plays full screen in a room
   (real `<video>`, caption «دخولية الادمن العام»), a rank entry renders the scene with its own name and five
   stars, and the API reports each ranked account wearing its rank's entry.
+
+## «دخوليات المستويات الملكية 1–50» (royal level entries)
+- Fifty `avatar_frames` rows, one per royal level: `slug = royal-entry-<n>`, `category = 'entry'`,
+  `kind = 'design'`, `design = 'royal-<n>'`, `royal_level = n`, `tier = 'exclusive'`, price 0,
+  `sort_order = 1000 + n`. The row's `name` comes from `royal_levels.name_ar` (`دخولية كونت`, `دخولية أمير`…),
+  so renaming a level in the admin panel never breaks the entry. Seeded `ON CONFLICT (slug) DO NOTHING`.
+- They are vector scenes, not videos: `web/src/components/looks/RoyalLevelEntry.tsx` (+ styles appended to
+  `web/src/vipEntry.css`) draws the arch, the level medallion and a crown that grows with the band
+  (bronze 1–9, emerald 10–19, sapphire 20–29, violet 30–39, neon pink 40–49, imperial gold 50).
+  `EntryBanner` in `web/src/components/Cosmetics.tsx` routes `design LIKE 'royal-%'` to it, so the room entry,
+  the profile entry and every store preview use the same scene.
+- Granting is the ladder's own job, in SQL: the trigger `royal_entries_grant` on `user_royal_state`
+  (`AFTER INSERT OR UPDATE OF level`) hands the member every entry up to their level (`user_avatar_frames`)
+  and moves the worn one up (`user_cosmetics`); a worn entry that is **not** a royal one (a bought look or a
+  rank entry) is never replaced. `users_royal_entry` on `users` grants the level-1 entry at signup, and the
+  boot backfill in `schema.sql` covers accounts created before this feature. Bots are skipped.
+- `tier = 'exclusive'` means grant-only: `POST /api/frames/:id/buy` answers `403 exclusive_item`, and the
+  looks center (`web/src/pages/Frames.tsx`) shows «حصري» plus a disabled «يفتح في المستوى الملكي N» instead of
+  a buy button (`royalLevel` is part of the catalog payload in `server/src/frames.ts`).
+- `GET /api/royal` returns `levelEntries`; the levels page shows a «دخولية المستوى» chip per level that opens
+  the scene in a `Sheet`. Do not mount `LookEntryOverlay` directly inside the page: `.app-shell` carries a
+  backdrop-filter/transform, so a `position: fixed` child anchors to it and paints under the page content —
+  `Sheet` is rendered at the document root for exactly that reason.
+- Verified: signup grants entry 1, raising the level (7 → 33) grants every entry up to it and re-wears the
+  current one, the scenes render at the right level/tint (1, 7, 20, 33, 40, 50), the preview sheet opens for
+  all 50 levels, `src/tests/royal.ts` 67/67 and `src/tests/e2e.ts` 88/88 still pass.
