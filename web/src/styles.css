@@ -421,6 +421,17 @@ p {
   object-fit: cover;
 }
 
+/* Every member picture opens that member's profile. */
+.avatar-link,
+.avatar-wrap.avatar-link {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.avatar-link:active {
+  transform: scale(0.96);
+}
+
 .avatar-sm {
   width: 34px;
   height: 34px;
@@ -17255,14 +17266,13 @@ button.ad-hit {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 1px 8px;
+  padding: 0 2px;
+  border: 0;
   border-radius: 999px;
-  background: radial-gradient(120% 140% at 0% 50%, rgba(255, 215, 94, 0.22), rgba(26, 4, 40, 0.72) 62%);
-  border: 1px solid rgba(255, 215, 94, 0.45);
+  background: none;
   color: #ffe9a8;
   font-size: 9px;
   cursor: pointer;
-  box-shadow: 0 0 10px rgba(255, 215, 94, 0.25), inset 0 0 8px rgba(255, 79, 163, 0.16);
   -webkit-tap-highlight-color: transparent;
 }
 

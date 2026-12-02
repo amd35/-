@@ -17,6 +17,7 @@ export function RoomChatPanel({
   onSend,
   onDelete,
   onClear,
+  onOpenUser,
 }: {
   open: boolean;
   onClose: () => void;
@@ -30,6 +31,8 @@ export function RoomChatPanel({
   onSend: (body: string, announcement: boolean) => Promise<boolean>;
   onDelete: (messageId: string) => void;
   onClear: () => void;
+  /** Tapping a sender's picture opens that member's profile card. */
+  onOpenUser?: (userId: string) => void;
 }) {
   const [draft, setDraft] = useState('');
   const [announce, setAnnounce] = useState(false);
@@ -90,7 +93,11 @@ export function RoomChatPanel({
                   isAdmin ? ' room-msg-admin' : ''
                 }${message.isAnnouncement ? ' room-msg-announce' : ''}`}
               >
-                <Avatar user={{ displayName: message.displayName, avatarUrl: message.avatarUrl }} size={30} />
+                <Avatar
+                  user={{ displayName: message.displayName, avatarUrl: message.avatarUrl }}
+                  size={30}
+                  onOpen={onOpenUser ? () => onOpenUser(message.userId) : undefined}
+                />
                 <div className="room-chat-copy">
                   <span className="room-chat-name">
                     {message.rank ? <RankBadge rank={message.rank} size={12} /> : null}

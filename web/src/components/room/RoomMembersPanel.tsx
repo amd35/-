@@ -42,6 +42,7 @@ export function RoomMembersPanel({
   onSetRole,
   onRemove,
   onOpenStore,
+  onOpenUser,
 }: {
   open: boolean;
   onClose: () => void;
@@ -61,6 +62,8 @@ export function RoomMembersPanel({
   onSetRole: (userId: string, role: 'admin' | 'supervisor' | null) => void;
   onRemove: (userId: string) => void;
   onOpenStore: () => void;
+  /** Tapping a picture opens that member's profile card. */
+  onOpenUser?: (userId: string) => void;
 }) {
   const full = capacity.count >= capacity.limit;
   const percent = Math.min(100, Math.round((capacity.count / Math.max(1, capacity.limit)) * 100));
@@ -127,6 +130,7 @@ export function RoomMembersPanel({
               <Avatar
                 user={{ displayName: member.displayName, avatarUrl: member.avatarUrl, online: member.online }}
                 size={34}
+                onOpen={onOpenUser ? () => onOpenUser(member.id) : undefined}
               />
               <span className="room-panel-copy">
                 <b>{member.displayName}</b>
@@ -171,6 +175,7 @@ export function RoomMembersPanel({
             <Avatar
               user={{ displayName: visitor.displayName, avatarUrl: visitor.avatarUrl, online: true }}
               size={34}
+              onOpen={onOpenUser ? () => onOpenUser(visitor.id) : undefined}
             />
             <span className="room-panel-copy">
               <b>{visitor.displayName}</b>

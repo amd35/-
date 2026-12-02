@@ -15,10 +15,6 @@ export function RoomHeader({
   code,
   avatar,
   level,
-  levelXp,
-  levelXpFloor,
-  levelXpNext,
-  micSlots,
   onBack,
   onIdentity,
   onMore,
@@ -61,20 +57,6 @@ export function RoomHeader({
   onOpenCup?: () => void;
 }) {
   const photo = avatar && /^(https?:|\/uploads\/)/.test(avatar) ? assetUrl(avatar) : null;
-  const levelPercent =
-    levelXpNext == null
-      ? 100
-      : Math.max(
-          0,
-          Math.min(
-            100,
-            Math.round(
-              ((Number(levelXp ?? 0) - Number(levelXpFloor ?? 0)) /
-                Math.max(1, levelXpNext - Number(levelXpFloor ?? 0))) *
-                100
-            )
-          )
-        );
 
   return (
     <header className="room-top">
@@ -140,7 +122,12 @@ export function RoomHeader({
           </span>
           <span className="rt-id">ID: {code}</span>
         </button>
-        <button type="button" className="rt-cup" onClick={onOpenCup} aria-label="كأس الغرفة">
+        <button
+          type="button"
+          className="rt-cup"
+          onClick={onOpenCup}
+          aria-label={rankLabel ? `كأس الغرفة — ${rankLabel}` : 'كأس الغرفة'}
+        >
           <span className="rt-cup-art" aria-hidden="true">🏆</span>
           {typeof cupDiamonds === 'number' ? (
             <span className="rt-cup-diamonds" dir="ltr">
@@ -148,15 +135,6 @@ export function RoomHeader({
               <b>{formatCoinsCompact(cupDiamonds)}</b>
             </span>
           ) : null}
-          <b>{rankLabel ?? `${level ?? 1}`}</b>
-          {levelXpNext == null ? (
-            <span className="rt-trophy-xp">أعلى مستوى</span>
-          ) : (
-            <span className="rt-trophy-bar" aria-hidden="true">
-              <i style={{ width: `${levelPercent}%` }} />
-            </span>
-          )}
-          {micSlots ? <span className="rt-trophy-xp">{micSlots} مايك</span> : null}
         </button>
       </div>
     </header>

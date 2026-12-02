@@ -63,7 +63,7 @@ router.get(
       `SELECT c.id, c.last_message_at,
               peer.id AS peer_id, peer.username AS peer_username, peer.display_name AS peer_name,
               peer.avatar_url AS peer_avatar, peer.last_seen_at AS peer_last_seen, peer.level AS peer_level,
-              peer.gender AS peer_gender, peer.is_support AS peer_is_support,
+              peer.gender AS peer_gender, peer.is_support AS peer_is_support, peer.is_bot AS peer_is_bot,
               ${FRAME_FIELDS},
               ${RANK_FIELDS}, ${VIP_FIELDS},
               lm.body AS last_body, lm.type AS last_type, lm.sender_id AS last_sender,
@@ -104,6 +104,7 @@ router.get(
           online: isOnline(row.peer_id),
           lastSeenAt: row.peer_last_seen,
           isSupport: Boolean(row.peer_is_support),
+          isBot: Boolean(row.peer_is_bot),
         },
         lastMessage: row.last_at
           ? {

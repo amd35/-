@@ -7,9 +7,12 @@ import {
   useRef,
   useState,
   type CSSProperties,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type MouseEvent as ReactMouseEvent,
   type ReactNode,
 } from 'react';
 import { createPortal } from 'react-dom';
+import { useNavigate } from 'react-router-dom';
 import { visibleInterval } from './timers';
 import { assetUrl } from './api';
 import { AvatarFrame, type FrameInfo } from '../components/AvatarFrame';
@@ -409,6 +412,8 @@ export function Avatar({
   user,
   size = 46,
   className = '',
+  id,
+  onOpen,
 }: {
   user: {
     displayName?: string | null;
@@ -418,15 +423,41 @@ export function Avatar({
   } | null;
   size?: number;
   className?: string;
+  /** The member's id: tapping the picture opens that member's profile. */
+  id?: string | null;
+  /** Custom tap action (a room passes the quick profile card here). */
+  onOpen?: () => void;
 }) {
+  const navigate = useNavigate();
   const name = user?.displayName || '?';
   const initial = name.trim().charAt(0).toUpperCase() || '?';
   const hash = [...name].reduce((acc, char) => acc + char.charCodeAt(0), 0);
   const gradient = GRADIENTS[hash % GRADIENTS.length];
+  // Every member's picture is a tap target for their profile.
+  const target = onOpen ?? (id ? () => navigate(`/u/${id}`) : undefined);
+  const tapProps = target
+    ? {
+        role: 'button' as const,
+        tabIndex: 0,
+        'aria-label': `ملف ${name}`,
+        onClick: (event: ReactMouseEvent) => {
+          event.preventDefault();
+          event.stopPropagation();
+          target();
+        },
+        onKeyDown: (event: ReactKeyboardEvent) => {
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            target();
+          }
+        },
+      }
+    : {};
   const avatar = (
     <div
-      className={`avatar ${className}`}
+      className={`avatar ${className}${target ? ' avatar-link' : ''}`}
       style={{ width: size, height: size, background: user?.avatarUrl ? undefined : gradient, fontSize: size * 0.38 }}
+      {...(user?.frame ? {} : tapProps)}
     >
       {user?.avatarUrl ? (
         <img src={assetUrl(user.avatarUrl)} alt={name} loading="lazy" decoding="async" />
@@ -438,7 +469,7 @@ export function Avatar({
   );
   if (!user?.frame) return avatar;
   return (
-    <div className="avatar-wrap" style={{ width: size, height: size }}>
+    <div className="avatar-wrap" style={{ width: size, height: size }} {...tapProps}>
       {avatar}
       <AvatarFrame frame={user.frame} />
     </div>

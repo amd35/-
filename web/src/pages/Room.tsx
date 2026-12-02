@@ -1408,6 +1408,10 @@ export default function Room() {
             onSend={sendMessage}
             onDelete={(messageId) => void deleteMessage(messageId)}
             onClear={() => void clearMessages()}
+            onOpenUser={(userId) => {
+              setPanel(null);
+              setProfileUserId(userId);
+            }}
           />
           <RoomMembersPanel
             open={panel === 'members'}
@@ -1432,6 +1436,10 @@ export default function Room() {
             onOpenStore={() => {
               setPanel(null);
               void openStore();
+            }}
+            onOpenUser={(userId) => {
+              setPanel(null);
+              setProfileUserId(userId);
             }}
           />
           <RoomStoreSheet

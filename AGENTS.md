@@ -761,9 +761,10 @@
   power · ⋯ (كل الأدوات) · back · add friend · Yalla Phone mark, then the room pill
   (level, name, crown, picture, ID) and the trophy/rank line.
 - «كأس الغرفة» is that trophy line (`.rt-cup`): it is the room's **only** cup — the old floating
-  chalice on the stage is gone. It shows the room's diamond total beside the cup
-  (`formatCoinsCompact`, e.g. `778.21B`, gold/ice gradient) plus the rank, the level bar and the seat
-  count, and tapping it opens the cup sheet. `RoomCup` renders the sheet only (controlled `open` /
+  chalice on the stage is gone. It shows **only** the cup and the room's diamond total beside it
+  (`formatCoinsCompact`, e.g. `778.21B`, gold/ice gradient) on a transparent frame (no pill, border or
+  shadow) — the rank, the level bar and the seat count are not drawn there, they live in the sheet it
+  opens. `RoomCup` renders the sheet only (controlled `open` /
   `onOpenChange`, `onSummary` feeds the header total); the open state and the total live in `Room.tsx`.
 - `RoomToolsSheet` holds **every** room property in one sheet opened from ⋯ (YouTube, music, games, multiplayer,
   billiards, betting games, room settings, room management, members, upgrade, mic switcher, families, invite,
@@ -782,6 +783,11 @@
 - The dock (`RoomBottomBar`) is الهدايا · الألعاب · صندوق الرسائل · إرسال · المايك · الصوت, also `direction: ltr`.
   The mic moved here from the top bar (same `micButton` handler: take/leave a seat, mute while seated); the
   message box posts to the room thread through the same `sendMessage` the chat panel uses.
+- Every member picture is a profile tap target: `Avatar` (`lib/ui.tsx`) takes `id` (navigates to `/u/:id`)
+  or `onOpen` (the room passes its quick `UserProfileCard` and closes the open panel first). Chat-list
+  pictures pass the peer id, room chat/members pass `onOpen`. Bot and support rows pass neither — their
+  accounts have no profile page (`GET /users/:id` excludes them, and the conversation payload carries
+  `peer.isBot`).
 
 ## «غرفة مشاهدة يوتيوب» (synced watch room)
 - One video per room: `room_watch_state` (video_id, title, playing, position_seconds, set_by, updated_at).

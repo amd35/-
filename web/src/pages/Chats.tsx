@@ -34,6 +34,7 @@ interface Conversation {
     level?: number;
     vip?: VipInfo | null;
     isSupport?: boolean;
+    isBot?: boolean;
   };
   lastMessage: { body: string; type: string; attachmentUrl: string | null; mine: boolean; createdAt: string } | null;
 }
@@ -128,6 +129,7 @@ export default function Chats() {
               >
                 <Avatar
                   user={{ ...conversation.peer, online: online.has(conversation.peer.id) || conversation.peer.online }}
+                  id={conversation.peer.isBot || conversation.peer.isSupport ? null : conversation.peer.id}
                 />
                 <div className="row-main">
                   <div className="row-title name-with-rank">
@@ -183,7 +185,7 @@ export default function Chats() {
           <div className="list">
             {people.map((person) => (
               <div key={person.id} className="row" onClick={() => void openConversation(person.id)}>
-                <Avatar user={{ ...person, online: online.has(person.id) || person.online }} />
+                <Avatar user={{ ...person, online: online.has(person.id) || person.online }} id={person.id} />
                 <div className="row-main">
                   <div className="row-title">{person.displayName}</div>
                   <div className="row-sub">#{person.username}</div>
