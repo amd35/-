@@ -1,8 +1,6 @@
-import { Icon } from '../../lib/ui';
-
 /**
- * «لوحة الترحيب» و«إشعار الغرفة» — under the seats, exactly where the reference
- * puts them: the welcome card in the middle and the rules card on the right.
+ * «إشعار الغرفة» — the rules card under the seats.
+ * The «يلا فون دردشة - دخل الغرفة» welcome card was removed on request.
  */
 export const DEFAULT_ROOM_RULES = [
   'قوانين الرووم',
@@ -14,14 +12,10 @@ export const DEFAULT_ROOM_RULES = [
 ];
 
 export function RoomNoticeBoard({
-  roomName,
-  memberCount,
   rules,
   canManage,
   onEditRules,
 }: {
-  roomName: string;
-  memberCount: number;
   rules: string;
   canManage: boolean;
   onEditRules?: () => void;
@@ -33,21 +27,7 @@ export function RoomNoticeBoard({
   const items = list.length ? list : DEFAULT_ROOM_RULES;
 
   return (
-    <section className="room-notice" aria-label="ترحيب الغرفة وقوانينها">
-      <div className="room-welcome">
-        <header className="room-welcome-head">
-          <Icon name="users" size={15} />
-          <span>يلا فون دردشة - دخل الغرفة</span>
-        </header>
-        <p className="room-welcome-body">
-          <Icon name="volume" size={14} />
-          <span>
-            مرحباً بكم في غرفة {roomName}، يرجى احترام بعضكم البعض والالتزام بالقوانين 💗
-          </span>
-        </p>
-        <span className="room-welcome-count">{memberCount} عضو في الغرفة</span>
-      </div>
-
+    <section className="room-notice" aria-label="إشعار الغرفة">
       <div className="room-rules-card">
         <header className="room-rules-head">
           <span>إشعار الغرفة 👑</span>

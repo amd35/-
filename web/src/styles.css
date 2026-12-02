@@ -17547,7 +17547,7 @@ button.ad-hit {
 .room-notice {
   display: grid;
   direction: ltr;
-  grid-template-columns: 1.15fr 0.85fr;
+  grid-template-columns: 1fr;
   gap: 8px;
   padding: 0 1px;
 }

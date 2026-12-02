@@ -1317,8 +1317,6 @@ export default function Room() {
           </section>
 
           <RoomNoticeBoard
-            roomName={room.name}
-            memberCount={room.capacity.count}
             rules={room.rules}
             canManage={room.canManage}
             onEditRules={() => setPanel('settings')}

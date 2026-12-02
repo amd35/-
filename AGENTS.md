@@ -765,7 +765,7 @@
   gift-ads switch). There is no tools strip under the bar — keep the single list, do not duplicate it.
 - Seats stay the room's real seats (`room_mics`); the reference look is CSS only: purple glass orb, white mic,
   gold pedestal (`.seat-ring::after`) and the number pill on the orb. Two rows of five fill the same grid.
-- «لوحة الترحيب» + «إشعار الغرفة» are `RoomNoticeBoard`; the rules are `rooms.rules`, one per line, written by
+- «إشعار الغرفة» is `RoomNoticeBoard` (the «يلا فون دردشة - دخل الغرفة» welcome card was removed); the rules are `rooms.rules`, one per line, written by
   management in the room settings (`POST /rooms/:id/settings { rules }`). Empty → the reference's six defaults.
 - The dock (`RoomBottomBar`) is الهدايا · الألعاب · صندوق الرسائل · إرسال · المايك · الصوت, also `direction: ltr`.
   The mic moved here from the top bar (same `micButton` handler: take/leave a seat, mute while seated); the
