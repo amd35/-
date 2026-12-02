@@ -65,8 +65,10 @@ interface RoyalState {
     minRoyalLevel: number;
   }[];
   totals: { recharge: number; consumption: number; total: number };
+  calcMode: 'combined' | 'separate';
   progress: number;
   remaining: number;
+  nextNeeds: { recharge: number; consumption: number; total: number } | null;
   privileges: RoyalPrivilege[];
   history: { id: string; level: number; previousLevel: number | null; source: string; createdAt: string }[];
   pendingRequest: { id: string; royalId: string; createdAt: string } | null;
@@ -286,9 +288,19 @@ export default function Royal() {
               />
             </div>
             {state.next ? (
-              <span className="tiny">
-                المستوى التالي: {state.next.nameAr} • يتبقى {formatCoins(state.remaining)} ماسة
-              </span>
+              state.calcMode === 'separate' &&
+              state.nextNeeds &&
+              (state.nextNeeds.recharge > 0 || state.nextNeeds.consumption > 0) ? (
+                <span className="tiny">
+                  المستوى التالي: {state.next.nameAr} • يتبقى{' '}
+                  {formatCoins(state.nextNeeds.recharge)} شحناً و{' '}
+                  {formatCoins(state.nextNeeds.consumption)} استهلاكاً
+                </span>
+              ) : (
+                <span className="tiny">
+                  المستوى التالي: {state.next.nameAr} • يتبقى {formatCoins(state.remaining)} ماسة
+                </span>
+              )
             ) : (
               <span className="tiny">وصلت لأعلى مستوى ملكي 🎉</span>
             )}

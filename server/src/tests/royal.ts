@@ -414,6 +414,124 @@ async function run(): Promise<void> {
   const mePersisted = await call('/auth/me', { token: relogin.data.token });
   ok(mePersisted.data.user.title === title.name, 'the worn title survives a new session');
 
+  section('Calculation mode (combined / separate) and the admin cycle window');
+  const modeUser = await register('m');
+  const overview = (await call('/admin/royal', { token: admin })).data;
+  const originalSettings = overview.settings;
+  const level2Before = overview.levels.find((row: any) => row.level === 2);
+
+  await call('/admin/royal/levels/2', {
+    method: 'PATCH',
+    token: admin,
+    body: { requiredRecharge: 1_000_000, requiredConsumption: 1_000_000 },
+  });
+  await call('/admin/royal/settings', {
+    method: 'PATCH',
+    token: admin,
+    body: { enabled: true, cycleDays: 30, mode: 'separate' },
+  });
+  await paidOrder(modeUser.id, 2_000_000);
+  const rechargeOnly = await royal(modeUser.token);
+  ok(
+    rechargeOnly.level === 1,
+    'separate mode: recharge alone does not unlock a level that also needs consumption',
+    rechargeOnly.level
+  );
+  const modeSend = (
+    await q<{ id: string }>(
+      `INSERT INTO gift_sends
+         (request_id, gift_id, sender_id, recipient_id, coins, gift_name, room_id, currency)
+       VALUES ($1, $2, $3, $4, 2000000, $5, $6, 'diamond')
+       RETURNING id`,
+      [`royal-mode-${stamp}`, gift.id, modeUser.id, alice.id, gift.name, roomId]
+    )
+  )[0];
+  await q(
+    `INSERT INTO transactions (user_id, type, amount, balance_before, balance_after, ref_type, ref_id)
+     VALUES ($1, 'gift_send', -2000000, 2000000, 0, 'gift_send', $2)`,
+    [modeUser.id, modeSend.id]
+  );
+  const bothMetrics = await royal(modeUser.token);
+  ok(bothMetrics.level >= 2, 'separate mode: both thresholds together unlock the level', bothMetrics.level);
+
+  // Restore the level-2 requirements and the stored calculation mode.
+  await call('/admin/royal/levels/2', {
+    method: 'PATCH',
+    token: admin,
+    body: {
+      requiredRecharge: level2Before?.requiredRecharge ?? 0,
+      requiredConsumption: level2Before?.requiredConsumption ?? 0,
+    },
+  });
+
+  // A member whose lifetime total qualifies level 5 but who did not recharge in
+  // the window must drop one level and must not be re-promoted by that total.
+  const holder = await register('h');
+  const level5 = overview.levels.find((row: any) => row.level === 5);
+  await q(
+    `INSERT INTO payment_orders (user_id, coins, amount, currency, provider, status, paid_at)
+     VALUES ($1, $2, 0, 'IQD', 'test', 'paid', now() - interval '60 days')`,
+    [holder.id, Number(level5.requiredDiamonds)]
+  );
+  const atFive = await royal(holder.token);
+  ok(atFive.level === 5, 'the lifetime total still qualifies the member for level 5', atFive.level);
+
+  const dates = (
+    await q<{ start: string; end: string; today: string }>(
+      `SELECT ((now() AT TIME ZONE 'Asia/Baghdad')::date - 40)::text AS start,
+              ((now() AT TIME ZONE 'Asia/Baghdad')::date - 1)::text AS end,
+              (now() AT TIME ZONE 'Asia/Baghdad')::date::text AS today`
+    )
+  )[0];
+  await call('/admin/royal/settings', {
+    method: 'PATCH',
+    token: admin,
+    body: {
+      enabled: true,
+      cycleDays: 30,
+      mode: 'combined',
+      cycleStart: dates.start,
+      cycleEnd: dates.end,
+    },
+  });
+  const windowCycle = await call('/admin/royal/run-cycle', { method: 'POST', token: admin });
+  ok(
+    windowCycle.status === 200 && windowCycle.data.reviewed >= 1,
+    'the admin-set window review ran',
+    windowCycle.data
+  );
+  const dropped = await royal(holder.token);
+  ok(
+    dropped.level === 4,
+    'without a recharge inside the window the member drops exactly one level',
+    dropped.level
+  );
+  const stillFour = await royal(holder.token);
+  ok(
+    stillFour.level === 4,
+    'a lifetime total alone never re-promotes the member after the drop',
+    stillFour.level
+  );
+  const advanced = (await call('/admin/royal', { token: admin })).data.settings;
+  ok(
+    advanced.cycleStart === dates.today,
+    'the admin window advanced to a new cycle after the review',
+    advanced
+  );
+
+  // Put the stored configuration back exactly as the suite found it.
+  await call('/admin/royal/settings', {
+    method: 'PATCH',
+    token: admin,
+    body: {
+      enabled: originalSettings.enabled,
+      cycleDays: originalSettings.cycleDays,
+      mode: originalSettings.mode,
+      cycleStart: originalSettings.cycleStart,
+      cycleEnd: originalSettings.cycleEnd,
+    },
+  });
+
   section('Cleanup (deletes the test accounts)');
   await q('DELETE FROM rooms WHERE name = $1', [`غرفة اختبار ملكي ${stamp}`]);
   const deleteAlice = await call('/auth/me', {
@@ -430,6 +548,14 @@ async function run(): Promise<void> {
     alice: deleteAlice.status,
     bob: deleteBob.status,
   });
+  for (const extra of [modeUser, holder]) {
+    const removed = await call('/auth/me', {
+      method: 'DELETE',
+      token: extra.token,
+      body: { password: extra.password },
+    });
+    ok(removed.status === 200, 'an extra test account was deleted', removed.status);
+  }
   await q(`DELETE FROM royal_rewards WHERE meta->>'manual' = 'true' AND NOT EXISTS (
              SELECT 1 FROM royal_reward_claims c WHERE c.reward_id = royal_rewards.id)`);
 

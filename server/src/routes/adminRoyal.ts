@@ -53,6 +53,11 @@ router.patch(
     const settings = await setRoyalSettings({
       enabled: body.enabled === undefined ? true : Boolean(body.enabled),
       cycleDays: Number(body.cycleDays ?? 30),
+      mode: body.mode === undefined ? undefined : String(body.mode),
+      cycleStart:
+        body.cycleStart === undefined ? undefined : body.cycleStart ? String(body.cycleStart) : null,
+      cycleEnd:
+        body.cycleEnd === undefined ? undefined : body.cycleEnd ? String(body.cycleEnd) : null,
       adminId: admin.id,
       adminName: admin.display_name || admin.username,
     });
@@ -80,10 +85,19 @@ router.patch(
       body.idDigits === undefined
         ? Number(existing.id_digits ?? 0)
         : Math.min(6, Math.max(0, Math.round(Number(body.idDigits) || 0)));
+    const reqRecharge =
+      body.requiredRecharge === undefined
+        ? Number(existing.required_recharge ?? 0)
+        : Math.max(0, Math.round(Number(body.requiredRecharge) || 0));
+    const reqConsumption =
+      body.requiredConsumption === undefined
+        ? Number(existing.required_consumption ?? 0)
+        : Math.max(0, Math.round(Number(body.requiredConsumption) || 0));
     const updated = await one<RoyalLevelRow>(
       `UPDATE royal_levels
           SET name_ar = $2, name_en = $3, color = $4, title_ar = $5,
-              required_diamonds = $6, is_active = $7, id_digits = $8, updated_at = now()
+              required_diamonds = $6, is_active = $7, id_digits = $8,
+              required_recharge = $9, required_consumption = $10, updated_at = now()
         WHERE level = $1
         RETURNING *`,
       [
@@ -95,6 +109,8 @@ router.patch(
         required,
         body.isActive === undefined ? existing.is_active : Boolean(body.isActive),
         idDigits,
+        reqRecharge,
+        reqConsumption,
       ]
     );
     res.json({ level: updated ? serializeRoyalLevel(updated) : null });

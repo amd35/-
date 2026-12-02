@@ -3025,3 +3025,23 @@ SELECT * FROM (VALUES
   (50,      'gift',        'كنز الإمبراطور',               0,         NULL,        'treasure',         110)
 ) AS seed(level, kind, name, amount, frame_slug, gift_slug, sort_order)
 ON CONFLICT (level, kind, name) DO NOTHING;
+
+-- ----------------------------------------------------------------------------
+-- Royal calculation mode + admin-controlled monthly window.
+-- 'combined' (default) qualifies a level by `required_diamonds` (paid recharge +
+-- real diamond consumption). 'separate' qualifies it by BOTH independent
+-- thresholds below, so the general admin can require e.g. 5M recharge AND 5M
+-- consumption for the same level. 0 means "no condition" for that metric.
+-- ----------------------------------------------------------------------------
+ALTER TABLE royal_levels ADD COLUMN IF NOT EXISTS required_recharge bigint NOT NULL DEFAULT 0;
+ALTER TABLE royal_levels ADD COLUMN IF NOT EXISTS required_consumption bigint NOT NULL DEFAULT 0;
+
+INSERT INTO app_settings (key, value) VALUES
+  ('royal_calc_mode',   '"combined"'::jsonb),
+  ('royal_cycle_start', 'null'::jsonb),
+  ('royal_cycle_end',   'null'::jsonb)
+ON CONFLICT (key) DO NOTHING;
+
+-- A monthly drop holds the lost level: the lifetime ledger alone can never
+-- re-promote the member. New recharge/consumption after the review clears it.
+ALTER TABLE user_royal_state ADD COLUMN IF NOT EXISTS decay_hold boolean NOT NULL DEFAULT false;

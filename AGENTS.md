@@ -251,6 +251,18 @@
   `(n-1)²×10M` default, so a requirement edited in the admin panel survives a restart.
 - These privileges are catalog/display gates (plus `gifts.min_royal_level` for real gift gating and the
   level-50 VIP 5 grant); they are not enforced per cosmetic item.
+- Calculation mode (`app_settings.royal_calc_mode`, admin «طريقة احتساب الترقية»): `combined` (default)
+  compares `required_diamonds` with paid recharge + real diamond consumption; `separate` requires BOTH
+  `royal_levels.required_recharge` and `required_consumption`. A level with both thresholds at 0 keeps its
+  combined requirement, so switching the mode can never hand everyone level 50.
+- Monthly window: without dates the review follows each member's own `cycle_start + royal_cycle_days`.
+  When the admin sets `royal_cycle_start`/`royal_cycle_end`, `runRoyalCycle` reviews every non-pinned member
+  below 50 once on that window (recharge inside it keeps the level), then advances both dates by one cycle.
+- A monthly drop sets `user_royal_state.decay_hold`: the lifetime ledger alone can never re-promote the
+  member — only recharge/consumption recorded after the review clears the hold. Level 50 never drops.
+- `docker compose exec -T api npx tsx src/tests/royal.ts` — 67 checks (levels, rewards into the real
+  wallets/vault/gift bag, identities, monthly drop + hold, admin window, calculation modes, admin grants,
+  audit log, persistence). It restores the settings it changes and deletes its accounts.
 
 ## Level gifts (هدايا المستويات) and royal level badges
 - `gifts.min_royal_level` (1 = open to everyone) gates a gift by the member's **royal** level:

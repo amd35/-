@@ -595,7 +595,11 @@ async function main(): Promise<void> {
     ok(overview.data.stats.coins_today > 0, 'overview reports consumed coins');
     ok(overview.data.stats.admin_profit_today > 0, 'overview reports admin profit');
     const freeReport = await call('/admin/free-calls', { token: adminToken });
-    ok(freeReport.data.totals.used >= 5, 'free-attempt usage is reported to admin', freeReport.data.totals);
+    ok(
+      freeReport.data.totals.used >= perDay,
+      'free-attempt usage is reported to admin',
+      freeReport.data.totals
+    );
   }
 
   section('Cleanup (deletes the two test accounts)');

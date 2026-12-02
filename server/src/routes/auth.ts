@@ -74,6 +74,7 @@ interface UserRow {
   gender: string | null;
   country: string | null;
   age: number | null;
+  title?: string | null;
   is_admin: boolean;
   is_banned: boolean;
   ban_reason?: string | null;

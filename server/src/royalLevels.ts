@@ -28,10 +28,24 @@ export interface RoyalLevelRow {
   color: string;
   title_ar: string | null;
   required_diamonds: string;
+  /** Independent thresholds, used when the admin picks the 'separate' mode. */
+  required_recharge: string;
+  required_consumption: string;
   privileges: string[];
   is_active: boolean;
   /** Digits of the royal identity this level issues (0 = none). */
   id_digits: number;
+}
+
+export type RoyalCalcMode = 'combined' | 'separate';
+
+export interface RoyalSettings {
+  enabled: boolean;
+  cycleDays: number;
+  mode: RoyalCalcMode;
+  /** Admin-set global cycle window (YYYY-MM-DD); null = per-member anchor. */
+  cycleStart: string | null;
+  cycleEnd: string | null;
 }
 
 export interface RoyalPrivilegeRow {
@@ -53,6 +67,9 @@ export interface RoyalStateRow {
   royal_id_final: boolean;
   rewards_level: number;
   cycle_reminded: boolean;
+  /** A monthly drop holds the lost level until fresh activity clears it. */
+  decay_hold: boolean;
+  updated_at?: string | Date;
 }
 
 export function serializeRoyalLevel(row: RoyalLevelRow) {
@@ -63,6 +80,8 @@ export function serializeRoyalLevel(row: RoyalLevelRow) {
     color: row.color,
     titleAr: row.title_ar,
     requiredDiamonds: Number(row.required_diamonds),
+    requiredRecharge: Number(row.required_recharge ?? 0),
+    requiredConsumption: Number(row.required_consumption ?? 0),
     privileges: Array.isArray(row.privileges) ? row.privileges : [],
     isActive: row.is_active,
     idDigits: Number(row.id_digits ?? 0),
@@ -77,9 +96,15 @@ export async function getRoyalPrivileges(): Promise<RoyalPrivilegeRow[]> {
   return q<RoyalPrivilegeRow>('SELECT * FROM royal_privileges ORDER BY level, key');
 }
 
-export async function getRoyalSettings(): Promise<{ enabled: boolean; cycleDays: number }> {
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
+const asDay = (value: unknown): string | null =>
+  typeof value === 'string' && ISO_DAY.test(value) ? value : null;
+
+export async function getRoyalSettings(): Promise<RoyalSettings> {
   const rows = await q<{ key: string; value: unknown }>(
-    `SELECT key, value FROM app_settings WHERE key IN ('royal_system_enabled', 'royal_cycle_days')`
+    `SELECT key, value FROM app_settings
+      WHERE key IN ('royal_system_enabled', 'royal_cycle_days', 'royal_calc_mode',
+                    'royal_cycle_start', 'royal_cycle_end')`
   );
   const map = new Map(rows.map((row) => [row.key, row.value]));
   const enabled = map.get('royal_system_enabled');
@@ -87,6 +112,9 @@ export async function getRoyalSettings(): Promise<{ enabled: boolean; cycleDays:
   return {
     enabled: enabled === false ? false : true,
     cycleDays: Number.isFinite(days) && days > 0 ? Math.min(365, Math.round(days)) : 30,
+    mode: map.get('royal_calc_mode') === 'separate' ? 'separate' : 'combined',
+    cycleStart: asDay(map.get('royal_cycle_start')),
+    cycleEnd: asDay(map.get('royal_cycle_end')),
   };
 }
 
@@ -116,12 +144,28 @@ export async function royalTotals(userId: string): Promise<{
   return { recharge: paid, consumption: spent, total: paid + spent };
 }
 
-/** Highest active level whose requirement the total reaches (never below 1). */
-export function levelForTotal(total: number, levels: RoyalLevelRow[]): number {
+/**
+ * Highest active level the member qualifies for (never below 1).
+ * 'combined' compares the total (paid recharge + real consumption) with
+ * `required_diamonds`; 'separate' requires BOTH independent thresholds.
+ */
+export function levelForTotals(
+  totals: { recharge: number; consumption: number; total: number },
+  levels: RoyalLevelRow[],
+  mode: RoyalCalcMode = 'combined'
+): number {
   let reached = 1;
   for (const row of levels) {
     if (!row.is_active) continue;
-    if (Number(row.required_diamonds) <= total) reached = Math.max(reached, Number(row.level));
+    const needRecharge = Number(row.required_recharge ?? 0);
+    const needConsumption = Number(row.required_consumption ?? 0);
+    // A level with no independent thresholds keeps its combined requirement, so
+    // switching the mode can never hand everyone the top level.
+    const separate = mode === 'separate' && (needRecharge > 0 || needConsumption > 0);
+    const ok = separate
+      ? totals.recharge >= needRecharge && totals.consumption >= needConsumption
+      : Number(row.required_diamonds) <= totals.total;
+    if (ok) reached = Math.max(reached, Number(row.level));
   }
   return reached;
 }
@@ -271,7 +315,32 @@ export async function syncRoyalLevel(userId: string): Promise<RoyalStateRow> {
   const state = await ensureState(userId);
   const levels = await getRoyalLevels();
   const totals = await royalTotals(userId);
-  const desired = levelForTotal(totals.total, levels);
+  const { mode } = await getRoyalSettings();
+  let desired = levelForTotals(totals, levels, mode);
+  // A monthly drop holds the lost level: the lifetime ledger alone can never
+  // re-promote the member, only fresh recharge/consumption after the review.
+  if (state.decay_hold && desired > state.level) {
+    const since = state.updated_at ? new Date(state.updated_at).toISOString() : null;
+    const fresh = since
+      ? await one<{ active: boolean }>(
+          `SELECT EXISTS (
+             SELECT 1 FROM payment_orders
+              WHERE user_id = $1 AND status = 'paid' AND paid_at >= $2::timestamptz
+             UNION ALL
+             SELECT 1 FROM transactions t JOIN gift_sends gs ON gs.id = t.ref_id
+              WHERE t.user_id = $1 AND t.type = 'gift_send' AND t.amount < 0
+                AND gs.currency = 'diamond' AND gs.room_id IS NOT NULL
+                AND t.created_at >= $2::timestamptz
+           ) AS active`,
+          [userId, since]
+        )
+      : null;
+    if (fresh?.active) {
+      await q('UPDATE user_royal_state SET decay_hold = false WHERE user_id = $1', [userId]);
+    } else {
+      desired = state.level;
+    }
+  }
   // Accounts already at 50 keep the top VIP even when nothing changed now.
   if (Math.max(state.level, desired) >= 50) await grantTopVip(userId);
 
@@ -354,8 +423,12 @@ export interface RoyalStateView {
   /** Every active level, so the app can show all 50 with their own badge. */
   levels: ReturnType<typeof serializeRoyalLevel>[];
   totals: { recharge: number; consumption: number; total: number };
+  /** 'combined' = one total threshold, 'separate' = both thresholds required. */
+  calcMode: RoyalCalcMode;
   progress: number;
   remaining: number;
+  /** What is still missing for the next level, per metric. */
+  nextNeeds: { recharge: number; consumption: number; total: number } | null;
   privileges: {
     key: string;
     nameAr: string;
@@ -399,7 +472,13 @@ export interface RoyalStateView {
 }
 
 export async function royalState(userId: string): Promise<RoyalStateView> {
-  const { enabled, cycleDays } = await getRoyalSettings();
+  const {
+    enabled,
+    cycleDays,
+    mode,
+    cycleStart: windowStart,
+    cycleEnd: windowEnd,
+  } = await getRoyalSettings();
   const state = enabled ? await syncRoyalLevel(userId) : await ensureState(userId);
   const [
     levels,
@@ -465,9 +544,31 @@ export async function royalState(userId: string): Promise<RoyalStateView> {
 
   const current = levels.find((row) => Number(row.level) === state.level) ?? levels[0] ?? null;
   const next = levels.find((row) => Number(row.level) === state.level + 1) ?? null;
+  const ratio = (now: number, base: number, target: number) =>
+    target > base ? Math.min(1, Math.max(0, (now - base) / (target - base))) : 1;
   const base = Number(current?.required_diamonds ?? 0);
   const target = Number(next?.required_diamonds ?? 0);
-  const progress = target > base ? Math.min(1, Math.max(0, (totals.total - base) / (target - base))) : 1;
+  const baseRecharge = Number(current?.required_recharge ?? 0);
+  const targetRecharge = Number(next?.required_recharge ?? 0);
+  const baseConsumption = Number(current?.required_consumption ?? 0);
+  const targetConsumption = Number(next?.required_consumption ?? 0);
+  const useSeparate =
+    mode === 'separate' && (targetRecharge > 0 || targetConsumption > 0);
+  const progress = useSeparate
+    ? Math.min(
+        ratio(totals.recharge, baseRecharge, targetRecharge),
+        ratio(totals.consumption, baseConsumption, targetConsumption)
+      )
+    : ratio(totals.total, base, target);
+  const nextNeeds = next
+    ? useSeparate
+      ? {
+          recharge: Math.max(0, targetRecharge - totals.recharge),
+          consumption: Math.max(0, targetConsumption - totals.consumption),
+          total: Math.max(0, targetRecharge - totals.recharge, targetConsumption - totals.consumption),
+        }
+      : { recharge: 0, consumption: 0, total: Math.max(0, target - totals.total) }
+    : null;
 
   const grouped = new Map<number, ReturnType<typeof serializeRoyalReward>[]>();
   for (const row of rewardRows) {
@@ -477,12 +578,14 @@ export async function royalState(userId: string): Promise<RoyalStateView> {
   }
 
   // `date` columns come back as a JS Date from pg; normalise to YYYY-MM-DD.
-  const cycleStart =
+  const memberStart =
     state.cycle_start instanceof Date
       ? state.cycle_start.toISOString().slice(0, 10)
       : String(state.cycle_start).slice(0, 10);
-  const end = new Date(`${cycleStart}T00:00:00Z`);
-  end.setUTCDate(end.getUTCDate() + cycleDays);
+  // The admin's global window (when set) is what the member sees and is reviewed on.
+  const cycleStart = windowStart ?? memberStart;
+  const end = new Date(`${windowEnd ?? memberStart}T00:00:00Z`);
+  if (!windowEnd) end.setUTCDate(end.getUTCDate() + cycleDays);
 
   return {
     enabled,
@@ -494,8 +597,10 @@ export async function royalState(userId: string): Promise<RoyalStateView> {
     next: next ? serializeRoyalLevel(next) : null,
     levels: levels.filter((row) => row.is_active).map(serializeRoyalLevel),
     totals,
+    calcMode: mode,
     progress,
-    remaining: next ? Math.max(0, target - totals.total) : 0,
+    remaining: nextNeeds?.total ?? 0,
+    nextNeeds,
     privileges: privileges
       .filter((row) => row.is_active)
       .map((row) => ({
@@ -677,9 +782,122 @@ export async function royalPalaceDetail(userId: string) {
  * The monthly cycle: one level down when the user did not recharge during the
  * cycle, level 50 and pinned accounts excepted. Never drops more than one level.
  */
+/**
+ * Reviews one batch of members. An inactive member drops exactly one level
+ * (never below 1; level 50 is permanent) and the lost level goes on hold, so a
+ * lifetime total alone can never re-promote them — new recharge/consumption
+ * after the review clears the hold. Delivered rewards are never touched.
+ */
+async function reviewRoyalMembers(
+  rows: { user_id: string; level: number; cycle_start: string }[],
+  since: string | null,
+  today: string
+): Promise<number> {
+  let downgraded = 0;
+  for (const row of rows) {
+    const from = since ?? row.cycle_start;
+    const paid = await one<{ total: string }>(
+      `SELECT COALESCE(SUM(coins), 0)::text AS total FROM payment_orders
+        WHERE user_id = $1 AND status = 'paid' AND paid_at >= $2::date`,
+      [row.user_id, from]
+    );
+    const active = Number(paid?.total ?? 0) > 0;
+    const nextLevel = active ? row.level : Math.max(1, row.level - 1);
+    const dropped = nextLevel !== row.level;
+    await tx(async (c) => {
+      await c.query(
+        `UPDATE user_royal_state
+            SET level = $2, cycle_start = $3::date, cycle_reminded = false,
+                decay_hold = $4, updated_at = now()
+          WHERE user_id = $1`,
+        [row.user_id, nextLevel, today, dropped]
+      );
+      if (dropped) {
+        await c.query(
+          `INSERT INTO royal_level_history (user_id, level, previous_level, source)
+           VALUES ($1, $2, $3, 'monthly_decay')`,
+          [row.user_id, nextLevel, row.level]
+        );
+      }
+    });
+    if (dropped) {
+      downgraded += 1;
+      await notify(
+        row.user_id,
+        'royal_level',
+        'دورة شهرية جديدة 📅',
+        `لم تُسجّل شحناً خلال الدورة، لذلك انخفض مستواك الملكي إلى المستوى ${nextLevel}. مكافآتك السابقة تبقى في خزانتك.`,
+        { level: nextLevel }
+      );
+    }
+    // An active member may even qualify for a promotion after the review.
+    if (active) await syncRoyalLevel(row.user_id).catch(() => undefined);
+  }
+  return downgraded;
+}
+
 export async function runRoyalCycle(): Promise<{ reviewed: number; downgraded: number }> {
-  const { enabled, cycleDays } = await getRoyalSettings();
+  const { enabled, cycleDays, cycleStart, cycleEnd } = await getRoyalSettings();
   if (!enabled) return { reviewed: 0, downgraded: 0 };
+
+  const todayRow = await one<{ today: string }>(
+    `SELECT (now() AT TIME ZONE 'Asia/Baghdad')::date::text AS today`
+  );
+  const today = todayRow?.today ?? new Date().toISOString().slice(0, 10);
+  const daysLeft = (day: string) =>
+    Math.round(
+      (new Date(`${day}T00:00:00Z`).getTime() - new Date(`${today}T00:00:00Z`).getTime()) /
+        86_400_000
+    );
+
+  // --- Admin-set global window: every member is reviewed on the same dates.
+  if (cycleEnd) {
+    const left = daysLeft(cycleEnd);
+    if (left > 0 && left <= 3) {
+      const remind = await q<{ user_id: string }>(
+        `SELECT user_id FROM user_royal_state
+          WHERE NOT pinned AND level < 50 AND cycle_reminded = false`
+      );
+      for (const row of remind) {
+        await q('UPDATE user_royal_state SET cycle_reminded = true WHERE user_id = $1', [
+          row.user_id,
+        ]);
+        await notify(
+          row.user_id,
+          'royal_cycle',
+          'مراجعة مستواك الملكي تقترب 📅',
+          `تنتهي دورة المستوى الملكي في ${cycleEnd}. اشحن خلالها للحفاظ على مستواك.`,
+          { cycleEnd }
+        );
+      }
+    }
+    if (left > 0) return { reviewed: 0, downgraded: 0 };
+
+    const from = cycleStart ?? cycleEnd;
+    const due = await q<{ user_id: string; level: number; cycle_start: string }>(
+      `SELECT user_id, level, cycle_start FROM user_royal_state
+        WHERE NOT pinned AND level < 50`
+    );
+    const downgraded = await reviewRoyalMembers(due, from, today);
+
+    // Advance the window so the same cycle can never be reviewed twice.
+    const nextStart = new Date(`${cycleEnd}T00:00:00Z`);
+    nextStart.setUTCDate(nextStart.getUTCDate() + 1);
+    const nextEnd = new Date(nextStart);
+    nextEnd.setUTCDate(nextEnd.getUTCDate() + cycleDays - 1);
+    await putSetting('royal_cycle_start', nextStart.toISOString().slice(0, 10));
+    await putSetting('royal_cycle_end', nextEnd.toISOString().slice(0, 10));
+    if (due.length) {
+      await q(
+        `INSERT INTO royal_monthly_cycles (cycle_start, cycle_end, cycle_days, reviewed, downgraded)
+         VALUES ($1::date, $2::date, $3, $4, $5)`,
+        [from, cycleEnd, cycleDays, due.length, downgraded]
+      );
+    }
+    return { reviewed: due.length, downgraded };
+  }
+
+  // --- Per-member anchor (no global window configured).
 
   // A reminder three days before the review, once per cycle.
   const remind = await q<{ user_id: string }>(
@@ -706,45 +924,7 @@ export async function runRoyalCycle(): Promise<{ reviewed: number; downgraded: n
         AND cycle_start + $1::int <= (now() AT TIME ZONE 'Asia/Baghdad')::date`,
     [cycleDays]
   );
-  let downgraded = 0;
-  for (const row of due) {
-    const paid = await one<{ total: string }>(
-      `SELECT COALESCE(SUM(coins), 0)::text AS total FROM payment_orders
-        WHERE user_id = $1 AND status = 'paid' AND paid_at >= $2::date`,
-      [row.user_id, row.cycle_start]
-    );
-    const active = Number(paid?.total ?? 0) > 0;
-    // Never more than one level down, never below 1, and level 50 never drops.
-    const nextLevel = active ? row.level : Math.max(1, row.level - 1);
-    await tx(async (c) => {
-      await c.query(
-        `UPDATE user_royal_state
-            SET level = $2, cycle_start = (now() AT TIME ZONE 'Asia/Baghdad')::date,
-                cycle_reminded = false, updated_at = now()
-          WHERE user_id = $1`,
-        [row.user_id, nextLevel]
-      );
-      if (nextLevel !== row.level) {
-        await c.query(
-          `INSERT INTO royal_level_history (user_id, level, previous_level, source)
-           VALUES ($1, $2, $3, 'monthly_decay')`,
-          [row.user_id, nextLevel, row.level]
-        );
-      }
-    });
-    if (nextLevel !== row.level) {
-      downgraded += 1;
-      await notify(
-        row.user_id,
-        'royal_level',
-        'دورة شهرية جديدة 📅',
-        `لم تُسجّل شحناً خلال الدورة، لذلك انخفض مستواك الملكي إلى المستوى ${nextLevel}. مكافآتك السابقة تبقى في خزانتك.`,
-        { level: nextLevel }
-      );
-    }
-    // Staying active may even qualify for a promotion after the review.
-    await syncRoyalLevel(row.user_id).catch(() => undefined);
-  }
+  const downgraded = await reviewRoyalMembers(due, null, today);
 
   if (due.length) {
     await q(
@@ -1023,28 +1203,51 @@ export async function deleteRoyalReward(id: string, adminId: string, adminName: 
   return { deleted: true };
 }
 
+async function putSetting(key: string, value: unknown) {
+  await q(
+    `INSERT INTO app_settings (key, value) VALUES ($1, $2::jsonb)
+     ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`,
+    [key, JSON.stringify(value ?? null)]
+  );
+}
+
 export async function setRoyalSettings(input: {
   enabled: boolean;
   cycleDays: number;
+  /** 'combined' | 'separate'; omitted = keep the stored mode. */
+  mode?: string;
+  /** Global cycle window (YYYY-MM-DD); an empty value clears it. */
+  cycleStart?: string | null;
+  cycleEnd?: string | null;
   adminId: string;
   adminName: string;
 }) {
   const days = Math.min(365, Math.max(1, Math.round(Number(input.cycleDays) || 30)));
-  await q(
-    `INSERT INTO app_settings (key, value) VALUES ('royal_system_enabled', $1::jsonb)
-     ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`,
-    [JSON.stringify(Boolean(input.enabled))]
-  );
-  await q(
-    `INSERT INTO app_settings (key, value) VALUES ('royal_cycle_days', $1::jsonb)
-     ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`,
-    [JSON.stringify(days)]
-  );
+  const mode =
+    input.mode === undefined ? undefined : input.mode === 'separate' ? 'separate' : 'combined';
+  const start = input.cycleStart === undefined ? undefined : asDay(input.cycleStart?.trim() ?? null);
+  const end = input.cycleEnd === undefined ? undefined : asDay(input.cycleEnd?.trim() ?? null);
+  if (start && end && start > end) {
+    throw new HttpError(400, 'The cycle start must be before its end', 'invalid_cycle_window');
+  }
+  await putSetting('royal_system_enabled', Boolean(input.enabled));
+  await putSetting('royal_cycle_days', days);
+  if (mode) await putSetting('royal_calc_mode', mode);
+  if (start !== undefined) await putSetting('royal_cycle_start', start);
+  if (end !== undefined) await putSetting('royal_cycle_end', end);
   await logRoyalAdmin({
     adminId: input.adminId,
     adminName: input.adminName,
     action: 'set_settings',
-    newValue: `enabled=${Boolean(input.enabled)}; cycleDays=${days}`,
+    newValue: [
+      `enabled=${Boolean(input.enabled)}`,
+      `cycleDays=${days}`,
+      mode ? `mode=${mode}` : null,
+      start !== undefined ? `cycleStart=${start ?? '—'}` : null,
+      end !== undefined ? `cycleEnd=${end ?? '—'}` : null,
+    ]
+      .filter(Boolean)
+      .join('; '),
   });
   return getRoyalSettings();
 }

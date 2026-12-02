@@ -10,6 +10,8 @@ interface AdminLevel {
   color: string;
   titleAr: string | null;
   requiredDiamonds: number;
+  requiredRecharge: number;
+  requiredConsumption: number;
   isActive: boolean;
 }
 
@@ -88,7 +90,13 @@ interface Overview {
   rewards: AdminReward[];
   claims: AdminClaim[];
   logs: AdminLog[];
-  settings: { enabled: boolean; cycleDays: number };
+  settings: {
+    enabled: boolean;
+    cycleDays: number;
+    mode: 'combined' | 'separate';
+    cycleStart: string | null;
+    cycleEnd: string | null;
+  };
   cycles: { id: string; cycle_start: string; cycle_end: string; reviewed: number; downgraded: number }[];
 }
 
@@ -110,7 +118,13 @@ export default function RoyalTab() {
   const [busy, setBusy] = useState(false);
 
   const [levelPick, setLevelPick] = useState(1);
-  const [levelForm, setLevelForm] = useState({ nameAr: '', requiredDiamonds: '0', titleAr: '' });
+  const [levelForm, setLevelForm] = useState({
+    nameAr: '',
+    requiredDiamonds: '0',
+    requiredRecharge: '0',
+    requiredConsumption: '0',
+    titleAr: '',
+  });
 
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<SearchUser[]>([]);
@@ -127,6 +141,8 @@ export default function RoyalTab() {
       setLevelForm({
         nameAr: row.nameAr,
         requiredDiamonds: String(row.requiredDiamonds),
+        requiredRecharge: String(row.requiredRecharge ?? 0),
+        requiredConsumption: String(row.requiredConsumption ?? 0),
         titleAr: row.titleAr ?? '',
       });
     }
@@ -154,6 +170,8 @@ export default function RoyalTab() {
         body: {
           nameAr: levelForm.nameAr,
           requiredDiamonds: Number(levelForm.requiredDiamonds) || 0,
+          requiredRecharge: Number(levelForm.requiredRecharge) || 0,
+          requiredConsumption: Number(levelForm.requiredConsumption) || 0,
           titleAr: levelForm.titleAr || null,
         },
       });
@@ -295,6 +313,29 @@ export default function RoyalTab() {
               value={levelForm.requiredDiamonds}
               onChange={(event) =>
                 setLevelForm({ ...levelForm, requiredDiamonds: event.target.value.replace(/[^0-9]/g, '') })
+              }
+            />
+          </Field>
+          <Field label="شحن مستقل مطلوب (وضع الشروط المستقلة)">
+            <input
+              className="input"
+              dir="ltr"
+              value={levelForm.requiredRecharge}
+              onChange={(event) =>
+                setLevelForm({ ...levelForm, requiredRecharge: event.target.value.replace(/[^0-9]/g, '') })
+              }
+            />
+          </Field>
+          <Field label="استهلاك مستقل مطلوب">
+            <input
+              className="input"
+              dir="ltr"
+              value={levelForm.requiredConsumption}
+              onChange={(event) =>
+                setLevelForm({
+                  ...levelForm,
+                  requiredConsumption: event.target.value.replace(/[^0-9]/g, ''),
+                })
               }
             />
           </Field>
@@ -455,18 +496,24 @@ function RoyalSettingsCard({
   settings,
   onSaved,
 }: {
-  settings?: { enabled: boolean; cycleDays: number };
+  settings?: Overview['settings'];
   onSaved: () => Promise<void> | void;
 }) {
   const toast = useToast();
   const [enabled, setEnabled] = useState(settings?.enabled ?? true);
   const [days, setDays] = useState(String(settings?.cycleDays ?? 30));
+  const [mode, setMode] = useState<'combined' | 'separate'>(settings?.mode ?? 'combined');
+  const [cycleStart, setCycleStart] = useState(settings?.cycleStart ?? '');
+  const [cycleEnd, setCycleEnd] = useState(settings?.cycleEnd ?? '');
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     if (!settings) return;
     setEnabled(settings.enabled);
     setDays(String(settings.cycleDays));
+    setMode(settings.mode);
+    setCycleStart(settings.cycleStart ?? '');
+    setCycleEnd(settings.cycleEnd ?? '');
   }, [settings]);
 
   const save = async () => {
@@ -475,7 +522,13 @@ function RoyalSettingsCard({
       await api('/admin/royal/settings', {
         method: 'PATCH',
         admin: true,
-        body: { enabled, cycleDays: Number(days) || 30 },
+        body: {
+          enabled,
+          cycleDays: Number(days) || 30,
+          mode,
+          cycleStart: cycleStart || null,
+          cycleEnd: cycleEnd || null,
+        },
       });
       toast.push('تم حفظ إعدادات النظام الملكي', 'success');
       await onSaved();
@@ -503,6 +556,34 @@ function RoyalSettingsCard({
             style={{ width: 100 }}
             value={days}
             onChange={(event) => setDays(event.target.value.replace(/[^0-9]/g, ''))}
+          />
+        </Field>
+        <Field label="طريقة احتساب الترقية">
+          <select
+            className="input"
+            value={mode}
+            onChange={(event) => setMode(event.target.value === 'separate' ? 'separate' : 'combined')}
+          >
+            <option value="combined">مجموع الشحن والاستهلاك</option>
+            <option value="separate">شروط مستقلة لكل منهما</option>
+          </select>
+        </Field>
+        <Field label="بداية الدورة">
+          <input
+            className="input"
+            type="date"
+            dir="ltr"
+            value={cycleStart}
+            onChange={(event) => setCycleStart(event.target.value)}
+          />
+        </Field>
+        <Field label="نهاية الدورة">
+          <input
+            className="input"
+            type="date"
+            dir="ltr"
+            value={cycleEnd}
+            onChange={(event) => setCycleEnd(event.target.value)}
           />
         </Field>
         <button className="btn btn-primary" disabled={busy} onClick={() => void save()}>
