@@ -133,13 +133,30 @@ router.patch(
       avatarUrl: body.avatarUrl !== undefined ? (body.avatarUrl ? String(body.avatarUrl) : null) : current.avatar_url,
       isActive: body.isActive !== undefined ? body.isActive === true : current.is_active,
       sortOrder: body.sortOrder !== undefined ? intParam(body.sortOrder, 0, 0, 100_000) : 0,
+      bio: body.bio !== undefined ? String(body.bio) : current.bio,
+      tone: body.tone !== undefined ? String(body.tone) : current.tone,
+      interests:
+        body.interests !== undefined
+          ? (Array.isArray(body.interests) ? body.interests : String(body.interests).split(','))
+              .map((item: unknown) => String(item).trim())
+              .filter(Boolean)
+              .slice(0, 12)
+          : current.interests ?? [],
+      traits:
+        body.traits !== undefined
+          ? (Array.isArray(body.traits) ? body.traits : String(body.traits).split(','))
+              .map((item: unknown) => String(item).trim())
+              .filter(Boolean)
+              .slice(0, 8)
+          : current.traits ?? [],
     };
 
     const row = await one<PersonaRow>(
       `UPDATE ai_personas
           SET name = $2, gender = $3, age = $4, country = $5, dialect = $6, personality = $7,
               style = $8, greeting = $9, voice_pitch = $10, voice_rate = $11, voice_hint = $12,
-              look = $13::jsonb, avatar_url = $14, is_active = $15, sort_order = $16
+              look = $13::jsonb, avatar_url = $14, is_active = $15, sort_order = $16,
+              bio = $17, tone = $18, interests = $19::text[], traits = $20::text[]
         WHERE id = $1
         RETURNING ${PERSONA_COLUMNS}`,
       [
@@ -159,6 +176,10 @@ router.patch(
         next.avatarUrl,
         next.isActive,
         next.sortOrder,
+        next.bio,
+        next.tone,
+        `{${next.interests.join(',')}}`,
+        `{${next.traits.join(',')}}`,
       ]
     );
     res.json({ persona: row ? toPersona(row) : null });

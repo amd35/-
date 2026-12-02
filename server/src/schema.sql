@@ -3336,3 +3336,109 @@ SELECT u.id, 'entry', f.id FROM users u
  WHERE NOT u.is_bot
    AND NOT EXISTS (SELECT 1 FROM user_cosmetics uc WHERE uc.user_id = u.id AND uc.category = 'entry')
 ON CONFLICT (user_id, category) DO NOTHING;
+
+-- ------------------------------------- AI companions (2500 شخصية افتراضية)
+-- A companion is a virtual persona, never a real account: no login, no wallet,
+-- no `users` row. The photo columns record who licensed the photograph; while a
+-- photo is still `pending` the client draws the persona's marked placeholder.
+ALTER TABLE ai_personas ADD COLUMN IF NOT EXISTS bio text;
+ALTER TABLE ai_personas ADD COLUMN IF NOT EXISTS interests text[] NOT NULL DEFAULT '{}';
+ALTER TABLE ai_personas ADD COLUMN IF NOT EXISTS traits text[] NOT NULL DEFAULT '{}';
+ALTER TABLE ai_personas ADD COLUMN IF NOT EXISTS tone text;
+ALTER TABLE ai_personas ADD COLUMN IF NOT EXISTS photo_status text NOT NULL DEFAULT 'pending';
+ALTER TABLE ai_personas ADD COLUMN IF NOT EXISTS photo_license text;
+ALTER TABLE ai_personas ADD COLUMN IF NOT EXISTS photo_credit text;
+ALTER TABLE ai_personas ADD COLUMN IF NOT EXISTS is_banned boolean NOT NULL DEFAULT false;
+ALTER TABLE ai_personas ADD COLUMN IF NOT EXISTS ban_reason text;
+ALTER TABLE ai_personas ADD COLUMN IF NOT EXISTS messages_sent integer NOT NULL DEFAULT 0;
+ALTER TABLE ai_personas ADD COLUMN IF NOT EXISTS last_error text;
+ALTER TABLE ai_personas ADD COLUMN IF NOT EXISTS last_active_at timestamptz;
+-- The same licensed photograph can never be attached to two companions.
+CREATE UNIQUE INDEX IF NOT EXISTS ai_personas_photo_unique
+  ON ai_personas (avatar_url) WHERE avatar_url IS NOT NULL;
+
+-- One private conversation per member per companion. `memory` holds the facts the
+-- member shared (name, city, likes…) so the companion remembers across restarts.
+CREATE TABLE IF NOT EXISTS ai_conversations (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  persona_id uuid NOT NULL REFERENCES ai_personas(id) ON DELETE CASCADE,
+  memory jsonb NOT NULL DEFAULT '{}'::jsonb,
+  turns integer NOT NULL DEFAULT 0,
+  auto_enabled boolean NOT NULL DEFAULT true,
+  blocked boolean NOT NULL DEFAULT false,
+  last_message_at timestamptz NOT NULL DEFAULT now(),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (user_id, persona_id)
+);
+CREATE INDEX IF NOT EXISTS ai_conversations_user_idx
+  ON ai_conversations (user_id, last_message_at DESC);
+
+CREATE TABLE IF NOT EXISTS ai_messages (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  conversation_id uuid NOT NULL REFERENCES ai_conversations(id) ON DELETE CASCADE,
+  role text NOT NULL CHECK (role IN ('user', 'persona')),
+  body text NOT NULL,
+  provider text,
+  model text,
+  tokens_in integer NOT NULL DEFAULT 0,
+  tokens_out integer NOT NULL DEFAULT 0,
+  cost_usd numeric(10, 6) NOT NULL DEFAULT 0,
+  error text,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  read_at timestamptz
+);
+CREATE INDEX IF NOT EXISTS ai_messages_conversation_idx
+  ON ai_messages (conversation_id, created_at DESC);
+
+-- The hourly planner writes one row per message and the dispatcher sends it when
+-- its scheduled time arrives — also while the member's app is closed. The unique
+-- key makes the 10-per-hour ceiling and a retried planner both safe.
+CREATE TABLE IF NOT EXISTS ai_message_outbox (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  persona_id uuid NOT NULL REFERENCES ai_personas(id) ON DELETE CASCADE,
+  hour_bucket timestamptz NOT NULL,
+  slot integer NOT NULL,
+  scheduled_at timestamptz NOT NULL,
+  status text NOT NULL DEFAULT 'pending',
+  attempts integer NOT NULL DEFAULT 0,
+  body text,
+  error text,
+  sent_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (user_id, hour_bucket, slot)
+);
+CREATE INDEX IF NOT EXISTS ai_message_outbox_due_idx
+  ON ai_message_outbox (status, scheduled_at);
+
+-- AI spend, one row per Baghdad day: the economy that stops an API bill runaway.
+CREATE TABLE IF NOT EXISTS ai_usage_daily (
+  day date PRIMARY KEY,
+  calls integer NOT NULL DEFAULT 0,
+  tokens_in bigint NOT NULL DEFAULT 0,
+  tokens_out bigint NOT NULL DEFAULT 0,
+  cost_usd numeric(12, 6) NOT NULL DEFAULT 0,
+  failures integer NOT NULL DEFAULT 0
+);
+
+-- Errors and quality signals the admin panel shows (provider failures, empty
+-- replies, repeated replies, budget stops).
+CREATE TABLE IF NOT EXISTS ai_events (
+  id bigserial PRIMARY KEY,
+  kind text NOT NULL,
+  user_id uuid REFERENCES users(id) ON DELETE SET NULL,
+  persona_id uuid REFERENCES ai_personas(id) ON DELETE SET NULL,
+  detail text,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS ai_events_created_idx ON ai_events (created_at DESC);
+CREATE INDEX IF NOT EXISTS ai_events_kind_idx ON ai_events (kind, created_at DESC);
+
+-- A member opts in to the automatic companion messages (male accounts by default).
+CREATE TABLE IF NOT EXISTS ai_companion_subscriptions (
+  user_id uuid PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  enabled boolean NOT NULL DEFAULT true,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api } from '../../lib/api';
 import { useToast } from '../../lib/ui';
+import CompanionSystemCard from './CompanionSystemCard';
 import { AdminCard, Empty, Field, Stat, Table, Toggle, adminError, useAdminData } from './shared';
 
 interface Persona {
@@ -14,10 +15,17 @@ interface Persona {
   personality: string | null;
   style: string | null;
   greeting: string | null;
+  bio: string | null;
+  interests: string[];
+  tone: string | null;
   voicePitch: number;
   voiceRate: number;
   voiceHint: string | null;
+  avatarUrl: string | null;
+  photoStatus: string;
+  photoLicense: string | null;
   isActive: boolean;
+  isBanned: boolean;
 }
 
 interface Response {
@@ -27,6 +35,17 @@ interface Response {
 }
 
 const DIALECTS = ['بغدادية', 'بصرية', 'موصلية', 'كردية', 'خليجية', 'شامية', 'مصرية', 'فصحى'];
+
+const TONES = [
+  { key: 'intro', label: 'التعارف والاهتمام' },
+  { key: 'flirt', label: 'الغزل اللطيف' },
+  { key: 'romance', label: 'الرومانسية والحنية' },
+  { key: 'humor', label: 'المزاح والضحك' },
+  { key: 'miss', label: 'الاشتياق التعبيري' },
+  { key: 'daily', label: 'الحديث اليومي' },
+  { key: 'care', label: 'السؤال عن الأحوال' },
+  { key: 'calm', label: 'الحوار الهادئ المريح' },
+];
 
 /** «مكالمات الذكاء الاصطناعي» — add, edit and disable the virtual companions. */
 export default function AiGirlsTab() {
@@ -42,10 +61,16 @@ export default function AiGirlsTab() {
     dialect: 'بغدادية',
     personality: '',
     greeting: '',
+    bio: '',
+    interests: '',
+    tone: 'daily',
     voicePitch: 1,
     voiceRate: 1,
   });
   const [busy, setBusy] = useState(false);
+  const [photoFor, setPhotoFor] = useState<Persona | null>(null);
+  const [license, setLicense] = useState('');
+  const [photoFile, setPhotoFile] = useState<File | null>(null);
 
   const path = `/admin/ai-personas?limit=100&status=${status}${query ? `&q=${encodeURIComponent(query)}` : ''}`;
   const { data, loading, reload } = useAdminData<Response>(path);
@@ -60,6 +85,9 @@ export default function AiGirlsTab() {
       dialect: editing.dialect || 'بغدادية',
       personality: editing.personality || '',
       greeting: editing.greeting || '',
+      bio: editing.bio || '',
+      interests: (editing.interests ?? []).join('، '),
+      tone: editing.tone || 'daily',
       voicePitch: editing.voicePitch,
       voiceRate: editing.voiceRate,
     });
@@ -113,6 +141,12 @@ export default function AiGirlsTab() {
           dialect: form.dialect,
           personality: form.personality,
           greeting: form.greeting,
+          bio: form.bio,
+          interests: form.interests
+            .split(/[،,]/)
+            .map((item) => item.trim())
+            .filter(Boolean),
+          tone: form.tone,
           voicePitch: form.voicePitch,
           voiceRate: form.voiceRate,
         },
@@ -140,10 +174,121 @@ export default function AiGirlsTab() {
     }
   };
 
+  const uploadPhoto = async () => {
+    if (!photoFor || !photoFile) {
+      toast.push('اختر صورة أولاً', 'error');
+      return;
+    }
+    if (!license.trim()) {
+      toast.push('أدخل مرجع الترخيص وموافقة صاحب الصورة', 'error');
+      return;
+    }
+    setBusy(true);
+    try {
+      const body = new FormData();
+      body.append('file', photoFile);
+      body.append('license', license.trim());
+      await api(`/admin/ai-personas/${photoFor.id}/photo-upload`, {
+        method: 'POST',
+        admin: true,
+        form: body,
+      });
+      toast.push('تم رفع الصورة المرخّصة', 'success');
+      setPhotoFor(null);
+      setPhotoFile(null);
+      setLicense('');
+      await reload();
+    } catch (error) {
+      toast.push(adminError(error), 'error');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const clearPhoto = async (persona: Persona) => {
+    try {
+      await api(`/admin/ai-personas/${persona.id}/photo`, {
+        method: 'PATCH',
+        admin: true,
+        body: { avatarUrl: '' },
+      });
+      toast.push('أُزيلت الصورة وعادت مؤقتة', 'success');
+      await reload();
+    } catch (error) {
+      toast.push(adminError(error), 'error');
+    }
+  };
+
+  const toggleBan = async (persona: Persona) => {
+    try {
+      await api(`/admin/ai-personas/${persona.id}/ban`, {
+        method: 'POST',
+        admin: true,
+        body: { banned: !persona.isBanned },
+      });
+      await reload();
+    } catch (error) {
+      toast.push(adminError(error), 'error');
+    }
+  };
+
+  const removePersona = async (persona: Persona) => {
+    if (!window.confirm(`حذف «${persona.name}» نهائياً مع محادثاتها؟`)) return;
+    try {
+      await api(`/admin/ai-personas/${persona.id}`, { method: 'DELETE', admin: true });
+      toast.push('تم حذف الشخصية', 'success');
+      await reload();
+    } catch (error) {
+      toast.push(adminError(error), 'error');
+    }
+  };
+
   if (loading && !data) return <div className="skeleton" style={{ height: 280 }} />;
 
   return (
     <div className="stack">
+      <CompanionSystemCard />
+
+      {photoFor ? (
+        <AdminCard
+          title={`صورة مرخّصة: ${photoFor.name}`}
+          subtitle="ارفع الصورة التي وافق صاحبها على استخدامها، وسجّل مرجع الترخيص"
+        >
+          <div className="grid-2">
+            <Field label="ملف الصورة" hint="JPG أو PNG أو WebP">
+              <input
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                onChange={(event) => setPhotoFile(event.target.files?.[0] ?? null)}
+              />
+            </Field>
+            <Field label="مرجع الترخيص / موافقة صاحبة الصورة">
+              <input
+                value={license}
+                onChange={(event) => setLicense(event.target.value)}
+                placeholder="اسم المصدر + تاريخ الموافقة + رقم العقد"
+              />
+            </Field>
+          </div>
+          <div className="inline" style={{ gap: 8 }}>
+            <button type="button" className="btn btn-primary" disabled={busy} onClick={() => void uploadPhoto()}>
+              رفع الصورة
+            </button>
+            <button
+              type="button"
+              className="btn btn-ghost"
+              onClick={() => {
+                setPhotoFor(null);
+                setPhotoFile(null);
+                setLicense('');
+              }}
+            >
+              إلغاء
+            </button>
+          </div>
+        </AdminCard>
+      ) : null}
+
       <div className="stat-grid">
         <Stat label="كل الشخصيات" value={String(data?.stats.total ?? 0)} accent="#c084fc" />
         <Stat label="المفعّلة" value={String(data?.stats.active ?? 0)} accent="#4ade80" />
@@ -228,6 +373,25 @@ export default function AiGirlsTab() {
                 onChange={(event) => setForm({ ...form, personality: event.target.value })}
               />
             </Field>
+            <Field label="نمط المحادثة">
+              <select value={form.tone} onChange={(event) => setForm({ ...form, tone: event.target.value })}>
+                {TONES.map((tone) => (
+                  <option key={tone.key} value={tone.key}>
+                    {tone.label}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label="الاهتمامات" hint="افصل بينها بفاصلة">
+              <input
+                value={form.interests}
+                onChange={(event) => setForm({ ...form, interests: event.target.value })}
+                placeholder="الموسيقى، القهوة، السفر"
+              />
+            </Field>
+            <Field label="نبذة عنها">
+              <input value={form.bio} onChange={(event) => setForm({ ...form, bio: event.target.value })} />
+            </Field>
             <Field label="نبرة الصوت (pitch)" hint="0.85 إلى 1.3">
               <input
                 type="number"
@@ -281,18 +445,23 @@ export default function AiGirlsTab() {
           </select>
         </div>
         {data?.personas.length ? (
-          <Table head={['الشخصية', 'اللهجة', 'العمر', 'الصوت', 'الحالة', '']}>
+          <Table head={['الشخصية', 'الصورة', 'اللهجة', 'العمر', 'الحالة', '']}>
             {data.personas.map((persona) => (
               <tr key={persona.id}>
                 <td>
                   <b>{persona.name}</b>
                   <div className="tiny muted">{persona.code}</div>
+                  {persona.isBanned ? <div className="tiny" style={{ color: '#f87171' }}>محظورة</div> : null}
+                </td>
+                <td className="tiny">
+                  {persona.avatarUrl ? (
+                    <span style={{ color: '#4ade80' }}>مرخّصة</span>
+                  ) : (
+                    <span style={{ color: '#fbbf24' }}>مؤقتة</span>
+                  )}
                 </td>
                 <td>{persona.dialect}</td>
                 <td>{persona.age}</td>
-                <td className="tiny muted">
-                  {persona.voicePitch.toFixed(2)} / {persona.voiceRate.toFixed(2)}
-                </td>
                 <td>
                   <Toggle
                     checked={persona.isActive}
@@ -301,9 +470,45 @@ export default function AiGirlsTab() {
                   />
                 </td>
                 <td>
-                  <button type="button" className="btn btn-ghost btn-xs" onClick={() => setEditing(persona)}>
-                    تعديل
-                  </button>
+                  <div className="inline" style={{ gap: 6, flexWrap: 'wrap' }}>
+                    <button type="button" className="btn btn-ghost btn-xs" onClick={() => setEditing(persona)}>
+                      تعديل
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-ghost btn-xs"
+                      onClick={() => {
+                        setPhotoFor(persona);
+                        setLicense(persona.photoLicense || '');
+                        setPhotoFile(null);
+                      }}
+                    >
+                      صورة
+                    </button>
+                    {persona.avatarUrl ? (
+                      <button
+                        type="button"
+                        className="btn btn-ghost btn-xs"
+                        onClick={() => void clearPhoto(persona)}
+                      >
+                        إزالة
+                      </button>
+                    ) : null}
+                    <button
+                      type="button"
+                      className="btn btn-ghost btn-xs"
+                      onClick={() => void toggleBan(persona)}
+                    >
+                      {persona.isBanned ? 'فك الحظر' : 'حظر'}
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-ghost btn-xs"
+                      onClick={() => void removePersona(persona)}
+                    >
+                      حذف
+                    </button>
+                  </div>
                 </td>
               </tr>
             ))}

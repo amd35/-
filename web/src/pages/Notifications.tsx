@@ -74,6 +74,10 @@ export default function Notifications() {
       void refresh();
     }
     const data = item.data ?? {};
+    if (typeof data.aiPersonaId === 'string' && data.aiPersonaId) {
+      navigate(`/ai-chat/${data.aiPersonaId}`);
+      return;
+    }
     if (item.type === 'support_reply' && typeof data.conversationId === 'string') {
       navigate(`/chats/${data.conversationId}`);
       return;

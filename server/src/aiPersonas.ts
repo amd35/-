@@ -9,7 +9,7 @@ import { one, q } from './db';
  * re-creates exactly the same library and the seeded rows never drift.
  */
 
-export const AI_PERSONA_COUNT = 1000;
+export const AI_PERSONA_COUNT = 2500;
 
 export interface AiPersona {
   id: string;
@@ -22,12 +22,22 @@ export interface AiPersona {
   personality: string | null;
   style: string | null;
   greeting: string | null;
+  bio: string | null;
+  interests: string[];
+  traits: string[];
+  tone: string | null;
   voicePitch: number;
   voiceRate: number;
   voiceHint: string | null;
   look: Record<string, unknown>;
   avatarUrl: string | null;
+  /** `pending` until an admin attaches a licensed photograph. */
+  photoStatus: string;
+  photoLicense: string | null;
+  photoCredit: string | null;
   isActive: boolean;
+  isBanned: boolean;
+  messagesSent: number;
 }
 
 export interface PersonaRow {
@@ -41,12 +51,21 @@ export interface PersonaRow {
   personality: string | null;
   style: string | null;
   greeting: string | null;
+  bio: string | null;
+  interests: string[] | null;
+  traits: string[] | null;
+  tone: string | null;
   voice_pitch: string;
   voice_rate: string;
   voice_hint: string | null;
   look: Record<string, unknown> | null;
   avatar_url: string | null;
+  photo_status: string | null;
+  photo_license: string | null;
+  photo_credit: string | null;
   is_active: boolean;
+  is_banned: boolean;
+  messages_sent: number;
 }
 
 export function toPersona(row: PersonaRow): AiPersona {
@@ -61,17 +80,27 @@ export function toPersona(row: PersonaRow): AiPersona {
     personality: row.personality,
     style: row.style,
     greeting: row.greeting,
+    bio: row.bio,
+    interests: row.interests ?? [],
+    traits: row.traits ?? [],
+    tone: row.tone,
     voicePitch: Number(row.voice_pitch),
     voiceRate: Number(row.voice_rate),
     voiceHint: row.voice_hint,
     look: row.look ?? {},
     avatarUrl: row.avatar_url,
+    photoStatus: row.photo_status ?? 'pending',
+    photoLicense: row.photo_license,
+    photoCredit: row.photo_credit,
     isActive: row.is_active,
+    isBanned: row.is_banned,
+    messagesSent: Number(row.messages_sent ?? 0),
   };
 }
 
 export const PERSONA_COLUMNS = `id, code, name, gender, age, country, dialect, personality, style,
-  greeting, voice_pitch, voice_rate, voice_hint, look, avatar_url, is_active`;
+  greeting, bio, interests, traits, tone, voice_pitch, voice_rate, voice_hint, look, avatar_url,
+  photo_status, photo_license, photo_credit, is_active, is_banned, messages_sent`;
 
 /** Small deterministic PRNG so persona #137 is always the same girl. */
 function rng(seed: number): () => number {
@@ -192,18 +221,30 @@ const TRAITS = [
   { label: 'بريئة وطيبة', tone: 'innocent', emoji: '🐣' },
 ];
 
-const STYLES = [
-  'تتكلم بهدوء وبجُمل قصيرة',
-  'تضحك كثيراً وتستخدم الإيموجي',
-  'تسأل أسئلة كثيرة وتسمع باهتمام',
-  'تحكي بلهجة أهلها بطلاقة',
-  'تستخدم كلمات لطيفة وتغازل بخفة',
-  'تحب المدح وتخجل بسرعة',
-];
+/**
+ * The eight conversation styles the product asks for. `key` is stored in
+ * `ai_personas.tone`; the label and the style lines shape the system prompt.
+ */
+export const COMPANION_TONES = [
+  { key: 'intro', label: 'التعارف والاهتمام', styles: ['تسأل عن يومك وتهتم بالتفاصيل', 'تتعرف بهدوء وتحب تعرف الجديد عنك'] },
+  { key: 'flirt', label: 'الغزل اللطيف', styles: ['تغازل بخفة وبكلام لطيف', 'تضحك وتدلّع بحروفها'] },
+  { key: 'romance', label: 'الرومانسية والحنية', styles: ['حنونة وكلامها دافئ', 'رومانسية وتحب الكلام الحلو'] },
+  { key: 'humor', label: 'المزاح والضحك', styles: ['تضحك وتطلق نكات سريعة', 'خفيفة الدم وتضحك من كل شي'] },
+  { key: 'miss', label: 'الاشتياق التعبيري', styles: ['تشتاق وتعبّر عن غيابك', 'تحب تطمن عليك إذا غبت'] },
+  { key: 'daily', label: 'الحديث اليومي', styles: ['تحكي عن يومها العادي ببساطة', 'حديثها يومي وعفوي'] },
+  { key: 'care', label: 'السؤال عن الأحوال', styles: ['تطمن عليك وتسأل عن صحتك', 'تهتم بنومك وأكلك'] },
+  { key: 'calm', label: 'الحوار الهادئ المريح', styles: ['هادئة وتحب الحوار المريح', 'صوتها وطمأنينتها تريح'] },
+] as const;
+
+export function toneLabel(tone: string | null): string {
+  return COMPANION_TONES.find((item) => item.key === tone)?.label ?? 'الحديث اليومي';
+}
 
 const INTERESTS = [
   'الموسيقى', 'القهوة', 'السفر', 'السينما', 'القراءة', 'الطبخ',
   'الرياضة', 'التصوير', 'الرسم', 'الشعر', 'الألعاب', 'القطط',
+  'المشي', 'البحر', 'الحدائق', 'البودكاست', 'الحلويات', 'الشاي',
+  'الموضة', 'التخطيط', 'التطوع', 'الفلك', 'العطور', 'القصص',
 ];
 
 const VOICE_HINTS = ['دافئ', 'ناعم', 'مشمس', 'هادئ', 'حيوي'];
@@ -239,22 +280,42 @@ export interface GeneratedPersona {
   personality: string;
   style: string;
   greeting: string;
+  bio: string;
+  interests: string[];
+  traits: string[];
+  tone: string;
   voicePitch: number;
   voiceRate: number;
   voiceHint: string;
   look: Record<string, unknown>;
 }
 
+export const COMPANION_NAME_COUNT = FIRST_NAMES.length * FAMILY_NAMES.length;
+
+/** Name #index from the first×family grid: unique for the first 7,200 companions. */
+export function companionName(index: number): string {
+  const first = FIRST_NAMES[index % FIRST_NAMES.length];
+  const family = FAMILY_NAMES[Math.floor(index / FIRST_NAMES.length) % FAMILY_NAMES.length];
+  return `${first} ${family}`;
+}
+
 /** Builds persona #index (0-based) — pure, so the same index always gives the same girl. */
-export function generatePersona(index: number): GeneratedPersona {
+export function generatePersona(index: number, name = companionName(index)): GeneratedPersona {
   const random = rng(index * 7919 + 13);
   const dialect = DIALECTS[Math.floor(random() * DIALECTS.length)];
   const trait = TRAITS[Math.floor(random() * TRAITS.length)];
-  const interest = pick(INTERESTS, random);
-  const name = `${pick(FIRST_NAMES, random)} ${pick(FAMILY_NAMES, random)}`;
-  const age = 18 + Math.floor(random() * 17);
+  const extraTrait = TRAITS[(Math.floor(random() * TRAITS.length) + 3) % TRAITS.length];
+  const tone = COMPANION_TONES[Math.floor(random() * COMPANION_TONES.length)];
+  const interests = [pick(INTERESTS, random)];
+  for (let attempt = 0; attempt < 12 && interests.length < 3; attempt += 1) {
+    const candidate = pick(INTERESTS, random);
+    if (!interests.includes(candidate)) interests.push(candidate);
+  }
+  const age = 18 + Math.floor(random() * 18);
   const hello = pick(dialect.greet, random);
   const bg = pick(BACKGROUNDS, random);
+  const first = name.split(' ')[0];
+  const style = pick([...tone.styles], random);
 
   return {
     code: `ai-${String(index + 1).padStart(4, '0')}`,
@@ -263,9 +324,13 @@ export function generatePersona(index: number): GeneratedPersona {
     age,
     country: dialect.country,
     dialect: dialect.label,
-    personality: `${trait.label} — تحب ${interest}`,
-    style: pick(STYLES, random),
-    greeting: `${hello} ${name.split(' ')[0]} هُنا 🤍 ${trait.emoji} خبرني شنو تحب نحچي عنه؟`,
+    personality: `${trait.label} — تحب ${interests[0]}`,
+    style,
+    greeting: `${hello} ${first} هُنا 🤍 ${trait.emoji} خبرني شنو تحب نحچي عنه؟`,
+    bio: `${trait.label}، تحب ${interests[0]} و${interests[1]}. ${style}.`,
+    interests,
+    traits: [trait.label, extraTrait.label],
+    tone: tone.key,
     voicePitch: round2(0.85 + random() * 0.45),
     voiceRate: round2(0.88 + random() * 0.24),
     voiceHint: pick(VOICE_HINTS, random),
@@ -285,18 +350,53 @@ export function generatePersona(index: number): GeneratedPersona {
   };
 }
 
-/** Seeds any missing personas (idempotent) — 1000 by default. */
+/**
+ * Seeds the library (idempotent). One companion per name and per licensed photo,
+ * 2,500 rows, and the description fields older rows never had. It never
+ * overwrites a value an admin already edited.
+ */
 export async function ensureAiPersonas(): Promise<void> {
-  const existing = await one<{ count: string }>('SELECT count(*)::text AS count FROM ai_personas');
-  const have = Number(existing?.count ?? 0);
-  if (have >= AI_PERSONA_COUNT) return;
+  const existing = await q<{ id: string; code: string; name: string }>(
+    'SELECT id, code, name FROM ai_personas ORDER BY created_at, code'
+  );
 
+  // 1. One companion per name. The first row keeps it; later duplicates (the old
+  //    seed picked random names and collided) take a free name from the grid.
+  const seen = new Set<string>();
+  const duplicates: Array<{ id: string; code: string; name: string }> = [];
+  for (const row of existing) {
+    const key = row.name.trim().toLowerCase();
+    if (seen.has(key)) duplicates.push(row);
+    else seen.add(key);
+  }
+  const used = new Set(seen);
+  let cursor = 0;
+  const nextFreeName = (): string => {
+    while (cursor < COMPANION_NAME_COUNT) {
+      const candidate = companionName(cursor);
+      cursor += 1;
+      if (!used.has(candidate.toLowerCase())) {
+        used.add(candidate.toLowerCase());
+        return candidate;
+      }
+    }
+    const fallback = `رفيقة ${cursor + 1}`;
+    cursor += 1;
+    used.add(fallback.toLowerCase());
+    return fallback;
+  };
+  for (const row of duplicates) {
+    await q('UPDATE ai_personas SET name = $2 WHERE id = $1', [row.id, nextFreeName()]);
+  }
+
+  // 2. Every missing companion up to the catalog size.
+  const codes = new Set(existing.map((row) => row.code));
   const batch: GeneratedPersona[] = [];
   const flush = async () => {
     if (!batch.length) return;
     const values: unknown[] = [];
     const rows = batch.map((persona, row) => {
-      const base = row * 12;
+      const base = row * 17;
       values.push(
         persona.code,
         persona.name,
@@ -307,16 +407,26 @@ export async function ensureAiPersonas(): Promise<void> {
         persona.personality,
         persona.style,
         persona.greeting,
+        persona.bio,
+        `{${persona.interests.join(',')}}`,
+        `{${persona.traits.join(',')}}`,
+        persona.tone,
         persona.voicePitch,
         persona.voiceRate,
+        persona.voiceHint,
         JSON.stringify(persona.look)
       );
-      return `($${base + 1}, $${base + 2}, $${base + 3}, $${base + 4}, $${base + 5}, $${base + 6},` +
-        ` $${base + 7}, $${base + 8}, $${base + 9}, $${base + 10}, $${base + 11}, $${base + 12}::jsonb)`;
+      return (
+        `($${base + 1}, $${base + 2}, $${base + 3}, $${base + 4}, $${base + 5}, $${base + 6},` +
+        ` $${base + 7}, $${base + 8}, $${base + 9}, $${base + 10}, $${base + 11}::text[],` +
+        ` $${base + 12}::text[], $${base + 13}, $${base + 14}, $${base + 15}, $${base + 16},` +
+        ` $${base + 17}::jsonb)`
+      );
     });
     await q(
       `INSERT INTO ai_personas
-         (code, name, gender, age, country, dialect, personality, style, greeting, voice_pitch, voice_rate, look)
+         (code, name, gender, age, country, dialect, personality, style, greeting, bio,
+          interests, traits, tone, voice_pitch, voice_rate, voice_hint, look)
        VALUES ${rows.join(', ')}
        ON CONFLICT (code) DO NOTHING`,
       values
@@ -325,11 +435,61 @@ export async function ensureAiPersonas(): Promise<void> {
   };
 
   for (let index = 0; index < AI_PERSONA_COUNT; index += 1) {
-    batch.push(generatePersona(index));
+    const code = `ai-${String(index + 1).padStart(4, '0')}`;
+    if (codes.has(code)) continue;
+    batch.push(generatePersona(index, nextFreeName()));
     if (batch.length >= 100) await flush();
   }
   await flush();
-  console.log(`[ai] personas ready (${AI_PERSONA_COUNT})`);
+
+  // 3. Backfill the description fields of rows created before this feature.
+  const stale = await q<{ id: string; code: string }>(
+    `SELECT id, code FROM ai_personas
+      WHERE bio IS NULL OR tone IS NULL OR cardinality(interests) = 0`
+  );
+  for (let start = 0; start < stale.length; start += 200) {
+    const slice = stale.slice(start, start + 200);
+    const values: unknown[] = [];
+    const tuples = slice.map((row, rowIndex) => {
+      const digits = row.code.replace(/[^0-9]/g, '');
+      const index = Math.max(0, Number(digits || 1) - 1);
+      const persona = generatePersona(Number.isFinite(index) ? index : 0);
+      const base = rowIndex * 7;
+      values.push(
+        row.id,
+        persona.bio,
+        `{${persona.interests.join(',')}}`,
+        `{${persona.traits.join(',')}}`,
+        persona.tone,
+        persona.style,
+        persona.personality
+      );
+      return (
+        `($${base + 1}::uuid, $${base + 2}, $${base + 3}::text[], $${base + 4}::text[],` +
+        ` $${base + 5}, $${base + 6}, $${base + 7})`
+      );
+    });
+    await q(
+      `UPDATE ai_personas p
+          SET bio = COALESCE(p.bio, v.bio),
+              interests = CASE WHEN cardinality(p.interests) = 0 THEN v.interests ELSE p.interests END,
+              traits = CASE WHEN cardinality(p.traits) = 0 THEN v.traits ELSE p.traits END,
+              tone = COALESCE(p.tone, v.tone),
+              style = COALESCE(NULLIF(p.style, ''), v.style),
+              personality = COALESCE(NULLIF(p.personality, ''), v.personality)
+         FROM (VALUES ${tuples.join(', ')}) AS v(id, bio, interests, traits, tone, style, personality)
+        WHERE p.id = v.id`,
+      values
+    );
+  }
+
+  // 4. A name can never repeat (photos already have their own partial unique index).
+  await q('CREATE UNIQUE INDEX IF NOT EXISTS ai_personas_name_unique ON ai_personas (lower(name))').catch(
+    (error: Error) => console.error('[ai] name index skipped:', error.message)
+  );
+
+  const total = await one<{ count: string }>('SELECT count(*)::text AS count FROM ai_personas');
+  console.log(`[ai] companions ready (${total?.count ?? 0})`);
 }
 
 // ---------------------------------------------------------------- conversation

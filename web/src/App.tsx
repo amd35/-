@@ -55,6 +55,7 @@ const Families = lazy(() => import('./pages/Families'));
 const FamilyPage = lazy(() => import('./pages/FamilyPage'));
 const AiGirls = lazy(() => import('./pages/AiGirls'));
 const AiCall = lazy(() => import('./pages/AiCall'));
+const AiChat = lazy(() => import('./pages/AiChat'));
 const YouTube = lazy(() => import('./pages/YouTube'));
 
 function Protected({ children }: { children: ReactNode }) {
@@ -361,6 +362,14 @@ export default function App() {
           element={
             <Protected>
               <AiCall />
+            </Protected>
+          }
+        />
+        <Route
+          path="/ai-chat/:id"
+          element={
+            <Protected>
+              <AiChat />
             </Protected>
           }
         />

@@ -41,6 +41,10 @@ function previewOf(data: Record<string, unknown>): string {
 }
 
 function routeOf(data: Record<string, unknown>): string | undefined {
+  // A companion message opens her own chat screen, not a member conversation.
+  if (typeof data.aiPersonaId === 'string' && data.aiPersonaId) {
+    return `/ai-chat/${data.aiPersonaId}`;
+  }
   if (typeof data.conversationId === 'string' && data.conversationId) {
     return `/chats/${data.conversationId}`;
   }
@@ -101,7 +105,9 @@ export function NotifyProvider({ children }: { children: ReactNode }) {
     const offSystem = on('notification', (data) => {
       const type = String(data.type || '');
       // Friend messages already arrive through `message:new`; avoid a double card.
-      if (type === 'message') return;
+      // A companion message has no member conversation, so it needs this path.
+      const companionMessage = type === 'message' && typeof data.aiPersonaId === 'string';
+      if (type === 'message' && !companionMessage) return;
       const title = String(data.title || '') || 'يلا فون';
       const body = String(data.body || '');
       const route = routeOf(data);

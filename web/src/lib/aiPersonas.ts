@@ -13,12 +13,21 @@ export interface AiPersona {
   personality: string | null;
   style: string | null;
   greeting: string | null;
+  bio?: string | null;
+  interests?: string[];
+  traits?: string[];
+  tone?: string | null;
   voicePitch: number;
   voiceRate: number;
   voiceHint: string | null;
   look: Record<string, unknown>;
   avatarUrl: string | null;
+  photoStatus?: string;
+  photoLicense?: string | null;
+  photoCredit?: string | null;
   isActive: boolean;
+  isBanned?: boolean;
+  messagesSent?: number;
   isFavorite?: boolean;
 }
 

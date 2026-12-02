@@ -82,7 +82,7 @@ const TABS = [
   { id: 'financial', label: 'الأرباح والسحوبات', icon: 'coins' },
   { id: 'reports', label: 'البلاغات', icon: 'alert' },
   { id: 'broadcast', label: 'إشعار عام', icon: 'bell' },
-  { id: 'ai-girls', label: 'مكالمات الذكاء الاصطناعي 🤖', icon: 'video' },
+  { id: 'ai-girls', label: 'شخصيات الذكاء الاصطناعي 🤖', icon: 'video' },
   { id: 'ai-security', label: 'الحماية الذكية AI', icon: 'shield' },
   { id: 'security', label: 'الأمان', icon: 'lock' },
 ] as const;

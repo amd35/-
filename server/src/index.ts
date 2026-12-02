@@ -61,6 +61,8 @@ import friendInviteRoutes from './routes/friendInvites';
 import youtubeRoutes from './routes/youtube';
 import aiGirlRoutes from './routes/aiGirls';
 import adminAiPersonaRoutes from './routes/adminAiPersonas';
+import adminCompanionRoutes from './routes/adminCompanions';
+import { startCompanionScheduler } from './companions/scheduler';
 import { ensureAiPersonas } from './aiPersonas';
 import { startRoyalCycleLoop } from './royalLevels';
 import { registerGameSocket, startGameLoop } from './game';
@@ -160,6 +162,7 @@ app.use('/api/friend-invites', friendInviteRoutes);
 app.use('/api/youtube', youtubeRoutes);
 app.use('/api/ai-girls', aiGirlRoutes);
 app.use('/api/admin', adminAiPersonaRoutes);
+app.use('/api/admin', adminCompanionRoutes);
 app.use('/api/admin', adminRoyalRoutes);
 
 app.use('/uploads', express.static(UPLOAD_DIR, { maxAge: '7d', fallthrough: true }));
@@ -236,6 +239,7 @@ async function bootstrap(): Promise<void> {
   startRoomGameLoop();
   startRandomCallSweeper();
   startRoyalCycleLoop();
+  startCompanionScheduler();
   server.listen(PORT, '0.0.0.0', () => {
     console.log(`[api] listening on 0.0.0.0:${PORT}`);
   });
