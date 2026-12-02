@@ -757,18 +757,18 @@
   golden gate + Yalla Phone heart, rose bushes, marble floor). `RoomBackdrop` renders it for the `palace`
   design **and** for the legacy default `fire`, so every room on the old default shows the reference stage
   without a data migration; a picked photo cover still wins (`photo:<id>` / `/uploads/…`).
-- Top bar order is fixed left-to-right (`direction: ltr` on `.room-top`, reference order):
-  green mic · power · ⋯ (المزيد) · back · add friend · Yalla Phone mark, then the room pill
+- Top bar order is fixed left-to-right (`direction: ltr` on `.room-top`):
+  power · ⋯ (كل الأدوات) · back · add friend · Yalla Phone mark, then the room pill
   (level, name, crown, picture, ID) and the trophy/rank line.
-- `RoomTopTools` holds **every** room property in one strip under the bar (YouTube, music, games, multiplayer,
+- `RoomToolsSheet` holds **every** room property in one sheet opened from ⋯ (YouTube, music, games, multiplayer,
   billiards, betting games, room settings, room management, members, upgrade, mic switcher, families, invite,
-  gift-ads switch); the same list opens as a sheet from ⋯. `RoomToolsSheet` is the single source — do not
-  duplicate the list.
+  gift-ads switch). There is no tools strip under the bar — keep the single list, do not duplicate it.
 - Seats stay the room's real seats (`room_mics`); the reference look is CSS only: purple glass orb, white mic,
   gold pedestal (`.seat-ring::after`) and the number pill on the orb. Two rows of five fill the same grid.
 - «لوحة الترحيب» + «إشعار الغرفة» are `RoomNoticeBoard`; the rules are `rooms.rules`, one per line, written by
   management in the room settings (`POST /rooms/:id/settings { rules }`). Empty → the reference's six defaults.
-- The dock (`RoomBottomBar`) is الهدايا · الألعاب · صندوق الرسائل · إرسال · الصوت, also `direction: ltr`. The
+- The dock (`RoomBottomBar`) is الهدايا · الألعاب · صندوق الرسائل · إرسال · المايك · الصوت, also `direction: ltr`.
+  The mic moved here from the top bar (same `micButton` handler: take/leave a seat, mute while seated); the
   message box posts to the room thread through the same `sendMessage` the chat panel uses.
 
 ## «غرفة مشاهدة يوتيوب» (synced watch room)

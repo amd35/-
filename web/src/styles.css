@@ -17682,6 +17682,24 @@ button.ad-hit {
   border-color: rgba(155, 255, 203, 0.6);
 }
 
+.room-dock-btn.mic {
+  color: #ffd9f0;
+}
+
+.room-dock-btn.mic.on {
+  background: linear-gradient(160deg, #3bf07a, #0d8b3c);
+  border-color: rgba(255, 255, 255, 0.65);
+  color: #03250f;
+  box-shadow: 0 0 12px rgba(59, 240, 122, 0.6);
+}
+
+.room-dock-btn.mic.muted {
+  background: linear-gradient(160deg, #ff6b81, #a1122a);
+  border-color: rgba(255, 255, 255, 0.6);
+  color: #fff;
+  box-shadow: 0 0 12px rgba(255, 107, 129, 0.55);
+}
+
 .room-dock-badge {
   position: absolute;
   top: -3px;

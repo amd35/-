@@ -15,6 +15,9 @@ export function RoomBottomBar({
   onChat,
   onSound,
   soundOn,
+  onMic,
+  micOn,
+  micMuted,
   sending,
   unreadGifts,
 }: {
@@ -26,6 +29,10 @@ export function RoomBottomBar({
   /** Music / room audio on or muted. */
   onSound: () => void;
   soundOn: boolean;
+  /** The room mic: takes/leaves a seat, mutes while seated. */
+  onMic: () => void;
+  micOn: boolean;
+  micMuted: boolean;
   sending: boolean;
   /** Gift badge shown on the gift button. */
   unreadGifts?: number;
@@ -78,6 +85,17 @@ export function RoomBottomBar({
           <Icon name="send" size={17} />
         </button>
       </div>
+
+      <button
+        type="button"
+        className={`room-dock-btn mic${micOn ? ' on' : ''}${micMuted ? ' muted' : ''}`}
+        onClick={onMic}
+        aria-label={micOn ? (micMuted ? 'إلغاء كتم المايك' : 'كتم المايك') : 'الصعود إلى المايك'}
+        aria-pressed={micOn && !micMuted}
+        title={micOn ? (micMuted ? 'المايك مكتوم' : 'المايك مفتوح') : 'المايك'}
+      >
+        <Icon name={micOn && !micMuted ? 'mic' : 'micOff'} size={20} />
+      </button>
 
       <button
         type="button"

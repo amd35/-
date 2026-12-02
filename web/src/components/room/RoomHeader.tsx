@@ -3,12 +3,11 @@ import { Icon } from '../../lib/ui';
 import { assetUrl } from '../../lib/api';
 
 /**
- * The room's top bar, in the reference order:
- * green mic · power · ⋯ (المزيد) · back · add friend · Yalla Phone mark,
- * then the room pill (level, name, crown, picture, ID) and the room trophy.
+ * The room's top bar: power · ⋯ (كل الأدوات) · back · add friend · Yalla Phone
+ * mark, then the room pill (level, name, crown, picture, ID) and the trophy.
  *
- * Every control is the real one: the mic takes/leaves the seat, the ⋯ opens the
- * full tools list, back asks before leaving, and the friend button invites.
+ * The mic sits in the bottom dock next to the sound button; every other tool
+ * (settings, members, invite, families, upgrade…) lives in the ⋯ sheet.
  */
 export function RoomHeader({
   name,
@@ -19,16 +18,11 @@ export function RoomHeader({
   levelXpFloor,
   levelXpNext,
   micSlots,
-  canManage,
   onBack,
-  onSettings,
   onIdentity,
   onMore,
   onInvite,
-  onMic,
   onPower,
-  micOn,
-  micMuted,
   saveButton,
   rankLabel,
 }: {
@@ -47,20 +41,13 @@ export function RoomHeader({
   capacity?: number;
   country?: string;
   language?: string;
-  canManage: boolean;
   onBack: () => void;
-  onSettings: () => void;
   onIdentity?: () => void;
-  onMembers?: () => void;
-  onStore?: () => void;
   /** Opens the full tools list (everything «المزيد» holds). */
   onMore?: () => void;
   onInvite?: () => void;
-  onMic?: () => void;
   /** The power button: leaving the room. */
   onPower?: () => void;
-  micOn?: boolean;
-  micMuted?: boolean;
   /** «حفظ الغرفة» sits in the same top row as the back arrow. */
   saveButton?: ReactNode;
   /** The room's trophy line, e.g. «ترتيب الغرفة 15». */
@@ -85,16 +72,6 @@ export function RoomHeader({
   return (
     <header className="room-top">
       <div className="room-top-left">
-        <button
-          type="button"
-          className={`rt-btn rt-mic${micOn ? ' on' : ''}${micMuted ? ' muted' : ''}`}
-          onClick={onMic}
-          aria-label={micOn ? 'المايك' : 'الصعود إلى المايك'}
-          title={micOn ? (micMuted ? 'المايك مكتوم' : 'المايك مفتوح') : 'المايك'}
-        >
-          <Icon name={micOn && !micMuted ? 'mic' : 'micOff'} size={15} />
-        </button>
-
         <button type="button" className="rt-btn rt-power" onClick={onPower ?? onBack} aria-label="خروج">
           <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
             <path d="M12 3v8" />
@@ -131,18 +108,6 @@ export function RoomHeader({
             />
           </svg>
         </span>
-
-        {canManage ? (
-          <button
-            type="button"
-            className="rt-btn rt-gear"
-            onClick={onSettings}
-            aria-label="إعدادات الغرفة"
-            title="إعدادات الغرفة"
-          >
-            <Icon name="settings" size={14} />
-          </button>
-        ) : null}
 
         {saveButton ?? null}
       </div>

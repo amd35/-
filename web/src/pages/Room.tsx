@@ -31,7 +31,7 @@ import { RoomMusicPanel } from '../components/room/RoomMusicPanel';
 import { YouTubeWatch } from '../components/youtube/YouTubeWatch';
 import { YouTubeIcon } from '../components/youtube/YouTubeIcon';
 import { RoomYouTubeStage, type RoomWatch } from '../components/room/RoomYouTubeStage';
-import { RoomTopTools, RoomToolsSheet, type RoomTool } from '../components/room/RoomTopTools';
+import { RoomToolsSheet, type RoomTool } from '../components/room/RoomTopTools';
 import { RoomNoticeBoard } from '../components/room/RoomNoticeBoard';
 import { RoomGamesSheet } from '../components/room/RoomGamesSheet';
 import { RoomBilliards } from '../components/room/RoomBilliards';
@@ -709,7 +709,7 @@ export default function Room() {
     }
   };
 
-  // Every property of the room, in one list: the top strip and the ⋯ sheet.
+  // Every property of the room, in the one list the ⋯ sheet shows.
   const tools: RoomTool[] = useMemo(() => {
     const list: RoomTool[] = [
       {
@@ -1114,18 +1114,11 @@ export default function Room() {
             capacity={room.capacity.limit}
             country={room.country}
             language={room.language}
-            canManage={room.canManage}
             onBack={() => setLeaveAsk(true)}
-            onSettings={() => setPanel('settings')}
             onIdentity={() => setPanel('identity')}
-            onMembers={() => setPanel('members')}
-            onStore={() => void openStore()}
             onMore={() => setToolsOpen(true)}
             onInvite={() => setPanel('invite')}
-            onMic={micButton}
             onPower={() => setLeaveAsk(true)}
-            micOn={Boolean(myMic)}
-            micMuted={Boolean(myMic?.muted)}
             rankLabel={`ترتيب ${room.level}`}
             saveButton={
               <button
@@ -1153,8 +1146,6 @@ export default function Room() {
               </button>
             }
           />
-
-          <RoomTopTools tools={tools} />
 
           {announcement && !giftBarsOff ? (
             <RoomGiftAnnouncement
@@ -1242,6 +1233,9 @@ export default function Room() {
           onChat={() => setPanel('chat')}
           onSound={() => setMusicMuted((value) => !value)}
           soundOn={!musicMuted}
+          onMic={micButton}
+          micOn={Boolean(myMic)}
+          micMuted={Boolean(myMic?.muted)}
           sending={sending}
         />
       ) : null}

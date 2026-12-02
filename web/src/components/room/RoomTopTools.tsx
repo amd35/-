@@ -2,9 +2,8 @@ import type { ReactNode } from 'react';
 import { Icon } from '../../lib/ui';
 
 /**
- * «خصائص الغرفة في الأعلى» — every tool of the room (the whole old «المزيد»
- * list) sits in one icon strip under the top bar, and the same list opens as a
- * full sheet from the ⋯ button. Nothing covers the seats or the room info.
+ * «خصائص الغرفة» — every tool of the room opens as one full sheet from the ⋯
+ * button, so the top bar keeps only the room info and the dock stays clean.
  */
 export interface RoomTool {
   key: string;
@@ -14,20 +13,6 @@ export interface RoomTool {
   /** Only the owner / room management sees it. */
   manageOnly?: boolean;
   badge?: string;
-}
-
-export function RoomTopTools({ tools }: { tools: RoomTool[] }) {
-  return (
-    <nav className="room-tools" aria-label="خصائص الغرفة">
-      {tools.map((tool) => (
-        <button key={tool.key} type="button" className="room-tool" onClick={tool.onClick}>
-          <span className="room-tool-icon">{tool.icon}</span>
-          <span className="room-tool-label">{tool.label}</span>
-          {tool.badge ? <span className="room-tool-badge">{tool.badge}</span> : null}
-        </button>
-      ))}
-    </nav>
-  );
 }
 
 export function RoomToolsSheet({
