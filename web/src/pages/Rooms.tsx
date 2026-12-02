@@ -10,6 +10,7 @@ export interface RoomItem {
   name: string;
   description: string;
   coverUrl: string | null;
+  avatarUrl: string | null;
   micCount: number;
   occupied: number;
   /** Room level 1..100 (from real activity inside the room). */
@@ -100,7 +101,9 @@ export default function Rooms() {
               <EmptyState icon="mic" title={t('roomsEmpty')} hint={t('roomsEmptyHint')} />
             ) : (
               <section className="stack">
-                {rooms.map((room) => (
+                {rooms.map((room) => {
+                  const picture = room.avatarUrl ?? room.coverUrl;
+                  return (
                   <button
                     key={room.id}
                     type="button"
@@ -109,9 +112,9 @@ export default function Rooms() {
                   >
                     <span
                       className="room-cover"
-                      style={room.coverUrl ? { backgroundImage: `url(${assetUrl(room.coverUrl)})` } : undefined}
+                      style={picture ? { backgroundImage: `url(${assetUrl(picture)})` } : undefined}
                     >
-                      {room.coverUrl ? null : <Icon name="mic" size={24} />}
+                      {picture ? null : <Icon name="mic" size={24} />}
                     </span>
                     <span className="room-main">
                       <span className="room-name">
@@ -128,7 +131,8 @@ export default function Rooms() {
                     </span>
                     <Icon name="arrowLeft" size={18} />
                   </button>
-                ))}
+                  );
+                })}
               </section>
             )}
           </>

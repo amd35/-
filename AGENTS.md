@@ -767,6 +767,8 @@
   gold pedestal (`.seat-ring::after`) and the number pill on the orb. Two rows of five fill the same grid.
 - «إشعار الغرفة» is `RoomNoticeBoard` (the «يلا فون دردشة - دخل الغرفة» welcome card was removed); the rules are `rooms.rules`, one per line, written by
   management in the room settings (`POST /rooms/:id/settings { rules }`). Empty → the reference's six defaults.
+- The room picture changed in «هوية الغرفة» is `rooms.avatar_url`; every room card shows `avatarUrl ?? coverUrl`
+  (`Rooms.tsx`, `SavedRoomBubble`, leaderboards, staff panel). `rooms.cover_url` stays the stage/admin cover.
 - The dock (`RoomBottomBar`) is الهدايا · الألعاب · صندوق الرسائل · إرسال · المايك · الصوت, also `direction: ltr`.
   The mic moved here from the top bar (same `micButton` handler: take/leave a seat, mute while seated); the
   message box posts to the room thread through the same `sendMessage` the chat panel uses.
