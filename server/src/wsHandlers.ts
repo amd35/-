@@ -4,7 +4,7 @@ import { broadcast, onSocketEvent, onSocketClose, emitToUser, emitToUsers } from
 import { assertCapability } from './security/service';
 import { royalEntryFor } from './royalRewards';
 import { activeRoomMute, enterRoomVisit, leaveRoomVisit } from './roomPeople';
-import { postRoomJoinMessage } from './rooms';
+import { clearRoomMessages, postRoomJoinMessage } from './rooms';
 import { isUuid } from './utils';
 
 /**
@@ -212,10 +212,17 @@ export function registerSocketHandlers(): void {
     return true;
   };
 
+  /** «الدردشة تُمسح تلقائياً»: every real entry or exit starts the room chat fresh. */
+  const wipeRoomChat = async (roomId: string) => {
+    await clearRoomMessages(roomId).catch(() => undefined);
+    broadcast('room_messages_cleared', { roomId });
+  };
+
   /** Closes the stored visit once the account has no socket left in the room. */
   const closeVisit = async (roomId: string, userId: string) => {
     if (roomPresence.get(roomId)?.has(userId)) return;
     await leaveRoomVisit(roomId, userId);
+    await wipeRoomChat(roomId);
   };
 
   /**
@@ -263,7 +270,8 @@ export function registerSocketHandlers(): void {
     if (first && !wasPresent) {
       const entry = await royalEntryFor(userId).catch(() => null);
       if (entry) broadcast('room_entry', { roomId, ...entry });
-      // «دخل الغرفة»: the arrival line in the room chat, pushed to everyone inside.
+      // The room chat starts empty for every new arrival, then shows «دخل الغرفة».
+      await wipeRoomChat(roomId);
       const joinMessage = await postRoomJoinMessage(roomId, userId).catch(() => null);
       if (joinMessage) broadcast('room_message', { roomId, message: joinMessage });
     }

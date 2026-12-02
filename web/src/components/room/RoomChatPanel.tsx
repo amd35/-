@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { joinLineFresh, useJoinLineClock } from '../../lib/roomChat';
 import { Avatar, Icon, Sheet } from '../../lib/ui';
 import { RankBadge } from '../RankBadge';
 import { ADMIN_BADGE_BY_RANK } from '../AdminRoyal';
@@ -38,11 +39,16 @@ export function RoomChatPanel({
   const [announce, setAnnounce] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
   const listRef = useRef<HTMLDivElement | null>(null);
+  // «دخل الغرفة» lines fade out by themselves one minute after the entry.
+  const now = useJoinLineClock();
+  const shown = messages.filter(
+    (message) => message.type !== 'join' || joinLineFresh(message.createdAt, now)
+  );
 
   useEffect(() => {
     const list = listRef.current;
     if (list) list.scrollTop = list.scrollHeight;
-  }, [messages.length, open]);
+  }, [shown.length, open]);
 
   const send = async () => {
     const body = draft.trim();
@@ -83,8 +89,8 @@ export function RoomChatPanel({
           </div>
         ) : null}
         <div className="room-chat-list" ref={listRef}>
-          {messages.length === 0 ? <p className="tiny muted center">لا توجد رسائل بعد</p> : null}
-          {messages.map((message) => {
+          {shown.length === 0 ? <p className="tiny muted center">لا توجد رسائل بعد</p> : null}
+          {shown.map((message) => {
             // «دخل الغرفة»: a royal arrival line, not a normal message bubble.
             if (message.type === 'join') {
               const joinName = onOpenUser ? (

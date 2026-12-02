@@ -67,7 +67,7 @@ export function RoomPeopleSheet({
               }}
             >
               <span className="room-eye-avatar">
-                <Avatar user={{ ...person, online: person.online }} size={44} />
+                <Avatar user={{ ...person, online: person.online }} size={32} />
                 {person.muted ? (
                   <span className="rp-mute-badge" title="مكتوم" aria-hidden="true">
                     🚫

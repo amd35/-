@@ -538,22 +538,20 @@ export async function roomMessageById(messageId: string) {
 /**
  * «دخول الغرفة» in the room chat: one `type = 'join'` line each time a member
  * really walks in (the websocket calls this on their first socket only), so the
- * chat shows a royal welcome line instead of nothing. A member who reconnects
- * within a few minutes does not post it again.
+ * chat shows a royal welcome line instead of nothing. The chat is wiped on every
+ * entry, so the line is always the first thing in it.
  */
 export async function postRoomJoinMessage(roomId: string, userId: string) {
-  const recent = await one(
-    `SELECT 1 FROM room_messages
-      WHERE room_id = $1 AND user_id = $2 AND type = 'join' AND created_at > now() - interval '3 minutes'
-      LIMIT 1`,
-    [roomId, userId]
-  );
-  if (recent) return null;
   const inserted = await q<{ id: string }>(
     `INSERT INTO room_messages (room_id, user_id, body, type) VALUES ($1, $2, 'دخل الغرفة', 'join') RETURNING id`,
     [roomId, userId]
   );
   return roomMessageById(inserted[0].id);
+}
+
+/** «الدردشة تُمسح تلقائياً»: a real entry or exit starts the room chat fresh. */
+export async function clearRoomMessages(roomId: string): Promise<void> {
+  await q('DELETE FROM room_messages WHERE room_id = $1', [roomId]);
 }
 
 /**

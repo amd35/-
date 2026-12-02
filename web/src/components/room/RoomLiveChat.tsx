@@ -1,3 +1,4 @@
+import { joinLineFresh, useJoinLineClock } from '../../lib/roomChat';
 import type { RoomMessageData } from './types';
 
 /**
@@ -5,6 +6,8 @@ import type { RoomMessageData } from './types';
  * arrive. Until now a message only lived inside «دردشة الغرفة», so a member who
  * typed in the dock saw nothing happen; this strip makes the room talk visible.
  * Tapping a line opens the full chat panel.
+ *
+ * A «دخل الغرفة» line leaves by itself after a minute.
  */
 export function RoomLiveChat({
   messages,
@@ -13,7 +16,10 @@ export function RoomLiveChat({
   messages: RoomMessageData[];
   onOpen: () => void;
 }) {
-  const latest = messages.slice(-4);
+  const now = useJoinLineClock();
+  const latest = messages
+    .filter((message) => message.type !== 'join' || joinLineFresh(message.createdAt, now))
+    .slice(-4);
   if (!latest.length) return null;
   return (
     <div className="room-live-chat" role="log" aria-live="polite">

@@ -11,6 +11,22 @@ export const DEFAULT_ROOM_RULES = [
   'ممنوع رفع اليد 🚫',
 ];
 
+/** A leading number / dash the manager may have typed before a rule. */
+const RULE_MARKER = /^\s*(?:[0-9٠-٩]{1,2}\s*[.)\-–]|[-•*])\s*/;
+
+/**
+ * One rule per line: the stored text is split on new lines **and** on typed
+ * numbers («1. … 2. …»), so every rule gets its own ordered row.
+ */
+export function splitRoomRules(rules: string): string[] {
+  return (rules || '')
+    .replace(/\r/g, '\n')
+    .split(/\n+/)
+    .flatMap((line) => line.split(/(?=\s*[0-9٠-٩]{1,2}\s*[.)\-–]\s+)/))
+    .map((line) => line.replace(RULE_MARKER, '').trim())
+    .filter(Boolean);
+}
+
 export function RoomNoticeBoard({
   rules,
   canManage,
@@ -20,10 +36,7 @@ export function RoomNoticeBoard({
   canManage: boolean;
   onEditRules?: () => void;
 }) {
-  const list = (rules || '')
-    .split(/\r?\n/)
-    .map((line) => line.replace(/^\s*[-•*\d.)]+\s*/, '').trim())
-    .filter(Boolean);
+  const list = splitRoomRules(rules);
   const items = list.length ? list : DEFAULT_ROOM_RULES;
 
   return (
@@ -39,7 +52,10 @@ export function RoomNoticeBoard({
         </header>
         <ol className="room-rules-list">
           {items.map((rule, index) => (
-            <li key={`${rule}-${index}`}>{rule}</li>
+            <li key={`${rule}-${index}`}>
+              <span className="room-rule-no">{index + 1}</span>
+              <span className="room-rule-text">{rule}</span>
+            </li>
           ))}
         </ol>
       </div>

@@ -777,11 +777,20 @@
   `.seat` resets `padding`/`gap` to keep it that way. The palace scene's wordmark sits in the sky above the
   gate (`RoomPalaceScene`), never between the mic rows.
 - «دخل الغرفة» lines: `postRoomJoinMessage()` (`server/src/rooms.ts`) writes one `room_messages` row with
-  `type = 'join'` when a member's **first** socket enters a room (`wsHandlers.ts`, same guard as the royal entry),
-  broadcasts it as `room_message`, and skips a member who re-entered within 3 minutes. `RoomChatPanel` draws it as
-  a centred gold capsule (`.room-join-line`, gradient name + sparkles) and `RoomLiveChat` as `.room-live-line.is-join`.
+  `type = 'join'` when a member's **first** socket enters a room (`wsHandlers.ts`, same guard as the royal entry)
+  and broadcasts it as `room_message`. The line lives **one minute**: `web/src/lib/roomChat.ts`
+  (`joinLineFresh` + `useJoinLineClock`) drops it from `RoomChatPanel` and `RoomLiveChat` once it is older than
+  `JOIN_LINE_TTL_MS`, without deleting the row. `RoomChatPanel` draws it as a centred gold capsule
+  (`.room-join-line`, gradient name + sparkles) and `RoomLiveChat` as `.room-live-line.is-join`. The room screen
+  re-reads the thread once after `room:join`, so the line is there even when the live event beat the mount.
+- **The room chat is wiped on every real entry and exit** (`wipeRoomChat` in `wsHandlers.ts` →
+  `clearRoomMessages()`): the first socket of a member entering deletes the room's messages and broadcasts
+  `room_messages_cleared` right before the join line, and `closeVisit()` does the same when their last socket
+  leaves, so nobody ever reads an old conversation.
 - «إشعار الغرفة» is `RoomNoticeBoard` (the «يلا فون دردشة - دخل الغرفة» welcome card was removed); the rules are `rooms.rules`, one per line, written by
   management in the room settings (`POST /rooms/:id/settings { rules }`). Empty → the reference's six defaults.
+  The card always renders **one numbered row per rule** (`splitRoomRules()` also splits typed «1. … 2. …» text),
+  so the order on screen is the order the rules were written in.
 - The room picture changed in «هوية الغرفة» is `rooms.avatar_url`; every room card shows `avatarUrl ?? coverUrl`
   (`Rooms.tsx`, `SavedRoomBubble`, leaderboards, staff panel). `rooms.cover_url` stays the stage/admin cover.
 - The dock (`RoomBottomBar`) is الهدايا · الألعاب · صندوق الرسائل · إرسال · المايك · الصوت, also `direction: ltr`.

@@ -476,7 +476,18 @@ export default function Room() {
   useEffect(() => {
     if (!connected || !id) return;
     send('room:join', { roomId: id });
-    return () => send('room:leave', { roomId: id });
+    // The server wipes the chat on every entry and posts the «دخل الغرفة» line;
+    // re-read the thread once so the line is there even when the live event
+    // arrived before this screen subscribed.
+    const timer = setTimeout(() => {
+      api<{ messages: RoomMessageData[] }>(`/rooms/${id}/messages`)
+        .then((response) => setMessages(response.messages))
+        .catch(() => undefined);
+    }, 900);
+    return () => {
+      clearTimeout(timer);
+      send('room:leave', { roomId: id });
+    };
   }, [connected, id, send]);
 
   // «الدخولية الملكية»: the animation everyone in the room sees when a member

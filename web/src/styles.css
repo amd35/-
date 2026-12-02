@@ -17913,16 +17913,43 @@ button.ad-hit {
   font-size: 8px;
 }
 
+/* One rule per line, in order: a gold number badge then the rule itself. */
 .room-rules-list {
   margin: 6px 0 0;
-  padding-inline-start: 13px;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  direction: rtl;
   color: #f3e3ff;
-  font-size: 8.5px;
-  line-height: 1.65;
+  font-size: 10px;
+  line-height: 1.5;
 }
 
-.room-rules-list li::marker {
-  color: #ffd75e;
+.room-rules-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.room-rule-no {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+  margin-top: 1px;
+  border-radius: 50%;
+  background: linear-gradient(150deg, #ffe9a8, #ffd75e 55%, #b8860b);
+  color: #2a0a3c;
+  font-size: 8.5px;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.room-rule-text {
+  min-width: 0;
 }
 
 .room-rules-input {
@@ -18473,8 +18500,8 @@ button.ad-hit {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 3px;
-  width: 48px;
+  gap: 2px;
+  width: 36px;
   padding: 0;
   border: none;
   background: none;
@@ -18500,8 +18527,8 @@ button.ad-hit {
 }
 
 .rp-name {
-  max-width: 48px;
-  font-size: 9px;
+  max-width: 36px;
+  font-size: 8px;
   line-height: 1.1;
   white-space: nowrap;
   overflow: hidden;
@@ -18554,22 +18581,22 @@ button.ad-hit {
 /* The eye stays small, uncropped and softly violet. */
 .rp-eye svg {
   flex: 0 0 auto;
-  width: 13px;
-  height: 13px;
+  width: 10px;
+  height: 10px;
   overflow: visible;
   filter: drop-shadow(0 0 4px rgba(168, 85, 247, 0.75));
 }
 
 .rp-eye b {
-  min-width: 14px;
-  padding: 0 4px;
+  min-width: 11px;
+  padding: 0 3px;
   border-radius: 999px;
   background: rgba(139, 92, 246, 0.26);
   border: 1px solid rgba(196, 145, 255, 0.42);
   color: #f4e9ff;
-  font-size: 9px;
+  font-size: 8px;
   font-weight: 700;
-  line-height: 13px;
+  line-height: 11px;
   text-align: center;
 }
 

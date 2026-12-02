@@ -29,7 +29,7 @@ export function RoomPeopleStrip({
             aria-label={`${person.displayName}${person.muted ? ' — مكتوم' : ''}`}
           >
             <span className="rp-avatar">
-              <Avatar user={{ ...person, online: person.online }} size={40} />
+              <Avatar user={{ ...person, online: person.online }} size={28} />
               {person.muted ? (
                 <span className="rp-mute-badge" title="مكتوم" aria-hidden="true">
                   🚫
