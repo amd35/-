@@ -15,6 +15,7 @@ import { GiftRepeatBar } from '../components/GiftRepeatBar';
 import { LuckyGiftOverlay, type LuckyGiftSpin } from '../components/room/LuckyGiftOverlay';
 import { DailyGiftFab } from '../components/room/DailyGiftFab';
 import { EntryBanner } from '../components/Cosmetics';
+import { RoomRoyalEntry, type RoomRoyalEntryData } from '../components/room/RoomRoyalEntry';
 import { VipEntryBanner } from '../components/ProgressionBadges';
 import { ADMIN_BADGE_BY_RANK, isAdminDesign } from '../components/AdminRoyal';
 import { RoomBackdrop } from '../components/room/RoomBackdrop';
@@ -111,6 +112,8 @@ export default function Room() {
   const musicRef = useRef<HTMLAudioElement | null>(null);
   const entryShown = useRef(false);
   const [showEntry, setShowEntry] = useState(false);
+  /** A royal entry animation another member just played on walking in. */
+  const [royalEntry, setRoyalEntry] = useState<RoomRoyalEntryData | null>(null);
   const [safetyMonitor, setSafetyMonitor] = useState(false);
   const [saveBusy, setSaveBusy] = useState(false);
 
@@ -395,6 +398,19 @@ export default function Room() {
     send('room:join', { roomId: id });
     return () => send('room:leave', { roomId: id });
   }, [connected, id, send]);
+
+  // «الدخولية الملكية»: the animation everyone in the room sees when a member
+  // with an equipped entry walks in. The member's own screen already plays it.
+  useEffect(() => {
+    const off = on('room_entry', (data) => {
+      if (data.roomId !== id) return;
+      if (data.userId === me?.user.id) return;
+      const payload = data as unknown as RoomRoyalEntryData & { roomId: string };
+      if (!payload.entry) return;
+      setRoyalEntry(payload);
+    });
+    return off;
+  }, [on, id, me?.user.id]);
 
   // Keep the local track in sync with the seat's persisted mute state.
   useEffect(() => {
@@ -906,6 +922,10 @@ export default function Room() {
         />
       ) : showEntry && me?.vip ? (
         <VipEntryBanner vip={me.vip} name={me.user.displayName} />
+      ) : null}
+
+      {royalEntry ? (
+        <RoomRoyalEntry data={royalEntry} onDone={() => setRoyalEntry(null)} />
       ) : null}
 
       {loading ? (

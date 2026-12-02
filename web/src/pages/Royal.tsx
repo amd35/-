@@ -5,6 +5,8 @@ import { useAuth } from '../lib/auth';
 import { Avatar, formatCoins, Icon, Spinner, useToast } from '../lib/ui';
 import { AppShell } from '../components/AppShell';
 import { RoyalLevelBadge } from '../components/profile/RoyalLevelBadge';
+import { RoyalVault, type RoyalVaultData } from '../components/royal/RoyalVault';
+import { PalaceEmperorCard, RoyalPalaceSheet } from '../components/royal/RoyalPalaceSheet';
 
 interface RoyalLevelInfo {
   level: number;
@@ -12,6 +14,7 @@ interface RoyalLevelInfo {
   titleAr: string | null;
   color: string;
   requiredDiamonds: number;
+  idDigits: number;
 }
 
 interface RoyalPrivilege {
@@ -24,11 +27,32 @@ interface RoyalPrivilege {
   unlocked: boolean;
 }
 
+interface RoyalReward {
+  id: string;
+  level: number;
+  kind: string;
+  name: string;
+  amount: number;
+  frameSlug: string | null;
+  giftSlug: string | null;
+}
+
+interface RoyalClaim {
+  id: string;
+  level: number;
+  kind: string;
+  name: string;
+  amount: number;
+  grantedBy: string;
+  createdAt: string;
+}
+
 interface RoyalState {
   enabled: boolean;
   level: number;
   pinned: boolean;
   royalId: string | null;
+  royalIdFinal: boolean;
   current: RoyalLevelInfo | null;
   next: RoyalLevelInfo | null;
   levels: RoyalLevelInfo[];
@@ -46,6 +70,22 @@ interface RoyalState {
   privileges: RoyalPrivilege[];
   history: { id: string; level: number; previousLevel: number | null; source: string; createdAt: string }[];
   pendingRequest: { id: string; royalId: string; createdAt: string } | null;
+  currentRewards: RoyalReward[];
+  nextRewards: RoyalReward[];
+  levelRewards: { level: number; rewards: RoyalReward[] }[];
+  claims: RoyalClaim[];
+  vault: RoyalVaultData;
+  idHistory: {
+    id: string;
+    royalId: string;
+    level: number | null;
+    status: string;
+    createdAt: string;
+    replacedAt: string | null;
+  }[];
+  reachedAt: string | null;
+  cycleStart: string;
+  cycleEnd: string;
   cycleDays: number;
 }
 
@@ -59,6 +99,8 @@ interface HallRow {
   titleAr: string | null;
   color: string | null;
   levelName: string | null;
+  reachedAt: string | null;
+  rewardsCount: number;
 }
 
 interface PalaceRow {
@@ -68,6 +110,7 @@ interface PalaceRow {
   avatarUrl: string | null;
   titleAr: string | null;
   reachedAt: string | null;
+  rewardsCount: number;
 }
 
 const SOURCE_LABELS: Record<string, string> = {
@@ -94,14 +137,61 @@ const PRIV_ICONS: Record<string, string> = {
   supporters: 'chart',
 };
 
+const REWARD_KINDS: Record<string, { label: string; icon: string }> = {
+  diamonds: { label: 'ماسات', icon: 'wallet' },
+  gold: { label: 'ذهب', icon: 'star' },
+  gift: { label: 'هدية', icon: 'gift' },
+  frame: { label: 'إطار', icon: 'frame' },
+  card: { label: 'بطاقة', icon: 'card' },
+  bubble: { label: 'فقاعة', icon: 'chat' },
+  entry: { label: 'دخولية', icon: 'play' },
+  title: { label: 'لقب', icon: 'star' },
+  badge: { label: 'شارة', icon: 'star' },
+  crown: { label: 'تاج', icon: 'star' },
+  background: { label: 'خلفية', icon: 'image' },
+  effect: { label: 'تأثير', icon: 'sparkle' },
+  sticker: { label: 'ملصق', icon: 'heart' },
+  sound: { label: 'صوت', icon: 'volume' },
+  color: { label: 'لون اسم', icon: 'sparkle' },
+  box: { label: 'صندوق', icon: 'package' },
+  privilege: { label: 'امتياز', icon: 'star' },
+};
+
+const ID_STATUS: Record<string, string> = {
+  active: 'سارية',
+  final: 'نهائية',
+  replaced: 'مؤرشفة',
+  revoked: 'ملغاة',
+};
+
+function RewardChips({ rewards, compact = false }: { rewards: RoyalReward[]; compact?: boolean }) {
+  if (!rewards.length) return null;
+  return (
+    <span className={`royal-reward-chips${compact ? ' is-compact' : ''}`}>
+      {rewards.map((reward) => {
+        const meta = REWARD_KINDS[reward.kind] ?? { label: reward.kind, icon: 'star' };
+        return (
+          <span key={reward.id} className={`royal-reward-chip royal-reward-${reward.kind}`}>
+            <Icon name={meta.icon} size={11} />
+            <span>{reward.name}</span>
+            {reward.amount > 0 ? <b>{formatCoins(reward.amount)}</b> : null}
+          </span>
+        );
+      })}
+    </span>
+  );
+}
+
 export default function Royal() {
   const navigate = useNavigate();
   const toast = useToast();
-  const { refresh } = useAuth();
+  const { me, refresh } = useAuth();
   const [state, setState] = useState<RoyalState | null>(null);
   const [hall, setHall] = useState<{ top: HallRow[]; palace: PalaceRow[] } | null>(null);
   const [royalIdInput, setRoyalIdInput] = useState('');
   const [busy, setBusy] = useState(false);
+  const [vaultOpen, setVaultOpen] = useState(false);
+  const [palaceUser, setPalaceUser] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     const [nextState, nextHall] = await Promise.all([
@@ -137,6 +227,10 @@ export default function Royal() {
     }
   };
 
+  const reloadVault = async () => {
+    await Promise.all([load(), refresh()]);
+  };
+
   if (!state) {
     return (
       <AppShell title="التميّز الملكي" active="profile">
@@ -148,6 +242,8 @@ export default function Royal() {
   const color = state.current?.color ?? '#ffd75e';
   const unlocked = state.privileges.filter((item) => item.unlocked);
   const locked = state.privileges.filter((item) => !item.unlocked);
+  const rewardMap = new Map(state.levelRewards.map((row) => [row.level, row.rewards]));
+  const vaultTotal = state.vault.items.length + state.vault.cosmetics.length;
 
   return (
     <AppShell
@@ -171,9 +267,16 @@ export default function Royal() {
           {state.royalId ? (
             <span className="royal-id">
               <Icon name="card" size={14} /> الهوية الملكية: <b dir="ltr">{state.royalId}</b>
+              {state.royalIdFinal ? ' • نهائية' : ''}
             </span>
           ) : null}
           {state.pinned ? <span className="royal-pinned">مستوى مثبّت إدارياً</span> : null}
+          <span className="tiny muted">
+            {state.reachedAt
+              ? `وصلت لهذا المستوى في ${new Date(state.reachedAt).toLocaleDateString('ar-IQ')}`
+              : 'مستواك الحالي مسجّل في النظام'}
+            {' • '}دورة تنتهي في {new Date(`${state.cycleEnd}T00:00:00Z`).toLocaleDateString('ar-IQ')}
+          </span>
 
           <div className="royal-progress">
             <div className="royal-progress-track">
@@ -194,11 +297,11 @@ export default function Royal() {
 
         <div className="royal-stats">
           <div className="royal-stat">
-            <span className="tiny muted">إجمالي الشحن</span>
+            <span className="tiny muted">إجمالي الشحن المؤكد</span>
             <b>{formatCoins(state.totals.recharge)}</b>
           </div>
           <div className="royal-stat">
-            <span className="tiny muted">إجمالي الاستهلاك</span>
+            <span className="tiny muted">إجمالي الاستهلاك المؤكد</span>
             <b>{formatCoins(state.totals.consumption)}</b>
           </div>
           <div className="royal-stat">
@@ -207,15 +310,59 @@ export default function Royal() {
           </div>
         </div>
 
+        <div className="royal-actions">
+          <button type="button" className="btn btn-primary" onClick={() => setVaultOpen(true)}>
+            <Icon name="package" size={16} /> خزانة الامتيازات ({vaultTotal})
+          </button>
+          {state.level >= 50 && me ? (
+            <button type="button" className="btn btn-ghost" onClick={() => setPalaceUser(me.user.id)}>
+              <Icon name="star" size={16} /> قصري الملكي
+            </button>
+          ) : null}
+        </div>
+
+        <section className="card royal-reward-card">
+          <div className="section-head">
+            <div>
+              <h2 style={{ fontSize: 15 }}>مكافأة مستواك الحالي</h2>
+              <span className="tiny muted">تُضاف تلقائياً إلى محفظتك وخزانتك</span>
+            </div>
+            <span className="pill">المستوى {state.level}</span>
+          </div>
+          {state.currentRewards.length ? (
+            <RewardChips rewards={state.currentRewards} />
+          ) : (
+            <span className="tiny muted">لا مكافآت مسجّلة لهذا المستوى بعد</span>
+          )}
+          {state.next ? (
+            <div className="royal-next-reward">
+              <span className="tiny muted">المكافأة القادمة — المستوى {state.next.level}</span>
+              {state.nextRewards.length ? (
+                <RewardChips rewards={state.nextRewards} compact />
+              ) : (
+                <span className="tiny muted">—</span>
+              )}
+            </div>
+          ) : null}
+        </section>
+
         {state.level >= 50 ? (
           <section className="card royal-request">
             <div className="section-head">
               <div>
                 <h2 style={{ fontSize: 15 }}>هوية الإمبراطور</h2>
-                <span className="tiny muted">اختر رقماً من 4 أرقام ويراجعه الادمن العام</span>
+                <span className="tiny muted">
+                  {state.royalIdFinal
+                    ? 'هويتك الملكية نهائية وثابتة — لا يمكن تغييرها'
+                    : 'اختر رقماً من 4 أرقام ويراجعه الادمن العام'}
+                </span>
               </div>
             </div>
-            {state.pendingRequest ? (
+            {state.royalIdFinal ? (
+              <div className="royal-pending">
+                <Icon name="checkCheck" size={16} /> الهوية النهائية: <b dir="ltr">{state.royalId}</b>
+              </div>
+            ) : state.pendingRequest ? (
               <div className="royal-pending">
                 <Icon name="clock" size={16} /> طلبك <b dir="ltr">{state.pendingRequest.royalId}</b> قيد
                 المراجعة
@@ -277,6 +424,7 @@ export default function Royal() {
               const owned = state.level >= row.level;
               const rowPrivs = state.privileges.filter((item) => item.level === row.level);
               const rowGifts = state.levelGifts.filter((gift) => gift.minRoyalLevel === row.level);
+              const rowRewards = rewardMap.get(row.level) ?? [];
               return (
                 <div
                   key={row.level}
@@ -291,6 +439,7 @@ export default function Royal() {
                     {row.titleAr && row.titleAr !== row.nameAr ? (
                       <span className="tiny muted">{row.titleAr}</span>
                     ) : null}
+                    <RewardChips rewards={rowRewards} compact />
                     {rowPrivs.length || rowGifts.length ? (
                       <span className="royal-level-chips">
                         {rowPrivs.map((item) => (
@@ -301,7 +450,7 @@ export default function Royal() {
                         {rowGifts.map((gift) => (
                           <span key={gift.id} className="royal-level-gift">
                             {gift.coverUrl ? (
-                              <img src={assetUrl(gift.coverUrl)} alt="" />
+                              <img src={assetUrl(gift.coverUrl)} alt="" loading="lazy" decoding="async" />
                             ) : (
                               <Icon name="gift" size={11} />
                             )}
@@ -313,6 +462,9 @@ export default function Royal() {
                   </div>
                   <div className="royal-level-side">
                     <span className="tiny">{formatCoins(row.requiredDiamonds)} 💎</span>
+                    {row.idDigits ? (
+                      <span className="tiny muted">هوية {row.idDigits} أرقام</span>
+                    ) : null}
                     <span className={`royal-level-state${owned ? ' is-owned' : ''}`}>
                       {row.level === state.level ? 'مستواك' : owned ? 'مفتوح' : 'مغلق'}
                     </span>
@@ -320,6 +472,63 @@ export default function Royal() {
                 </div>
               );
             })}
+          </div>
+        </section>
+
+        <section className="stack">
+          <div className="section-head">
+            <h2>سجل المكافآت</h2>
+            <span className="tiny muted">{state.claims.length} مكافأة مستلمة</span>
+          </div>
+          <div className="royal-history">
+            {state.claims.slice(0, 20).map((claim) => {
+              const meta = REWARD_KINDS[claim.kind] ?? { label: claim.kind, icon: 'star' };
+              return (
+                <div key={claim.id} className="royal-history-row">
+                  <span className="royal-history-level">
+                    <Icon name={meta.icon} size={14} />
+                  </span>
+                  <span className="royal-history-main">
+                    <b>{claim.name}</b>
+                    <span className="tiny muted">
+                      المستوى {claim.level}
+                      {claim.amount ? ` • ${formatCoins(claim.amount)}` : ''} •{' '}
+                      {new Date(claim.createdAt).toLocaleDateString('ar-IQ')}
+                    </span>
+                  </span>
+                  <span className="pill tiny">{claim.grantedBy === 'admin' ? 'إدارية' : 'تلقائية'}</span>
+                </div>
+              );
+            })}
+            {state.claims.length === 0 ? (
+              <span className="tiny muted center">لا مكافآت بعد — مكافأة المستوى 1 تصلك عند أول فتح</span>
+            ) : null}
+          </div>
+        </section>
+
+        <section className="stack">
+          <div className="section-head">
+            <h2>سجل الهويات الملكية</h2>
+            <span className="tiny muted">أرشيف لا يُحذف</span>
+          </div>
+          <div className="royal-history">
+            {state.idHistory.map((row) => (
+              <div key={row.id} className="royal-history-row">
+                <span className="royal-history-level royal-history-id" dir="ltr">
+                  {row.royalId}
+                </span>
+                <span className="royal-history-main">
+                  <b>{ID_STATUS[row.status] ?? row.status}</b>
+                  <span className="tiny muted">
+                    المستوى {row.level ?? '—'} •{' '}
+                    {new Date(row.createdAt).toLocaleDateString('ar-IQ')}
+                  </span>
+                </span>
+              </div>
+            ))}
+            {state.idHistory.length === 0 ? (
+              <span className="tiny muted center">لم تُصدر لك هوية ملكية بعد</span>
+            ) : null}
           </div>
         </section>
 
@@ -342,6 +551,7 @@ export default function Royal() {
                   <b style={{ color: row.color ?? undefined }}>{row.displayName}</b>
                   <span className="tiny muted">
                     {row.titleAr ?? row.levelName ?? ''} {row.royalId ? `• ID ${row.royalId}` : ''}
+                    {` • ${row.rewardsCount} مكافأة`}
                   </span>
                 </span>
                 <RoyalLevelBadge level={row.level} color={row.color} size={30} />
@@ -361,24 +571,14 @@ export default function Royal() {
           {hall && hall.palace.length ? (
             <div className="royal-palace">
               {hall.palace.map((row) => (
-                <button
+                <PalaceEmperorCard
                   key={row.userId}
-                  type="button"
-                  className="royal-palace-card"
-                  onClick={() => navigate(`/u/${row.userId}`)}
-                >
-                  {row.avatarUrl ? (
-                    <img src={assetUrl(row.avatarUrl)} alt="" />
-                  ) : (
-                    <span className="royal-palace-initial">{row.displayName.slice(0, 1)}</span>
-                  )}
-                  <RoyalLevelBadge level={50} size={38} />
-                  <b>{row.displayName}</b>
-                  <span className="tiny muted">{row.titleAr ?? 'الإمبراطور الخالد'}</span>
-                  <span className="tiny royal-palace-id" dir="ltr">
-                    {row.royalId ?? '—'}
-                  </span>
-                </button>
+                  name={row.displayName}
+                  avatarUrl={row.avatarUrl}
+                  royalId={row.royalId}
+                  title={row.titleAr}
+                  onClick={() => setPalaceUser(row.userId)}
+                />
               ))}
             </div>
           ) : (
@@ -410,6 +610,18 @@ export default function Royal() {
           </div>
         </section>
       </div>
+
+      <RoyalVault
+        open={vaultOpen}
+        onClose={() => setVaultOpen(false)}
+        vault={state.vault}
+        onReload={reloadVault}
+      />
+      <RoyalPalaceSheet
+        open={Boolean(palaceUser)}
+        onClose={() => setPalaceUser(null)}
+        userId={palaceUser}
+      />
     </AppShell>
   );
 }

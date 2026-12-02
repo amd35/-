@@ -2,6 +2,7 @@ import { one, q } from './db';
 import { endCall, acceptCall, cancelCall, inviteCall, rejectCall, type CallKind } from './calls';
 import { broadcast, onSocketEvent, onSocketClose, emitToUser, emitToUsers } from './realtime';
 import { assertCapability } from './security/service';
+import { royalEntryFor } from './royalRewards';
 import { isUuid } from './utils';
 
 /**
@@ -234,10 +235,18 @@ export function registerSocketHandlers(): void {
     }
     const joined = clientRooms.get(client.id) ?? new Set<string>();
     const first = !joined.has(roomId);
+    const wasPresent = (members.get(userId) ?? 0) > 0;
     joined.add(roomId);
     clientRooms.set(client.id, joined);
     if (first) members.set(userId, (members.get(userId) ?? 0) + 1);
     await pushPresence(roomId);
+    // «الدخولية الملكية»: the equipped entry animation plays once, when the member
+    // actually becomes present in the room — a reconnect of the same session does
+    // not replay it, and the mic/chat are never touched.
+    if (first && !wasPresent) {
+      const entry = await royalEntryFor(userId).catch(() => null);
+      if (entry) broadcast('room_entry', { roomId, ...entry });
+    }
   });
 
   onSocketEvent('room:leave', async ({ userId, data, client }) => {

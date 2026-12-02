@@ -2841,3 +2841,187 @@ CREATE TABLE IF NOT EXISTS youtube_videos (
   PRIMARY KEY (user_id, video_id)
 );
 CREATE INDEX IF NOT EXISTS youtube_videos_user_idx ON youtube_videos (user_id, watched_at DESC);
+
+-- ============================================================================
+-- ROYAL REWARDS, VAULT, ID RULES, MONTHLY CYCLES AND ADMIN AUDIT
+-- ----------------------------------------------------------------------------
+-- Every level 1..50 owns real reward rows. Granting one writes a claim row
+-- (`royal_reward_claims`, unique per user + reward) and moves the actual value
+-- into the existing systems: the diamond wallet, the gold wallet, the gift bag,
+-- the avatar-frame collection or the member's royal vault. A reward is never
+-- shown before it has been delivered, and a claim can never be paid twice.
+-- ============================================================================
+
+-- Digits of the royal identity a level issues (0 = the level issues none).
+-- 1..30 → a unique 5-digit ID, 31..39 → admin-defined, 40..50 → 4 digits.
+ALTER TABLE royal_levels ADD COLUMN IF NOT EXISTS id_digits integer NOT NULL DEFAULT 0;
+UPDATE royal_levels
+   SET id_digits = CASE WHEN level >= 40 THEN 4 ELSE 5 END
+ WHERE id_digits = 0;
+
+-- The highest level whose rewards have already been delivered, so a boot or a
+-- page reload never re-walks the whole ladder.
+ALTER TABLE user_royal_state ADD COLUMN IF NOT EXISTS rewards_level integer NOT NULL DEFAULT 0;
+-- A level-50 identity approved by the general admin is final and never replaced.
+ALTER TABLE user_royal_state ADD COLUMN IF NOT EXISTS royal_id_final boolean NOT NULL DEFAULT false;
+-- One pre-cycle reminder per monthly cycle.
+ALTER TABLE user_royal_state ADD COLUMN IF NOT EXISTS cycle_reminded boolean NOT NULL DEFAULT false;
+
+CREATE TABLE IF NOT EXISTS royal_rewards (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  level integer NOT NULL REFERENCES royal_levels(level) ON DELETE CASCADE,
+  -- diamonds | gold | frame | gift | title | badge | entry | background | card |
+  -- crown | bubble | sticker | effect | sound | color | box | privilege
+  kind text NOT NULL,
+  name text NOT NULL,
+  amount bigint NOT NULL DEFAULT 0 CHECK (amount >= 0),
+  -- Cosmetic catalog key (avatar_frames.slug) for frame/card/bubble/entry rewards.
+  frame_slug text,
+  -- Gift catalog key (gifts.slug) for gift rewards.
+  gift_slug text,
+  -- Privilege key (royal_privileges.key) for privilege rewards.
+  privilege_key text,
+  meta jsonb NOT NULL DEFAULT '{}'::jsonb,
+  sort_order integer NOT NULL DEFAULT 0,
+  is_active boolean NOT NULL DEFAULT true,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE UNIQUE INDEX IF NOT EXISTS royal_rewards_key_idx ON royal_rewards (level, kind, name);
+CREATE INDEX IF NOT EXISTS royal_rewards_level_idx ON royal_rewards (level, sort_order, created_at);
+
+-- One row per delivered reward. This table is both the reward log and the
+-- idempotency ledger: the unique (user, reward) index makes a second payout
+-- impossible even if a request is retried or two tabs sync at once.
+CREATE TABLE IF NOT EXISTS royal_reward_claims (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  level integer NOT NULL,
+  reward_id uuid NOT NULL REFERENCES royal_rewards(id) ON DELETE RESTRICT,
+  kind text NOT NULL,
+  name text NOT NULL,
+  amount bigint NOT NULL DEFAULT 0,
+  snapshot jsonb NOT NULL DEFAULT '{}'::jsonb,
+  granted_by text NOT NULL DEFAULT 'auto',
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE UNIQUE INDEX IF NOT EXISTS royal_reward_claims_once_idx
+  ON royal_reward_claims (user_id, reward_id);
+CREATE INDEX IF NOT EXISTS royal_reward_claims_user_idx
+  ON royal_reward_claims (user_id, created_at DESC);
+
+-- «خزانة الامتيازات»: every badge, crown, title, background, effect, sticker,
+-- colour, sound, box or privilege the member owns. Frames/cards/bubbles/entries
+-- stay in the existing cosmetic collection (user_avatar_frames), so nothing is
+-- duplicated and every acquired item keeps working after a level drop.
+CREATE TABLE IF NOT EXISTS user_royal_items (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  kind text NOT NULL,
+  item_key text NOT NULL,
+  name text NOT NULL,
+  level integer NOT NULL DEFAULT 1,
+  source text NOT NULL DEFAULT 'level_reward',
+  equipped boolean NOT NULL DEFAULT false,
+  meta jsonb NOT NULL DEFAULT '{}'::jsonb,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE UNIQUE INDEX IF NOT EXISTS user_royal_items_key_idx
+  ON user_royal_items (user_id, kind, item_key);
+CREATE INDEX IF NOT EXISTS user_royal_items_user_idx
+  ON user_royal_items (user_id, equipped DESC, level DESC);
+
+-- Every royal change made from the panel: who, what, old → new, why, when.
+CREATE TABLE IF NOT EXISTS royal_admin_logs (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  admin_id uuid REFERENCES admin_users(id) ON DELETE SET NULL,
+  admin_name text NOT NULL DEFAULT '',
+  action text NOT NULL,
+  target_user uuid REFERENCES users(id) ON DELETE SET NULL,
+  target_name text,
+  old_value text,
+  new_value text,
+  reason text,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS royal_admin_logs_idx ON royal_admin_logs (created_at DESC);
+
+-- One row per monthly review run (the per-user result stays in
+-- royal_level_history), so the admin can see every cycle that actually ran.
+CREATE TABLE IF NOT EXISTS royal_monthly_cycles (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  cycle_start date NOT NULL,
+  cycle_end date NOT NULL,
+  cycle_days integer NOT NULL,
+  reviewed integer NOT NULL DEFAULT 0,
+  downgraded integer NOT NULL DEFAULT 0,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS royal_monthly_cycles_idx ON royal_monthly_cycles (created_at DESC);
+
+-- ---------------------------------------------------------------- reward seeds
+-- Diamonds at every level: no level is ever reward-less. The admin edits or
+-- replaces any of these rows from ROYAL ADMIN CONTROL PANEL.
+INSERT INTO royal_rewards (level, kind, name, amount, sort_order)
+SELECT n, 'diamonds', 'مكافأة المستوى ' || n || ' — ماسات', (n * 100000)::bigint, 10
+  FROM generate_series(1, 50) AS n
+ON CONFLICT (level, kind, name) DO NOTHING;
+
+-- Gold every five levels (the games currency), credited to wallets.gold.
+INSERT INTO royal_rewards (level, kind, name, amount, sort_order)
+SELECT n, 'gold', 'مكافأة ذهبية — المستوى ' || n, (n * 100)::bigint, 15
+  FROM generate_series(5, 50, 5) AS n
+ON CONFLICT (level, kind, name) DO NOTHING;
+
+-- Real cosmetics, gifts, titles and collectibles on the ladder. Frame slugs are
+-- avatar_frames.slug (they are delivered to the frame collection), gift slugs
+-- are gifts.slug (delivered to the gift bag, sendable like any owned gift).
+INSERT INTO royal_rewards (level, kind, name, amount, frame_slug, gift_slug, sort_order)
+SELECT * FROM (VALUES
+  (5::int,  'gift'::text,  'باقة ورود ملكية'::text,        0::bigint, NULL::text, 'roses'::text,       20),
+  (10,      'frame',       'إطار النار الملكي',            0,         'fire',      NULL,                20),
+  (10,      'badge',       'شارة النبيل',                  0,         NULL,        NULL,                30),
+  (12,      'bubble',      'فقاعة نيون ملكية',             0,         'bubble-neon', NULL,              20),
+  (15,      'gift',        'قلوب متطايرة',                 0,         NULL,        'hearts',            20),
+  (15,      'card',        'بطاقة اسم زجاجية',             0,         'card-glass', NULL,               30),
+  (17,      'color',       'لون الاسم الذهبي',             0,         NULL,        NULL,                20),
+  (20,      'frame',       'إطار النسر الفضي',             0,         'eagle-silver', NULL,             20),
+  (20,      'title',       'كونت',                         0,         NULL,        NULL,                30),
+  (20,      'entry',       'دخولية الورود الملكية',        0,         'entry-rose', NULL,               40),
+  (22,      'sound',       'صوت الدخول الفضي',             0,         NULL,        NULL,                20),
+  (24,      'bubble',      'فقاعة متدرجة ملكية',           0,         'bubble-gradient', NULL,          20),
+  (25,      'gift',        'ماسة متحركة',                  0,         NULL,        'diamond',           20),
+  (25,      'card',        'بطاقة اسم ذهبية',              0,         'card-gold', NULL,                30),
+  (27,      'sticker',     'ملصقات ملكية',                 0,         NULL,        NULL,                20),
+  (30,      'frame',       'إطار النسر الذهبي',            0,         'eagle-gold', NULL,               20),
+  (30,      'title',       'دوق VIP',                      0,         NULL,        NULL,                30),
+  (30,      'badge',       'شارة الدوق',                   0,         NULL,        NULL,                40),
+  (30,      'entry',       'دخولية البرق الملكي',          0,         'entry-lightning', NULL,          50),
+  (33,      'color',       'لون الاسم الألماسي',           0,         NULL,        NULL,                20),
+  (33,      'box',         'صندوق الكنز الملكي',           0,         NULL,        NULL,                30),
+  (35,      'card',        'بطاقة التاج والألماس',         0,         'card-crown', NULL,               20),
+  (35,      'gift',        'أسد ذهبي',                     0,         NULL,        'golden-lion',       30),
+  (35,      'effect',      'تأثير الهدية الذهبي',          0,         NULL,        NULL,                40),
+  (36,      'bubble',      'فقاعة ملكية بنفسجية',          0,         'bubble-royal', NULL,             20),
+  (40,      'frame',       'إطار الألماس الملكي',          0,         'diamond-gold', NULL,             20),
+  (40,      'title',       'أمير ملكي',                    0,         NULL,        NULL,                30),
+  (40,      'crown',       'تاج الأمير',                   0,         NULL,        NULL,                40),
+  (40,      'entry',       'دخولية الألعاب النارية',       0,         'entry-fireworks', NULL,          50),
+  (40,      'background',  'خلفية الأمير الملكية',         0,         NULL,        NULL,                60),
+  (43,      'box',         'صندوق الإمبراطور',             0,         NULL,        NULL,                20),
+  (44,      'sound',       'صوت الدخول الملكي',            0,         NULL,        NULL,                20),
+  (45,      'gift',        'يخت ملكي',                     0,         NULL,        'royal-yacht',       20),
+  (45,      'card',        'بطاقة سوداء فاخرة',            0,         'card-black-gold', NULL,          30),
+  (45,      'sticker',     'ملصقات الإمبراطور',            0,         NULL,        NULL,                40),
+  (48,      'bubble',      'فقاعة نارية إمبراطورية',       0,         'bubble-fire', NULL,              20),
+  (50,      'frame',       'الإطار الإمبراطوري الأبدي',    0,         'royal-crown', NULL,              20),
+  (50,      'title',       'الأبدي — الإمبراطور الخالد',   0,         NULL,        NULL,                30),
+  (50,      'crown',       'التاج الأبدي',                 0,         NULL,        NULL,                40),
+  (50,      'entry',       'دخولية إمبراطورية',            0,         'entry-crown', NULL,              50),
+  (50,      'card',        'بطاقة الإمبراطور',             0,         'card-holo', NULL,                60),
+  (50,      'background',  'خلفية القصر الملكي',           0,         NULL,        NULL,                70),
+  (50,      'color',       'لون الإمبراطور',               0,         NULL,        NULL,                80),
+  (50,      'badge',       'الشارة الإمبراطورية',          0,         NULL,        NULL,                90),
+  (50,      'effect',      'تأثير الإمبراطور',             0,         NULL,        NULL,               100),
+  (50,      'gift',        'كنز الإمبراطور',               0,         NULL,        'treasure',         110)
+) AS seed(level, kind, name, amount, frame_slug, gift_slug, sort_order)
+ON CONFLICT (level, kind, name) DO NOTHING;

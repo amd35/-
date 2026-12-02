@@ -21,6 +21,8 @@ export interface SelfUser {
   gender: string | null;
   country: string | null;
   age: number | null;
+  /** The royal/activity title worn under the name. */
+  title?: string | null;
   isAdmin: boolean;
   security?: {
     strikes: number;

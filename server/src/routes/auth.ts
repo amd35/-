@@ -102,6 +102,8 @@ function serializeSelf(row: UserRow, frame: Awaited<ReturnType<typeof equippedFr
     gender: row.gender,
     country: row.country,
     age: row.age ?? null,
+    // The royal/activity title the member wears (shown under the name in rooms).
+    title: row.title ?? null,
     isAdmin: row.is_admin,
     security: {
       strikes: Number(row.security_strikes ?? 0),
