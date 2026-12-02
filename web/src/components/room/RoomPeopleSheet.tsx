@@ -83,8 +83,11 @@ export function RoomPeopleSheet({
                     <em className={`room-eye-role ${person.role}`}>{ROLE_LABEL[person.role]}</em>
                   ) : null}
                 </span>
-                <span className="room-eye-meta" dir="ltr">
-                  ID: {person.code}
+                <span className="room-eye-meta">
+                  <span dir="ltr">ID: {person.code}</span>
+                  <em className={`room-eye-status${person.online ? ' online' : ''}`}>
+                    {person.online ? 'متصل الآن' : 'غير متصل'}
+                  </em>
                   {person.muted ? <em className="room-eye-muted">مكتوم</em> : null}
                 </span>
               </span>

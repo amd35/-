@@ -18380,6 +18380,31 @@ button.ad-hit {
   color: #ff8098;
 }
 
+.room-eye-status {
+  font-style: normal;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.room-eye-status::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.35);
+}
+
+.room-eye-status.online {
+  color: #7df0b0;
+}
+
+.room-eye-status.online::before {
+  background: #34d399;
+  box-shadow: 0 0 6px rgba(52, 211, 153, 0.9);
+}
+
 .room-eye-empty {
   padding: 18px;
   text-align: center;
