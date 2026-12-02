@@ -85,6 +85,28 @@ export function RoomChatPanel({
         <div className="room-chat-list" ref={listRef}>
           {messages.length === 0 ? <p className="tiny muted center">لا توجد رسائل بعد</p> : null}
           {messages.map((message) => {
+            // «دخل الغرفة»: a royal arrival line, not a normal message bubble.
+            if (message.type === 'join') {
+              const joinName = onOpenUser ? (
+                <button
+                  type="button"
+                  className="room-join-name"
+                  onClick={() => onOpenUser(message.userId)}
+                >
+                  {message.displayName}
+                </button>
+              ) : (
+                <span className="room-join-name">{message.displayName}</span>
+              );
+              return (
+                <div key={message.id} className="room-join-line">
+                  <Icon name="sparkle" size={11} />
+                  {joinName}
+                  <span className="room-join-text">دخل الغرفة</span>
+                  <Icon name="sparkle" size={11} />
+                </div>
+              );
+            }
             const isAdmin = Boolean(message.rank && ADMIN_BADGE_BY_RANK[message.rank.key]);
             return (
               <div

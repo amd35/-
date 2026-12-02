@@ -4,6 +4,7 @@ import { broadcast, onSocketEvent, onSocketClose, emitToUser, emitToUsers } from
 import { assertCapability } from './security/service';
 import { royalEntryFor } from './royalRewards';
 import { activeRoomMute, enterRoomVisit, leaveRoomVisit } from './roomPeople';
+import { postRoomJoinMessage } from './rooms';
 import { isUuid } from './utils';
 
 /**
@@ -262,6 +263,9 @@ export function registerSocketHandlers(): void {
     if (first && !wasPresent) {
       const entry = await royalEntryFor(userId).catch(() => null);
       if (entry) broadcast('room_entry', { roomId, ...entry });
+      // «دخل الغرفة»: the arrival line in the room chat, pushed to everyone inside.
+      const joinMessage = await postRoomJoinMessage(roomId, userId).catch(() => null);
+      if (joinMessage) broadcast('room_message', { roomId, message: joinMessage });
     }
   });
 

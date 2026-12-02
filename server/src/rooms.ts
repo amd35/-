@@ -536,6 +536,27 @@ export async function roomMessageById(messageId: string) {
 }
 
 /**
+ * «دخول الغرفة» in the room chat: one `type = 'join'` line each time a member
+ * really walks in (the websocket calls this on their first socket only), so the
+ * chat shows a royal welcome line instead of nothing. A member who reconnects
+ * within a few minutes does not post it again.
+ */
+export async function postRoomJoinMessage(roomId: string, userId: string) {
+  const recent = await one(
+    `SELECT 1 FROM room_messages
+      WHERE room_id = $1 AND user_id = $2 AND type = 'join' AND created_at > now() - interval '3 minutes'
+      LIMIT 1`,
+    [roomId, userId]
+  );
+  if (recent) return null;
+  const inserted = await q<{ id: string }>(
+    `INSERT INTO room_messages (room_id, user_id, body, type) VALUES ($1, $2, 'دخل الغرفة', 'join') RETURNING id`,
+    [roomId, userId]
+  );
+  return roomMessageById(inserted[0].id);
+}
+
+/**
  * Re-numbers a room's seats to 1..n. Positions are shifted to negative values first so
  * the (room_id, position) unique index never collides halfway through the rewrite.
  */

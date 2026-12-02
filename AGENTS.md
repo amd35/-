@@ -776,6 +776,10 @@
   `.empty` class, whose empty-state `padding: 36px` used to make every row ~58px taller than its content —
   `.seat` resets `padding`/`gap` to keep it that way. The palace scene's wordmark sits in the sky above the
   gate (`RoomPalaceScene`), never between the mic rows.
+- «دخل الغرفة» lines: `postRoomJoinMessage()` (`server/src/rooms.ts`) writes one `room_messages` row with
+  `type = 'join'` when a member's **first** socket enters a room (`wsHandlers.ts`, same guard as the royal entry),
+  broadcasts it as `room_message`, and skips a member who re-entered within 3 minutes. `RoomChatPanel` draws it as
+  a centred gold capsule (`.room-join-line`, gradient name + sparkles) and `RoomLiveChat` as `.room-live-line.is-join`.
 - «إشعار الغرفة» is `RoomNoticeBoard` (the «يلا فون دردشة - دخل الغرفة» welcome card was removed); the rules are `rooms.rules`, one per line, written by
   management in the room settings (`POST /rooms/:id/settings { rules }`). Empty → the reference's six defaults.
 - The room picture changed in «هوية الغرفة» is `rooms.avatar_url`; every room card shows `avatarUrl ?? coverUrl`

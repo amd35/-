@@ -21,7 +21,9 @@ export function RoomLiveChat({
         <button
           key={message.id}
           type="button"
-          className={`room-live-line${message.isAnnouncement ? ' is-announcement' : ''}`}
+          className={`room-live-line${message.isAnnouncement ? ' is-announcement' : ''}${
+            message.type === 'join' ? ' is-join' : ''
+          }`}
           onClick={onOpen}
         >
           <b>{message.displayName}</b>
