@@ -22,6 +22,7 @@ import './loginRewards.css';
 import './notifications.css';
 import './music.css';
 import './youtube.css';
+import './vipEntry.css';
 
 // Opening the app always lands on the main screen. The browser (and the Android
 // WebView) restores the last URL of the previous session, which could be a bottom-nav

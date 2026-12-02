@@ -12,6 +12,9 @@ export const API_BASE = String(import.meta.env.VITE_API_URL || '').replace(/\/+$
 export function assetUrl(url: string | null | undefined): string | undefined {
   if (!url) return undefined;
   if (/^(https?:|data:|blob:|capacitor:)/.test(url)) return url;
+  // Media shipped inside the app bundle (web/public) is served from the same
+  // origin in the browser and from https://localhost in the Android shell.
+  if (url.startsWith('/entries/')) return url;
   return `${API_BASE}${url.startsWith('/') ? '' : '/'}${url}`;
 }
 

@@ -7,6 +7,7 @@
 import type { CSSProperties } from 'react';
 import { assetUrl } from '../lib/api';
 import { AdminBubbleDecor, AdminRoyalEntry, AdminRoyalNameCard, adminLabel, isAdminDesign } from './AdminRoyal';
+import { VipEntryScene } from './looks/VipEntryScene';
 
 export interface CosmeticInfo {
   id: string;
@@ -167,6 +168,11 @@ export function EntryBanner({
         effects={effects}
       />
     );
+  }
+  // «الدخوليات الملكية»: one VIP arrival scene per rank/permission, the catalog
+  // row supplies its name and the design its stars (vip-1 … vip-5).
+  if (cosmetic.design?.startsWith('vip-')) {
+    return <VipEntryScene name={cosmetic.name || name} stars={Number(cosmetic.design.slice(4)) || 5} />;
   }
   return (
     <div className={`entry-banner entry-banner${suffix(cosmetic.design)}`}>

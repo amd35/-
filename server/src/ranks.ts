@@ -267,6 +267,33 @@ export async function grantRank(input: {
         expiresAt,
       ]
     );
+    // The rank's own entry animation (الدخوليات) follows the rank at once. It
+    // replaces another rank entry only, never a look the member chose itself.
+    const entryItem = await c.query<{ id: string | null }>(
+      `SELECT COALESCE(
+         (SELECT al.entry_id FROM admin_looks al WHERE al.rank_key = $1),
+         (SELECT af.id FROM avatar_frames af
+           WHERE af.category = 'entry' AND af.is_active = true AND af.admin_rank = $1
+           ORDER BY af.sort_order LIMIT 1)
+       ) AS id`,
+      [rank.key]
+    );
+    const entryId = entryItem.rows[0]?.id;
+    if (entryId) {
+      await c.query(
+        `INSERT INTO user_avatar_frames (user_id, frame_id) VALUES ($1, $2)
+         ON CONFLICT (user_id, frame_id) DO NOTHING`,
+        [input.userId, entryId]
+      );
+      await c.query(
+        `INSERT INTO user_cosmetics (user_id, category, item_id) VALUES ($1, 'entry', $2)
+         ON CONFLICT (user_id, category) DO UPDATE
+           SET item_id = EXCLUDED.item_id, equipped_at = now()
+           WHERE user_cosmetics.item_id IS DISTINCT FROM EXCLUDED.item_id
+             AND user_cosmetics.item_id IN (SELECT id FROM avatar_frames WHERE admin_only = true)`,
+        [input.userId, entryId]
+      );
+    }
     await audit(c, {
       actor: input.actor,
       action: 'grant',

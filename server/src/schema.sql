@@ -1453,6 +1453,109 @@ FROM (VALUES
 ) AS p(rank_key, suffix)
 ON CONFLICT (rank_key) DO NOTHING;
 
+-- ------------------------------------------------ royal rank entries (الدخوليات)
+-- Twenty arrivals in the style of the General Admin video: a gold arch over a
+-- red carpet, TON VIP banners and a black limousine. One row per official rank
+-- and per administrative permission, ordered from the highest authority down;
+-- `design = vip-<stars>` drives the star count, the row's `name` is the title
+-- drawn on the arch, and every holder of the rank wears it automatically.
+INSERT INTO avatar_frames (slug, name, name_en, kind, design, price, rarity, duration_days, is_rare,
+                           sort_order, category, admin_only, admin_rank, description,
+                           video_url, video_poster_url, video_duration_seconds)
+VALUES ('rank-entry-super_admin', 'دخولية الادمن العام', 'General Admin Entry', 'video', NULL, 0, 'vip', 0, true,
+        1000, 'entry', true, 'super_admin', 'دخولية الادمن العام — الفيديو الملكي: قوس ذهبي وسجادة حمراء وسيارة فاخرة',
+        '/entries/general-admin.mp4', '/entries/general-admin.jpg', 5)
+ON CONFLICT (slug) DO NOTHING;
+
+INSERT INTO avatar_frames (slug, name, name_en, kind, design, price, rarity, duration_days, is_rare,
+                           sort_order, category, admin_only, admin_rank, description)
+SELECT * FROM (VALUES
+  ('rank-entry-general_manager',   'دخولية المدير العام',        'General Manager Entry',      'design', 'vip-5', 0, 'vip', 0, true, 1001, 'entry', true, 'general_manager',   'دخولية المدير العام الملكية'),
+  ('rank-entry-admin_manager',     'دخولية المدير',              'Manager Entry',              'design', 'vip-5', 0, 'vip', 0, true, 1002, 'entry', true, 'admin_manager',     'دخولية المدير الملكية'),
+  ('rank-entry-admin_deputy',      'دخولية نائب المدير',         'Deputy Manager Entry',       'design', 'vip-4', 0, 'vip', 0, true, 1003, 'entry', true, 'admin_deputy',      'دخولية نائب المدير الملكية'),
+  ('rank-entry-senior_admin',      'دخولية الإدارة العليا',      'Senior Management Entry',    'design', 'vip-4', 0, 'vip', 0, true, 1004, 'entry', true, 'senior_admin',      'دخولية الإدارة العليا'),
+  ('rank-entry-general_supervisor','دخولية المشرف العام',        'General Supervisor Entry',   'design', 'vip-4', 0, 'vip', 0, true, 1005, 'entry', true, 'general_supervisor','دخولية المشرف العام'),
+  ('rank-entry-admin_supervisor',  'دخولية المشرف',              'Supervisor Entry',           'design', 'vip-4', 0, 'vip', 0, true, 1006, 'entry', true, 'admin_supervisor',  'دخولية المشرف'),
+  ('rank-entry-admin_official',    'دخولية الإدارة الرسمية',     'Official Administration Entry','design','vip-3', 0, 'vip', 0, true, 1007, 'entry', true, 'admin_official',    'دخولية الإدارة الرسمية'),
+  ('rank-entry-official_admin',    'دخولية إداري رسمي',          'Official Admin Entry',       'design', 'vip-3', 0, 'vip', 0, true, 1008, 'entry', true, 'official_admin',    'دخولية الإداري الرسمي'),
+  ('rank-entry-room_supervisor',   'دخولية مشرف غرف',            'Room Supervisor Entry',      'design', 'vip-3', 0, 'vip', 0, true, 1009, 'entry', true, 'room_supervisor',   'دخولية مشرف الغرف'),
+  ('rank-entry-krar123',           'دخولية سوبر أدمن',           'Super Admin Entry',          'design', 'vip-3', 0, 'vip', 0, true, 1010, 'entry', true, 'krar123',           'دخولية سوبر أدمن'),
+  ('rank-entry-rooms_manager',     'دخولية إدارة غرف الأنشطة',   'Activity Rooms Entry',       'design', 'vip-2', 0, 'vip', 0, true, 1011, 'entry', true, 'rooms_manager',     'دخولية إدارة غرف الأنشطة'),
+  ('rank-entry-recharge_agent',    'دخولية وكيل الشحن الرسمي',   'Recharge Agent Entry',       'design', 'vip-2', 0, 'vip', 0, true, 1012, 'entry', true, 'recharge_agent',    'دخولية وكيل الشحن الرسمي'),
+  ('rank-entry-support',           'دخولية خدمة العملاء الرسمية','Customer Service Entry',     'design', 'vip-2', 0, 'vip', 0, true, 1013, 'entry', true, 'support',           'دخولية خدمة العملاء الرسمية'),
+  ('perm-entry-manage_balances',   'دخولية إدارة الأرصدة',       'Balance Management Entry',   'design', 'vip-2', 0, 'vip', 0, true, 1014, 'entry', true, NULL,                'دخولية صلاحية إدارة الأرصدة'),
+  ('perm-entry-manage_events',     'دخولية إدارة الفعاليات',     'Events Management Entry',    'design', 'vip-2', 0, 'vip', 0, true, 1015, 'entry', true, NULL,                'دخولية صلاحية إدارة الفعاليات'),
+  ('perm-entry-manage_ranks',      'دخولية إدارة الرتب',         'Rank Management Entry',      'design', 'vip-2', 0, 'vip', 0, true, 1016, 'entry', true, NULL,                'دخولية صلاحية إدارة الرتب'),
+  ('perm-entry-system_settings',   'دخولية إعدادات النظام',      'System Settings Entry',      'design', 'vip-2', 0, 'vip', 0, true, 1017, 'entry', true, NULL,                'دخولية صلاحية إعدادات النظام'),
+  ('perm-entry-manage_boxes',      'دخولية البوكسات اليومية',    'Daily Boxes Entry',          'design', 'vip-2', 0, 'vip', 0, true, 1018, 'entry', true, NULL,                'دخولية صلاحية إدارة البوكسات اليومية'),
+  ('rank-entry-new_user',          'دخولية المستخدم الجديد',     'New Member Entry',           'design', 'vip-1', 0, 'vip', 0, true, 1019, 'entry', true, 'new_user',          'دخولية كل مستخدم جديد')
+) AS seed(slug, name, name_en, kind, design, price, rarity, duration_days, is_rare,
+          sort_order, category, admin_only, admin_rank, description)
+ON CONFLICT (slug) DO NOTHING;
+
+-- The five official positions keep their saved look row (frame, card, bubble,
+-- entry) and now wear the new entry. A rank that is not a position gets no
+-- admin_looks row at all — its entry is resolved from the entry item's own
+-- `admin_rank` — so a ranked member never turns into an "admin identity" on the
+-- profile. A position's row only moves while it still holds an old emblem.
+UPDATE admin_looks l
+SET entry_id = f.id, updated_at = now()
+FROM avatar_frames f
+WHERE f.slug = 'rank-entry-' || l.rank_key
+  AND l.rank_key IN ('super_admin','admin_manager','admin_deputy','admin_supervisor','admin_official')
+  AND (l.entry_id IS NULL
+       OR l.entry_id IN (SELECT id FROM avatar_frames WHERE slug IN ('admin-entry-eagle','admin-entry-crown','admin-entry-wings')));
+
+-- The older uploaded copy of the same General Admin video is superseded.
+UPDATE avatar_frames f SET is_active = false
+WHERE f.category = 'entry' AND f.kind = 'video' AND f.slug LIKE 'custom-%'
+  AND f.name = 'دخولية الادمن العام'
+  AND f.slug <> 'rank-entry-super_admin'
+  AND NOT EXISTS (SELECT 1 FROM user_cosmetics uc WHERE uc.item_id = f.id)
+  AND NOT EXISTS (SELECT 1 FROM admin_looks al WHERE al.entry_id = f.id);
+
+-- Give every current holder their rank's entry (once): ownership in
+-- user_avatar_frames, the worn slot in user_cosmetics. A rank entry replaces
+-- another rank entry, never a look the member bought or chose from the store.
+INSERT INTO user_avatar_frames (user_id, frame_id)
+SELECT h.user_id, h.item_id
+FROM (
+  SELECT DISTINCT ON (ur.user_id) ur.user_id,
+         COALESCE(
+           (SELECT al.entry_id FROM admin_looks al WHERE al.rank_key = ur.rank_key),
+           (SELECT af.id FROM avatar_frames af
+             WHERE af.category = 'entry' AND af.is_active = true AND af.admin_rank = ur.rank_key
+             ORDER BY af.sort_order LIMIT 1)
+         ) AS item_id
+  FROM user_ranks ur
+  JOIN ranks r ON r.key = ur.rank_key AND r.is_active = true
+  WHERE ur.is_active AND (ur.expires_at IS NULL OR ur.expires_at > now())
+  ORDER BY ur.user_id, r.sort_order ASC
+) h
+WHERE h.item_id IS NOT NULL
+ON CONFLICT (user_id, frame_id) DO NOTHING;
+
+INSERT INTO user_cosmetics (user_id, category, item_id)
+SELECT h.user_id, 'entry', h.item_id
+FROM (
+  SELECT DISTINCT ON (ur.user_id) ur.user_id,
+         COALESCE(
+           (SELECT al.entry_id FROM admin_looks al WHERE al.rank_key = ur.rank_key),
+           (SELECT af.id FROM avatar_frames af
+             WHERE af.category = 'entry' AND af.is_active = true AND af.admin_rank = ur.rank_key
+             ORDER BY af.sort_order LIMIT 1)
+         ) AS item_id
+  FROM user_ranks ur
+  JOIN ranks r ON r.key = ur.rank_key AND r.is_active = true
+  WHERE ur.is_active AND (ur.expires_at IS NULL OR ur.expires_at > now())
+  ORDER BY ur.user_id, r.sort_order ASC
+) h
+WHERE h.item_id IS NOT NULL
+ON CONFLICT (user_id, category) DO UPDATE
+  SET item_id = EXCLUDED.item_id, equipped_at = now()
+  WHERE user_cosmetics.item_id IS DISTINCT FROM EXCLUDED.item_id
+    AND user_cosmetics.item_id IN (SELECT id FROM avatar_frames WHERE admin_only = true);
+
 -- ------------------------------------------------------- coin column widths
 -- Coin amounts outgrew 32-bit integers (an admin can grant billions of coins), so
 -- every wallet, ledger and payout column holds 64-bit values. These ALTERs are

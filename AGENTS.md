@@ -702,3 +702,26 @@
   profile→persists across navigation→unequip, video items rendering as `<video>` in the grid, equip without
   ownership refused (403), and the admin API create/patch/grant/audit/delete cycle. Test items, ownership
   and audit rows were removed afterwards.
+
+## «الدخوليات الملكية» — 20 rank entries (rank + permission arrivals)
+- Twenty `avatar_frames` rows with `category = 'entry'`, `admin_only = true`, `sort_order` 1000..1019,
+  ordered from the highest authority down: the official ranks first (`rank-entry-<rank key>`), then the
+  administrative permissions that own no rank (`perm-entry-<permission>`). The row's `name` is the title drawn
+  on the arch, `design = vip-<stars>` (1..5) sets the star count.
+- They are vector scenes, not videos: `web/src/components/looks/VipEntryScene.tsx` + `web/src/vipEntry.css`
+  draw the VIP arrival (gold arch, red carpet, velvet ropes, TON VIP banners, limousine) and are routed from
+  `EntryBanner` in `web/src/components/Cosmetics.tsx`. `LookEntryOverlay` passes the entry's own `name` into
+  the banner, so the arch shows the rank, not the member's display name.
+- The General Admin entry is the real video (`rank-entry-super_admin`, `kind = 'video'`), shipped **inside the
+  app bundle** at `web/public/entries/general-admin.mp4` + `general-admin.jpg`. `assetUrl()` deliberately
+  leaves `/entries/…` unprefixed: the browser serves it from the web origin, the Android WebView from
+  `https://localhost`. Do not move it to `/uploads` (that volume is not in git).
+- Assignment is automatic through `avatar_frames.admin_rank` (the rank that wears the item): the boot backfill
+  in `schema.sql` and `grantRank()` in `server/src/ranks.ts` give it to every holder (ownership in
+  `user_avatar_frames`, worn slot in `user_cosmetics`). Only the five official positions keep an `admin_looks`
+  row — a look row for any other rank would make every ranked member render the admin identity on the profile
+  (`ProfileHero` → `is-admin`). A rank entry only replaces another `admin_only` entry, never a look the member
+  bought or chose from the store.
+- Verified in the preview at the mobile viewport: the General Admin video entry plays full screen in a room
+  (real `<video>`, caption «دخولية الادمن العام»), a rank entry renders the scene with its own name and five
+  stars, and the API reports each ranked account wearing its rank's entry.

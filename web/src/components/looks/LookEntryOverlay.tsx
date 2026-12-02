@@ -100,6 +100,8 @@ export function LookEntryOverlay({
           <EntryBanner
             cosmetic={{
               id: entry.slug ?? data.userId,
+              // The rank entry draws its own name on the arch.
+              name: entry.name,
               design: entry.design,
               kind: entry.kind,
               imageUrl: null,
