@@ -22,6 +22,7 @@ import { StatusLinkCard } from '../components/profile/StatusLinkCard';
 import { StaffDashboardCard } from '../components/profile/StaffDashboardCard';
 import { LevelBadge, VipBadge, formatXp } from '../components/ProgressionBadges';
 import { ProfileCustomize } from '../components/ProfileCustomize';
+import { LookEntryOverlay } from '../components/looks/LookEntryOverlay';
 import { CountryPicker } from '../components/CountryPicker';
 import { GenderBadge, GenderPicker } from '../components/GenderPicker';
 import { SecurityCenterSheet } from '../components/security/SecurityCenterSheet';
@@ -56,6 +57,17 @@ export function Profile() {
   const [country, setCountry] = useState(me?.user.country ?? 'IQ');
   const [gender, setGender] = useState<string | null>(me?.user.gender ?? null);
   const [busy, setBusy] = useState(false);
+  /** The equipped profile entry plays once per session (never on every re-render). */
+  const [profileEntryOpen, setProfileEntryOpen] = useState(false);
+  const profileEntryLook = me?.cosmetics?.profile_entry ?? null;
+
+  useEffect(() => {
+    if (!me?.user.id || !profileEntryLook) return;
+    const key = `yalal.profile-entry.${me.user.id}.${profileEntryLook.id}`;
+    if (sessionStorage.getItem(key)) return;
+    sessionStorage.setItem(key, '1');
+    setProfileEntryOpen(true);
+  }, [me?.user.id, profileEntryLook?.id]);
 
   const userId = me?.user.id;
 
@@ -159,6 +171,20 @@ export function Profile() {
 
   return (
     <AppShell title={t('profile')} active="profile" bare>
+      {profileEntryOpen && profileEntryLook ? (
+        <LookEntryOverlay
+          variant="profile"
+          data={{
+            userId: me.user.id,
+            displayName: me.user.displayName,
+            title: me.cosmetics?.title?.name ?? me.user.title ?? null,
+            level: me.level?.level ?? 1,
+            vipTier: me.vip?.tier ?? 0,
+            entry: profileEntryLook,
+          }}
+          onDone={() => setProfileEntryOpen(false)}
+        />
+      ) : null}
       <div className="page page-tight">
         <ProfileHero
           me={me}
@@ -173,7 +199,7 @@ export function Profile() {
             },
             {
               key: 'frames',
-              label: lang === 'ar' ? 'متجر الإطارات' : 'Frames store',
+              label: lang === 'ar' ? 'مظاهري' : 'My looks',
               icon: 'sparkle',
               tone: 'violet',
               onClick: () => navigate('/frames'),

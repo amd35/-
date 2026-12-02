@@ -10,6 +10,7 @@ import { GiftReveal, GiftAnimation, type GiftVisual } from '../components/GiftAn
 import { CurrencyIcon } from '../components/CurrencyIcon';
 import { RankBadge, type RankInfo } from '../components/RankBadge';
 import { ADMIN_BADGE_BY_RANK, AdminBubbleDecor } from '../components/AdminRoyal';
+import { LookMedia } from '../components/Cosmetics';
 import { LevelBadge, VipBadge, type VipInfo } from '../components/ProgressionBadges';
 import { GiftShop, type GiftItem, type GiftMessage } from '../components/GiftShop';
 
@@ -64,6 +65,8 @@ export default function ChatRoom() {
   const [reveal, setReveal] = useState<{ gift: GiftVisual; senderName: string; recipientName?: string } | null>(
     null
   );
+  /** The member's equipped «تأثير إرسال الهدايا», played over the reveal. */
+  const [giftFx, setGiftFx] = useState(false);
 
   const listRef = useRef<HTMLDivElement | null>(null);
   const fileRef = useRef<HTMLInputElement | null>(null);
@@ -538,6 +541,10 @@ export default function ChatRoom() {
           peerName={peer.displayName}
           onSent={(message: GiftMessage, gift: GiftItem) => {
             appendMessage({ ...message, mine: true });
+            if (me?.cosmetics?.gift_effect) {
+              setGiftFx(true);
+              window.setTimeout(() => setGiftFx(false), 2600);
+            }
             setReveal({
               gift: { ...gift, price: gift.price },
               senderName: me?.user.displayName ?? '',
@@ -545,6 +552,12 @@ export default function ChatRoom() {
             });
           }}
         />
+      ) : null}
+
+      {giftFx && me?.cosmetics?.gift_effect ? (
+        <div className="look-fx" aria-hidden="true">
+          <LookMedia cosmetic={me.cosmetics.gift_effect} className="look-fx-media" />
+        </div>
       ) : null}
 
       {reveal ? (

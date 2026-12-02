@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { Router } from 'express';
+import { Router, type Request } from 'express';
 import bcrypt from 'bcryptjs';
 import type { PoolClient } from 'pg';
 import { one, q, tx } from '../db';
@@ -17,7 +17,7 @@ import { notify } from '../notify';
 import { confirmOrder } from '../orders';
 import { emitToUser, isOnline, onlineUserIds } from '../realtime';
 import { getSettings, updateSettings } from '../settings';
-import { FRAME_RARITIES, FrameRow, serializeFrame } from '../frames';
+import { COSMETIC_CATEGORIES, FRAME_RARITIES, FrameRow, serializeFrame } from '../frames';
 import { GIFT_RARITIES, GiftRow, moveProfit, serializeGift } from '../gifts';
 import { addToBag, listGiftPackages } from '../giftBag';
 import { serializeRoomFrame, type RoomFrameRow } from '../roomFrames';
@@ -1251,7 +1251,9 @@ function readFrameBody(body: Record<string, unknown>): Partial<FrameRow> {
   if (body.nameEn !== undefined) out.name_en = String(body.nameEn).trim().slice(0, 60);
   if (body.kind !== undefined) {
     const kind = String(body.kind);
-    if (kind !== 'design' && kind !== 'image') throw new HttpError(400, 'Invalid frame kind', 'invalid_frame');
+    if (kind !== 'design' && kind !== 'image' && kind !== 'video') {
+      throw new HttpError(400, 'Invalid frame kind', 'invalid_frame');
+    }
     out.kind = kind;
   }
   if (body.design !== undefined) {
@@ -1262,10 +1264,31 @@ function readFrameBody(body: Record<string, unknown>): Partial<FrameRow> {
   if (body.imageUrl !== undefined) out.image_url = String(body.imageUrl).trim().slice(0, 500) || null;
   if (body.category !== undefined) {
     const category = String(body.category);
-    if (!['frame', 'id', 'namecard', 'bubble', 'entry'].includes(category)) {
+    if (!(COSMETIC_CATEGORIES as readonly string[]).includes(category)) {
       throw new HttpError(400, 'Invalid store section', 'invalid_frame');
     }
     out.category = category;
+  }
+  if (body.description !== undefined) out.description = String(body.description).trim().slice(0, 400);
+  if (body.videoUrl !== undefined) out.video_url = String(body.videoUrl).trim().slice(0, 500) || null;
+  if (body.videoPosterUrl !== undefined) {
+    out.video_poster_url = String(body.videoPosterUrl).trim().slice(0, 500) || null;
+  }
+  if (body.videoDurationSeconds !== undefined) {
+    const seconds = Math.round(Number(body.videoDurationSeconds));
+    if (!Number.isFinite(seconds) || seconds < 0 || seconds > 120) {
+      throw new HttpError(400, 'Invalid video duration', 'invalid_frame');
+    }
+    out.video_duration_seconds = seconds;
+  }
+  if (body.videoLoop !== undefined) out.video_loop = Boolean(body.videoLoop);
+  if (body.videoSound !== undefined) out.video_sound = Boolean(body.videoSound);
+  if (body.tier !== undefined) {
+    const tier = String(body.tier);
+    if (!['free', 'exclusive', 'purchasable'].includes(tier)) {
+      throw new HttpError(400, 'Invalid item tier', 'invalid_frame');
+    }
+    out.tier = tier;
   }
   if (body.price !== undefined) {
     const price = Math.round(Number(body.price));
@@ -1295,6 +1318,25 @@ function readFrameBody(body: Record<string, unknown>): Partial<FrameRow> {
     out.min_vip = minVip;
   }
   return out;
+}
+
+/** Records every catalog change with the admin's name for the audit tab. */
+async function logCosmeticAudit(
+  req: Request,
+  action: 'create' | 'update' | 'delete' | 'grant' | 'revoke',
+  item: { id: string; name: string },
+  detail: Record<string, unknown> = {}
+): Promise<void> {
+  try {
+    const admin = reqAdmin(req);
+    await q(
+      `INSERT INTO cosmetic_audit (item_id, item_name, action, admin_id, admin_name, detail)
+       VALUES ($1, $2, $3, $4, $5, $6::jsonb)`,
+      [item.id, item.name, action, admin?.id ?? null, admin?.username ?? 'admin', JSON.stringify(detail)]
+    );
+  } catch {
+    // The audit trail must never block the actual change.
+  }
 }
 
 router.get(
@@ -1344,8 +1386,9 @@ router.post(
 
     const created = await one<FrameRow>(
       `INSERT INTO avatar_frames
-        (slug, name, name_en, kind, design, image_url, price, rarity, duration_days, is_rare, is_active, sort_order, category, min_vip)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+        (slug, name, name_en, kind, design, image_url, price, rarity, duration_days, is_rare, is_active, sort_order, category, min_vip,
+         description, tier, video_url, video_poster_url, video_duration_seconds, video_loop, video_sound)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21)
        ON CONFLICT (slug) DO NOTHING
        RETURNING *`,
       [
@@ -1363,9 +1406,17 @@ router.post(
         fields.sort_order ?? 0,
         fields.category ?? 'frame',
         fields.min_vip ?? 0,
+        fields.description ?? '',
+        fields.tier ?? 'purchasable',
+        fields.video_url ?? null,
+        fields.video_poster_url ?? null,
+        fields.video_duration_seconds ?? 0,
+        fields.video_loop ?? false,
+        fields.video_sound ?? false,
       ]
     );
     if (!created) throw new HttpError(409, 'A frame with this slug already exists', 'frame_slug_taken');
+    await logCosmeticAudit(req, 'create', created);
     res.status(201).json({ frame: serializeFrame(created) });
   })
 );
@@ -1386,7 +1437,8 @@ router.patch(
     const updated = await one<FrameRow>(
       `UPDATE avatar_frames SET name = $2, name_en = $3, kind = $4, design = $5, image_url = $6,
          price = $7, rarity = $8, duration_days = $9, is_rare = $10, is_active = $11, sort_order = $12,
-         category = $13, min_vip = $14
+         category = $13, min_vip = $14, description = $15, tier = $16, video_url = $17,
+         video_poster_url = $18, video_duration_seconds = $19, video_loop = $20, video_sound = $21
        WHERE id = $1 RETURNING *`,
       [
         existing.id,
@@ -1403,8 +1455,16 @@ router.patch(
         merged.sort_order,
         merged.category,
         merged.min_vip ?? 0,
+        merged.description ?? '',
+        merged.tier ?? 'purchasable',
+        merged.video_url ?? null,
+        merged.video_poster_url ?? null,
+        merged.video_duration_seconds ?? 0,
+        merged.video_loop ?? false,
+        merged.video_sound ?? false,
       ]
     );
+    if (updated) await logCosmeticAudit(req, 'update', updated);
     res.json({ frame: updated ? serializeFrame(updated) : null });
   })
 );
@@ -1412,9 +1472,35 @@ router.patch(
 router.delete(
   '/frames/:id',
   asyncHandler(async (req, res) => {
-    const deleted = await one('DELETE FROM avatar_frames WHERE id = $1 RETURNING id', [req.params.id]);
+    const deleted = await one<{ id: string; name: string }>(
+      'DELETE FROM avatar_frames WHERE id = $1 RETURNING id, name',
+      [req.params.id]
+    );
     if (!deleted) throw new HttpError(404, 'Frame not found', 'frame_not_found');
+    await logCosmeticAudit(req, 'delete', deleted);
     res.json({ deleted: true });
+  })
+);
+
+/** Append-only log shown in the admin panel (who added/edited/granted what). */
+router.get(
+  '/cosmetics/audit',
+  asyncHandler(async (_req, res) => {
+    const rows = await q(
+      `SELECT id, item_id, item_name, action, admin_name, detail, created_at
+         FROM cosmetic_audit ORDER BY created_at DESC LIMIT 200`
+    );
+    res.json({
+      entries: rows.map((row) => ({
+        id: row.id,
+        itemId: row.item_id,
+        itemName: row.item_name,
+        action: row.action,
+        adminName: row.admin_name,
+        detail: row.detail,
+        createdAt: row.created_at,
+      })),
+    });
   })
 );
 
@@ -1444,6 +1530,7 @@ router.post(
     await notify(user.id, 'cosmetic_granted', 'تصميم جديد', `تم منحك "${frame.name}" في يلا فون`, {
       frameId: frame.id,
     });
+    await logCosmeticAudit(req, 'grant', frame, { userId: user.id });
     res.json({ granted: true, userId: user.id });
   })
 );

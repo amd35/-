@@ -6,7 +6,7 @@ import { useI18n } from '../lib/i18n';
 import { Avatar, EmptyState, formatCoins, formatCoinsCompact, Icon, Sheet, Spinner, useToast } from '../lib/ui';
 import { AppShell } from '../components/AppShell';
 import type { FrameInfo } from '../components/AvatarFrame';
-import { CosmeticPreview, type CosmeticCategory } from '../components/Cosmetics';
+import { CosmeticPreview, LookMedia, type CosmeticCategory, type CosmeticInfo } from '../components/Cosmetics';
 
 interface FrameItem {
   id: string;
@@ -26,9 +26,17 @@ interface FrameItem {
   owned: boolean;
   expiresAt: string | null;
   equipped: boolean;
+  description: string;
+  tier: string;
+  mediaType: 'design' | 'image' | 'video';
+  videoUrl: string | null;
+  videoPosterUrl: string | null;
+  videoDurationSeconds: number;
+  videoLoop: boolean;
+  videoSound: boolean;
 }
 
-type Tab = 'all' | 'owned' | 'rare';
+type Tab = 'all' | 'owned' | 'locked' | 'rare';
 type CategoryKey = 'all' | CosmeticCategory | 'premium';
 
 interface PremiumIdItem {
@@ -38,18 +46,42 @@ interface PremiumIdItem {
   mine: boolean;
 }
 
-const CATEGORIES: { key: CategoryKey; label: string }[] = [
-  { key: 'all', label: 'catAll' },
-  { key: 'frame', label: 'catFrames' },
-  { key: 'id', label: 'catIds' },
-  { key: 'namecard', label: 'catNameCards' },
-  { key: 'bubble', label: 'catBubbles' },
-  { key: 'entry', label: 'catEntry' },
-  { key: 'premium', label: 'catPremium' },
+/** Every section of «مركز المظاهر والدخوليات». */
+const CATEGORIES: { key: CategoryKey; ar: string; en: string }[] = [
+  { key: 'all', ar: 'الكل', en: 'All' },
+  { key: 'profile_entry', ar: 'دخوليات الملف', en: 'Profile entries' },
+  { key: 'entry', ar: 'دخوليات الغرف', en: 'Room entries' },
+  { key: 'namecard', ar: 'البطاقات', en: 'Cards' },
+  { key: 'bubble', ar: 'الفقاعات', en: 'Bubbles' },
+  { key: 'frame', ar: 'الإطارات', en: 'Frames' },
+  { key: 'royal_frame', ar: 'إطارات الأيدي والملكية', en: 'Royal frames' },
+  { key: 'profile_bg', ar: 'خلفيات الملف', en: 'Profile backgrounds' },
+  { key: 'card_bg', ar: 'خلفيات البطاقات', en: 'Card backgrounds' },
+  { key: 'title', ar: 'الألقاب', en: 'Titles' },
+  { key: 'name_style', ar: 'ألوان الأسماء', en: 'Name styles' },
+  { key: 'id', ar: 'المعرّفات', en: 'ID badges' },
+  { key: 'entry_effect', ar: 'تأثيرات الدخول', en: 'Entry effects' },
+  { key: 'gift_effect', ar: 'تأثيرات الهدايا', en: 'Gift effects' },
+  { key: 'visual_effect', ar: 'مؤثرات بصرية', en: 'Visual effects' },
+  { key: 'badge', ar: 'الشارات', en: 'Badges' },
+  { key: 'crown', ar: 'التيجان', en: 'Crowns' },
+  { key: 'premium', ar: 'المعرّفات المميزة', en: 'Premium IDs' },
 ];
 
-function frameInfoOf(frame: FrameItem): FrameInfo {
-  return { id: frame.id, design: frame.design, kind: frame.kind, imageUrl: frame.imageUrl, rarity: frame.rarity };
+function frameInfoOf(frame: FrameItem): CosmeticInfo {
+  return {
+    id: frame.id,
+    design: frame.design,
+    kind: frame.kind,
+    imageUrl: frame.imageUrl,
+    rarity: frame.rarity,
+    name: frame.name,
+    videoUrl: frame.videoUrl,
+    videoPosterUrl: frame.videoPosterUrl,
+    videoDurationSeconds: frame.videoDurationSeconds,
+    videoLoop: frame.videoLoop,
+    videoSound: frame.videoSound,
+  };
 }
 
 export default function Frames() {
@@ -148,19 +180,29 @@ export default function Frames() {
     }
   };
 
-  const visible = useMemo(() => {
-    if (category === 'premium') return [];
+  /** Owned and locked looks are always shown as two clear sections. */
+  const groups = useMemo(() => {
+    if (category === 'premium') return [] as { key: string; label: string; items: FrameItem[] }[];
     const inCategory = (frame: FrameItem) =>
       category === 'all' || (frame.category ?? 'frame') === category;
-    if (tab === 'owned') return frames.filter((frame) => frame.owned && inCategory(frame));
-    if (tab === 'rare')
-      return frames.filter(
-        (frame) =>
-          inCategory(frame) &&
-          (frame.isRare || frame.rarity === 'vip' || frame.rarity === 'legendary')
-      );
-    return frames.filter(inCategory);
-  }, [frames, tab, category]);
+    const rare = (frame: FrameItem) =>
+      frame.isRare || frame.rarity === 'vip' || frame.rarity === 'legendary';
+    const base = frames.filter(inCategory);
+    if (tab === 'owned') {
+      return [{ key: 'owned', label: lang === 'ar' ? 'مظاهري التي أملكها' : 'Owned', items: base.filter((f) => f.owned) }];
+    }
+    if (tab === 'locked') {
+      return [{ key: 'locked', label: lang === 'ar' ? 'مظاهر مقفلة' : 'Locked', items: base.filter((f) => !f.owned) }];
+    }
+    if (tab === 'rare') {
+      return [{ key: 'rare', label: lang === 'ar' ? 'مظاهر نادرة' : 'Rare', items: base.filter(rare) }];
+    }
+    return [
+      { key: 'owned', label: lang === 'ar' ? 'المظاهر التي تملكها' : 'Your looks', items: base.filter((f) => f.owned) },
+      { key: 'locked', label: lang === 'ar' ? 'المظاهر المقفلة' : 'Locked looks', items: base.filter((f) => !f.owned) },
+    ];
+  }, [frames, tab, category, lang]);
+  const hasAny = groups.some((group) => group.items.length > 0);
 
   const sample = (frame: FrameInfo | null) => ({
     displayName: me?.user.displayName ?? '',
@@ -170,8 +212,8 @@ export default function Frames() {
 
   return (
     <AppShell
-      title={t('framesStore')}
-      subtitle={t('framesSub')}
+      title={lang === 'ar' ? 'مظاهري' : 'My looks'}
+      subtitle={lang === 'ar' ? 'مركز المظاهر والدخوليات VIP' : 'Looks & VIP entries center'}
       active="profile"
       right={
         <div className="inline">
@@ -192,15 +234,25 @@ export default function Frames() {
               className={`chip ${category === item.key ? 'chip-on' : ''}`}
               onClick={() => setCategory(item.key)}
             >
-              {t(item.label)}
+              {lang === 'ar' ? item.ar : item.en}
             </button>
           ))}
         </div>
 
         <div className="tabs">
-          {(['all', 'owned', 'rare'] as Tab[]).map((item) => (
+          {(['all', 'owned', 'locked', 'rare'] as Tab[]).map((item) => (
             <button key={item} className={`tab ${tab === item ? 'active' : ''}`} onClick={() => setTab(item)}>
-              {item === 'all' ? t('all') : item === 'owned' ? t('myFrames') : t('rareFrames')}
+              {item === 'all'
+                ? t('all')
+                : item === 'owned'
+                  ? lang === 'ar'
+                    ? 'أملكها'
+                    : 'Owned'
+                  : item === 'locked'
+                    ? lang === 'ar'
+                      ? 'مقفلة'
+                      : 'Locked'
+                    : t('rareFrames')}
             </button>
           ))}
         </div>
@@ -243,11 +295,16 @@ export default function Frames() {
               ))}
             </div>
           )
-        ) : visible.length === 0 ? (
+        ) : !hasAny ? (
           <EmptyState icon="sparkle" title={tab === 'owned' ? t('noOwnedFrames') : t('noFrames')} />
         ) : (
-          <div className="frames-grid">
-            {visible.map((frame) => (
+          groups
+            .filter((group) => group.items.length > 0)
+            .map((group) => (
+              <div key={group.key} className="stack" style={{ gap: 8 }}>
+                <div className="section-head">{group.label}</div>
+                <div className="frames-grid">
+            {group.items.map((frame) => (
               <div key={frame.id} className={`frame-card ${frame.equipped ? 'on' : ''}`}>
                 <div className="frame-preview">
                   {frame.category === 'frame' ? (
@@ -319,13 +376,20 @@ export default function Frames() {
                 ) : null}
               </div>
             ))}
-          </div>
+                </div>
+              </div>
+            ))
         )}
       </div>
 
       <Sheet open={Boolean(tryFrame)} onClose={() => setTryFrame(null)} title={tryFrame?.name} center>
         {tryFrame ? (
           <div className="stack center-col" style={{ gap: 14 }}>
+            {tryFrame.videoUrl || tryFrame.imageUrl ? (
+              <div className="look-preview" style={{ width: '100%' }}>
+                <LookMedia cosmetic={frameInfoOf(tryFrame)} className="look-preview-media" />
+              </div>
+            ) : null}
             {tryFrame.category === 'frame' ? (
               <Avatar user={sample(frameInfoOf(tryFrame))} size={132} />
             ) : (
@@ -336,6 +400,12 @@ export default function Frames() {
                 avatarUrl={me?.user.avatarUrl ?? null}
               />
             )}
+            {tryFrame.description ? <span className="tiny muted">{tryFrame.description}</span> : null}
+            {tryFrame.category === 'entry' || tryFrame.category === 'profile_entry' ? (
+              <span className="tiny muted">
+                {lang === 'ar' ? 'تظهر بملء الشاشة عند الدخول' : 'Plays full screen on entry'}
+              </span>
+            ) : null}
             <span className="tiny muted">{t('tryFrameHint')}</span>
             {tryFrame.equipped ? (
               <span className="pill pill-green">{t('equipped')}</span>

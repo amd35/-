@@ -16,6 +16,7 @@ import { LuckyGiftOverlay, type LuckyGiftSpin } from '../components/room/LuckyGi
 import { DailyGiftFab } from '../components/room/DailyGiftFab';
 import { EntryBanner } from '../components/Cosmetics';
 import { RoomRoyalEntry, type RoomRoyalEntryData } from '../components/room/RoomRoyalEntry';
+import { LookEntryOverlay } from '../components/looks/LookEntryOverlay';
 import { VipEntryBanner } from '../components/ProgressionBadges';
 import { ADMIN_BADGE_BY_RANK, isAdminDesign } from '../components/AdminRoyal';
 import { RoomBackdrop } from '../components/room/RoomBackdrop';
@@ -190,8 +191,7 @@ export default function Room() {
     if (!entryCosmetic && !me?.vip) return;
     entryShown.current = true;
     setShowEntry(true);
-    const timer = setTimeout(() => setShowEntry(false), 3400);
-    return () => clearTimeout(timer);
+    // The overlay dismisses itself when the video ends (or after its duration).
   }, [room, entryCosmetic, me?.vip]);
 
   /** Puts a freshly gifted frame around its recipient's avatar. */
@@ -914,11 +914,18 @@ export default function Room() {
       <RoomBackdrop background={room?.background ?? 'fire'} />
 
       {showEntry && entryCosmetic ? (
-        <EntryBanner
-          cosmetic={entryCosmetic}
-          name={me?.user.displayName ?? ''}
-          label={me?.adminLook?.label ?? me?.rank?.nameAr}
-          effects={me?.adminLook?.effectsEnabled ?? true}
+        <LookEntryOverlay
+          variant="room"
+          data={{
+            userId: me?.user.id ?? '',
+            displayName: me?.user.displayName ?? '',
+            title: me?.cosmetics?.title?.name ?? me?.user.title ?? me?.adminLook?.label ?? null,
+            level: me?.level?.level ?? 1,
+            vipTier: me?.vip?.tier ?? 0,
+            entry: entryCosmetic,
+            effect: me?.cosmetics?.entry_effect ?? null,
+          }}
+          onDone={() => setShowEntry(false)}
         />
       ) : showEntry && me?.vip ? (
         <VipEntryBanner vip={me.vip} name={me.user.displayName} />

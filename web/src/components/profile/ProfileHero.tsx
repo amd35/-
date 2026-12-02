@@ -12,7 +12,7 @@ import { assetUrl } from '../../lib/api';
 import { useI18n } from '../../lib/i18n';
 import { Avatar, formatCoins, formatCoinsCompact, Icon, useToast } from '../../lib/ui';
 import { CurrencyIcon } from '../CurrencyIcon';
-import { NameCard } from '../Cosmetics';
+import { LookMedia, NameCard } from '../Cosmetics';
 import { rankName } from '../RankBadge';
 import { LevelBadge, formatXp } from '../ProgressionBadges';
 import { GenderBadge } from '../GenderPicker';
@@ -79,6 +79,18 @@ export function ProfileHero({
   /* Wings, halo and aura belong to the royal administration identity only and
      are switched on per position from the admin panel («المؤثرات»). */
   const showEffects = Boolean(me.adminLook?.effectsEnabled);
+  /* Looks the member equipped from «مظاهري» (profile background, crown, royal
+     ring, badge, name colour and title). Every one is owned + unexpired on the
+     server; here we only draw it. */
+  const look = me.cosmetics ?? {};
+  const profileBg = look.profile_bg;
+  const crownLook = look.crown;
+  const ringLook = look.royal_frame;
+  const badgeLook = look.badge;
+  const nameStyle = look.name_style;
+  const cardBg = look.card_bg;
+  const visualFx = look.visual_effect;
+  const wornTitle = look.title?.name || me.user.title || null;
 
   const level = me.level?.level ?? 1;
   const xp = me.level?.xp ?? 0;
@@ -200,6 +212,16 @@ export function ProfileHero({
 
   return (
     <section className={`rp-shell${me.adminLook ? ' is-admin' : ''}`}>
+      {profileBg ? (
+        <span className="rp-look-bg" aria-hidden="true">
+          <LookMedia cosmetic={profileBg} />
+        </span>
+      ) : null}
+      {visualFx ? (
+        <span className="rp-look-fx" aria-hidden="true">
+          <LookMedia cosmetic={visualFx} />
+        </span>
+      ) : null}
       {showEffects ? <span className="admin-profile-aura" aria-hidden="true" /> : null}
 
       {/* 1 — status and settings */}
@@ -223,6 +245,11 @@ export function ProfileHero({
           </>
         ) : null}
         <div className="rp-plaque-body">
+          {cardBg ? (
+            <span className="rp-card-bg" aria-hidden="true">
+              <LookMedia cosmetic={cardBg} />
+            </span>
+          ) : null}
           {me.cosmetics?.namecard ? (
             <NameCard
               cosmetic={me.cosmetics.namecard}
@@ -231,10 +258,21 @@ export function ProfileHero({
               avatarUrl={me.user.avatarUrl}
             />
           ) : (
-            <span className="rp-plaque-name">
+            <span className={`rp-plaque-name${nameStyle?.design ? ` name-style-${nameStyle.design}` : ''}`}>
               {me.user.displayName} <GenderBadge gender={me.user.gender} size={12} />
+              {badgeLook ? (
+                <span className="rp-look-badge">
+                  {badgeLook.imageUrl || badgeLook.videoUrl ? (
+                    <LookMedia cosmetic={badgeLook} autoPlay={false} />
+                  ) : (
+                    <Icon name="sparkle" size={10} />
+                  )}
+                  VIP
+                </span>
+              ) : null}
             </span>
           )}
+          {wornTitle ? <span className="rp-look-title">{wornTitle}</span> : null}
           {me.user.verified ? (
             <span className="rp-plaque-check" title={t('verified')} aria-label={t('verified')}>
               <Icon name="check" size={12} />
@@ -265,6 +303,8 @@ export function ProfileHero({
           aria-label={t('customizeProfile')}
         >
           <Avatar user={{ ...me.user, online: true }} size={84} />
+          {ringLook ? <LookMedia cosmetic={ringLook} className="rp-look-ring" /> : null}
+          {crownLook ? <LookMedia cosmetic={crownLook} className="rp-look-crown" /> : null}
           {me.vip?.frameImageUrl ? (
             <img className="vip-avatar-frame" src={assetUrl(me.vip.frameImageUrl)} alt="" />
           ) : null}

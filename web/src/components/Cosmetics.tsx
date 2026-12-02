@@ -14,9 +14,32 @@ export interface CosmeticInfo {
   kind: string;
   imageUrl: string | null;
   rarity: string;
+  /** Catalog name — titles and the looks center use it. */
+  name?: string;
+  videoUrl?: string | null;
+  videoPosterUrl?: string | null;
+  videoDurationSeconds?: number;
+  videoLoop?: boolean;
+  videoSound?: boolean;
 }
 
-export type CosmeticCategory = 'frame' | 'id' | 'namecard' | 'bubble' | 'entry';
+export type CosmeticCategory =
+  | 'frame'
+  | 'royal_frame'
+  | 'id'
+  | 'namecard'
+  | 'bubble'
+  | 'profile_entry'
+  | 'entry'
+  | 'title'
+  | 'name_style'
+  | 'profile_bg'
+  | 'card_bg'
+  | 'entry_effect'
+  | 'gift_effect'
+  | 'visual_effect'
+  | 'badge'
+  | 'crown';
 
 const suffix = (design: string | null | undefined) => (design ? `-${design}` : '');
 
@@ -26,6 +49,37 @@ const imageStyle = (cosmetic: CosmeticInfo): CSSProperties | undefined => {
   const url = isImage(cosmetic) ? assetUrl(cosmetic.imageUrl) : undefined;
   return url ? { backgroundImage: `url(${url})` } : undefined;
 };
+
+/**
+ * The real media of a look: an uploaded video (played, never frozen into a
+ * still), an uploaded PNG/WebP, or nothing for vector designs.
+ */
+export function LookMedia({
+  cosmetic,
+  className,
+  autoPlay = true,
+}: {
+  cosmetic: CosmeticInfo;
+  className?: string;
+  autoPlay?: boolean;
+}) {
+  if (cosmetic.kind === 'video' && cosmetic.videoUrl) {
+    return (
+      <video
+        className={className}
+        src={assetUrl(cosmetic.videoUrl)}
+        poster={cosmetic.videoPosterUrl ? assetUrl(cosmetic.videoPosterUrl) : undefined}
+        autoPlay={autoPlay}
+        muted={!cosmetic.videoSound}
+        loop={Boolean(cosmetic.videoLoop)}
+        playsInline
+        preload="metadata"
+      />
+    );
+  }
+  if (isImage(cosmetic)) return <img className={className} src={assetUrl(cosmetic.imageUrl!)} alt="" />;
+  return null;
+}
 
 /** Badge around the numeric account ID, worn on the profile. */
 export function IdBadge({ cosmetic, value }: { cosmetic: CosmeticInfo; value: string }) {
@@ -141,10 +195,31 @@ export function CosmeticPreview({
   if (category === 'namecard')
     return <NameCard cosmetic={cosmetic} name={sampleName} id={sampleId} avatarUrl={avatarUrl} />;
   if (category === 'bubble') return <BubbleSample cosmetic={cosmetic} text="مرحباً 👋" />;
-  if (category === 'entry') {
+  if (category === 'entry' || category === 'profile_entry') {
+    // A video entry is previewed as the real video, never as a still.
+    if (cosmetic.kind === 'video' || isImage(cosmetic)) {
+      return (
+        <div className="look-preview">
+          <LookMedia cosmetic={cosmetic} className="look-preview-media" />
+        </div>
+      );
+    }
     return (
       <div className="entry-preview">
         <EntryBanner cosmetic={cosmetic} name={sampleName} />
+      </div>
+    );
+  }
+  if (category === 'title') {
+    return <span className="pill rarity-vip">{cosmetic.name || 'لقب'}</span>;
+  }
+  if (category === 'name_style') {
+    return <span className={`name-style-${cosmetic.design || 'glass'}`}>{sampleName || 'الاسم'}</span>;
+  }
+  if (cosmetic.kind === 'video' || isImage(cosmetic)) {
+    return (
+      <div className="look-preview">
+        <LookMedia cosmetic={cosmetic} className="look-preview-media" />
       </div>
     );
   }

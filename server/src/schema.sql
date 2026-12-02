@@ -3045,3 +3045,52 @@ ON CONFLICT (key) DO NOTHING;
 -- A monthly drop holds the lost level: the lifetime ledger alone can never
 -- re-promote the member. New recharge/consumption after the review clears it.
 ALTER TABLE user_royal_state ADD COLUMN IF NOT EXISTS decay_hold boolean NOT NULL DEFAULT false;
+
+-- ============================================================================
+-- «مركز المظاهر والدخوليات VIP» — unified looks & VIP entries
+-- ----------------------------------------------------------------------------
+-- One catalog (avatar_frames) keeps every cosmetic type: frames, royal frames,
+-- ID badges, profile cards, chat bubbles, room/profile entries, titles, name
+-- styles, backgrounds, gift/entry/visual effects, badges and crowns. Ownership
+-- stays in user_avatar_frames, the worn slot in users.avatar_frame_id or
+-- user_cosmetics(category). Nothing is duplicated.
+-- ============================================================================
+ALTER TABLE avatar_frames DROP CONSTRAINT IF EXISTS avatar_frames_kind_check;
+ALTER TABLE avatar_frames ADD CONSTRAINT avatar_frames_kind_check
+  CHECK (kind IN ('design', 'image', 'video'));
+
+ALTER TABLE avatar_frames ADD COLUMN IF NOT EXISTS description text NOT NULL DEFAULT '';
+ALTER TABLE avatar_frames ADD COLUMN IF NOT EXISTS video_url text;
+ALTER TABLE avatar_frames ADD COLUMN IF NOT EXISTS video_poster_url text;
+-- 0 = play the whole file; otherwise stop after this many seconds.
+ALTER TABLE avatar_frames ADD COLUMN IF NOT EXISTS video_duration_seconds integer NOT NULL DEFAULT 0;
+ALTER TABLE avatar_frames ADD COLUMN IF NOT EXISTS video_loop boolean NOT NULL DEFAULT false;
+ALTER TABLE avatar_frames ADD COLUMN IF NOT EXISTS video_sound boolean NOT NULL DEFAULT false;
+-- free | exclusive (grant only) | purchasable — mirrors price/admin_only.
+ALTER TABLE avatar_frames ADD COLUMN IF NOT EXISTS tier text NOT NULL DEFAULT 'purchasable';
+CREATE INDEX IF NOT EXISTS avatar_frames_cat_active_idx ON avatar_frames (category, is_active, sort_order);
+
+-- Append-only log of every catalog change made by an administrator.
+CREATE TABLE IF NOT EXISTS cosmetic_audit (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  item_id uuid,
+  item_name text NOT NULL DEFAULT '',
+  action text NOT NULL CHECK (action IN ('create', 'update', 'delete', 'grant', 'revoke')),
+  admin_id uuid,
+  admin_name text NOT NULL DEFAULT '',
+  detail jsonb NOT NULL DEFAULT '{}'::jsonb,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS cosmetic_audit_time_idx ON cosmetic_audit (created_at DESC);
+
+-- A few free items so the new sections are never empty. Admins replace them.
+INSERT INTO avatar_frames (slug, name, name_en, kind, design, price, rarity, duration_days, is_rare, sort_order, category, description, tier)
+SELECT * FROM (VALUES
+  ('title-royal-member', 'عضو ملكي',      'Royal Member',  'design', NULL, 0, 'common', 0, false, 10, 'title',      'لقب يظهر تحت اسمك في الملف والغرف', 'free'),
+  ('title-vip-star',     'نجم VIP',       'VIP Star',      'design', NULL, 0, 'rare',   0, false, 20, 'title',      'لقب مميز لأعضاء VIP',                'free'),
+  ('name-gold',          'اسم ذهبي',      'Golden Name',   'design', 'gold', 0, 'rare', 0, false, 10, 'name_style', 'تدرّج ذهبي لاسمك',                   'free'),
+  ('name-neon',          'اسم نيون وردي', 'Neon Pink Name','design', 'neon', 0, 'rare', 0, false, 20, 'name_style', 'توهّج نيون وردي لاسمك',              'free'),
+  ('profilebg-night',    'خلفية ليلية',   'Night Profile', 'design', 'night',0, 'common',0, false, 10, 'profile_bg','خلفية داكنة أنيقة للملف الشخصي',     'free'),
+  ('badge-vip-gold',     'وسام VIP الذهبي','Gold VIP Badge','design', 'gold', 0, 'vip',  0, false, 10, 'badge',      'وسام ذهبي بجانب اسمك',               'free')
+) AS seed(slug, name, name_en, kind, design, price, rarity, duration_days, is_rare, sort_order, category, description, tier)
+ON CONFLICT (slug) DO NOTHING;

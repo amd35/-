@@ -4,6 +4,30 @@ import type { FrameInfo } from './serializers';
 export const FRAME_RARITIES = ['common', 'rare', 'epic', 'legendary', 'vip'] as const;
 export type FrameRarity = (typeof FRAME_RARITIES)[number];
 
+/**
+ * Every slot of the «مركز المظاهر والدخوليات». One catalog serves them all;
+ * `category` says where the item is worn.
+ */
+export const COSMETIC_CATEGORIES = [
+  'frame',        // إطارات الصور الشخصية
+  'royal_frame',  // إطارات الأيدي والملكية
+  'id',           // معرّفات الحساب
+  'namecard',     // البطاقات الشخصية
+  'bubble',       // فقاعات المحادثة
+  'profile_entry',// دخوليات الملف الشخصي
+  'entry',        // دخوليات الغرف
+  'title',        // ألقاب المستخدمين
+  'name_style',   // ألوان وأشكال الأسماء
+  'profile_bg',   // خلفيات الملف الشخصي
+  'card_bg',      // خلفيات البطاقات
+  'entry_effect', // تأثيرات دخول المستخدم
+  'gift_effect',  // تأثيرات إرسال الهدايا
+  'visual_effect',// مؤثرات بصرية متحركة
+  'badge',        // شارات وأوسمة VIP
+  'crown',        // تيجان وإكسسوارات ملكية
+] as const;
+export type CosmeticCategoryKey = (typeof COSMETIC_CATEGORIES)[number];
+
 export interface FrameRow {
   id: string;
   slug: string;
@@ -24,6 +48,13 @@ export interface FrameRow {
   /** Admin-only designs are never sold in the store; the General Admin grants them. */
   admin_only?: boolean;
   admin_rank?: string | null;
+  description?: string;
+  video_url?: string | null;
+  video_poster_url?: string | null;
+  video_duration_seconds?: number;
+  video_loop?: boolean;
+  video_sound?: boolean;
+  tier?: string;
 }
 
 export interface FrameCatalogItem {
@@ -44,6 +75,14 @@ export interface FrameCatalogItem {
   minVip: number;
   adminOnly: boolean;
   adminRank: string | null;
+  description: string;
+  tier: string;
+  mediaType: 'design' | 'image' | 'video';
+  videoUrl: string | null;
+  videoPosterUrl: string | null;
+  videoDurationSeconds: number;
+  videoLoop: boolean;
+  videoSound: boolean;
   owned: boolean;
   expiresAt: string | null;
   equipped: boolean;
@@ -68,6 +107,14 @@ export function serializeFrame(row: FrameRow): Omit<FrameCatalogItem, 'owned' | 
     minVip: Number(row.min_vip ?? 0),
     adminOnly: Boolean(row.admin_only),
     adminRank: row.admin_rank ?? null,
+    description: row.description ?? '',
+    tier: row.tier ?? (Number(row.price) > 0 ? 'purchasable' : 'free'),
+    mediaType: row.kind === 'video' ? 'video' : row.kind === 'image' ? 'image' : 'design',
+    videoUrl: row.video_url ?? null,
+    videoPosterUrl: row.video_poster_url ?? null,
+    videoDurationSeconds: Number(row.video_duration_seconds ?? 0),
+    videoLoop: Boolean(row.video_loop),
+    videoSound: Boolean(row.video_sound),
   };
 }
 
@@ -78,6 +125,12 @@ export function frameInfo(row: FrameRow): FrameInfo {
     kind: row.kind,
     imageUrl: row.image_url,
     rarity: row.rarity,
+    name: row.name,
+    videoUrl: row.video_url ?? null,
+    videoPosterUrl: row.video_poster_url ?? null,
+    videoDurationSeconds: Number(row.video_duration_seconds ?? 0),
+    videoLoop: Boolean(row.video_loop),
+    videoSound: Boolean(row.video_sound),
   };
 }
 
@@ -94,7 +147,8 @@ export async function ownsFrame(userId: string, frameId: string): Promise<boolea
 const CATALOG_SELECT = `
   SELECT f.id, f.slug, f.name, f.name_en, f.kind, f.design, f.image_url, f.price, f.rarity,
          f.duration_days, f.is_rare, f.is_active, f.sort_order, f.category, f.min_vip,
-         f.admin_only, f.admin_rank,
+         f.admin_only, f.admin_rank, f.description, f.tier,
+         f.video_url, f.video_poster_url, f.video_duration_seconds, f.video_loop, f.video_sound,
          (uaf.user_id IS NOT NULL) AS owned,
          uaf.expires_at AS owned_expires_at,
          CASE WHEN f.category = 'frame'
@@ -110,7 +164,8 @@ const CATALOG_SELECT = `
 /** The frame a user wears right now, or null when none is equipped / it expired. */
 export async function equippedFrameInfo(userId: string): Promise<FrameInfo | null> {
   const row = await one<FrameRow>(
-    `SELECT f.id, f.design, f.kind, f.image_url, f.rarity
+    `SELECT f.id, f.name, f.design, f.kind, f.image_url, f.rarity,
+            f.video_url, f.video_poster_url, f.video_duration_seconds, f.video_loop, f.video_sound
      FROM users u
      JOIN avatar_frames f ON f.id = u.avatar_frame_id AND f.is_active = true
      JOIN user_avatar_frames uaf ON uaf.user_id = u.id AND uaf.frame_id = f.id
@@ -139,7 +194,8 @@ export async function listFrames(userId: string): Promise<FrameCatalogItem[]> {
 /** The non-frame cosmetic the user wears in each category, keyed by category. */
 export async function equippedCosmetics(userId: string): Promise<Record<string, FrameInfo>> {
   const rows = await q<FrameRow>(
-    `SELECT f.id, f.category, f.design, f.kind, f.image_url, f.rarity
+    `SELECT f.id, f.name, f.category, f.design, f.kind, f.image_url, f.rarity,
+            f.video_url, f.video_poster_url, f.video_duration_seconds, f.video_loop, f.video_sound
      FROM user_cosmetics uc
      JOIN avatar_frames f ON f.id = uc.item_id AND f.is_active = true
      JOIN user_avatar_frames uaf ON uaf.user_id = uc.user_id AND uaf.frame_id = uc.item_id

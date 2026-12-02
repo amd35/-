@@ -483,16 +483,31 @@ export async function royalEntryFor(userId: string) {
     entry_design: string | null;
     entry_kind: string | null;
     entry_image: string | null;
+    entry_video: string | null;
+    entry_poster: string | null;
+    entry_duration: number | null;
+    entry_loop: boolean | null;
+    entry_sound: boolean | null;
+    vip_tier: number | null;
   }>(
-    `SELECT u.display_name, u.title, u.avatar_url, s.level, s.royal_id,
+    `SELECT u.display_name, u.title, u.avatar_url, s.level, s.royal_id, v.tier AS vip_tier,
             f.name AS entry_name, f.slug AS entry_slug, f.design AS entry_design,
-            f.kind AS entry_kind, f.image_url AS entry_image
+            f.kind AS entry_kind, f.image_url AS entry_image,
+            f.video_url AS entry_video, f.video_poster_url AS entry_poster,
+            f.video_duration_seconds AS entry_duration, f.video_loop AS entry_loop,
+            f.video_sound AS entry_sound
        FROM users u
        LEFT JOIN user_royal_state s ON s.user_id = u.id
        LEFT JOIN user_cosmetics uc ON uc.user_id = u.id AND uc.category = 'entry'
        LEFT JOIN user_avatar_frames uaf ON uaf.user_id = u.id AND uaf.frame_id = uc.item_id
          AND (uaf.expires_at IS NULL OR uaf.expires_at > now())
        LEFT JOIN avatar_frames f ON f.id = uc.item_id AND f.is_active = true
+       LEFT JOIN LATERAL (
+         SELECT uv.tier FROM user_vips uv
+          WHERE uv.user_id = u.id AND uv.is_active
+            AND (uv.expires_at IS NULL OR uv.expires_at > now())
+          ORDER BY uv.tier DESC LIMIT 1
+       ) v ON true
       WHERE u.id = $1`,
     [userId]
   );
@@ -504,12 +519,18 @@ export async function royalEntryFor(userId: string) {
     title: row.title,
     level: row.level === null ? 1 : Number(row.level),
     royalId: row.royal_id,
+    vipTier: row.vip_tier === null ? 0 : Number(row.vip_tier),
     entry: {
       name: row.entry_name,
       slug: row.entry_slug,
       design: row.entry_design,
       kind: row.entry_kind,
       imageUrl: row.entry_image,
+      videoUrl: row.entry_video,
+      videoPosterUrl: row.entry_poster,
+      videoDurationSeconds: Number(row.entry_duration ?? 0),
+      videoLoop: Boolean(row.entry_loop),
+      videoSound: Boolean(row.entry_sound),
     },
   };
 }

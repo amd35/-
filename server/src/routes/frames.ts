@@ -111,6 +111,16 @@ router.post(
     await requireFrameVip(me, frame);
     if (frame.category === 'frame') {
       await one('UPDATE users SET avatar_frame_id = $2 WHERE id = $1 RETURNING id', [me, frameId]);
+    } else if (frame.category === 'title') {
+      // A title is the user's own display title, shown on the profile and mic seats.
+      await one('UPDATE users SET title = $2 WHERE id = $1 RETURNING id', [me, frame.name]);
+      await one(
+        `INSERT INTO user_cosmetics (user_id, category, item_id) VALUES ($1, 'title', $2)
+         ON CONFLICT (user_id, category)
+         DO UPDATE SET item_id = EXCLUDED.item_id, equipped_at = now()
+         RETURNING user_id`,
+        [me, frameId]
+      );
     } else {
       await one(
         `INSERT INTO user_cosmetics (user_id, category, item_id) VALUES ($1, $2, $3)
@@ -132,6 +142,9 @@ router.post(
     const category = String(req.body?.category || 'frame');
     if (category === 'frame') {
       await one('UPDATE users SET avatar_frame_id = NULL WHERE id = $1 RETURNING id', [me]);
+    } else if (category === 'title') {
+      await one('UPDATE users SET title = NULL WHERE id = $1 RETURNING id', [me]);
+      await one('DELETE FROM user_cosmetics WHERE user_id = $1 AND category = $2 RETURNING user_id', [me, category]);
     } else {
       await one('DELETE FROM user_cosmetics WHERE user_id = $1 AND category = $2 RETURNING user_id', [
         me,

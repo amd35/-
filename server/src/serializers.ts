@@ -11,6 +11,13 @@ export interface FrameInfo {
   kind: string;
   imageUrl: string | null;
   rarity: string;
+  /** Catalog name (used by entry overlays and the looks center). */
+  name?: string;
+  videoUrl?: string | null;
+  videoPosterUrl?: string | null;
+  videoDurationSeconds?: number;
+  videoLoop?: boolean;
+  videoSound?: boolean;
 }
 
 export interface PublicUser {

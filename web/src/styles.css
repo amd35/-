@@ -16837,3 +16837,244 @@ button.ad-hit {
     transform: none;
   }
 }
+
+/* ---------------------------------------------------------------- looks entry */
+.look-entry {
+  position: fixed;
+  inset: 0;
+  /* Viewport units (not inset alone) so a transformed ancestor can never stretch
+     the entry past the phone screen. */
+  width: 100vw;
+  height: 100dvh;
+  max-height: 100dvh;
+  z-index: 420;
+  /* Decoration only: the room stays tappable while an entry plays. */
+  pointer-events: none;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  overflow: hidden;
+  background: #05010c;
+  animation: look-entry-in 0.35s ease both;
+}
+.look-entry.is-profile {
+  z-index: 360;
+}
+@keyframes look-entry-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.look-entry-media {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.look-entry-media video,
+.look-entry-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #05010c;
+}
+.look-entry-caption {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  padding: 28px 20px 40px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  text-align: center;
+  background: linear-gradient(to top, rgba(5, 1, 12, 0.92), rgba(5, 1, 12, 0.55) 55%, transparent);
+}
+.look-entry-name {
+  font-size: 22px;
+  font-weight: 900;
+  color: #fff;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.85);
+}
+.look-entry-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: #ffd75e;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85);
+}
+.look-entry-meta {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.look-entry-chip {
+  font-size: 11px;
+  font-weight: 800;
+  padding: 3px 9px;
+  border-radius: 999px;
+  color: #f5e9ff;
+  background: rgba(168, 85, 247, 0.28);
+  border: 1px solid rgba(216, 180, 254, 0.45);
+}
+.look-entry-chip.is-vip {
+  color: #1a0b2e;
+  background: linear-gradient(135deg, #ffe9a3, #ffb800);
+  border-color: rgba(255, 215, 94, 0.8);
+}
+.look-entry-item {
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.65);
+}
+
+/* --------------------------------------------------------- worn profile looks */
+.rp-look-bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.rp-look-bg img,
+.rp-look-bg video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.42;
+}
+.rp-look-crown {
+  position: absolute;
+  top: -16px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 58px;
+  height: 58px;
+  object-fit: contain;
+  z-index: 3;
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.6));
+  pointer-events: none;
+}
+.rp-look-ring {
+  position: absolute;
+  inset: -6%;
+  width: 112%;
+  height: 112%;
+  object-fit: contain;
+  pointer-events: none;
+  z-index: 2;
+}
+.rp-look-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10px;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 999px;
+  color: #1a0b2e;
+  background: linear-gradient(135deg, #ffe9a3, #ffb800);
+  margin-inline-start: 6px;
+  vertical-align: middle;
+}
+.rp-look-badge img {
+  width: 14px;
+  height: 14px;
+  object-fit: contain;
+}
+.rp-look-title {
+  display: block;
+  font-size: 11px;
+  font-weight: 800;
+  color: #ffd75e;
+  margin-top: 2px;
+}
+.name-style-gold { background: linear-gradient(120deg, #fff2b8, #ffd75e, #b8860b); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.name-style-neon { color: #ff5ad4; text-shadow: 0 0 10px rgba(255, 90, 212, 0.75); }
+.name-style-fire { background: linear-gradient(120deg, #ffd75e, #ff6a00, #ff2d55); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.name-style-royal { background: linear-gradient(120deg, #d8b4fe, #a855f7, #6d28d9); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.name-style-ice { background: linear-gradient(120deg, #e0f2fe, #7dd3fc, #2563eb); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.name-style-glass { color: rgba(255, 255, 255, 0.85); text-shadow: 0 1px 6px rgba(0, 0, 0, 0.6); }
+
+/* ------------------------------------------------------------- looks previews */
+.look-preview {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: 14px;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 40%, rgba(168, 85, 247, 0.22), rgba(5, 1, 12, 0.9));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.look-preview-media {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.look-entry-effect {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  mix-blend-mode: screen;
+}
+.look-entry-effect-media {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.85;
+}
+.look-fx {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  animation: look-entry-in 0.3s ease both;
+}
+.look-fx-media {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.8;
+}
+.rp-look-fx {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  opacity: 0.75;
+}
+.rp-look-fx img,
+.rp-look-fx video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.rp-card-bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.rp-card-bg img,
+.rp-card-bg video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.5;
+}
+
+.rp-plaque-body > :not(.rp-card-bg) {
+  position: relative;
+  z-index: 1;
+}

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { api } from '../../lib/api';
 import { Avatar, formatCoins, Icon, Sheet, useToast } from '../../lib/ui';
 import { AdminCard, Empty, Field, Table, Toggle, useAdminData } from './shared';
@@ -23,6 +23,13 @@ interface AdminFrame {
   minVip: number;
   owners: number;
   equippedCount: number;
+  description: string;
+  tier: string;
+  videoUrl: string | null;
+  videoPosterUrl: string | null;
+  videoDurationSeconds: number;
+  videoLoop: boolean;
+  videoSound: boolean;
 }
 
 const DESIGN_KEYS = [
@@ -43,7 +50,8 @@ const DESIGN_KEYS = [
 ];
 
 const SECTIONS: { key: CosmeticCategory; label: string; designs: string[] }[] = [
-  { key: 'frame', label: 'إطارات الصور', designs: DESIGN_KEYS },
+  { key: 'frame', label: 'إطارات الصور الشخصية', designs: DESIGN_KEYS },
+  { key: 'royal_frame', label: 'إطارات الأيدي والملكية', designs: ['gold', 'royal', 'crown', 'eagle'] },
   {
     key: 'id',
     label: 'المعرّفات',
@@ -73,10 +81,28 @@ const SECTIONS: { key: CosmeticCategory; label: string; designs: string[] }[] = 
       'black-gold',
     ],
   },
-  { key: 'entry', label: 'دخوليات الغرفة', designs: ['rose', 'lightning', 'fireworks', 'crown'] },
+  { key: 'profile_entry', label: 'دخوليات الملف الشخصي', designs: ['rose', 'lightning', 'fireworks', 'crown'] },
+  { key: 'entry', label: 'دخوليات الغرف', designs: ['rose', 'lightning', 'fireworks', 'crown'] },
+  { key: 'title', label: 'ألقاب المستخدمين', designs: ['royal'] },
+  { key: 'name_style', label: 'ألوان وأشكال الأسماء', designs: ['gold', 'neon', 'fire', 'royal', 'ice', 'glass'] },
+  { key: 'profile_bg', label: 'خلفيات الملف الشخصي', designs: ['night'] },
+  { key: 'card_bg', label: 'خلفيات البطاقات', designs: ['glass', 'gold'] },
+  { key: 'entry_effect', label: 'تأثيرات دخول المستخدم', designs: ['sparkle'] },
+  { key: 'gift_effect', label: 'تأثيرات إرسال الهدايا', designs: ['sparkle'] },
+  { key: 'visual_effect', label: 'مؤثرات بصرية متحركة', designs: ['aurora'] },
+  { key: 'badge', label: 'شارات وأوسمة VIP', designs: ['gold'] },
+  { key: 'crown', label: 'تيجان وإكسسوارات ملكية', designs: ['crown'] },
 ];
 
 const RARITIES = ['common', 'rare', 'epic', 'legendary', 'vip'];
+
+const AUDIT_LABELS: Record<string, string> = {
+  create: 'إضافة',
+  update: 'تعديل',
+  delete: 'حذف',
+  grant: 'منح',
+  revoke: 'سحب',
+};
 
 const EMPTY_FORM = {
   id: '',
@@ -92,6 +118,13 @@ const EMPTY_FORM = {
   sortOrder: 0,
   category: 'frame' as CosmeticCategory,
   minVip: 0,
+  description: '',
+  tier: 'purchasable',
+  videoUrl: '',
+  videoPosterUrl: '',
+  videoDurationSeconds: 0,
+  videoLoop: false,
+  videoSound: false,
 };
 
 export default function FramesTab() {
@@ -103,6 +136,22 @@ export default function FramesTab() {
   const [grantFor, setGrantFor] = useState<AdminFrame | null>(null);
   const [grantUser, setGrantUser] = useState('');
   const [granting, setGranting] = useState(false);
+  const [audit, setAudit] = useState<
+    { id: string; itemName: string; action: string; adminName: string; createdAt: string }[]
+  >([]);
+
+  const loadAudit = async () => {
+    try {
+      const response = await api<{ entries: typeof audit }>('/admin/cosmetics/audit', { admin: true });
+      setAudit(response.entries);
+    } catch {
+      // The log is informational; a failure must not block the panel.
+    }
+  };
+
+  useEffect(() => {
+    void loadAudit();
+  }, []);
 
   const reset = () => setForm(EMPTY_FORM);
 
@@ -121,6 +170,13 @@ export default function FramesTab() {
       sortOrder: frame.sortOrder,
       category: (frame.category as CosmeticCategory) || 'frame',
       minVip: frame.minVip ?? 0,
+      description: frame.description ?? '',
+      tier: frame.tier ?? 'purchasable',
+      videoUrl: frame.videoUrl ?? '',
+      videoPosterUrl: frame.videoPosterUrl ?? '',
+      videoDurationSeconds: frame.videoDurationSeconds ?? 0,
+      videoLoop: Boolean(frame.videoLoop),
+      videoSound: Boolean(frame.videoSound),
     });
   };
 
@@ -130,7 +186,11 @@ export default function FramesTab() {
       return;
     }
     if (form.kind === 'image' && !form.imageUrl) {
-      toast.push('ارفع صورة الإطار أولاً', 'error');
+      toast.push('ارفع صورة العنصر أولاً', 'error');
+      return;
+    }
+    if (form.kind === 'video' && !form.videoUrl) {
+      toast.push('ارفع فيديو العنصر أولاً', 'error');
       return;
     }
     setBusy(true);
@@ -141,6 +201,13 @@ export default function FramesTab() {
         kind: form.kind,
         design: form.kind === 'design' ? form.design : null,
         imageUrl: form.kind === 'image' ? form.imageUrl : null,
+        videoUrl: form.kind === 'video' ? form.videoUrl : null,
+        videoPosterUrl: form.kind === 'video' ? form.videoPosterUrl : null,
+        videoDurationSeconds: Number(form.videoDurationSeconds),
+        videoLoop: form.videoLoop,
+        videoSound: form.videoSound,
+        description: form.description,
+        tier: form.tier,
         price: Number(form.price),
         rarity: form.rarity,
         durationDays: Number(form.durationDays),
@@ -157,7 +224,7 @@ export default function FramesTab() {
         toast.push('تمت إضافة الإطار', 'success');
       }
       reset();
-      await reload();
+      await Promise.all([reload(), loadAudit()]);
     } catch (error) {
       toast.push((error as Error).message, 'error');
     } finally {
@@ -183,7 +250,7 @@ export default function FramesTab() {
     try {
       await api(`/admin/frames/${frame.id}`, { method: 'DELETE', admin: true });
       toast.push('تم حذف التصميم', 'success');
-      await reload();
+      await Promise.all([reload(), loadAudit()]);
     } catch (error) {
       toast.push((error as Error).message, 'error');
     }
@@ -205,7 +272,7 @@ export default function FramesTab() {
       toast.push('تم منح التصميم للمستخدم', 'success');
       setGrantFor(null);
       setGrantUser('');
-      await reload();
+      await Promise.all([reload(), loadAudit()]);
     } catch (error) {
       toast.push((error as Error).message, 'error');
     } finally {
@@ -235,11 +302,55 @@ export default function FramesTab() {
     }
   };
 
+  const uploadPoster = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    const body = new FormData();
+    body.append('file', file);
+    setUploading(true);
+    try {
+      const response = await api<{ url: string }>('/admin/frames/upload', {
+        method: 'POST',
+        admin: true,
+        form: body,
+      });
+      setForm((current) => ({ ...current, videoPosterUrl: response.url }));
+      toast.push('تم رفع الصورة المصغّرة', 'success');
+    } catch (error) {
+      toast.push((error as Error).message, 'error');
+    } finally {
+      setUploading(false);
+      event.target.value = '';
+    }
+  };
+
+  const uploadVideo = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    const body = new FormData();
+    body.append('file', file);
+    setUploading(true);
+    try {
+      const response = await api<{ url: string }>('/admin/frames/upload', {
+        method: 'POST',
+        admin: true,
+        form: body,
+      });
+      setForm((current) => ({ ...current, kind: 'video', videoUrl: response.url }));
+      toast.push('تم رفع الفيديو', 'success');
+    } catch (error) {
+      toast.push((error as Error).message, 'error');
+    } finally {
+      setUploading(false);
+      event.target.value = '';
+    }
+  };
+
   return (
     <div className="stack">
       <AdminCard
-        title={form.id ? 'تعديل إطار' : 'إضافة إطار جديد'}
-        subtitle="إطارات التصميم مبنية داخل التطبيق ومتحركة، أو ارفع صورة PNG/WebP شفافة"
+        title={form.id ? 'تعديل مظهر' : 'إضافة مظهر جديد'}
+        subtitle="تصميم جاهز، صورة PNG/WebP شفافة، أو فيديو MP4/WebM يُشغَّل كما هو (لا يُحوَّل إلى صورة)"
         actions={
           form.id ? (
             <button className="btn btn-ghost btn-xs" onClick={reset}>
@@ -255,7 +366,7 @@ export default function FramesTab() {
             gap: 12,
           }}
         >
-          <Field label="اسم الإطار (عربي)">
+          <Field label="اسم المظهر (عربي)">
             <input
               className="input"
               value={form.name}
@@ -287,7 +398,7 @@ export default function FramesTab() {
               ))}
             </select>
           </Field>
-          <Field label="نوع الإطار">
+          <Field label="نوع المظهر">
             <select
               className="select"
               value={form.kind}
@@ -295,6 +406,7 @@ export default function FramesTab() {
             >
               <option value="design">تصميم متحرك جاهز</option>
               <option value="image">صورة مرفوعة (PNG/WebP)</option>
+              <option value="video">فيديو متحرك (MP4/WebM)</option>
             </select>
           </Field>
           {form.kind === 'design' ? (
@@ -312,8 +424,37 @@ export default function FramesTab() {
                 ))}
               </select>
             </Field>
+          ) : form.kind === 'video' ? (
+            <Field label="ملف الفيديو" hint="MP4/WebM حتى 25MB — يُشغَّل كفيديو حقيقي">
+              <div className="inline" style={{ flexWrap: 'wrap' }}>
+                <label className="btn btn-ghost btn-xs">
+                  <Icon name="image" size={14} /> {uploading ? 'جارٍ الرفع…' : 'رفع فيديو'}
+                  <input type="file" accept="video/mp4,video/webm,video/quicktime" hidden onChange={(event) => void uploadVideo(event)} />
+                </label>
+                <label className="btn btn-ghost btn-xs">
+                  <Icon name="image" size={14} /> صورة مصغّرة
+                  <input type="file" accept="image/png,image/webp,image/jpeg" hidden onChange={(event) => void uploadPoster(event)} />
+                </label>
+                {form.videoUrl ? <span className="tiny muted" dir="ltr">{form.videoUrl}</span> : null}
+              </div>
+              <div className="inline" style={{ gap: 10, marginTop: 8, flexWrap: 'wrap' }}>
+                <label className="tiny">مدة العرض (0 = كامل الفيديو)</label>
+                <input
+                  className="input"
+                  type="number"
+                  min={0}
+                  max={120}
+                  dir="ltr"
+                  style={{ width: 90 }}
+                  value={form.videoDurationSeconds}
+                  onChange={(event) => setForm({ ...form, videoDurationSeconds: Number(event.target.value) })}
+                />
+                <Toggle checked={form.videoLoop} onChange={(value) => setForm({ ...form, videoLoop: value })} label="تكرار" />
+                <Toggle checked={form.videoSound} onChange={(value) => setForm({ ...form, videoSound: value })} label="صوت" />
+              </div>
+            </Field>
           ) : (
-            <Field label="صورة الإطار" hint="PNG أو WebP شفافة، بمقاس مربع">
+            <Field label="صورة المظهر" hint="PNG أو WebP شفافة، بمقاس مربع">
               <div className="inline">
                 <label className="btn btn-ghost btn-xs">
                   <Icon name="image" size={14} /> {uploading ? 'جارٍ الرفع…' : 'رفع صورة'}
@@ -323,6 +464,24 @@ export default function FramesTab() {
               </div>
             </Field>
           )}
+          <Field label="الوصف" hint="يظهر في بطاقة المظهر بمركز مظاهري">
+            <input
+              className="input"
+              value={form.description}
+              onChange={(event) => setForm({ ...form, description: event.target.value })}
+            />
+          </Field>
+          <Field label="نوع التملّك">
+            <select
+              className="select"
+              value={form.tier}
+              onChange={(event) => setForm({ ...form, tier: event.target.value })}
+            >
+              <option value="free">مجاني</option>
+              <option value="purchasable">قابل للشراء</option>
+              <option value="exclusive">حصري (منح إداري)</option>
+            </select>
+          </Field>
           <Field label="السعر بالماس">
             <input
               className="input"
@@ -387,7 +546,7 @@ export default function FramesTab() {
 
         <div className="inline" style={{ gap: 14 }}>
           <div className="frame-preview" style={{ height: 96 }}>
-            {form.category === 'frame' ? (
+            {form.category === 'frame' && form.kind !== 'video' ? (
               <Avatar
                 user={{
                   displayName: form.name || 'A',
@@ -409,6 +568,12 @@ export default function FramesTab() {
                   design: form.kind === 'design' ? form.design : null,
                   imageUrl: form.kind === 'image' ? form.imageUrl : null,
                   rarity: form.rarity,
+                  name: form.name,
+                  videoUrl: form.kind === 'video' ? form.videoUrl : null,
+                  videoPosterUrl: form.kind === 'video' ? form.videoPosterUrl : null,
+                  videoDurationSeconds: form.videoDurationSeconds,
+                  videoLoop: form.videoLoop,
+                  videoSound: form.videoSound,
                 }}
                 category={form.category}
                 sampleName={form.name || 'A'}
@@ -416,12 +581,12 @@ export default function FramesTab() {
             )}
           </div>
           <button className="btn btn-primary" onClick={() => void save()} disabled={busy}>
-            <Icon name="check" size={16} /> {busy ? 'جارٍ الحفظ…' : form.id ? 'حفظ التعديلات' : 'إضافة الإطار'}
+            <Icon name="check" size={16} /> {busy ? 'جارٍ الحفظ…' : form.id ? 'حفظ التعديلات' : 'إضافة المظهر'}
           </button>
         </div>
       </AdminCard>
 
-      <AdminCard title="إطارات التطبيق" subtitle="تفعيل/تعطيل، الأسعار، الترتيب والمدة">
+      <AdminCard title="إدارة المظاهر والدخوليات" subtitle="كل الأقسام: تفعيل/تعطيل، الأسعار، المدة، المنح والحذف">
         {loading ? (
           <div className="skeleton" style={{ height: 160 }} />
         ) : (data?.frames.length ?? 0) === 0 ? (
@@ -446,7 +611,7 @@ export default function FramesTab() {
             {data?.frames.map((frame) => (
               <tr key={frame.id}>
                 <td>
-                  {frame.category && frame.category !== 'frame' ? (
+                  {frame.kind === 'video' || (frame.category && frame.category !== 'frame') ? (
                     <CosmeticPreview
                       cosmetic={{
                         id: frame.id,
@@ -454,6 +619,12 @@ export default function FramesTab() {
                         design: frame.design,
                         imageUrl: frame.imageUrl,
                         rarity: frame.rarity,
+                        name: frame.name,
+                        videoUrl: frame.videoUrl,
+                        videoPosterUrl: frame.videoPosterUrl,
+                        videoDurationSeconds: frame.videoDurationSeconds,
+                        videoLoop: frame.videoLoop,
+                        videoSound: frame.videoSound,
                       }}
                       category={frame.category as CosmeticCategory}
                       sampleName={frame.name}
@@ -484,7 +655,7 @@ export default function FramesTab() {
                   {SECTIONS.find((section) => section.key === frame.category)?.label ?? 'إطارات الصور'}
                 </td>
                 <td className="tiny" dir="ltr">
-                  {frame.kind === 'image' ? 'image' : frame.design}
+                  {frame.kind === 'video' ? 'video' : frame.kind === 'image' ? 'image' : frame.design}
                 </td>
                 <td>{frame.price > 0 ? formatCoins(frame.price) : 'مجاني'}</td>
                 <td>
@@ -522,6 +693,25 @@ export default function FramesTab() {
               </tr>
             ))}
           </Table>
+        )}
+      </AdminCard>
+
+      <AdminCard title="سجل عمليات المظاهر" subtitle="من أضاف أو عدّل أو منح أو حذف، ومتى">
+        {audit.length === 0 ? (
+          <Empty text="لا توجد عمليات مسجّلة" />
+        ) : (
+          <div className="stack" style={{ gap: 6 }}>
+            {audit.slice(0, 40).map((entry) => (
+              <div key={entry.id} className="inline" style={{ justifyContent: 'space-between', gap: 8 }}>
+                <span className="tiny">
+                  <b>{entry.itemName}</b> — {AUDIT_LABELS[entry.action] ?? entry.action}
+                </span>
+                <span className="tiny muted">
+                  {entry.adminName} · {new Date(entry.createdAt).toLocaleString('ar-IQ')}
+                </span>
+              </div>
+            ))}
+          </div>
         )}
       </AdminCard>
 

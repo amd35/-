@@ -664,3 +664,41 @@
   «×» takes it off the stage. The same section is also the `/youtube` page.
 - The sandbox preview IP is refused by YouTube's bot check («Sign in to confirm you're not a bot» → error
   150). That is the datacenter network, not the app: a phone on a normal connection plays normally.
+
+## «مركز المظاهر والدخوليات VIP» (unified looks center)
+- **One catalog, no parallel system.** Every look type is a row in `avatar_frames`; `category` is the slot:
+  `frame`, `royal_frame`, `id`, `namecard`, `bubble`, `profile_entry`, `entry`, `title`, `name_style`,
+  `profile_bg`, `card_bg`, `entry_effect`, `gift_effect`, `visual_effect`, `badge`, `crown`
+  (`COSMETIC_CATEGORIES` in `server/src/frames.ts` — the single list the admin API validates against).
+  Ownership is `user_avatar_frames` (permanent or `expires_at`); the worn slot is `users.avatar_frame_id`
+  for `frame`, `users.title` for `title`, and `user_cosmetics(category)` for everything else.
+- **Media.** `kind = design | image | video`. A video item keeps `video_url` (+ `video_poster_url`,
+  `video_duration_seconds` 0 = whole file, `video_loop`, `video_sound`) and is played as a real `<video>`
+  everywhere — never converted to a still. Uploads go through `POST /api/admin/frames/upload`
+  (`uploads/` volume, 25 MB, mp4/webm/mov allowed).
+- **Entries are full screen.** `web/src/components/looks/LookEntryOverlay.tsx` renders profile and room
+  entries with `width:100vw; height:100dvh` (viewport units so a transformed ancestor cannot stretch it),
+  `pointer-events:none` (the room stays usable), and always dismisses itself: on `ended`, after
+  `video_duration_seconds`, or immediately on media error. `RoomRoyalEntry` wraps it for other members;
+  `Room.tsx` uses it for the member's own entry; `Profile.tsx` plays `profile_entry` once per session
+  (`sessionStorage` key `yalal.profile-entry.<userId>.<itemId>`).
+- **Worn looks on the profile** (`ProfileHero.tsx`): `profile_bg` (image/video layer), `card_bg` behind the
+  name plaque, `crown` and `royal_frame` over the avatar, `badge` next to the name, `name_style` colours the
+  name (`name-style-<design>`), `title` shows under it, `visual_effect` is the ambient layer. Chat applies
+  `bubble` and plays `gift_effect` over the gift reveal; rooms apply `entry_effect` over the entry.
+- **VIP linking & grants.** `min_vip` gates equip/buy (`403 vip_required`); `admin_only` items are never sold.
+  Royal level rewards already deliver cosmetics by `frame_slug` (`royalRewards.ts` → `resolveCosmetic`), so a
+  level can grant any category. Admin grant is `POST /api/admin/frames/:id/grant` (idempotent, notifies).
+  Equipping something the member does not own is refused server-side (`403 frame_not_owned`).
+- **Admin panel.** `/admin` → «إدارة المظاهر والدخوليات» (`web/src/components/admin/FramesTab.tsx`):
+  every category, design/image/video, poster, duration/loop/sound, description, tier, VIP requirement,
+  price, duration, sort order, publish toggle, edit/replace/delete, grant, live preview.
+  Every create/update/delete/grant writes `cosmetic_audit` (item, action, admin name, time) shown in
+  «سجل عمليات المظاهر» (`GET /api/admin/cosmetics/audit`).
+- **User center.** `/frames` is «مظاهري»: category chips for all 16 slots plus premium IDs, tabs
+  الكل/أملكها/مقفلة/نادرة, and the grid is split into «المظاهر التي تملكها» / «المظاهر المقفلة».
+- Verified in the preview: full-screen image profile entry (viewport-sized, auto-dismiss), room entry
+  full screen over a live room, a broken video dismissing without blocking, title buy→equip→shown on the
+  profile→persists across navigation→unequip, video items rendering as `<video>` in the grid, equip without
+  ownership refused (403), and the admin API create/patch/grant/audit/delete cycle. Test items, ownership
+  and audit rows were removed afterwards.

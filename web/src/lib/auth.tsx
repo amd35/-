@@ -100,7 +100,23 @@ export interface Me {
   /** Active VIP subscription, or null. */
   vip: import('../components/ProgressionBadges').VipInfo | null;
   /** Equipped non-frame cosmetics, keyed by category (id | namecard | bubble | entry). */
-  cosmetics: Record<string, { id: string; design: string | null; kind: string; imageUrl: string | null; rarity: string } | undefined>;
+  cosmetics: Record<
+    string,
+    | {
+        id: string;
+        design: string | null;
+        kind: string;
+        imageUrl: string | null;
+        rarity: string;
+        name?: string;
+        videoUrl?: string | null;
+        videoPosterUrl?: string | null;
+        videoDurationSeconds?: number;
+        videoLoop?: boolean;
+        videoSound?: boolean;
+      }
+    | undefined
+  >;
   /** Royal administration identity, or null for a regular user. */
   adminLook: {
     rankKey: string;
