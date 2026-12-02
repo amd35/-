@@ -785,7 +785,8 @@
   message box posts to the room thread through the same `sendMessage` the chat panel uses.
 - Every member picture is a profile tap target: `Avatar` (`lib/ui.tsx`) takes `id` (navigates to `/u/:id`)
   or `onOpen` (the room passes its quick `UserProfileCard` and closes the open panel first). Chat-list
-  pictures pass the peer id, room chat/members pass `onOpen`. Bot and support rows pass neither — their
+  pictures pass the peer id, room chat/members pass `onOpen`. The agents page (`pages/Agents.tsx`) passes the
+  agent's user id on the agency card, the «طلباتي» request rows and the request sheet. Bot and support rows pass neither — their
   accounts have no profile page (`GET /users/:id` excludes them, and the conversation payload carries
   `peer.isBot`).
 

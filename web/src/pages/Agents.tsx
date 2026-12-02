@@ -198,7 +198,7 @@ export default function Agents() {
           <div className="agent-list">
             {agents.map((agent) => (
               <div key={agent.id} className="agent-card agent-agency">
-                <Avatar user={agent} size={52} />
+                <Avatar user={agent} id={agent.id} size={52} />
                 <div className="agent-target-main">
                   <div className="agent-hero-name">{agent.displayName}</div>
                   <span className="agent-badge">
@@ -235,7 +235,7 @@ export default function Agents() {
             <div className="agent-list">
               {requests.map((request) => (
                 <div key={request.id} className="agent-request">
-                  <Avatar user={request.agent} size={36} />
+                  <Avatar user={request.agent} id={request.agent.id} size={36} />
                   <div className="agent-target-main">
                     <strong>{request.agent.displayName}</strong>
                     <span className="tiny muted">
@@ -263,7 +263,7 @@ export default function Agents() {
         <div className="stack">
           {active ? (
             <div className="agent-target">
-              <Avatar user={active} size={44} />
+              <Avatar user={active} id={active.id} size={44} />
               <div className="agent-target-main">
                 <strong>{active.displayName}</strong>
                 <span className="tiny muted">#{active.username}</span>
