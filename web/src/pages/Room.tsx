@@ -5,7 +5,7 @@ import { useAuth } from '../lib/auth';
 import { useI18n } from '../lib/i18n';
 import { useRealtime } from '../lib/realtime';
 import { Icon, Sheet, Spinner, useToast } from '../lib/ui';
-import { giftBarsHidden, useGiftBarsHidden } from '../lib/giftBars';
+import { giftBarsHidden, setGiftBarsHidden, useGiftBarsHidden } from '../lib/giftBars';
 import {
   RoomGiftSheet,
   type RepeatGiftInfo,
@@ -28,8 +28,13 @@ import { RoomInvitePanel } from '../components/room/RoomInvitePanel';
 import { RoomSettingsPanel, type RoomSettingsPatch } from '../components/room/RoomSettingsPanel';
 import { RoomIdentitySheet, type RoomIdentityPatch } from '../components/room/RoomIdentitySheet';
 import { RoomMusicPanel } from '../components/room/RoomMusicPanel';
-import { YouTubeWatch, type YouTubeEntry } from '../components/youtube/YouTubeWatch';
-import { RoomYouTubeStage } from '../components/room/RoomYouTubeStage';
+import { YouTubeWatch } from '../components/youtube/YouTubeWatch';
+import { YouTubeIcon } from '../components/youtube/YouTubeIcon';
+import { RoomYouTubeStage, type RoomWatch } from '../components/room/RoomYouTubeStage';
+import { RoomTopTools, RoomToolsSheet, type RoomTool } from '../components/room/RoomTopTools';
+import { RoomNoticeBoard } from '../components/room/RoomNoticeBoard';
+import { RoomGamesSheet } from '../components/room/RoomGamesSheet';
+import { RoomBilliards } from '../components/room/RoomBilliards';
 import { RoomChatPanel } from '../components/room/RoomChatPanel';
 import { RoomCup } from '../components/room/RoomCup';
 import { RoomFramesSheet, type WornFrame } from '../components/room/RoomFramesSheet';
@@ -91,8 +96,11 @@ export default function Room() {
   const [repeatGift, setRepeatGift] = useState<RepeatGiftInfo | null>(null);
   const [luckySpin, setLuckySpin] = useState<LuckyGiftSpin | null>(null);
   const [panel, setPanel] = useState<Panel>(null);
-  // The video the member is watching: it sits above the mic seats, so they stay on the mic.
-  const [youtubeVideo, setYoutubeVideo] = useState<YouTubeEntry | null>(null);
+  // «غرفة المشاهدة»: the one video the whole room watches together.
+  const [watch, setWatch] = useState<RoomWatch | null>(null);
+  const [toolsOpen, setToolsOpen] = useState(false);
+  const [gamesOpen, setGamesOpen] = useState(false);
+  const [billiardsOpen, setBilliardsOpen] = useState(false);
   const [presence, setPresence] = useState<PresenceUser[]>([]);
   const [members, setMembers] = useState<RoomMemberEntry[]>([]);
   const [memberBusy, setMemberBusy] = useState(false);
@@ -644,6 +652,150 @@ export default function Room() {
 
   const isAdminUser = Boolean(me?.rank && ADMIN_BADGE_BY_RANK[me.rank.key]);
 
+  // «غرفة المشاهدة»: the room's shared video, live for everyone inside it.
+  const loadWatch = useCallback(async () => {
+    try {
+      const response = await api<{ watch: RoomWatch }>(`/rooms/${id}/watch`);
+      setWatch(response.watch);
+    } catch {
+      // The stage keeps whatever it already shows.
+    }
+  }, [id]);
+
+  useEffect(() => {
+    void loadWatch();
+  }, [loadWatch]);
+
+  useEffect(() => {
+    const off = on('room_watch', (data) => {
+      if (data.roomId !== id) return;
+      const next = data.watch as RoomWatch | null;
+      if (next) setWatch(next);
+    });
+    return off;
+  }, [on, id]);
+
+  /** The owner / room management picks the video everybody watches. */
+  const setRoomVideo = async (url: string, title?: string | null) => {
+    if (!room?.canManage) {
+      toast.push('المالك أو الأدمن فقط يضيف الفيديو', 'info');
+      return;
+    }
+    try {
+      const response = await api<{ watch: RoomWatch }>(`/rooms/${id}/watch`, {
+        method: 'POST',
+        body: { url, title: title ?? null },
+      });
+      setWatch(response.watch);
+      if (!response.watch.videoId) toast.push('أُوقف فيديو الغرفة', 'info');
+      else toast.push('بدأت المشاهدة الجماعية 🎬', 'success');
+    } catch (error) {
+      toast.push((error as Error).message, 'error');
+    }
+  };
+
+  /** Play / pause / seek, written by management for the whole room. */
+  const syncRoomWatch = async (position: number, playing: boolean) => {
+    try {
+      const response = await api<{ watch: RoomWatch }>(`/rooms/${id}/watch/state`, {
+        method: 'POST',
+        body: { position, playing },
+      });
+      setWatch(response.watch);
+    } catch (error) {
+      toast.push((error as Error).message, 'error');
+    }
+  };
+
+  // Every property of the room, in one list: the top strip and the ⋯ sheet.
+  const tools: RoomTool[] = useMemo(() => {
+    const list: RoomTool[] = [
+      {
+        key: 'youtube',
+        label: 'يوتيوب',
+        icon: <YouTubeIcon size={17} />,
+        onClick: () => setPanel('youtube'),
+        badge: 'جديد',
+      },
+      { key: 'music', label: 'الموسيقى', icon: <Icon name="play" size={16} />, onClick: () => setPanel('music') },
+      { key: 'games', label: 'الألعاب', icon: <Icon name="game" size={17} />, onClick: () => setGamesOpen(true) },
+      {
+        key: 'multi',
+        label: 'الألعاب المتعددة',
+        icon: <Icon name="users" size={17} />,
+        onClick: () => setGamesOpen(true),
+      },
+      {
+        key: 'billiards',
+        label: 'البليارد',
+        icon: <span className="room-tool-emoji">🎱</span>,
+        onClick: () => setBilliardsOpen(true),
+        badge: 'جديد',
+      },
+      {
+        key: 'betting',
+        label: 'ألعاب الرهن',
+        icon: <span className="room-tool-emoji">🏆</span>,
+        onClick: () => setBettingOpen(true),
+      },
+      {
+        key: 'members',
+        label: 'الأعضاء',
+        icon: <Icon name="users" size={17} />,
+        onClick: () => setPanel('members'),
+      },
+      {
+        key: 'upgrade',
+        label: 'ترقية الغرفة',
+        icon: <Icon name="sparkle" size={17} />,
+        onClick: () => void openStore(),
+      },
+      {
+        key: 'mics',
+        label: 'تبديل المايكات',
+        icon: <Icon name="mic" size={17} />,
+        onClick: () => setMicsOpen(true),
+      },
+      {
+        key: 'families',
+        label: 'العائلات',
+        icon: <Icon name="shield" size={17} />,
+        onClick: () => navigate('/families'),
+      },
+      {
+        key: 'invite',
+        label: 'دعوة الأصدقاء',
+        icon: <Icon name="plus" size={17} />,
+        onClick: () => setPanel('invite'),
+      },
+      {
+        key: 'giftbars',
+        label: 'إعلانات الهدايا',
+        icon: <Icon name="gift" size={17} />,
+        onClick: () => setGiftBarsHidden(!giftBarsOff),
+        badge: giftBarsOff ? 'مخفي' : undefined,
+      },
+    ];
+    if (room?.canManage) {
+      list.splice(6, 0, {
+        key: 'settings',
+        label: 'إعدادات الغرفة',
+        icon: <Icon name="settings" size={17} />,
+        onClick: () => setPanel('settings'),
+        manageOnly: true,
+      });
+      list.splice(7, 0, {
+        key: 'manage',
+        label: 'إدارة الغرفة',
+        icon: <Icon name="shield" size={17} />,
+        onClick: () => setPanel('identity'),
+        manageOnly: true,
+      });
+    }
+    return list;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [room?.canManage, giftBarsOff, id]);
+
   const sendMessage = async (body: string, announcement = false): Promise<boolean> => {
     if (sending) return false;
     setSending(true);
@@ -963,6 +1115,13 @@ export default function Room() {
             onIdentity={() => setPanel('identity')}
             onMembers={() => setPanel('members')}
             onStore={() => void openStore()}
+            onMore={() => setToolsOpen(true)}
+            onInvite={() => setPanel('invite')}
+            onMic={micButton}
+            onPower={() => setLeaveAsk(true)}
+            micOn={Boolean(myMic)}
+            micMuted={Boolean(myMic?.muted)}
+            rankLabel={`ترتيب ${room.level}`}
             saveButton={
               <button
                 type="button"
@@ -990,6 +1149,8 @@ export default function Room() {
             }
           />
 
+          <RoomTopTools tools={tools} />
+
           {announcement && !giftBarsOff ? (
             <RoomGiftAnnouncement
               key={announcement.id}
@@ -1012,16 +1173,19 @@ export default function Room() {
 
           <RoomCup roomId={id} />
 
-          {room.rules ? <p className="room-rules-line">{room.rules}</p> : null}
-
-          {youtubeVideo ? (
+          {watch?.videoId ? (
             <RoomYouTubeStage
-              video={youtubeVideo}
-              onChange={() => {
-                setYoutubeVideo(null);
-                setPanel('youtube');
+              watch={watch}
+              canControl={Boolean(room.canManage)}
+              onPick={() => setPanel('youtube')}
+              onSync={(position, playing) => void syncRoomWatch(position, playing)}
+              onClose={() => {
+                if (!room.canManage) {
+                  toast.push('المالك أو الأدمن فقط يوقف الفيديو', 'info');
+                  return;
+                }
+                void setRoomVideo('');
               }}
-              onClose={() => setYoutubeVideo(null)}
             />
           ) : null}
 
@@ -1044,6 +1208,14 @@ export default function Room() {
             ))}
           </section>
 
+          <RoomNoticeBoard
+            roomName={room.name}
+            memberCount={room.capacity.count}
+            rules={room.rules}
+            canManage={room.canManage}
+            onEditRules={() => setPanel('settings')}
+          />
+
           <RoomGiftMarquee initial={room.lastGift ?? null} />
         </div>
       ) : (
@@ -1056,24 +1228,16 @@ export default function Room() {
 
       {room && !loading ? (
         <RoomBottomBar
-          onLeave={leaveRoom}
-          onInvite={() => setPanel('invite')}
-          onChat={() => setPanel('chat')}
           onGifts={() => {
             setGiftTab('gifts');
             setGiftOpen(true);
           }}
-          onUpgrade={() => void openStore()}
-          onMics={() => setMicsOpen(true)}
-          onMusic={() => setPanel('music')}
-          onBetting={() => setBettingOpen(true)}
-          onFamilies={() => navigate('/families')}
-          onYouTube={() => setPanel('youtube')}
-          onMic={micButton}
-          micOn={Boolean(myMic)}
-          micMuted={Boolean(myMic?.muted)}
-          chatOpen={panel === 'chat'}
-          musicPlaying={Boolean(room.musicUrl) && !musicMuted}
+          onGames={() => setGamesOpen(true)}
+          onSend={sendMessage}
+          onChat={() => setPanel('chat')}
+          onSound={() => setMusicMuted((value) => !value)}
+          soundOn={!musicMuted}
+          sending={sending}
         />
       ) : null}
 
@@ -1164,6 +1328,27 @@ export default function Room() {
             }}
           />
           <RoomBettingGames open={bettingOpen} onClose={() => setBettingOpen(false)} roomId={id} />
+          <RoomGamesSheet
+            open={gamesOpen}
+            onClose={() => setGamesOpen(false)}
+            onBilliards={() => setBilliardsOpen(true)}
+            onLudo={() => navigate('/ludo')}
+            onBetting={() => setBettingOpen(true)}
+            onGames={() => navigate('/games')}
+          />
+          <RoomToolsSheet open={toolsOpen} tools={tools} onClose={() => setToolsOpen(false)} />
+          {billiardsOpen ? (
+            <RoomBilliards
+              roomId={id}
+              players={presence.map((user) => ({
+                id: user.id,
+                displayName: user.displayName,
+                avatarUrl: user.avatarUrl,
+              }))}
+              canManage={room.canManage}
+              onClose={() => setBilliardsOpen(false)}
+            />
+          ) : null}
           <RoomInvitePanel open={panel === 'invite'} onClose={() => setPanel(null)} roomId={id} />
           <RoomIdentitySheet
             open={panel === 'identity'}
@@ -1197,8 +1382,8 @@ export default function Room() {
               <YouTubeWatch
                 onClose={() => setPanel(null)}
                 onPlayed={(entry) => {
-                  setYoutubeVideo(entry);
                   setPanel(null);
+                  void setRoomVideo(entry.videoId, entry.title);
                 }}
               />
             </div>

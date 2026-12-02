@@ -751,3 +751,53 @@
 - Verified: signup grants entry 1, raising the level (7 → 33) grants every entry up to it and re-wears the
   current one, the scenes render at the right level/tint (1, 7, 20, 33, 40, 50), the preview sheet opens for
   all 50 levels, `src/tests/royal.ts` 67/67 and `src/tests/e2e.ts` 88/88 still pass.
+
+## «غرفة يلا فون الملكية» — the room stage (reference design)
+- The stage is the palace scene `web/src/components/room/RoomPalaceScene.tsx` (pure SVG: violet/rose sky,
+  golden gate + Yalla Phone heart, rose bushes, marble floor). `RoomBackdrop` renders it for the `palace`
+  design **and** for the legacy default `fire`, so every room on the old default shows the reference stage
+  without a data migration; a picked photo cover still wins (`photo:<id>` / `/uploads/…`).
+- Top bar order is fixed left-to-right (`direction: ltr` on `.room-top`, reference order):
+  green mic · power · ⋯ (المزيد) · back · add friend · Yalla Phone mark, then the room pill
+  (level, name, crown, picture, ID) and the trophy/rank line.
+- `RoomTopTools` holds **every** room property in one strip under the bar (YouTube, music, games, multiplayer,
+  billiards, betting games, room settings, room management, members, upgrade, mic switcher, families, invite,
+  gift-ads switch); the same list opens as a sheet from ⋯. `RoomToolsSheet` is the single source — do not
+  duplicate the list.
+- Seats stay the room's real seats (`room_mics`); the reference look is CSS only: purple glass orb, white mic,
+  gold pedestal (`.seat-ring::after`) and the number pill on the orb. Two rows of five fill the same grid.
+- «لوحة الترحيب» + «إشعار الغرفة» are `RoomNoticeBoard`; the rules are `rooms.rules`, one per line, written by
+  management in the room settings (`POST /rooms/:id/settings { rules }`). Empty → the reference's six defaults.
+- The dock (`RoomBottomBar`) is الهدايا · الألعاب · صندوق الرسائل · إرسال · الصوت, also `direction: ltr`. The
+  message box posts to the room thread through the same `sendMessage` the chat panel uses.
+
+## «غرفة مشاهدة يوتيوب» (synced watch room)
+- One video per room: `room_watch_state` (video_id, title, playing, position_seconds, set_by, updated_at).
+  While playing the real position is `position_seconds + (now - updated_at)`, so a member who walks in late
+  or reconnects joins at the right second.
+- `GET /api/rooms/:id/watch` (any member) · `POST /api/rooms/:id/watch { url, title }` (owner/room admin,
+  empty `url` stops it) · `POST /api/rooms/:id/watch/state { position, playing }` (owner/room admin).
+  Both writes broadcast `room_watch`; the client also re-reads the state on open.
+- `RoomYouTubeStage` plays YouTube's official player with `hideTransport` and passes
+  `sync={{ position, playing, nonce }}` to `YouTubePlayer`, which seeks/plays/pauses on every nonce change;
+  members re-sync every 15 s. The picker stays `YouTubeWatch` (library + paste a link).
+
+## «غرفة البليارد» (billiards 1 ضد 1)
+- Geometry lives twice on purpose: `server/src/billiards.ts` (`newRack`, 1000×500 table, 12 unit balls) and
+  `web/src/lib/billiards.ts` (the same rack + the real physics: rolling friction, cushion bounce, equal-mass
+  ball collisions, six pockets). Keep the two racks identical.
+- The shooter simulates the shot and POSTs the settled table; the server only accepts it from the player whose
+  turn it is, stores it and broadcasts `room_billiards { roomId, match, shot }`. Spectators replay the same
+  shot locally from `shot { angle, power }`, then snap to the stored layout.
+- Tables: `billiards_matches` (one live match per room via a partial unique index; finished tables are the
+  history). Routes under `/api/rooms/:id/billiards`: `GET` (match + history), `POST challenge { opponentId }`
+  (opponent must be a member), `POST :matchId/respond { accept }`, `POST :matchId/shot`, `POST :matchId/rematch`,
+  `POST :matchId/cancel` (leaving a live table forfeits it).
+- Scoring is points: a potted ball scores its number, the white ball costs one and passes the turn, potting
+  keeps the turn, and the higher score wins once no object ball is left.
+- Client `web/src/components/room/RoomBilliards.tsx` draws the table on a canvas (wood rails, felt, pockets,
+  numbered/striped balls, cue stick), aims by dragging on the felt, and is opened from «الألعاب» or the
+  top strip. `RoomGamesSheet` is the room's games hub (billiards, Ludo, betting games, the games page).
+- Verified against the running API with two throwaway accounts (challenge → accept → shot → out-of-turn
+  refused → finish → history → rematch → forfeit) and in the preview (accept in the room, drag to shoot,
+  turn passed, no failed requests). Test accounts, tables and messages were deleted afterwards.

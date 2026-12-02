@@ -3600,3 +3600,35 @@ CREATE TABLE IF NOT EXISTS love_admin_logs (
   created_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS love_admin_logs_created_idx ON love_admin_logs (created_at DESC);
+
+-- «غرفة مشاهدة يوتيوب»: one video per room, watched together. While playing, the
+-- real position is position_seconds + (now() - updated_at), so a member who walks
+-- in late or reconnects joins at the right second.
+CREATE TABLE IF NOT EXISTS room_watch_state (
+  room_id uuid PRIMARY KEY REFERENCES rooms(id) ON DELETE CASCADE,
+  video_id text,
+  title text,
+  playing boolean NOT NULL DEFAULT false,
+  position_seconds integer NOT NULL DEFAULT 0,
+  set_by uuid REFERENCES users(id) ON DELETE SET NULL,
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+-- «غرفة البليارد»: a real 1 ضد 1 table inside a room. One live match per room
+-- (the partial unique index); every finished table stays as the match history.
+CREATE TABLE IF NOT EXISTS billiards_matches (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  room_id uuid NOT NULL REFERENCES rooms(id) ON DELETE CASCADE,
+  challenger_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  opponent_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  status text NOT NULL DEFAULT 'pending',  -- pending | playing | finished | declined | cancelled
+  state jsonb NOT NULL DEFAULT '{}'::jsonb,
+  turn_user_id uuid REFERENCES users(id) ON DELETE SET NULL,
+  winner_id uuid REFERENCES users(id) ON DELETE SET NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  finished_at timestamptz,
+  CHECK (challenger_id <> opponent_id)
+);
+CREATE INDEX IF NOT EXISTS billiards_matches_room_idx ON billiards_matches (room_id, created_at DESC);
+CREATE UNIQUE INDEX IF NOT EXISTS billiards_matches_live_idx
+  ON billiards_matches (room_id) WHERE status IN ('pending', 'playing');

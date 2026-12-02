@@ -1,6 +1,7 @@
 import { useId } from 'react';
 import { assetUrl } from '../../lib/api';
 import { coverUrlFor } from './roomCovers';
+import { RoomPalaceScene } from './RoomPalaceScene';
 
 /**
  * Animated stage behind a voice room. Pure CSS/SVG so it costs no image or
@@ -8,9 +9,9 @@ import { coverUrlFor } from './roomCovers';
  * `design` value is the room's `background` setting.
  */
 export const ROOM_BACKGROUNDS = [
-  { id: 'fire', label: 'نيران حمراء' },
-  { id: 'eagle', label: 'النسر الأسود والأحمر' },
+  { id: 'palace', label: 'قصر يلا فون الملكي' },
   { id: 'royal', label: 'ملكية ذهبية' },
+  { id: 'eagle', label: 'النسر الأسود والأحمر' },
   { id: 'seasonal', label: 'موسمية' },
 ] as const;
 
@@ -77,7 +78,13 @@ export function RoomWings({ className }: { className?: string }) {
 
 export function RoomBackdrop({ background, effects = true }: { background: string; effects?: boolean }) {
   const media = mediaKind(background);
-  const design = media ? 'fire' : isRoomDesign(background) ? background : 'fire';
+  // The royal palace is the stage's own design: a room still on the legacy
+  // default (or an unknown value) shows it, and a picked cover keeps its photo.
+  const design = media
+    ? 'palace'
+    : background === 'fire' || !isRoomDesign(background)
+      ? 'palace'
+      : background;
   const mediaSrc = coverUrlFor(background) ?? assetUrl(background) ?? background;
 
   return (
@@ -91,11 +98,13 @@ export function RoomBackdrop({ background, effects = true }: { background: strin
         <img className="room-bg-media" src={mediaSrc} alt="" />
       ) : null}
 
+      {!media && design === 'palace' ? <RoomPalaceScene className="room-bg-palace-scene" /> : null}
+
       <span className="room-bg-fire" />
       <span className="room-bg-smoke" />
 
       {/* A real photo cover stays clean: no painted wings or embers over it. */}
-      {media ? null : <RoomWings className="room-bg-wings" />}
+      {media || design === 'palace' ? null : <RoomWings className="room-bg-wings" />}
 
       {effects && !media ? (
         <span className="room-bg-embers">

@@ -33,7 +33,17 @@ import { BIG_GIFT_MIN_DIAMONDS, botCrowdEnters } from '../bigGift';
 import { moveCoins, moveGold } from '../wallet';
 import { awardXpSafe, getXpSettings, xpForCoins } from '../progression';
 import { activeRankFor, isOfficialAdmin } from '../ranks';
-import { HttpError, asyncHandler, uuidParam } from '../utils';
+import { HttpError, asyncHandler, isUuid, uuidParam } from '../utils';
+import { InvalidVideoError, getRoomWatch, setRoomWatch, setRoomWatchState } from '../roomWatch';
+import {
+  billiardsHistory,
+  cancelBilliards,
+  challengeBilliards,
+  currentBilliardsMatch,
+  rematchBilliards,
+  respondBilliards,
+  shotBilliards,
+} from '../billiards';
 import {
   assertCapability,
   detectSpamBurst,
@@ -1220,6 +1230,8 @@ router.post(
       req.body?.musicUrl === undefined ? null : String(req.body.musicUrl).trim().slice(0, 500) || '';
     const country = req.body?.country === undefined ? null : String(req.body.country).trim().slice(0, 60);
     const language = req.body?.language === undefined ? null : String(req.body.language).trim().slice(0, 60);
+    // «إشعار الغرفة»: the rules list management writes, one rule per line.
+    const rules = req.body?.rules === undefined ? null : String(req.body.rules).slice(0, 2000);
 
     await q(
       `UPDATE rooms SET
@@ -1229,9 +1241,10 @@ router.post(
          avatar_url = CASE WHEN $8::text IS NULL THEN avatar_url ELSE NULLIF($8, '') END,
          music_url = CASE WHEN $4::text IS NULL THEN music_url ELSE NULLIF($4, '') END,
          country = COALESCE(NULLIF($5, ''), country),
-         language = COALESCE(NULLIF($6, ''), language)
+         language = COALESCE(NULLIF($6, ''), language),
+         rules = COALESCE($9, rules)
        WHERE id = $1`,
-      [roomId, background, coverUrl, musicUrl, country, language, name, avatarUrl]
+      [roomId, background, coverUrl, musicUrl, country, language, name, avatarUrl, rules]
     );
     broadcast('room', { roomId });
     res.json({ room: await getRoomDetail(roomId, me) });
@@ -1459,6 +1472,165 @@ router.post(
     if (!deleted.length) throw new HttpError(404, 'Message not found', 'message_not_found');
     broadcast('room_message_deleted', { roomId, messageId: req.params.messageId });
     res.json({ ok: true });
+  })
+);
+
+/* ---------------------------------------------------------------- «غرفة المشاهدة» */
+
+/** The room's shared YouTube video and the moment it is at. */
+router.get(
+  '/:id/watch',
+  requireAuth(),
+  asyncHandler(async (req, res) => {
+    res.json({ watch: await getRoomWatch(req.params.id) });
+  })
+);
+
+/** Management picks (or clears, with an empty link) the room's video. */
+router.post(
+  '/:id/watch',
+  requireAuth(),
+  asyncHandler(async (req, res) => {
+    const me = reqUser(req).id;
+    const roomId = req.params.id;
+    const { access } = await moderateAccess(roomId, me);
+    if (!access.canManage) {
+      throw new HttpError(403, 'Only room management can set the video', 'not_room_manager');
+    }
+    let watch;
+    try {
+      watch = await setRoomWatch(roomId, me, { url: req.body?.url, title: req.body?.title });
+    } catch (error) {
+      if (error instanceof InvalidVideoError) {
+        throw new HttpError(400, 'رابط يوتيوب غير صالح', 'invalid_video');
+      }
+      throw error;
+    }
+    broadcast('room_watch', { roomId, watch });
+    res.json({ watch });
+  })
+);
+
+/** Play / pause / seek for everybody watching together. */
+router.post(
+  '/:id/watch/state',
+  requireAuth(),
+  asyncHandler(async (req, res) => {
+    const me = reqUser(req).id;
+    const roomId = req.params.id;
+    const { access } = await moderateAccess(roomId, me);
+    if (!access.canManage) {
+      throw new HttpError(403, 'Only room management can control the video', 'not_room_manager');
+    }
+    const watch = await setRoomWatchState(roomId, {
+      position: req.body?.position,
+      playing: req.body?.playing,
+    });
+    broadcast('room_watch', { roomId, watch });
+    res.json({ watch });
+  })
+);
+
+/* ---------------------------------------------------------------- «غرفة البليارد» */
+
+router.get(
+  '/:id/billiards',
+  requireAuth(),
+  asyncHandler(async (req, res) => {
+    const [match, history] = await Promise.all([
+      currentBilliardsMatch(req.params.id),
+      billiardsHistory(req.params.id),
+    ]);
+    res.json({ match, history });
+  })
+);
+
+router.post(
+  '/:id/billiards/challenge',
+  requireAuth(),
+  asyncHandler(async (req, res) => {
+    const me = reqUser(req).id;
+    const roomId = req.params.id;
+    const opponentId = String(req.body?.opponentId ?? '');
+    if (!isUuid(opponentId)) throw new HttpError(400, 'اختر لاعباً من الغرفة', 'invalid_opponent');
+    try {
+      const match = await challengeBilliards(roomId, me, opponentId);
+      broadcast('room_billiards', { roomId, match });
+      res.status(201).json({ match });
+    } catch (error) {
+      const code = (error as Error).message;
+      if (code === 'opponent_not_in_room') {
+        throw new HttpError(400, 'اللاعب غير موجود في الغرفة', code);
+      }
+      if (code === 'match_in_progress') {
+        throw new HttpError(409, 'هناك مباراة جارية في الغرفة', code);
+      }
+      throw new HttpError(400, 'تعذّر إرسال التحدي', 'challenge_failed');
+    }
+  })
+);
+
+router.post(
+  '/:id/billiards/:matchId/respond',
+  requireAuth(),
+  asyncHandler(async (req, res) => {
+    const roomId = req.params.id;
+    try {
+      const match = await respondBilliards(req.params.matchId, reqUser(req).id, req.body?.accept !== false);
+      broadcast('room_billiards', { roomId, match });
+      res.json({ match });
+    } catch (error) {
+      throw new HttpError(409, 'لا يمكن الرد على هذا التحدي', (error as Error).message);
+    }
+  })
+);
+
+router.post(
+  '/:id/billiards/:matchId/shot',
+  requireAuth(),
+  asyncHandler(async (req, res) => {
+    const roomId = req.params.id;
+    try {
+      const match = await shotBilliards(req.params.matchId, reqUser(req).id, {
+        state: req.body?.state,
+        turnUserId: req.body?.turnUserId,
+        winnerId: req.body?.winnerId ?? null,
+      });
+      broadcast('room_billiards', { roomId, match, shot: req.body?.shot ?? null });
+      res.json({ match });
+    } catch (error) {
+      throw new HttpError(409, 'لم يتم تنفيذ الضربة', (error as Error).message);
+    }
+  })
+);
+
+router.post(
+  '/:id/billiards/:matchId/rematch',
+  requireAuth(),
+  asyncHandler(async (req, res) => {
+    const roomId = req.params.id;
+    try {
+      const match = await rematchBilliards(req.params.matchId, reqUser(req).id);
+      broadcast('room_billiards', { roomId, match });
+      res.json({ match });
+    } catch (error) {
+      throw new HttpError(409, 'تعذّرت إعادة المباراة', (error as Error).message);
+    }
+  })
+);
+
+router.post(
+  '/:id/billiards/:matchId/cancel',
+  requireAuth(),
+  asyncHandler(async (req, res) => {
+    const roomId = req.params.id;
+    try {
+      const match = await cancelBilliards(req.params.matchId, reqUser(req).id);
+      broadcast('room_billiards', { roomId, match });
+      res.json({ match });
+    } catch (error) {
+      throw new HttpError(409, 'تعذّر إلغاء المباراة', (error as Error).message);
+    }
   })
 );
 

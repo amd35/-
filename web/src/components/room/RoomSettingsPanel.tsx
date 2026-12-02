@@ -14,6 +14,8 @@ export interface RoomSettingsPatch {
   musicUrl?: string;
   country?: string;
   language?: string;
+  /** «إشعار الغرفة»: one rule per line, shown on the stage. */
+  rules?: string;
 }
 
 const ROLE_LABEL: Record<string, string> = {
@@ -46,6 +48,7 @@ export function RoomSettingsPanel({
   const [custom, setCustom] = useState('');
   const [country, setCountry] = useState(findCountry(room.country)?.code ?? 'IQ');
   const [language, setLanguage] = useState(room.language);
+  const [rules, setRules] = useState(room.rules ?? '');
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState('');
@@ -58,6 +61,7 @@ export function RoomSettingsPanel({
     setCustom(/^(https?:\/\/|\/uploads\/)/i.test(room.background) ? room.background : '');
     setCountry(findCountry(room.country)?.code ?? 'IQ');
     setLanguage(room.language);
+    setRules(room.rules ?? '');
     setError('');
   }, [open, room]);
 
@@ -91,6 +95,7 @@ export function RoomSettingsPanel({
         coverUrl: custom.trim() || coverUrl || background,
         country: country || 'IQ',
         language: language.trim() || 'العربية',
+        rules,
       });
       onClose();
     } catch (saveError) {
@@ -227,6 +232,15 @@ export function RoomSettingsPanel({
               </div>
             ))}
         </div>
+
+        <label className="room-field-label">إشعار الغرفة 👑 — كل قانون في سطر</label>
+        <textarea
+          className="input room-rules-input"
+          rows={6}
+          value={rules}
+          onChange={(event) => setRules(event.target.value)}
+          placeholder={'قوانين الرووم\nاتخاذ ممنوع 🚫\nشتيمة زايدة ممنوعة\nفتح التشيبس ممنوع'}
+        />
 
         <div className="admin-grid-2">
           <CountryPicker value={country} onChange={setCountry} label="الدولة" />

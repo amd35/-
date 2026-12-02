@@ -15,6 +15,8 @@ interface PlayerLike {
   mute: () => void;
   unMute: () => void;
   setVolume: (value: number) => void;
+  seekTo: (seconds: number, allowSeekAhead?: boolean) => void;
+  getCurrentTime: () => number;
   destroy: () => void;
 }
 
@@ -74,19 +76,39 @@ export function YouTubePlayer({
   videoId,
   onStart,
   onFail,
+  sync,
+  hideTransport,
+  onProgress,
+  onPlayingChange,
 }: {
   videoId: string;
   /** Fires the first time the video really starts playing. */
   onStart?: () => void;
   onFail?: (message: string) => void;
+  /**
+   * «غرفة المشاهدة»: the room's own moment. Every change of `nonce` seeks the
+   * player to `position` and plays or pauses it, so everybody watches together.
+   */
+  sync?: { position: number; playing: boolean; nonce: string | number } | null;
+  /** The room's shared controls replace the player's own play/pause. */
+  hideTransport?: boolean;
+  /** Reports the real playback second once a second. */
+  onProgress?: (seconds: number) => void;
+  onPlayingChange?: (playing: boolean) => void;
 }) {
   const hostRef = useRef<HTMLDivElement | null>(null);
   const frameRef = useRef<HTMLDivElement | null>(null);
   const playerRef = useRef<PlayerLike | null>(null);
   const startRef = useRef(onStart);
   const failRef = useRef(onFail);
+  const progressRef = useRef(onProgress);
+  const playingRef = useRef(onPlayingChange);
+  const syncRef = useRef(sync);
   startRef.current = onStart;
   failRef.current = onFail;
+  progressRef.current = onProgress;
+  playingRef.current = onPlayingChange;
+  syncRef.current = sync;
 
   const [state, setState] = useState(-1);
   const [muted, setMuted] = useState(false);
@@ -120,11 +142,22 @@ export function YouTubePlayer({
               if (cancelled) return;
               playerRef.current = created;
               setLoading(false);
+              const target = syncRef.current;
+              if (target) {
+                try {
+                  if (target.position > 0) created!.seekTo(target.position, true);
+                  if (target.playing) created!.playVideo();
+                  else created!.pauseVideo();
+                } catch {
+                  /* the player is not ready for a seek yet */
+                }
+              }
             },
             onStateChange: (event: { data: number }) => {
               if (cancelled) return;
               setState(event.data);
               if (event.data === PLAYING) startRef.current?.();
+              playingRef.current?.(event.data === PLAYING);
             },
             onError: (event: { data: number }) => {
               if (cancelled) return;
@@ -153,6 +186,36 @@ export function YouTubePlayer({
   }, [videoId]);
 
   const playing = state === PLAYING;
+
+  // The room's moment wins: seek and play/pause whenever it changes.
+  useEffect(() => {
+    const player = playerRef.current;
+    if (!player || !sync) return;
+    try {
+      const current = player.getCurrentTime?.() ?? 0;
+      if (Math.abs(current - sync.position) > 2) player.seekTo(sync.position, true);
+      if (sync.playing) player.playVideo();
+      else player.pauseVideo();
+    } catch {
+      /* the player is still loading; onReady applies the same moment */
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sync?.nonce]);
+
+  // Report the real playback second, so the room can follow the manager's player.
+  useEffect(() => {
+    if (!onProgress) return;
+    const timer = window.setInterval(() => {
+      const player = playerRef.current;
+      if (!player) return;
+      try {
+        progressRef.current?.(player.getCurrentTime());
+      } catch {
+        /* ignore a player that is being replaced */
+      }
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [onProgress]);
 
   const togglePlay = () => {
     const player = playerRef.current;
@@ -206,6 +269,7 @@ export function YouTubePlayer({
       </div>
 
       <div className="yt-controls">
+        {hideTransport ? null : (
         <button type="button" className="yt-ctl" onClick={togglePlay} aria-label={playing ? 'إيقاف مؤقت' : 'تشغيل'}>
           {playing ? (
             <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
@@ -219,6 +283,7 @@ export function YouTubePlayer({
           )}
           <span>{playing ? 'إيقاف مؤقت' : 'تشغيل'}</span>
         </button>
+        )}
 
         <button type="button" className={`yt-ctl${muted ? ' off' : ''}`} onClick={toggleMute} aria-label={muted ? 'تشغيل الصوت' : 'كتم الصوت'}>
           <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round">
