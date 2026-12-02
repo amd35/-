@@ -783,6 +783,10 @@
 - The dock (`RoomBottomBar`) is الهدايا · الألعاب · صندوق الرسائل · إرسال · المايك · الصوت, also `direction: ltr`.
   The mic moved here from the top bar (same `micButton` handler: take/leave a seat, mute while seated); the
   message box posts to the room thread through the same `sendMessage` the chat panel uses.
+- «شريط الأعضاء الخمسة» (`RoomPeopleStrip`) ends with a transparent eye chip: a 13px eye with a soft violet
+  glow and the **live** count (`people.total` from `GET /rooms/:id/people`, websocket presence only — never a
+  stored or fake number) in a translucent violet capsule. No box, border or background; the chip is a row, so
+  it stays small and never overlaps the mics.
 - Every member picture is a profile tap target: `Avatar` (`lib/ui.tsx`) takes `id` (navigates to `/u/:id`)
   or `onOpen` (the room passes its quick `UserProfileCard` and closes the open panel first). Chat-list
   pictures pass the peer id, room chat/members pass `onOpen`. The agents page (`pages/Agents.tsx`) passes the

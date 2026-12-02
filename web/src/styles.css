@@ -18260,26 +18260,44 @@ button.ad-hit {
 .rp-eye {
   flex: 0 0 auto;
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 1px;
-  width: 46px;
-  padding: 4px 2px;
-  border-radius: 12px;
-  border: 1px solid rgba(255, 215, 94, 0.5);
-  background: linear-gradient(160deg, rgba(132, 52, 176, 0.9), rgba(58, 13, 82, 0.92));
-  color: #ffe9a8;
-  font-size: 8px;
+  gap: 4px;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #d9c8ff;
+  font-size: 7px;
+  line-height: 1;
+  overflow: visible;
+}
+
+/* The eye stays small, uncropped and softly violet. */
+.rp-eye svg {
+  flex: 0 0 auto;
+  width: 13px;
+  height: 13px;
+  overflow: visible;
+  filter: drop-shadow(0 0 4px rgba(168, 85, 247, 0.75));
 }
 
 .rp-eye b {
-  min-width: 16px;
-  padding: 0 5px;
+  min-width: 14px;
+  padding: 0 4px;
   border-radius: 999px;
-  background: #e11d48;
-  color: #fff;
+  background: rgba(139, 92, 246, 0.26);
+  border: 1px solid rgba(196, 145, 255, 0.42);
+  color: #f4e9ff;
   font-size: 9px;
-  line-height: 14px;
+  font-weight: 700;
+  line-height: 13px;
+  text-align: center;
+}
+
+.rp-eye span {
+  font-size: 7px;
+  color: rgba(233, 213, 255, 0.7);
 }
 
 /* --------------------------------------------------- eye sheet + member card */

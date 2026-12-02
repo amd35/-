@@ -17,7 +17,6 @@ export function RoomPeopleStrip({
   onOpenEye: () => void;
   onOpenUser: (userId: string) => void;
 }) {
-  const others = Math.max(0, total - people.length);
   return (
     <nav className="room-people" aria-label="أعضاء الغرفة">
       <div className="room-people-row">
@@ -43,10 +42,15 @@ export function RoomPeopleStrip({
         {!people.length ? <span className="rp-empty">لا يوجد أحد بعد</span> : null}
       </div>
 
-      <button type="button" className="rp-eye" onClick={onOpenEye} aria-label="قائمة العين">
-        <Icon name="eye" size={17} />
+      <button
+        type="button"
+        className="rp-eye"
+        onClick={onOpenEye}
+        aria-label={`قائمة العين — ${total} في الغرفة`}
+      >
+        <Icon name="eye" size={13} />
+        <b>{total}</b>
         <span>العين</span>
-        <b>{others}</b>
       </button>
     </nav>
   );
