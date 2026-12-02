@@ -839,7 +839,7 @@ export default function Room() {
       },
       {
         key: 'invite',
-        label: 'دعوة الأصدقاء',
+        label: 'مشاركة الغرفة',
         icon: <Icon name="plus" size={17} />,
         onClick: () => setPanel('invite'),
       },

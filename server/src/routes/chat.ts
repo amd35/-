@@ -17,6 +17,11 @@ import {
   vipJoins,
 } from '../serializers';
 import { GIFT_MESSAGE_FIELDS, GIFT_MESSAGE_JOINS, giftFromMessageRow } from '../gifts';
+import {
+  INVITE_MESSAGE_FIELDS,
+  INVITE_MESSAGE_JOINS,
+  inviteCardsForMessages,
+} from '../roomInvites';
 import { awardXpSafe, getXpSettings } from '../progression';
 import {
   markSupportReadByUser,
@@ -200,8 +205,9 @@ router.get(
     const before = req.query.before ? String(req.query.before) : null;
     const params: unknown[] = [conversationId];
     let sql = `SELECT m.id, m.conversation_id, m.sender_id, m.body, m.type, m.attachment_url,
-                      m.attachment_name, m.created_at, m.delivered_at, m.read_at, ${GIFT_MESSAGE_FIELDS}
-               FROM messages m ${GIFT_MESSAGE_JOINS}
+                      m.attachment_name, m.created_at, m.delivered_at, m.read_at,
+                      ${GIFT_MESSAGE_FIELDS}, ${INVITE_MESSAGE_FIELDS}
+               FROM messages m ${GIFT_MESSAGE_JOINS} ${INVITE_MESSAGE_JOINS}
                WHERE m.conversation_id = $1`;
     if (before) {
       params.push(before);
@@ -230,6 +236,7 @@ router.get(
        WHERE cm.conversation_id = $1 AND cm.user_id <> $2 LIMIT 1`,
       [conversationId, me]
     );
+    const invites = await inviteCardsForMessages(rows, me);
     res.json({
       messages: rows
         .map((row) => ({
@@ -245,6 +252,7 @@ router.get(
           readAt: row.read_at,
           mine: row.sender_id === me,
           gift: giftFromMessageRow(row),
+          invite: invites.get(String(row.id)) ?? null,
         }))
         .reverse(),
       peer: peer ? toPublicUser(peer) : null,

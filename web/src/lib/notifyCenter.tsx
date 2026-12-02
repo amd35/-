@@ -45,6 +45,10 @@ function routeOf(data: Record<string, unknown>): string | undefined {
   if (typeof data.aiPersonaId === 'string' && data.aiPersonaId) {
     return `/ai-chat/${data.aiPersonaId}`;
   }
+  // A room invitation notification opens the invited room itself.
+  if (data.type === 'room_invite' && typeof data.roomId === 'string' && data.roomId) {
+    return `/rooms/${data.roomId}`;
+  }
   if (typeof data.conversationId === 'string' && data.conversationId) {
     return `/chats/${data.conversationId}`;
   }
@@ -87,7 +91,11 @@ export function NotifyProvider({ children }: { children: ReactNode }) {
 
       const title = String(data.senderName || '') || 'رسالة جديدة';
       const body = previewOf(data);
-      const route = `/chats/${conversationId}`;
+      // A shared room opens that room; every other message opens its chat.
+      const inviteCard = data.invite as { roomId?: string } | undefined;
+      const inviteRoom =
+        data.type === 'room_invite' && inviteCard?.roomId ? String(inviteCard.roomId) : '';
+      const route = inviteRoom ? `/rooms/${inviteRoom}` : `/chats/${conversationId}`;
 
       if (document.hidden) {
         void showNotification({ kind: 'message', title, body, route });
@@ -107,6 +115,8 @@ export function NotifyProvider({ children }: { children: ReactNode }) {
       // Friend messages already arrive through `message:new`; avoid a double card.
       // A companion message has no member conversation, so it needs this path.
       const companionMessage = type === 'message' && typeof data.aiPersonaId === 'string';
+      // A room invitation already arrives through `message:new` (one card, not two).
+      if (type === 'room_invite') return;
       if (type === 'message' && !companionMessage) return;
       const title = String(data.title || '') || 'يلا فون';
       const body = String(data.body || '');

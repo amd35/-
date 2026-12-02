@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { api } from '../../lib/api';
-import { Avatar, Sheet, Spinner, useToast } from '../../lib/ui';
+import { Avatar, Icon, Sheet, Spinner, useToast } from '../../lib/ui';
 import type { FrameInfo } from '../AvatarFrame';
 
 interface Friend {
@@ -11,7 +11,18 @@ interface Friend {
   frame: FrameInfo | null;
 }
 
-/** Invites one of the caller's friends through an in-app notification. */
+const REASON_TEXT: Record<string, string> = {
+  blocked: 'محظور — لا يمكن إرسال الدعوة',
+  follow_required: 'يجب متابعة المستخدم أولاً',
+  already_invited: 'أرسلت له الدعوة قبل قليل',
+  user_not_found: 'الحساب غير متاح',
+  invalid_recipient: 'حساب غير صالح',
+};
+
+/**
+ * «مشاركة الغرفة»: picks friends or searches members, then sends a real
+ * invitation card into each selected private chat.
+ */
 export function RoomInvitePanel({
   open,
   onClose,
@@ -23,7 +34,12 @@ export function RoomInvitePanel({
 }) {
   const toast = useToast();
   const [friends, setFriends] = useState<Friend[]>([]);
+  const [found, setFound] = useState<Friend[]>([]);
+  const [query, setQuery] = useState('');
   const [loading, setLoading] = useState(false);
+  const [searching, setSearching] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
   const [sent, setSent] = useState<Set<string>>(new Set());
 
   useEffect(() => {
@@ -35,49 +51,132 @@ export function RoomInvitePanel({
       .finally(() => setLoading(false));
   }, [open, toast]);
 
-  const invite = async (friend: Friend) => {
+  useEffect(() => {
+    if (!open) return;
+    const term = query.trim();
+    if (term.length < 2) {
+      setFound([]);
+      setSearching(false);
+      return;
+    }
+    let alive = true;
+    setSearching(true);
+    const timer = setTimeout(() => {
+      api<{ users: Friend[] }>(`/users?q=${encodeURIComponent(term)}&limit=20`)
+        .then((response) => {
+          if (alive) setFound(response.users);
+        })
+        .catch(() => undefined)
+        .finally(() => {
+          if (alive) setSearching(false);
+        });
+    }, 320);
+    return () => {
+      alive = false;
+      clearTimeout(timer);
+    };
+  }, [query, open]);
+
+  // Friends first; a search narrows the list to the matching members.
+  const people = useMemo(() => {
+    const list = query.trim().length >= 2 ? found : friends;
+    return list.filter((person) => !sent.has(person.id));
+  }, [query, friends, found, sent]);
+
+  const toggle = (id: string) => {
+    setSelected((current) => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const share = async () => {
+    if (!selected.size || sending) return;
+    setSending(true);
     try {
-      await api(`/rooms/${roomId}/invite`, { method: 'POST', body: { userId: friend.id } });
-      setSent((current) => new Set(current).add(friend.id));
-      toast.push(`تمت دعوة ${friend.displayName}`, 'success');
+      const response = await api<{ sent: string[]; skipped: { userId: string; reason: string }[] }>(
+        `/rooms/${roomId}/invite`,
+        { method: 'POST', body: { userIds: [...selected] } }
+      );
+      setSent((current) => {
+        const next = new Set(current);
+        response.sent.forEach((id) => next.add(id));
+        return next;
+      });
+      setSelected(new Set());
+      if (response.sent.length) {
+        toast.push(`تم إرسال الدعوة إلى ${response.sent.length} — وصلت في المحادثة الخاصة`, 'success');
+      }
+      const refusal = response.skipped[0];
+      if (refusal) {
+        toast.push(REASON_TEXT[refusal.reason] || 'لم تُرسل بعض الدعوات', 'error');
+      }
     } catch (error) {
       toast.push((error as Error).message, 'error');
+    } finally {
+      setSending(false);
     }
   };
 
   return (
-    <Sheet open={open} onClose={onClose} title="دعوة الأصدقاء">
-      {loading ? <Spinner label="جارٍ التحميل…" /> : null}
-      {!loading && friends.length === 0 ? (
-        <p className="tiny muted center">لا يوجد أصدقاء بعد — أضف أصدقاء من صفحة المستخدمين</p>
+    <Sheet open={open} onClose={onClose} title="مشاركة الغرفة">
+      <input
+        className="input"
+        value={query}
+        onChange={(event) => setQuery(event.target.value)}
+        placeholder="ابحث بالاسم أو رقم الحساب"
+        aria-label="بحث عن عضو"
+      />
+      {loading || searching ? <Spinner label="جارٍ التحميل…" /> : null}
+      {!loading && !searching && people.length === 0 ? (
+        <p className="tiny muted center">
+          {query.trim().length >= 2
+            ? 'لا يوجد عضو بهذا الاسم'
+            : 'لا يوجد أصدقاء بعد — ابحث عن أي عضو بالاسم أو رقم الحساب'}
+        </p>
       ) : null}
       <div className="room-panel-list">
-        {friends.map((friend) => (
-          <div key={friend.id} className="room-panel-row">
-            <Avatar
-              user={{
-                displayName: friend.displayName,
-                avatarUrl: friend.avatarUrl,
-                online: friend.online,
-                frame: friend.frame,
-              }}
-              size={34}
-            />
-            <span className="room-panel-copy">
-              <b>{friend.displayName}</b>
-              <span className="tiny muted">{friend.online ? 'متصل الآن' : 'غير متصل'}</span>
-            </span>
+        {people.map((friend) => {
+          const checked = selected.has(friend.id);
+          return (
             <button
+              key={friend.id}
               type="button"
-              className="btn btn-primary btn-sm"
-              onClick={() => void invite(friend)}
-              disabled={sent.has(friend.id)}
+              className={`room-panel-row${checked ? ' is-selected' : ''}`}
+              onClick={() => toggle(friend.id)}
+              aria-pressed={checked}
             >
-              {sent.has(friend.id) ? 'تمت الدعوة' : 'دعوة'}
+              <Avatar
+                user={{
+                  displayName: friend.displayName,
+                  avatarUrl: friend.avatarUrl,
+                  online: friend.online,
+                  frame: friend.frame,
+                }}
+                id={friend.id}
+                size={34}
+              />
+              <span className="room-panel-copy">
+                <b>{friend.displayName}</b>
+                <span className="tiny muted">{friend.online ? 'متصل الآن' : 'غير متصل'}</span>
+              </span>
+              <span className={`room-panel-check${checked ? ' is-on' : ''}`}>
+                {checked ? <Icon name="check" size={14} /> : null}
+              </span>
             </button>
-          </div>
-        ))}
+          );
+        })}
       </div>
+      <button
+        type="button"
+        className="btn btn-primary invite-send"
+        onClick={() => void share()}
+        disabled={!selected.size || sending}
+      >
+        {sending ? 'جارٍ الإرسال…' : `إرسال الدعوة${selected.size ? ` (${selected.size})` : ''}`}
+      </button>
     </Sheet>
   );
 }

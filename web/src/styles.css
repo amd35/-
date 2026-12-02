@@ -3907,6 +3907,143 @@ table.data tr:hover td {
   color: var(--gold);
 }
 
+/* ------------------------------------------- shared room invitation card */
+.msg-invite {
+  display: flex;
+  gap: 10px;
+  width: min(272px, 78vw);
+  padding: 10px;
+  border-radius: 18px;
+  border: 1px solid rgba(167, 108, 255, 0.45);
+  background:
+    linear-gradient(150deg, rgba(139, 92, 246, 0.32), rgba(214, 51, 132, 0.2)),
+    rgba(18, 10, 30, 0.94);
+  box-shadow: 0 16px 34px -22px rgba(167, 108, 255, 0.9);
+  text-align: start;
+  color: var(--text);
+}
+
+.msg-invite.is-joined {
+  border-color: rgba(90, 235, 168, 0.45);
+}
+
+.msg-invite-art {
+  flex: 0 0 auto;
+  width: 62px;
+  height: 62px;
+  border-radius: 14px;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  color: #ffd75e;
+  background: linear-gradient(160deg, rgba(255, 215, 94, 0.24), rgba(139, 92, 246, 0.35));
+  border: 1px solid rgba(255, 215, 94, 0.3);
+}
+
+.msg-invite-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.msg-invite-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.msg-invite-kicker {
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: rgba(255, 215, 94, 0.85);
+}
+
+.msg-invite-name {
+  font-size: 14px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.msg-invite-owner {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  color: var(--muted);
+  min-width: 0;
+}
+
+.msg-invite-owner img,
+.msg-invite-owner-dot {
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex: 0 0 auto;
+}
+
+.msg-invite-owner-dot {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.msg-invite-id {
+  font-size: 10.5px;
+  letter-spacing: 0.04em;
+  color: rgba(255, 255, 255, 0.5);
+  direction: ltr;
+  align-self: flex-start;
+}
+
+.msg-invite-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: 5px;
+}
+
+.msg-invite-status {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.6);
+  white-space: nowrap;
+}
+
+.msg-invite-status.is-joined {
+  color: #5aeba8;
+}
+
+.msg-invite-enter {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 215, 94, 0.5);
+  background: linear-gradient(135deg, #ffd75e, #ff9d3d);
+  color: #2a1400;
+  font-size: 11.5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.msg-invite-enter:disabled {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.16);
+  color: rgba(255, 255, 255, 0.45);
+  cursor: not-allowed;
+}
+
+.msg-invite-note {
+  margin-top: 3px;
+  font-size: 10.5px;
+  color: #ff8fa6;
+}
+
 /* ---------------------------------------------------------- gift reveal */
 .gift-reveal {
   position: fixed;
@@ -9519,6 +9656,41 @@ table.data tr:hover td {
   flex: 1;
   min-width: 0;
   font-size: 13px;
+}
+
+/* «مشاركة الغرفة»: the friend/member rows are selectable buttons. */
+button.room-panel-row {
+  width: 100%;
+  font: inherit;
+  color: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+button.room-panel-row.is-selected {
+  border-color: rgba(167, 108, 255, 0.65);
+  background: rgba(139, 92, 246, 0.18);
+}
+
+.room-panel-check {
+  width: 22px;
+  height: 22px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  display: grid;
+  place-items: center;
+  color: #14061f;
+}
+
+.room-panel-check.is-on {
+  background: linear-gradient(135deg, #c08bff, #ff5fa2);
+  border-color: transparent;
+}
+
+.invite-send {
+  width: 100%;
+  margin-top: 10px;
 }
 
 .room-role-tag {

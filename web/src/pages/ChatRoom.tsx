@@ -13,6 +13,7 @@ import { ADMIN_BADGE_BY_RANK, AdminBubbleDecor } from '../components/AdminRoyal'
 import { LookMedia } from '../components/Cosmetics';
 import { LevelBadge, VipBadge, type VipInfo } from '../components/ProgressionBadges';
 import { GiftShop, type GiftItem, type GiftMessage } from '../components/GiftShop';
+import { RoomInviteCard, type RoomInviteInfo } from '../components/RoomInviteCard';
 import { DoubleLoveSheet } from '../components/love/DoubleLoveSheet';
 import type { LovePairPayload } from '../lib/love';
 
@@ -21,7 +22,7 @@ interface Message {
   conversationId: string;
   senderId: string;
   body: string;
-  type: 'text' | 'image' | 'file' | 'video' | 'audio' | 'gift';
+  type: 'text' | 'image' | 'file' | 'video' | 'audio' | 'gift' | 'room_invite';
   attachmentUrl: string | null;
   attachmentName?: string | null;
   createdAt: string;
@@ -29,6 +30,7 @@ interface Message {
   readAt: string | null;
   mine: boolean;
   gift?: GiftMessage['gift'];
+  invite?: RoomInviteInfo | null;
 }
 
 interface Peer {
@@ -167,12 +169,32 @@ export default function ChatRoom() {
       if (typingTimer.current) clearTimeout(typingTimer.current);
       typingTimer.current = setTimeout(() => setPeerTyping(false), 2600);
     });
+    // A shared room flips to «دخل الغرفة» the moment the other side walks in.
+    const offInvite = on('room_invite:update', (data) => {
+      const inviteId = String(data.inviteId || '');
+      if (!inviteId) return;
+      setMessages((current) =>
+        current.map((message) =>
+          message.invite && message.invite.id === inviteId
+            ? {
+                ...message,
+                invite: {
+                  ...message.invite,
+                  status: data.status === 'joined' ? 'joined' : 'sent',
+                  joinedAt: typeof data.joinedAt === 'string' ? data.joinedAt : message.invite.joinedAt,
+                },
+              }
+            : message
+        )
+      );
+    });
     return () => {
       offNew();
       offRead();
       offDelivered();
       offDeleted();
       offTyping();
+      offInvite();
       if (typingTimer.current) clearTimeout(typingTimer.current);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -434,6 +456,8 @@ export default function ChatRoom() {
                   <Icon name="play" size={14} />
                 </span>
               </button>
+            ) : message.type === 'room_invite' && message.invite ? (
+              <RoomInviteCard invite={message.invite} />
             ) : (
             <div
               className={`msg-bubble ${adminSender ? 'bubble-admin' : ''}${

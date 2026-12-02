@@ -824,3 +824,29 @@
 - Verified against the running API with two throwaway accounts (challenge → accept → shot → out-of-turn
   refused → finish → history → rematch → forfeit) and in the preview (accept in the room, drag to shoot,
   turn passed, no failed requests). Test accounts, tables and messages were deleted afterwards.
+
+## «مشاركة الغرفة عبر الخاص» (direct room invitations)
+- `room_invites` (room, sender, recipient, conversation, message, `status = 'sent' | 'joined'`, `joined_at`)
+  is the real record; the card itself is a normal `messages` row with `type = 'room_invite'` in the
+  sender/recipient direct conversation. Logic lives in `server/src/roomInvites.ts`.
+- `POST /api/rooms/:id/invite { userIds: [...] }` (also accepts the legacy single `userId`) creates the
+  conversation when it does not exist yet, stores one card per recipient and pushes `message:new` to both
+  sides plus a `room_invite` notification whose `data.link` is `/rooms/<id>`, so the OS card opens the room
+  itself. It respects the private-chat rules: a blocked member is refused (`blocked`), no follow link is
+  refused (`follow_required`), and the same sender+recipient+room within 10 minutes is refused
+  (`already_invited`). Per-recipient refusals come back in `skipped[]`; the rest are still sent.
+- `GET /api/rooms/:id` marks the caller's pending invitations of that room `joined` and emits
+  `room_invite:update { inviteId, messageId, status, joinedAt }` to sender and recipient, so the card flips
+  to «دخل الغرفة ✓» live. A deleted room cascades its invite rows, and `GET /rooms/:id` 404s for a closed
+  one, so the card can never open a dead room; it is disabled with a reason when the viewer is banned from
+  the room or the room reached its member limit.
+- Client: the room header `+` and «المزيد» → «مشاركة الغرفة» open `RoomInvitePanel` (friends list + member
+  search, multi-select, one send). `web/src/components/RoomInviteCard.tsx` renders the card inside the normal
+  chat message area (room picture, name, owner avatar+name, real room ID, status, «دخول الغرفة»).
+  `NotifyProvider` routes an invitation card/notification to `/rooms/<id>`; the Notifications page does the
+  same. Styles: `.msg-invite*` in `web/src/styles.css`.
+- Verified with two real accounts against the running API (send → card in the private chat with room name,
+  owner and real ID → recipient opens the same room → sender sees `joined` → notification link → duplicate
+  and blocked refusals: 11/11) and in the preview (card in the chat, «دخول الغرفة» opens that room, status
+  flips to «دخل الغرفة ✓», the stored notification opens the room, panel search + multi-select send).
+  `src/tests/e2e.ts` 89/89. Test accounts, rooms, conversations and messages were deleted afterwards.

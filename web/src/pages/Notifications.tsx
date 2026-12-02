@@ -29,6 +29,7 @@ const ICON_BY_TYPE: Record<string, string> = {
   recharge_failed: 'alert',
   earning_received: 'gift',
   friend_request: 'users',
+  room_invite: 'mic',
   friend_accepted: 'check',
   new_follower: 'user',
   rank_granted: 'shield',
@@ -76,6 +77,11 @@ export default function Notifications() {
     const data = item.data ?? {};
     if (typeof data.aiPersonaId === 'string' && data.aiPersonaId) {
       navigate(`/ai-chat/${data.aiPersonaId}`);
+      return;
+    }
+    // A room invitation opens the invited room, not the chat it arrived in.
+    if (item.type === 'room_invite' && typeof data.roomId === 'string' && data.roomId) {
+      navigate(`/rooms/${data.roomId}`);
       return;
     }
     if (item.type === 'support_reply' && typeof data.conversationId === 'string') {

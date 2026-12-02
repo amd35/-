@@ -76,7 +76,7 @@ export function RoomHeader({
           <Icon name="arrowLeft" size={15} />
         </button>
 
-        <button type="button" className="rt-btn rt-add" onClick={onInvite} aria-label="إضافة صديق">
+        <button type="button" className="rt-btn rt-add" onClick={onInvite} aria-label="مشاركة الغرفة">
           <Icon name="plus" size={14} />
         </button>
 

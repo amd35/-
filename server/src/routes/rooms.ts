@@ -14,6 +14,7 @@ import {
   type RoomRow,
 } from '../rooms';
 import { notify } from '../notify';
+import { markRoomInvitesJoined, shareRoomInvite, type InviteRoomRow } from '../roomInvites';
 import { GiftRow, assertGiftLevel } from '../gifts';
 import { bagQuantity, takeFromBag } from '../giftBag';
 import { cupSnapshot, ensureCompetition, recordCupGift } from '../roomCup';
@@ -126,7 +127,11 @@ router.get(
   '/:id',
   requireAuth(),
   asyncHandler(async (req, res) => {
-    res.json({ room: await getRoomDetail(req.params.id, reqUser(req).id) });
+    const me = reqUser(req).id;
+    const room = await getRoomDetail(req.params.id, me);
+    // Walking into the invited room is what marks the share «دخل الغرفة».
+    await markRoomInvitesJoined(req.params.id, me);
+    res.json({ room });
   })
 );
 
@@ -1422,29 +1427,80 @@ router.delete(
 );
 
 /** Invite a user to the room through an in-app notification. */
+/**
+ * مشاركة الغرفة عبر الخاص: stores a real invitation card in the member's private
+ * chat (one or many recipients) and notifies them; the card opens this same room.
+ */
 router.post(
   '/:id/invite',
   requireAuth(),
   asyncHandler(async (req, res) => {
     const me = reqUser(req).id;
     const roomId = req.params.id;
-    const userId = String(req.body?.userId || '');
-    if (!userId || userId === me) throw new HttpError(400, 'Pick a user to invite', 'invalid_recipient');
-    const room = await one<{ name: string; is_active: boolean }>(
-      'SELECT name, is_active FROM rooms WHERE id = $1',
-      [roomId]
-    );
-    if (!room?.is_active) throw new HttpError(404, 'Room not found', 'room_not_found');
-    await assertRoomNotMuted(roomId, me);
-    const target = await one('SELECT 1 FROM users WHERE id = $1 AND is_banned = false', [userId]);
-    if (!target) throw new HttpError(404, 'User not found', 'user_not_found');
+    const raw = Array.isArray(req.body?.userIds) ? (req.body.userIds as unknown[]) : [req.body?.userId];
+    const userIds = [
+      ...new Set(raw.map((value) => String(value || '')).filter((value) => value && value !== me)),
+    ].slice(0, 30);
+    if (!userIds.length) throw new HttpError(400, 'Pick a user to invite', 'invalid_recipient');
 
-    await notify(userId, 'room_invite', `دعوة إلى غرفة «${room.name}»`, '', {
-      roomId,
-      roomName: room.name,
-      from: me,
-    });
-    res.status(201).json({ ok: true });
+    const room = await one<InviteRoomRow>('SELECT * FROM rooms WHERE id = $1', [roomId]);
+    if (!room || !room.is_active) throw new HttpError(404, 'Room not found', 'room_not_found');
+    await assertRoomNotMuted(roomId, me);
+    await assertCapability(me, 'chat');
+
+    const sender = await one<{
+      display_name: string | null;
+      username: string | null;
+      avatar_url: string | null;
+    }>('SELECT display_name, username, avatar_url FROM users WHERE id = $1', [me]);
+    const senderName = sender?.display_name || sender?.username || '';
+
+    const sent: string[] = [];
+    const skipped: { userId: string; reason: string }[] = [];
+    for (const userId of userIds) {
+      let shared;
+      try {
+        shared = await shareRoomInvite({ room, senderId: me, recipientId: userId });
+      } catch (error) {
+        if (error instanceof HttpError) {
+          skipped.push({ userId, reason: error.code || error.message });
+          continue;
+        }
+        throw error;
+      }
+      const payload = {
+        ...shared.message,
+        senderName,
+        senderAvatar: sender?.avatar_url ?? null,
+        invite: shared.card,
+        mine: false,
+      };
+      emitToUser(userId, 'message:new', payload);
+      emitToUser(me, 'message:new', {
+        ...payload,
+        mine: true,
+        invite: { ...shared.card, mine: true },
+      });
+      await notify(
+        userId,
+        'room_invite',
+        `دعوة إلى غرفة «${room.name}»`,
+        `${senderName} دعاك للدخول إلى الغرفة`,
+        {
+          roomId,
+          roomName: room.name,
+          inviteId: shared.inviteId,
+          messageId: shared.message.id,
+          conversationId: shared.message.conversationId,
+          from: me,
+          senderName,
+          link: `/rooms/${roomId}`,
+        }
+      );
+      sent.push(userId);
+    }
+
+    res.status(201).json({ ok: sent.length > 0, sent, skipped });
   })
 );
 

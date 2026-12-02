@@ -2063,6 +2063,23 @@ CREATE TABLE IF NOT EXISTS room_bans (
   PRIMARY KEY (room_id, user_id)
 );
 
+-- Direct room invitations: a real card inside the private conversation, linked
+-- to the room it points at. `status` flips to 'joined' when the recipient opens
+-- that same room, so the sender sees the invitation was accepted.
+CREATE TABLE IF NOT EXISTS room_invites (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  room_id uuid NOT NULL REFERENCES rooms(id) ON DELETE CASCADE,
+  sender_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  recipient_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  conversation_id uuid NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,
+  message_id uuid REFERENCES messages(id) ON DELETE CASCADE,
+  status text NOT NULL DEFAULT 'sent' CHECK (status IN ('sent', 'joined')),
+  joined_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS room_invites_message_idx ON room_invites (message_id);
+CREATE INDEX IF NOT EXISTS room_invites_recipient_idx ON room_invites (recipient_id, status);
+
 -- ---------------------------------------------------------------- «أم الحجار» game
 -- A real-time two-player stone game. Gold entry fees, prizes and refunds all go
 -- through `gold_transactions` (wallet.moveGold), never through a client balance.
