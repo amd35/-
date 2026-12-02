@@ -18154,3 +18154,389 @@ button.ad-hit {
   font-style: normal;
   color: #9bffcb;
 }
+
+/* ------------------------------------------ five members + eye list (غرفة) */
+.room-people {
+  position: relative;
+  z-index: 14;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 1px 7px;
+}
+
+.room-people-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.room-people-row::-webkit-scrollbar {
+  display: none;
+}
+
+.rp-person {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  width: 48px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: #ffe9a8;
+}
+
+.rp-avatar {
+  position: relative;
+  display: block;
+  padding: 2px;
+  border-radius: 50%;
+  background: linear-gradient(160deg, #ffd75e, #ff4fa3 55%, #7c3aed);
+  box-shadow: 0 0 10px rgba(255, 79, 163, 0.45);
+}
+
+.rp-avatar .avatar-wrap,
+.rp-avatar .avatar {
+  border-radius: 50%;
+}
+
+.rp-avatar .avatar {
+  border: 2px solid #2a0638;
+}
+
+.rp-name {
+  max-width: 48px;
+  font-size: 9px;
+  line-height: 1.1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: #ffe9a8;
+}
+
+.rp-mute-badge {
+  position: absolute;
+  top: -4px;
+  inset-inline-end: -4px;
+  display: grid;
+  place-items: center;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: #e11d48;
+  color: #fff;
+  font-size: 9px;
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  box-shadow: 0 0 8px rgba(225, 29, 72, 0.7);
+}
+
+.rp-person.is-muted .rp-avatar {
+  filter: grayscale(0.35);
+}
+
+.rp-empty {
+  padding: 12px 4px;
+  font-size: 10px;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.rp-eye {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  width: 46px;
+  padding: 4px 2px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 215, 94, 0.5);
+  background: linear-gradient(160deg, rgba(132, 52, 176, 0.9), rgba(58, 13, 82, 0.92));
+  color: #ffe9a8;
+  font-size: 8px;
+}
+
+.rp-eye b {
+  min-width: 16px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #e11d48;
+  color: #fff;
+  font-size: 9px;
+  line-height: 14px;
+}
+
+/* --------------------------------------------------- eye sheet + member card */
+.room-eye {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.room-eye-search {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 215, 94, 0.28);
+  color: #ffe9a8;
+}
+
+.room-eye-search input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: none;
+  color: #fff;
+  font-family: inherit;
+  font-size: 12px;
+}
+
+.room-eye-search button {
+  border: none;
+  background: none;
+  color: #ffe9a8;
+}
+
+.room-eye-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 56vh;
+  overflow-y: auto;
+  padding-inline-end: 2px;
+}
+
+.room-eye-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 8px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 215, 94, 0.2);
+  background: rgba(255, 255, 255, 0.045);
+  color: #fff;
+  text-align: start;
+}
+
+.room-eye-avatar {
+  position: relative;
+  flex: 0 0 auto;
+}
+
+.room-eye-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.room-eye-name {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+}
+
+.room-eye-name b {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.room-eye-role {
+  font-style: normal;
+  font-size: 8px;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: rgba(255, 215, 94, 0.2);
+  color: #ffe9a8;
+}
+
+.room-eye-role.owner {
+  background: linear-gradient(160deg, #ffd75e, #ff9f1c);
+  color: #3a0d00;
+}
+
+.room-eye-meta {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  font-size: 9.5px;
+  color: rgba(255, 255, 255, 0.65);
+}
+
+.room-eye-muted {
+  font-style: normal;
+  color: #ff8098;
+}
+
+.room-eye-empty {
+  padding: 18px;
+  text-align: center;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.room-eye-foot {
+  text-align: center;
+  font-size: 10px;
+  color: #ffd9f0;
+}
+
+/* --------------------------------------------------------------- mute dialog */
+.room-mute-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.room-mute-warn {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin: 0;
+  padding: 10px;
+  border-radius: 12px;
+  border: 1px solid rgba(225, 29, 72, 0.45);
+  background: rgba(225, 29, 72, 0.16);
+  color: #ffd9e2;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.room-mute-label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 11px;
+  color: #ffe9a8;
+}
+
+.room-mute-label input {
+  padding: 9px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 215, 94, 0.3);
+  background: rgba(255, 255, 255, 0.06);
+  color: #fff;
+  font-family: inherit;
+  font-size: 12px;
+}
+
+.room-mute-durations {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.room-mute-durations button {
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 215, 94, 0.3);
+  background: rgba(255, 255, 255, 0.05);
+  color: #ffe9a8;
+  font-size: 11px;
+}
+
+.room-mute-durations button.on {
+  background: linear-gradient(160deg, #ff4fa3, #7c3aed);
+  border-color: transparent;
+  color: #fff;
+}
+
+.room-mute-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.room-profile-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.room-profile-tags em {
+  font-style: normal;
+  font-size: 9px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffe9a8;
+}
+
+.room-profile-tags em.is-muted {
+  background: rgba(225, 29, 72, 0.25);
+  color: #ffb3c1;
+}
+
+.room-profile-action.mute {
+  color: #ff8098;
+  border-color: rgba(255, 128, 152, 0.5);
+}
+
+.room-profile-action.unmute {
+  color: #9bffcb;
+}
+
+.room-dock-muted {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: calc(100% + 4px);
+  padding: 5px 8px;
+  border-radius: 999px;
+  background: rgba(225, 29, 72, 0.92);
+  color: #fff;
+  font-size: 10px;
+  text-align: center;
+}
+
+/* ---------------------------------------------------- room mute log (settings) */
+.room-mute-log {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.room-mute-log-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 9px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 215, 94, 0.2);
+  background: rgba(255, 255, 255, 0.045);
+}
+
+.room-mute-log-row.on {
+  border-color: rgba(225, 29, 72, 0.55);
+  background: rgba(225, 29, 72, 0.12);
+}
+
+.room-mute-log-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  font-size: 10px;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.room-mute-log-info b {
+  font-size: 12px;
+  color: #fff;
+}

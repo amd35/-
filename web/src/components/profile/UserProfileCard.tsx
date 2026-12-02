@@ -1,6 +1,7 @@
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../../lib/api';
+import { useCall } from '../../lib/call';
 import { useRealtime } from '../../lib/realtime';
 import { Avatar, formatCoins, Icon, Spinner, useToast } from '../../lib/ui';
 import { RankBadge } from '../RankBadge';
@@ -18,11 +19,19 @@ export function UserProfileCard({
   onSendGift,
   onOpenFull,
   seatActions,
+  roomMute,
 }: {
   userId: string;
   onClose: () => void;
   onSendGift: (userId: string) => void;
   onOpenFull: (userId: string) => void;
+  /** «كتم» — the room-level restriction, for room management. */
+  roomMute?: {
+    muted: boolean;
+    canModerate: boolean;
+    onMute: () => void;
+    onUnmute: () => void;
+  } | null;
   /** A member sitting on a mic: frames, and the seat powers for room staff. */
   seatActions?: {
     onLeaveMic?: () => void;
@@ -36,6 +45,7 @@ export function UserProfileCard({
 }) {
   const navigate = useNavigate();
   const toast = useToast();
+  const { startCall } = useCall();
   const { online } = useRealtime();
   const { data, loading, patchUser } = useUserProfile(userId);
   const user = data?.user;
@@ -62,6 +72,14 @@ export function UserProfileCard({
     } catch (error) {
       toast.push((error as Error).message, 'error');
     }
+  };
+
+  const call = async () => {
+    if (!user) return;
+    await startCall(
+      { id: user.id, displayName: user.displayName, avatarUrl: user.avatarUrl, gender: user.gender },
+      'voice'
+    );
   };
 
   return createPortal(
@@ -100,6 +118,15 @@ export function UserProfileCard({
                   <i />
                   {isOnline ? 'متصل الآن' : 'غير متصل'}
                 </span>
+                {user.gender || user.country || roomMute?.muted ? (
+                  <span className="room-profile-tags">
+                    {user.gender ? (
+                      <em>{user.gender === 'female' ? '♀ أنثى' : '♂ ذكر'}</em>
+                    ) : null}
+                    {user.country ? <em>🌍 {user.country}</em> : null}
+                    {roomMute?.muted ? <em className="is-muted">🚫 مكتوم</em> : null}
+                  </span>
+                ) : null}
               </div>
             </div>
 
@@ -186,6 +213,24 @@ export function UserProfileCard({
                   ) : null}
                 </>
               ) : null}
+              {roomMute?.canModerate ? (
+                roomMute.muted ? (
+                  <button
+                    type="button"
+                    className="room-profile-action unmute"
+                    onClick={roomMute.onUnmute}
+                  >
+                    <Icon name="ban" size={15} /> إلغاء الكتم
+                  </button>
+                ) : (
+                  <button type="button" className="room-profile-action mute" onClick={roomMute.onMute}>
+                    <Icon name="ban" size={15} /> كتم
+                  </button>
+                )
+              ) : null}
+              <button type="button" className="room-profile-action call" onClick={() => void call()}>
+                <Icon name="phone" size={15} /> اتصال
+              </button>
               <button type="button" className="room-profile-action message" onClick={() => void message()}>
                 <Icon name="chat" size={15} /> مراسلة خاصة
               </button>

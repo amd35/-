@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { reqUser, requireAuth } from '../auth';
 import { playGame, roomGameState } from '../roomGames';
 import { q } from '../db';
+import { assertRoomNotMuted } from '../roomPeople';
 import { asyncHandler } from '../utils';
 
 const router = Router();
@@ -22,6 +23,7 @@ router.post(
   requireAuth(),
   asyncHandler(async (req, res) => {
     const me = reqUser(req).id;
+    await assertRoomNotMuted(req.params.roomId, me);
     const outcome = await playGame({
       roomId: req.params.roomId,
       userId: me,

@@ -21,6 +21,7 @@ export interface UserCardData {
   bio?: string | null;
   /** Account gender ('male' | 'female') — drives the ♂/♀ mark. */
   gender?: string | null;
+  country?: string | null;
   verified?: boolean;
   createdAt?: string | null;
   online?: boolean;

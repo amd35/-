@@ -18,6 +18,7 @@ export function RoomBottomBar({
   onMic,
   micOn,
   micMuted,
+  muted = false,
   sending,
   unreadGifts,
 }: {
@@ -33,6 +34,8 @@ export function RoomBottomBar({
   onMic: () => void;
   micOn: boolean;
   micMuted: boolean;
+  /** «كتم» — the room restriction disables chatting and the mic. */
+  muted?: boolean;
   sending: boolean;
   /** Gift badge shown on the gift button. */
   unreadGifts?: number;
@@ -41,7 +44,7 @@ export function RoomBottomBar({
 
   const submit = async () => {
     const body = text.trim();
-    if (!body || sending) return;
+    if (!body || sending || muted) return;
     setText('');
     const ok = await onSend(body);
     if (!ok) setText(body);
@@ -49,6 +52,11 @@ export function RoomBottomBar({
 
   return (
     <nav className="room-dock" aria-label="أزرار الغرفة">
+      {muted ? (
+        <span className="room-dock-muted" role="status">
+          🚫 أنت مكتوم في الغرفة — لا يمكنك التفاعل حتى يُلغى الكتم
+        </span>
+      ) : null}
       <button type="button" className="room-dock-btn gift" onClick={onGifts} aria-label="الهدايا">
         <Icon name="gift" size={21} />
         {unreadGifts ? <span className="room-dock-badge">{unreadGifts}</span> : null}
@@ -71,15 +79,16 @@ export function RoomBottomBar({
               void submit();
             }
           }}
-          placeholder="قل شيئاً..."
+          placeholder={muted ? 'أنت مكتوم في الغرفة' : 'قل شيئاً...'}
           aria-label="اكتب رسالة في الغرفة"
           maxLength={300}
+          disabled={muted}
         />
         <button
           type="button"
           className="room-dock-send"
           onClick={() => void submit()}
-          disabled={sending || !text.trim()}
+          disabled={sending || muted || !text.trim()}
           aria-label="إرسال"
         >
           <Icon name="send" size={17} />

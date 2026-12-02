@@ -32,6 +32,9 @@ import { YouTubeWatch } from '../components/youtube/YouTubeWatch';
 import { YouTubeIcon } from '../components/youtube/YouTubeIcon';
 import { RoomYouTubeStage, type RoomWatch } from '../components/room/RoomYouTubeStage';
 import { RoomToolsSheet, type RoomTool } from '../components/room/RoomTopTools';
+import { RoomPeopleStrip } from '../components/room/RoomPeopleStrip';
+import { RoomPeopleSheet } from '../components/room/RoomPeopleSheet';
+import { RoomMuteDialog } from '../components/room/RoomMuteDialog';
 import { RoomNoticeBoard } from '../components/room/RoomNoticeBoard';
 import { RoomGamesSheet } from '../components/room/RoomGamesSheet';
 import { RoomBilliards } from '../components/room/RoomBilliards';
@@ -46,6 +49,8 @@ import type {
   RoomCapacity,
   RoomData,
   RoomMemberEntry,
+  RoomPeopleData,
+  RoomPerson,
   RoomStaff,
   RoomStoreData,
 } from '../components/room/types';
@@ -102,6 +107,11 @@ export default function Room() {
   const [gamesOpen, setGamesOpen] = useState(false);
   const [billiardsOpen, setBilliardsOpen] = useState(false);
   const [presence, setPresence] = useState<PresenceUser[]>([]);
+  // «الأعضاء الخمسة + قائمة العين»: the real entry order from the server.
+  const [people, setPeople] = useState<RoomPeopleData | null>(null);
+  const [peopleOpen, setPeopleOpen] = useState(false);
+  const [muteTarget, setMuteTarget] = useState<RoomPerson | null>(null);
+  const [muteBusy, setMuteBusy] = useState(false);
   const [members, setMembers] = useState<RoomMemberEntry[]>([]);
   const [memberBusy, setMemberBusy] = useState(false);
   const [micsOpen, setMicsOpen] = useState(false);
@@ -137,6 +147,12 @@ export default function Room() {
   /** Staff powers on someone else's seat live in that member's profile card. */
   const seatStaffActions =
     Boolean(profileMic?.user) && profileUserId !== me?.user.id && Boolean(room?.canModerate);
+  /** The opened profile's entry in the room list (carries the room mute state). */
+  const profilePerson = profileUserId
+    ? [...(people?.featured ?? []), ...(people?.others ?? [])].find(
+        (person) => person.id === profileUserId
+      ) ?? null
+    : null;
   const speakerIds = useMemo(
     () => room?.mics.filter((mic) => mic.user).map((mic) => mic.user!.id) ?? [],
     [room]
@@ -181,6 +197,52 @@ export default function Room() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  // The five-member strip: real entry order, so it always comes from the server.
+  const loadPeople = useCallback(async () => {
+    try {
+      setPeople(await api<RoomPeopleData>(`/rooms/${id}/people`));
+    } catch {
+      /* presence events retry; the strip keeps its last state */
+    }
+  }, [id]);
+
+  useEffect(() => {
+    void loadPeople();
+  }, [loadPeople]);
+
+  // Join/leave, mute changes and the mute log all refresh the strip at once.
+  useEffect(() => {
+    const offPresence = onCoalesced(
+      'room:presence',
+      (data) => {
+        if (data.roomId === id) void loadPeople();
+      },
+      400
+    );
+    const offPeople = on('room_people', (data) => {
+      if (data.roomId === id) void loadPeople();
+    });
+    const offMute = on('room_mute', (data) => {
+      if (data.roomId !== id) return;
+      void loadPeople();
+      setMuteTarget(null);
+    });
+    const offMutedMe = on('room_muted_you', () => {
+      toast.push('تم كتمك في الغرفة من قبل الإدارة — لا يمكنك التفاعل حتى يُلغى الكتم', 'error');
+      setForcedMute((value) => value + 1);
+    });
+    const offUnmutedMe = on('room_unmuted_you', () => {
+      toast.push('تم إلغاء الكتم عنك — عادت صلاحياتك في الغرفة', 'success');
+    });
+    return () => {
+      offPresence();
+      offPeople();
+      offMute();
+      offMutedMe();
+      offUnmutedMe();
+    };
+  }, [on, onCoalesced, id, loadPeople, toast]);
 
 
 
@@ -1031,7 +1093,47 @@ export default function Room() {
     navigate('/rooms');
   };
 
+  // My own entry in the strip carries the room-level mute state.
+  const myPerson = useMemo(
+    () => [...(people?.featured ?? []), ...(people?.others ?? [])].find((person) => person.id === me?.user.id) ?? null,
+    [people, me?.user.id]
+  );
+  const myMuted = Boolean(myPerson?.muted);
+
+  const muteMember = async (reason: string, minutes: number | null) => {
+    if (!muteTarget) return;
+    setMuteBusy(true);
+    try {
+      await api(`/rooms/${id}/mutes`, {
+        method: 'POST',
+        body: { userId: muteTarget.id, reason, durationMinutes: minutes },
+      });
+      toast.push(`تم كتم ${muteTarget.displayName} داخل الغرفة`, 'success');
+      setMuteTarget(null);
+      void loadPeople();
+    } catch (error) {
+      toast.push((error as Error).message, 'error');
+    } finally {
+      setMuteBusy(false);
+    }
+  };
+
+  const unmuteMember = async (userId: string) => {
+    try {
+      await api(`/rooms/${id}/mutes/${userId}`, { method: 'DELETE' });
+      toast.push('تم إلغاء الكتم — عادت صلاحيات العضو', 'success');
+      setMuteTarget(null);
+      void loadPeople();
+    } catch (error) {
+      toast.push((error as Error).message, 'error');
+    }
+  };
+
   const micButton = () => {
+    if (myMuted) {
+      toast.push('أنت مكتوم في الغرفة — لا يمكنك استخدام المايك', 'error');
+      return;
+    }
     if (myMic) {
       void toggleMute(myMic);
       return;
@@ -1147,6 +1249,13 @@ export default function Room() {
             }
           />
 
+          <RoomPeopleStrip
+            people={people?.featured ?? []}
+            total={people?.total ?? 0}
+            onOpenEye={() => setPeopleOpen(true)}
+            onOpenUser={setProfileUserId}
+          />
+
           {announcement && !giftBarsOff ? (
             <RoomGiftAnnouncement
               key={announcement.id}
@@ -1236,6 +1345,7 @@ export default function Room() {
           onMic={micButton}
           micOn={Boolean(myMic)}
           micMuted={Boolean(myMic?.muted)}
+          muted={myMuted}
           sending={sending}
         />
       ) : null}
@@ -1345,6 +1455,21 @@ export default function Room() {
             onGames={() => navigate('/games')}
           />
           <RoomToolsSheet open={toolsOpen} tools={tools} onClose={() => setToolsOpen(false)} />
+          <RoomPeopleSheet
+            open={peopleOpen}
+            others={people?.others ?? []}
+            total={people?.total ?? 0}
+            onClose={() => setPeopleOpen(false)}
+            onOpenUser={setProfileUserId}
+          />
+          <RoomMuteDialog
+            open={Boolean(muteTarget)}
+            displayName={muteTarget?.displayName ?? ''}
+            canPermanent={Boolean(room?.canManage)}
+            busy={muteBusy}
+            onClose={() => setMuteTarget(null)}
+            onConfirm={(reason, minutes) => void muteMember(reason, minutes)}
+          />
           {billiardsOpen ? (
             <RoomBilliards
               roomId={id}
@@ -1556,6 +1681,20 @@ export default function Room() {
             setProfileUserId(null);
             setFullProfileId(userId);
           }}
+          roomMute={
+            profilePerson &&
+            profileUserId !== me?.user.id &&
+            room?.canModerate &&
+            profilePerson.role !== 'owner' &&
+            (room.role !== 'supervisor' || profilePerson.role === 'member')
+              ? {
+                  muted: profilePerson.muted,
+                  canModerate: true,
+                  onMute: () => setMuteTarget(profilePerson),
+                  onUnmute: () => void unmuteMember(profilePerson.id),
+                }
+              : null
+          }
           seatActions={
             profileMic
               ? {

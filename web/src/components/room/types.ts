@@ -31,6 +31,47 @@ export interface RoomCapacity {
   tierName: string | null;
 }
 
+/** One member inside the room right now (five-member strip / eye list). */
+export interface RoomPerson {
+  id: string;
+  code: string;
+  displayName: string;
+  avatarUrl: string | null;
+  level: number;
+  gender: string | null;
+  country: string | null;
+  online: boolean;
+  role: RoomMemberRole;
+  frame: {
+    id: string;
+    design: string | null;
+    kind: string;
+    imageUrl: string | null;
+    rarity: string;
+  } | null;
+  rank: import('../RankBadge').RankInfo | null;
+  vip: import('../ProgressionBadges').VipInfo | null;
+  muted: boolean;
+  mute: {
+    id: string;
+    reason: string | null;
+    createdAt: string;
+    expiresAt: string | null;
+    permanent: boolean;
+    byId: string | null;
+    byName: string | null;
+    byCode: string | null;
+  } | null;
+  joinedAt: string;
+}
+
+export interface RoomPeopleData {
+  featured: RoomPerson[];
+  others: RoomPerson[];
+  total: number;
+  featuredLimit: number;
+}
+
 export interface RoomMemberEntry {
   id: string;
   displayName: string;

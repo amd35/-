@@ -1,7 +1,9 @@
 import { Router } from 'express';
 import { one, q, tx } from '../db';
 import { reqUser, requireAuth } from '../auth';
-import { broadcast, emitToUser } from '../realtime';
+import { broadcast, emitToUser, emitToUsers } from '../realtime';
+import { roomPresenceUserIds } from '../wsHandlers';
+import { ROOM_PEOPLE_FEATURED, assertRoomNotMuted, roomMuteLog, roomPeople } from '../roomPeople';
 import {
   getRoomDetail,
   listRooms,
@@ -162,6 +164,7 @@ router.post(
   asyncHandler(async (req, res) => {
     const me = reqUser(req).id;
     const roomId = req.params.id;
+    await assertRoomNotMuted(roomId, me);
     const frameId = String(req.body?.frameId ?? '').trim();
     const recipientId = String(req.body?.recipientId ?? '').trim();
     const requestId = String(req.body?.requestId ?? '').trim().slice(0, 80);
@@ -240,6 +243,7 @@ router.post(
     const micId = req.params.micId;
 
     await assertCapability(me, 'mic');
+    await assertRoomNotMuted(roomId, me);
 
     await tx(async (client) => {
       const room = await client.query<{ is_active: boolean; owner_id: string | null }>(
@@ -315,6 +319,7 @@ router.post(
     if (!room?.is_active) throw new HttpError(404, 'Room not found', 'room_not_found');
 
     await assertCapability(me, 'chat');
+    await assertRoomNotMuted(roomId, me);
     const spam = await detectSpamBurst({ userId: me, roomId, body });
     if (!spam.allowed) {
       throw new HttpError(422, spam.reason || 'تم رفض الرسالة', 'content_blocked', {
@@ -375,6 +380,7 @@ router.post(
     const settings = await getSettings();
     if (!settings.gifts_enabled) throw new HttpError(403, 'Gifts are disabled', 'gifts_disabled');
     await assertCapability(me, 'gifts');
+    await assertRoomNotMuted(roomId, me);
 
     const giftId = String(req.body?.giftId || '');
     const recipientId = String(req.body?.recipientId || '');
@@ -736,6 +742,7 @@ router.post(
 
     const room = await one<{ is_active: boolean }>('SELECT is_active FROM rooms WHERE id = $1', [roomId]);
     if (!room?.is_active) throw new HttpError(404, 'Room not found', 'room_not_found');
+    await assertRoomNotMuted(roomId, me);
     const price = Math.max(1, Math.trunc(Number(settings.lucky_gift_price) || 1000));
 
     const outcome = await tx(async (c) => {
@@ -1428,6 +1435,7 @@ router.post(
       [roomId]
     );
     if (!room?.is_active) throw new HttpError(404, 'Room not found', 'room_not_found');
+    await assertRoomNotMuted(roomId, me);
     const target = await one('SELECT 1 FROM users WHERE id = $1 AND is_banned = false', [userId]);
     if (!target) throw new HttpError(404, 'User not found', 'user_not_found');
 
@@ -1553,6 +1561,7 @@ router.post(
     const roomId = req.params.id;
     const opponentId = String(req.body?.opponentId ?? '');
     if (!isUuid(opponentId)) throw new HttpError(400, 'اختر لاعباً من الغرفة', 'invalid_opponent');
+    await assertRoomNotMuted(roomId, me);
     try {
       const match = await challengeBilliards(roomId, me, opponentId);
       broadcast('room_billiards', { roomId, match });
@@ -1575,6 +1584,7 @@ router.post(
   requireAuth(),
   asyncHandler(async (req, res) => {
     const roomId = req.params.id;
+    await assertRoomNotMuted(roomId, reqUser(req).id);
     try {
       const match = await respondBilliards(req.params.matchId, reqUser(req).id, req.body?.accept !== false);
       broadcast('room_billiards', { roomId, match });
@@ -1590,6 +1600,7 @@ router.post(
   requireAuth(),
   asyncHandler(async (req, res) => {
     const roomId = req.params.id;
+    await assertRoomNotMuted(roomId, reqUser(req).id);
     try {
       const match = await shotBilliards(req.params.matchId, reqUser(req).id, {
         state: req.body?.state,
@@ -1609,6 +1620,7 @@ router.post(
   requireAuth(),
   asyncHandler(async (req, res) => {
     const roomId = req.params.id;
+    await assertRoomNotMuted(roomId, reqUser(req).id);
     try {
       const match = await rematchBilliards(req.params.matchId, reqUser(req).id);
       broadcast('room_billiards', { roomId, match });
@@ -1624,6 +1636,7 @@ router.post(
   requireAuth(),
   asyncHandler(async (req, res) => {
     const roomId = req.params.id;
+    await assertRoomNotMuted(roomId, reqUser(req).id);
     try {
       const match = await cancelBilliards(req.params.matchId, reqUser(req).id);
       broadcast('room_billiards', { roomId, match });
@@ -1631,6 +1644,129 @@ router.post(
     } catch (error) {
       throw new HttpError(409, 'تعذّر إلغاء المباراة', (error as Error).message);
     }
+  })
+);
+
+/**
+ * «الأعضاء الخمسة + قائمة العين»: the people inside the room right now, in real
+ * entry order. The first five are the strip, everyone else is the eye list.
+ */
+router.get(
+  '/:id/people',
+  requireAuth(),
+  asyncHandler(async (req, res) => {
+    const roomId = req.params.id;
+    if (!isUuid(roomId)) throw new HttpError(404, 'Room not found', 'room_not_found');
+    const data = await roomPeople(roomId, roomPresenceUserIds(roomId));
+    res.json({ ...data, featuredLimit: ROOM_PEOPLE_FEATURED });
+  })
+);
+
+/** Tells everyone inside the room to reload the five-member strip. */
+function pushPeople(roomId: string) {
+  emitToUsers(roomPresenceUserIds(roomId), 'room_people', { roomId });
+}
+
+/** «كتم»: restrict a member inside the room (chat, mic, gifts, invites, games). */
+router.post(
+  '/:id/mutes',
+  requireAuth(),
+  asyncHandler(async (req, res) => {
+    const me = reqUser(req).id;
+    const roomId = req.params.id;
+    const userId = String(req.body?.userId || '');
+    const reason = String(req.body?.reason || '').trim().slice(0, 300) || null;
+    const rawMinutes = Number(req.body?.durationMinutes);
+    const minutes = Number.isFinite(rawMinutes) && rawMinutes > 0 ? Math.trunc(rawMinutes) : null;
+    if (!isUuid(userId)) throw new HttpError(400, 'اختر عضواً', 'invalid_user');
+    if (userId === me) throw new HttpError(400, 'لا يمكنك كتم نفسك', 'cannot_mute_self');
+
+    const { room, access } = await moderateAccess(roomId, me);
+    if (userId === room.owner_id) throw new HttpError(403, 'لا يمكن كتم صاحب الغرفة', 'cannot_mute_owner');
+    const target = await one<{ id: string }>('SELECT id FROM users WHERE id = $1', [userId]);
+    if (!target) throw new HttpError(404, 'User not found', 'user_not_found');
+    const targetAccess = await roomAccess(roomId, userId, room.owner_id);
+    if (targetAccess.role !== 'member' && !access.canManage) {
+      throw new HttpError(403, 'لا يمكن للمشرف كتم إدارة الغرفة', 'cannot_mute_staff');
+    }
+    // A supervisor restricts for up to a day; the owner/vice-owner may make it permanent.
+    if (!access.canManage && minutes != null && minutes > 24 * 60) {
+      throw new HttpError(403, 'المشرف يستطيع الكتم 24 ساعة كحد أقصى', 'mute_too_long');
+    }
+    if (!access.canManage && minutes == null) {
+      throw new HttpError(403, 'المشرف يحدد مدة الكتم (حتى 24 ساعة)', 'mute_duration_required');
+    }
+
+    const mute = await tx(async (c) => {
+      await c.query(
+        `UPDATE room_mutes SET revoked_at = now(), revoked_by = $3
+          WHERE room_id = $1 AND user_id = $2 AND revoked_at IS NULL`,
+        [roomId, userId, me]
+      );
+      const inserted = await c.query<{ id: string; created_at: string; expires_at: string | null }>(
+        `INSERT INTO room_mutes (room_id, user_id, muted_by, reason, expires_at)
+         VALUES ($1, $2, $3, $4, CASE WHEN $5::int IS NULL THEN NULL ELSE now() + ($5::int || ' minutes')::interval END)
+         RETURNING id, created_at, expires_at`,
+        [roomId, userId, me, reason, minutes]
+      );
+      // A restricted member loses the mic at once.
+      await c.query(
+        'UPDATE room_mics SET user_id = NULL, joined_at = NULL, muted = false WHERE room_id = $1 AND user_id = $2',
+        [roomId, userId]
+      );
+      return inserted.rows[0];
+    });
+
+    const info = {
+      id: mute.id,
+      reason,
+      createdAt: mute.created_at,
+      expiresAt: mute.expires_at,
+      permanent: !mute.expires_at,
+      byId: me,
+      byName: null,
+      byCode: null,
+    };
+    emitToUsers(roomPresenceUserIds(roomId), 'room_mute', { roomId, userId, muted: true, mute: info });
+    emitToUser(userId, 'room_muted_you', { roomId, mute: info });
+    broadcast('room', { roomId });
+    pushPeople(roomId);
+    res.status(201).json({ mute: info });
+  })
+);
+
+/** «إلغاء الكتم»: owner, vice-owner or supervisor may lift it. */
+router.delete(
+  '/:id/mutes/:userId',
+  requireAuth(),
+  asyncHandler(async (req, res) => {
+    const me = reqUser(req).id;
+    const roomId = req.params.id;
+    const userId = req.params.userId;
+    if (!isUuid(userId)) throw new HttpError(400, 'اختر عضواً', 'invalid_user');
+    await moderateAccess(roomId, me);
+    const revoked = await q(
+      `UPDATE room_mutes SET revoked_at = now(), revoked_by = $3
+        WHERE room_id = $1 AND user_id = $2 AND revoked_at IS NULL
+        RETURNING id`,
+      [roomId, userId, me]
+    );
+    if (!revoked.length) throw new HttpError(404, 'العضو غير مكتوم', 'not_muted');
+    emitToUsers(roomPresenceUserIds(roomId), 'room_mute', { roomId, userId, muted: false, mute: null });
+    emitToUser(userId, 'room_unmuted_you', { roomId });
+    pushPeople(roomId);
+    res.json({ ok: true });
+  })
+);
+
+/** The room's mute log (management). */
+router.get(
+  '/:id/mutes',
+  requireAuth(),
+  asyncHandler(async (req, res) => {
+    const roomId = req.params.id;
+    await moderateAccess(roomId, reqUser(req).id);
+    res.json({ mutes: await roomMuteLog(roomId) });
   })
 );
 

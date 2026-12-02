@@ -3,6 +3,7 @@ import { endCall, acceptCall, cancelCall, inviteCall, rejectCall, type CallKind 
 import { broadcast, onSocketEvent, onSocketClose, emitToUser, emitToUsers } from './realtime';
 import { assertCapability } from './security/service';
 import { royalEntryFor } from './royalRewards';
+import { activeRoomMute, enterRoomVisit, leaveRoomVisit } from './roomPeople';
 import { isUuid } from './utils';
 
 /**
@@ -18,6 +19,11 @@ export function roomPresenceCount(roomId: string): number {
 
 export function roomPresenceCounts(): Map<string, number> {
   return new Map([...roomPresence].map(([roomId, users]) => [roomId, users.size]));
+}
+
+/** The accounts inside a room right now (drives the five-member strip). */
+export function roomPresenceUserIds(roomId: string): string[] {
+  return [...(roomPresence.get(roomId)?.keys() ?? [])];
 }
 
 /**
@@ -205,6 +211,12 @@ export function registerSocketHandlers(): void {
     return true;
   };
 
+  /** Closes the stored visit once the account has no socket left in the room. */
+  const closeVisit = async (roomId: string, userId: string) => {
+    if (roomPresence.get(roomId)?.has(userId)) return;
+    await leaveRoomVisit(roomId, userId);
+  };
+
   /**
    * The seat goes with the account: once the user has no socket left in the
    * room, their mic is released so nobody stays seated after leaving.
@@ -231,6 +243,7 @@ export function registerSocketHandlers(): void {
       if (leaveRoom(client.id, previous, userId)) {
         void pushPresence(previous);
         void releaseSeats(previous, userId);
+        void closeVisit(previous, userId);
       }
     }
     const joined = clientRooms.get(client.id) ?? new Set<string>();
@@ -239,6 +252,9 @@ export function registerSocketHandlers(): void {
     joined.add(roomId);
     clientRooms.set(client.id, joined);
     if (first) members.set(userId, (members.get(userId) ?? 0) + 1);
+    // The stored visit carries the real join order of the five-member strip;
+    // a reconnect of the same session keeps the row it already owns.
+    if (first && !wasPresent) await enterRoomVisit(roomId, userId);
     await pushPresence(roomId);
     // «الدخولية الملكية»: the equipped entry animation plays once, when the member
     // actually becomes present in the room — a reconnect of the same session does
@@ -255,6 +271,7 @@ export function registerSocketHandlers(): void {
     if (!leaveRoom(client.id, roomId, userId)) return;
     await pushPresence(roomId);
     await releaseSeats(roomId, userId);
+    await closeVisit(roomId, userId);
   });
 
   // WebRTC audio signaling between room members (server only relays).
@@ -264,6 +281,8 @@ export function registerSocketHandlers(): void {
     if (!roomId || !to || to === userId) return;
     const members = roomPresence.get(roomId);
     if (!members?.has(userId) || !members.has(to)) return;
+    // «كتم»: a restricted member cannot speak on the voice channel either.
+    if (await activeRoomMute(roomId, userId)) return;
     emitToUser(to, 'room:signal', { roomId, from: userId, payload: data.payload ?? null });
   });
 
@@ -334,6 +353,7 @@ export function registerSocketHandlers(): void {
       void pushPresence(roomId);
       // Closing the app also leaves the room, so the seat is freed with it.
       void releaseSeats(roomId, userId);
+      void closeVisit(roomId, userId);
     }
   });
 

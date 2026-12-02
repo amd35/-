@@ -3632,3 +3632,41 @@ CREATE TABLE IF NOT EXISTS billiards_matches (
 CREATE INDEX IF NOT EXISTS billiards_matches_room_idx ON billiards_matches (room_id, created_at DESC);
 CREATE UNIQUE INDEX IF NOT EXISTS billiards_matches_live_idx
   ON billiards_matches (room_id) WHERE status IN ('pending', 'playing');
+
+-- «نظام الأعضاء الخمسة + قائمة العين»: the real entry ledger of a voice room.
+-- One open row per visit (`left_at IS NULL`); `seq` keeps the order exact when
+-- several people walk in inside the same timestamp. The first five open rows are
+-- the strip above the stage, everyone else is the eye list. Rejoining after a
+-- leave opens a NEW row, so the member is treated as a fresh entry.
+CREATE TABLE IF NOT EXISTS room_presence (
+  seq bigserial PRIMARY KEY,
+  room_id uuid NOT NULL REFERENCES rooms(id) ON DELETE CASCADE,
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  joined_at timestamptz NOT NULL DEFAULT now(),
+  left_at timestamptz
+);
+CREATE UNIQUE INDEX IF NOT EXISTS room_presence_active_idx
+  ON room_presence (room_id, user_id) WHERE left_at IS NULL;
+CREATE INDEX IF NOT EXISTS room_presence_room_idx ON room_presence (room_id, joined_at, seq);
+CREATE INDEX IF NOT EXISTS room_presence_user_idx ON room_presence (user_id);
+
+-- «كتم» — the room-level restriction (not the mic mute). While a row is active
+-- (`revoked_at IS NULL` and not expired) the member cannot chat, take a mic,
+-- send gifts, invite or play in that room; every route re-checks it server-side.
+CREATE TABLE IF NOT EXISTS room_mutes (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  room_id uuid NOT NULL REFERENCES rooms(id) ON DELETE CASCADE,
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  muted_by uuid REFERENCES users(id) ON DELETE SET NULL,
+  reason text,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  expires_at timestamptz,
+  revoked_at timestamptz,
+  revoked_by uuid REFERENCES users(id) ON DELETE SET NULL
+);
+CREATE INDEX IF NOT EXISTS room_mutes_room_idx ON room_mutes (room_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS room_mutes_active_idx
+  ON room_mutes (room_id, user_id) WHERE revoked_at IS NULL;
+
+-- No socket survives a restart, so an open visit from before it is a ghost.
+UPDATE room_presence SET left_at = now() WHERE left_at IS NULL;

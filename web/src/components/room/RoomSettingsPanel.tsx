@@ -25,6 +25,23 @@ const ROLE_LABEL: Record<string, string> = {
   member: 'عضو',
 };
 
+interface MuteLogRow {
+  id: string;
+  userId: string;
+  displayName: string;
+  code: string;
+  reason: string | null;
+  createdAt: string;
+  expiresAt: string | null;
+  revokedAt: string | null;
+  active: boolean;
+  mutedByName: string | null;
+  revokedByName: string | null;
+}
+
+const shortDate = (value: string | null) =>
+  value ? new Date(value).toLocaleString('ar-IQ', { dateStyle: 'short', timeStyle: 'short' }) : '—';
+
 /** Stage settings for the owner / room management: cover, staff and details. */
 export function RoomSettingsPanel({
   open,
@@ -53,6 +70,28 @@ export function RoomSettingsPanel({
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState('');
   const [roleBusy, setRoleBusy] = useState<string | null>(null);
+  const [mutes, setMutes] = useState<MuteLogRow[]>([]);
+
+  const loadMutes = () => {
+    api<{ mutes: MuteLogRow[] }>(`/rooms/${room.id}/mutes`)
+      .then((response) => setMutes(response.mutes))
+      .catch(() => setMutes([]));
+  };
+
+  useEffect(() => {
+    if (!open) return;
+    loadMutes();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, room.id]);
+
+  const liftMute = async (userId: string) => {
+    try {
+      await api(`/rooms/${room.id}/mutes/${userId}`, { method: 'DELETE' });
+      loadMutes();
+    } catch (next) {
+      setError((next as Error).message);
+    }
+  };
 
   useEffect(() => {
     if (!open) return;
@@ -248,6 +287,36 @@ export function RoomSettingsPanel({
             <label className="room-field-label">اللغة</label>
             <input className="input" value={language} onChange={(event) => setLanguage(event.target.value)} />
           </div>
+        </div>
+
+        <label className="room-field-label">سجل الكتم 🚫</label>
+        <div className="room-mute-log">
+          {mutes.length ? (
+            mutes.map((row) => (
+              <div key={row.id} className={`room-mute-log-row${row.active ? ' on' : ''}`}>
+                <div className="room-mute-log-info">
+                  <b>{row.displayName}</b>
+                  <span dir="ltr">ID: {row.code}</span>
+                  <span>
+                    {row.active ? 'نشط' : row.revokedAt ? 'أُلغي' : 'منتهٍ'} • {shortDate(row.createdAt)}
+                    {row.expiresAt ? ` • حتى ${shortDate(row.expiresAt)}` : ' • حتى الإلغاء'}
+                  </span>
+                  <span>
+                    بواسطة: {row.mutedByName ?? '—'}
+                    {row.reason ? ` • السبب: ${row.reason}` : ''}
+                  </span>
+                  {row.revokedAt ? <span>ألغاه: {row.revokedByName ?? '—'} • {shortDate(row.revokedAt)}</span> : null}
+                </div>
+                {row.active ? (
+                  <button type="button" className="btn btn-ghost btn-sm" onClick={() => void liftMute(row.userId)}>
+                    إلغاء الكتم
+                  </button>
+                ) : null}
+              </div>
+            ))
+          ) : (
+            <p className="tiny muted">لا يوجد أي كتم مسجل في هذه الغرفة.</p>
+          )}
         </div>
 
         {error ? <p className="tiny room-settings-error">{error}</p> : null}
