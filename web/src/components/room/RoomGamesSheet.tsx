@@ -1,13 +1,17 @@
+import { useEffect, useState } from 'react';
+import { api } from '../../lib/api';
 import { Icon, Sheet } from '../../lib/ui';
+import { GAME_ART, type GameSetting } from './RoomBettingGames';
 
 /**
- * «الألعاب» inside the room: the billiards table, Ludo, the room's betting games
- * and the games hub. Every tile opens inside the room (or the game's own screen),
- * and the room stays open behind it — nobody loses their seat.
+ * «الألعاب» inside the room: the billiards table, Ludo, every betting game as its
+ * own card, and the games hub. Each card opens inside the room (or the game's own
+ * screen), and the room stays open behind it — nobody loses their seat.
  */
 export function RoomGamesSheet({
   open,
   onClose,
+  roomId,
   onBilliards,
   onLudo,
   onBetting,
@@ -15,11 +19,29 @@ export function RoomGamesSheet({
 }: {
   open: boolean;
   onClose: () => void;
+  roomId: string;
   onBilliards: () => void;
   onLudo: () => void;
-  onBetting: () => void;
+  onBetting: (game: string) => void;
   onGames: () => void;
 }) {
+  const [bettingGames, setBettingGames] = useState<GameSetting[]>([]);
+
+  useEffect(() => {
+    if (!open || !roomId) return;
+    let alive = true;
+    api<{ games: GameSetting[] }>(`/room-games/${roomId}`)
+      .then((response) => {
+        if (alive) setBettingGames(response.games.filter((game) => game.isActive));
+      })
+      .catch(() => {
+        if (alive) setBettingGames([]);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [open, roomId]);
+
   const pick = (action: () => void) => () => {
     onClose();
     action();
@@ -42,13 +64,34 @@ export function RoomGamesSheet({
           <b>لودو يلا فون</b>
           <small>2 – 4 لاعبين</small>
         </button>
-        <button type="button" className="room-game-tile betting" onClick={pick(onBetting)}>
-          <span className="room-game-art" aria-hidden="true">
-            🏆
-          </span>
-          <b>ألعاب الرهن</b>
-          <small>رهان بالماس</small>
-        </button>
+      </div>
+
+      {bettingGames.length ? (
+        <>
+          <div className="section-head" style={{ marginTop: 14 }}>
+            <h3 style={{ fontSize: 13 }}>ألعاب الرهن</h3>
+            <span className="tiny muted">رهان بالماس — النتيجة من الخادم</span>
+          </div>
+          <div className="room-games-grid">
+            {bettingGames.map((game) => (
+              <button
+                key={game.key}
+                type="button"
+                className="room-game-tile betting"
+                onClick={pick(() => onBetting(game.key))}
+              >
+                <span className="room-game-art" aria-hidden="true">
+                  {GAME_ART[game.key]?.art ?? '🎮'}
+                </span>
+                <b>{game.nameAr}</b>
+                <small>{game.subtitleAr}</small>
+              </button>
+            ))}
+          </div>
+        </>
+      ) : null}
+
+      <div className="room-games-grid" style={{ marginTop: 10 }}>
         <button type="button" className="room-game-tile more" onClick={pick(onGames)}>
           <span className="room-game-art" aria-hidden="true">
             <Icon name="game" size={26} />

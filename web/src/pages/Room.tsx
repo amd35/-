@@ -108,6 +108,8 @@ export default function Room() {
   const [seatsUnlock, setSeatsUnlock] = useState<{ slots: number; level: number } | null>(null);
   const [storeOpen, setStoreOpen] = useState(false);
   const [bettingOpen, setBettingOpen] = useState(false);
+  /** Which betting game the room's games grid opened (null = the games grid). */
+  const [bettingGame, setBettingGame] = useState<string | null>(null);
   const [storeData, setStoreData] = useState<RoomStoreData | null>(null);
   const [storeLoading, setStoreLoading] = useState(false);
   const [busyTier, setBusyTier] = useState<string | null>(null);
@@ -736,7 +738,10 @@ export default function Room() {
         key: 'betting',
         label: 'ألعاب الرهن',
         icon: <span className="room-tool-emoji">🏆</span>,
-        onClick: () => setBettingOpen(true),
+        onClick: () => {
+          setBettingGame(null);
+          setBettingOpen(true);
+        },
       },
       {
         key: 'members',
@@ -1327,13 +1332,22 @@ export default function Room() {
               requestMic(mic);
             }}
           />
-          <RoomBettingGames open={bettingOpen} onClose={() => setBettingOpen(false)} roomId={id} />
+          <RoomBettingGames
+            open={bettingOpen}
+            onClose={() => setBettingOpen(false)}
+            roomId={id}
+            initialGame={bettingGame}
+          />
           <RoomGamesSheet
             open={gamesOpen}
             onClose={() => setGamesOpen(false)}
             onBilliards={() => setBilliardsOpen(true)}
             onLudo={() => navigate('/ludo')}
-            onBetting={() => setBettingOpen(true)}
+            roomId={id}
+            onBetting={(game) => {
+              setBettingGame(game);
+              setBettingOpen(true);
+            }}
             onGames={() => navigate('/games')}
           />
           <RoomToolsSheet open={toolsOpen} tools={tools} onClose={() => setToolsOpen(false)} />

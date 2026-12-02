@@ -13,7 +13,7 @@ import { Icon, Sheet, Spinner, formatCoins, useToast } from '../../lib/ui';
  * player's pick — it never decides a result.
  */
 
-interface GameSetting {
+export interface GameSetting {
   key: string;
   nameAr: string;
   nameEn: string;
@@ -65,7 +65,7 @@ interface MyBet {
   createdAt: string;
 }
 
-const GAME_ART: Record<string, { art: string; glow: string }> = {
+export const GAME_ART: Record<string, { art: string; glow: string }> = {
   jackpot: { art: '🎰', glow: 'rgba(255, 210, 74, 0.4)' },
   roulette: { art: '🎡', glow: 'rgba(214, 51, 132, 0.4)' },
   dice: { art: '🎲', glow: 'rgba(139, 92, 246, 0.4)' },
@@ -120,10 +120,13 @@ export function RoomBettingGames({
   open,
   onClose,
   roomId,
+  initialGame = null,
 }: {
   open: boolean;
   onClose: () => void;
   roomId: string;
+  /** Opens straight on this game instead of the games grid. */
+  initialGame?: string | null;
 }) {
   const toast = useToast();
   const { on } = useRealtime();
@@ -161,11 +164,18 @@ export function RoomBettingGames({
   useEffect(() => {
     if (!open) return;
     setLoading(true);
-    setGame(null);
+    setGame(initialGame);
     setPick('');
     void load();
     void loadHistory();
-  }, [load, loadHistory, open]);
+  }, [initialGame, load, loadHistory, open]);
+
+  /** A game opened from the room's grid arrives with no amount typed. */
+  useEffect(() => {
+    if (!open || !game || bet) return;
+    const item = state?.games.find((gameItem) => gameItem.key === game);
+    if (item) setBet(String(item.minBet));
+  }, [bet, game, open, state]);
 
   useEffect(() => {
     if (!open) return;
