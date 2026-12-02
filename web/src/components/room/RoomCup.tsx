@@ -64,14 +64,30 @@ function remainingLabel(endsAt: string | undefined, now: number): string {
   return `${String(minutes).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
 }
 
+/** What the room header shows beside its cup: the room's diamond total. */
+export interface CupSummary {
+  enabled: boolean;
+  diamondsSpent: number;
+}
+
 /**
- * Golden room cup: a compact stage bar plus a details sheet with the live
- * ranking, prizes and past winners. It refreshes on every room gift.
+ * Golden room cup sheet: the live ranking, prizes and past winners. It is opened
+ * from the cup in the room header — the header cup is the only cup on the stage.
+ * It refreshes on every room gift.
  */
-export function RoomCup({ roomId }: { roomId: string }) {
+export function RoomCup({
+  roomId,
+  open,
+  onOpenChange,
+  onSummary,
+}: {
+  roomId: string;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onSummary?: (summary: CupSummary | null) => void;
+}) {
   const { on } = useRealtime();
   const [data, setData] = useState<CupSnapshot | null>(null);
-  const [open, setOpen] = useState(false);
   const [now, setNow] = useState(() => Date.now());
 
   const load = useCallback(async () => {
@@ -102,19 +118,18 @@ export function RoomCup({ roomId }: { roomId: string }) {
     if (open) void load();
   }, [open, load]);
 
+  // The header cup shows the room's diamond total, so it follows this snapshot.
+  useEffect(() => {
+    onSummary?.(data ? { enabled: data.enabled, diamondsSpent: data.diamondsSpent } : null);
+  }, [data, onSummary]);
+
   if (!data?.enabled) return null;
 
   const remaining = remainingLabel(data.competition?.endsAt, now);
   const podium = data.standings.slice(0, 3);
 
   return (
-    <>
-      <button type="button" className="room-cup-fab" onClick={() => setOpen(true)} aria-label="كأس الغرفة">
-        <span className="room-cup-fab-glow" aria-hidden="true" />
-        <img className="room-cup-fab-art" src="/cup/room-cup.png" alt="" />
-      </button>
-
-      <Sheet open={open} onClose={() => setOpen(false)} title="🏆 كأس الغرفة">
+    <Sheet open={open} onClose={() => onOpenChange(false)} title="🏆 كأس الغرفة">
         <div className="cup-panel" dir="rtl">
           <div className="cup-diamonds">
             <span className="cup-diamonds-shine" aria-hidden="true" />
@@ -256,6 +271,5 @@ export function RoomCup({ roomId }: { roomId: string }) {
           </div>
         </div>
       </Sheet>
-    </>
   );
 }

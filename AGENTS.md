@@ -760,6 +760,11 @@
 - Top bar order is fixed left-to-right (`direction: ltr` on `.room-top`):
   power · ⋯ (كل الأدوات) · back · add friend · Yalla Phone mark, then the room pill
   (level, name, crown, picture, ID) and the trophy/rank line.
+- «كأس الغرفة» is that trophy line (`.rt-cup`): it is the room's **only** cup — the old floating
+  chalice on the stage is gone. It shows the room's diamond total beside the cup
+  (`formatCoinsCompact`, e.g. `778.21B`, gold/ice gradient) plus the rank, the level bar and the seat
+  count, and tapping it opens the cup sheet. `RoomCup` renders the sheet only (controlled `open` /
+  `onOpenChange`, `onSummary` feeds the header total); the open state and the total live in `Room.tsx`.
 - `RoomToolsSheet` holds **every** room property in one sheet opened from ⋯ (YouTube, music, games, multiplayer,
   billiards, betting games, room settings, room management, members, upgrade, mic switcher, families, invite,
   gift-ads switch). There is no tools strip under the bar — keep the single list, do not duplicate it.

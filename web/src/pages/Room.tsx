@@ -40,7 +40,7 @@ import { RoomNoticeBoard } from '../components/room/RoomNoticeBoard';
 import { RoomGamesSheet } from '../components/room/RoomGamesSheet';
 import { RoomBilliards } from '../components/room/RoomBilliards';
 import { RoomChatPanel } from '../components/room/RoomChatPanel';
-import { RoomCup } from '../components/room/RoomCup';
+import { RoomCup, type CupSummary } from '../components/room/RoomCup';
 import { RoomFramesSheet, type WornFrame } from '../components/room/RoomFramesSheet';
 import { RoomStoreSheet } from '../components/room/RoomStoreSheet';
 import { MicSlotsSheet } from '../components/room/MicSlotsSheet';
@@ -105,6 +105,9 @@ export default function Room() {
   // «غرفة المشاهدة»: the one video the whole room watches together.
   const [watch, setWatch] = useState<RoomWatch | null>(null);
   const [toolsOpen, setToolsOpen] = useState(false);
+  // «كأس الغرفة» lives in the header; its sheet and diamond total are shared here.
+  const [cupOpen, setCupOpen] = useState(false);
+  const [cupDiamonds, setCupDiamonds] = useState<number | null>(null);
   const [gamesOpen, setGamesOpen] = useState(false);
   const [billiardsOpen, setBilliardsOpen] = useState(false);
   const [presence, setPresence] = useState<PresenceUser[]>([]);
@@ -175,6 +178,10 @@ export default function Room() {
       toast.push(reason || 'تم كتم المايك بواسطة نظام الحماية', 'error');
     },
   });
+
+  const handleCupSummary = useCallback((summary: CupSummary | null) => {
+    setCupDiamonds(summary?.enabled ? summary.diamondsSpent : null);
+  }, []);
 
   const load = useCallback(async () => {
     try {
@@ -1223,6 +1230,8 @@ export default function Room() {
             onInvite={() => setPanel('invite')}
             onPower={() => setLeaveAsk(true)}
             rankLabel={room.rank ? `ترتيب ${room.rank}` : 'ترتيب +100'}
+            cupDiamonds={cupDiamonds}
+            onOpenCup={() => setCupOpen(true)}
             saveButton={
               <button
                 type="button"
@@ -1279,7 +1288,12 @@ export default function Room() {
             />
           ) : null}
 
-          <RoomCup roomId={id} />
+          <RoomCup
+            roomId={id}
+            open={cupOpen}
+            onOpenChange={setCupOpen}
+            onSummary={handleCupSummary}
+          />
 
           {watch?.videoId ? (
             <RoomYouTubeStage

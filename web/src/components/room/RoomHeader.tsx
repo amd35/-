@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
-import { Icon } from '../../lib/ui';
+import { formatCoinsCompact, Icon } from '../../lib/ui';
 import { assetUrl } from '../../lib/api';
+import { CurrencyIcon } from '../CurrencyIcon';
 
 /**
  * The room's top bar: power · ⋯ (كل الأدوات) · back · add friend · Yalla Phone
@@ -25,6 +26,8 @@ export function RoomHeader({
   onPower,
   saveButton,
   rankLabel,
+  cupDiamonds,
+  onOpenCup,
 }: {
   name: string;
   code: string;
@@ -52,6 +55,10 @@ export function RoomHeader({
   saveButton?: ReactNode;
   /** The room's trophy line, e.g. «ترتيب الغرفة 15». */
   rankLabel?: string | null;
+  /** The room's diamond total, shown beside the header cup. */
+  cupDiamonds?: number | null;
+  /** Opens «كأس الغرفة» — the header cup is the room's only cup. */
+  onOpenCup?: () => void;
 }) {
   const photo = avatar && /^(https?:|\/uploads\/)/.test(avatar) ? assetUrl(avatar) : null;
   const levelPercent =
@@ -133,8 +140,14 @@ export function RoomHeader({
           </span>
           <span className="rt-id">ID: {code}</span>
         </button>
-        <div className="rt-trophy">
-          <span aria-hidden="true">🏆</span>
+        <button type="button" className="rt-cup" onClick={onOpenCup} aria-label="كأس الغرفة">
+          <span className="rt-cup-art" aria-hidden="true">🏆</span>
+          {typeof cupDiamonds === 'number' ? (
+            <span className="rt-cup-diamonds" dir="ltr">
+              <CurrencyIcon code="DIAMOND" size={11} />
+              <b>{formatCoinsCompact(cupDiamonds)}</b>
+            </span>
+          ) : null}
           <b>{rankLabel ?? `${level ?? 1}`}</b>
           {levelXpNext == null ? (
             <span className="rt-trophy-xp">أعلى مستوى</span>
@@ -144,7 +157,7 @@ export function RoomHeader({
             </span>
           )}
           {micSlots ? <span className="rt-trophy-xp">{micSlots} مايك</span> : null}
-        </div>
+        </button>
       </div>
     </header>
   );

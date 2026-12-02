@@ -9923,56 +9923,8 @@ table.data tr:hover td {
 }
 
 /* ============================================================ room cup 🏆 */
-/* Golden room cup: a single floating chalice on the stage — everything else
-   lives in the sheet it opens. The artwork is the shipped PNG
-   (web/public/cup); every ring/glow here is CSS. */
-
-.room-cup-fab {
-  position: absolute;
-  top: 86px;
-  right: 12px;
-  /* Above the people strip (z-index 14): its reserved slot is empty, so the cup
-     paints on top and receives the tap instead of the strip's box. */
-  z-index: 16;
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: none;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
-
-/* No ring, no frame, no plate behind the chalice — the artwork alone. */
-.room-cup-fab-glow {
-  display: none;
-}
-
-.room-cup-fab::before {
-  content: none;
-}
-
-.room-cup-fab-art {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.6));
-  animation: cupFloat 4.5s ease-in-out infinite;
-}
-
-.room-cup-fab:active {
-  transform: scale(0.94);
-}
-
-@keyframes cupRingSpin {
-  to {
-    transform: rotate(360deg);
-  }
-}
+/* The room's only cup is the trophy in the top bar (`.rt-cup`); the ranking,
+   prizes and winners live in the sheet it opens. */
 
 /* ------------------------------------------------------------------ cup sheet */
 .cup-panel {
@@ -10473,8 +10425,7 @@ table.data tr:hover td {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .room-cup-fab-glow,
-  .room-cup-fab-art,
+  .rt-cup-art,
   .cup-hero-art,
   .cup-hero-spark,
   .cup-diamonds-shine,
@@ -17214,7 +17165,8 @@ button.ad-hit {
   align-items: flex-end;
   gap: 3px;
   min-width: 0;
-  max-width: 46%;
+  /* Wide enough for the cup row: cup + diamond total + rank + XP + seat count. */
+  max-width: 56%;
 }
 
 .rt-pill {
@@ -17291,20 +17243,61 @@ button.ad-hit {
   white-space: nowrap;
 }
 
-.rt-trophy {
-  display: flex;
+/* The room's only cup, in the top bar: the trophy itself plus the room's
+   diamond total beside it in a legendary gold/ice gradient. */
+.rt-cup {
+  display: inline-flex;
   align-items: center;
   gap: 4px;
   padding: 1px 8px;
   border-radius: 999px;
-  background: rgba(26, 4, 40, 0.62);
-  border: 1px solid rgba(255, 215, 94, 0.3);
+  background: radial-gradient(120% 140% at 0% 50%, rgba(255, 215, 94, 0.22), rgba(26, 4, 40, 0.72) 62%);
+  border: 1px solid rgba(255, 215, 94, 0.45);
   color: #ffe9a8;
   font-size: 9px;
+  cursor: pointer;
+  box-shadow: 0 0 10px rgba(255, 215, 94, 0.25), inset 0 0 8px rgba(255, 79, 163, 0.16);
+  -webkit-tap-highlight-color: transparent;
 }
 
-.rt-trophy b {
+.rt-cup:active {
+  transform: scale(0.97);
+}
+
+.rt-cup-art {
+  font-size: 12px;
+  line-height: 1;
+  animation: rtCupShine 3s ease-in-out infinite;
+}
+
+@keyframes rtCupShine {
+  0%,
+  100% {
+    filter: drop-shadow(0 0 3px rgba(255, 215, 94, 0.75));
+  }
+  50% {
+    filter: drop-shadow(0 0 7px rgba(255, 79, 163, 0.9));
+  }
+}
+
+.rt-cup b {
   font-size: 10px;
+}
+
+.rt-cup-diamonds {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.rt-cup-diamonds b {
+  background: linear-gradient(90deg, #b9ecff, #7cc8ff 30%, #ffe9a8 65%, #ff9ad5);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 5px rgba(124, 200, 255, 0.55));
 }
 
 .rt-trophy-bar {
@@ -18164,9 +18157,7 @@ button.ad-hit {
   display: flex;
   align-items: center;
   gap: 6px;
-  /* Keeps the floating «كأس الغرفة» (top: 86px, right: 12px) its own slot, so
-     the five avatars never cover it and the cup stays tappable. */
-  padding: 3px 44px 7px 1px;
+  padding: 3px 1px 7px;
 }
 
 .room-people-row {
