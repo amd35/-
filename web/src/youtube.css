@@ -453,3 +453,99 @@
   font-size: 12.5px;
   color: var(--muted);
 }
+
+/* ── «يوتيوب فوق المايكات» ─────────────────────────────────
+   The member's own video, sitting on the room stage right above the mic seats, so
+   they can stay on the mic while it plays. Gold frame, violet glass, compact player. */
+.room-yt-stage {
+  position: relative;
+  border-radius: 18px;
+  overflow: hidden;
+  background: linear-gradient(165deg, rgba(58, 24, 92, 0.94), rgba(13, 7, 22, 0.96));
+  border: 1px solid rgba(255, 193, 7, 0.46);
+  box-shadow:
+    0 0 0 1px rgba(139, 92, 246, 0.22) inset,
+    0 20px 38px -26px rgba(255, 193, 7, 0.85);
+}
+
+.room-yt-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 8px;
+  background: linear-gradient(90deg, rgba(214, 51, 132, 0.26), rgba(139, 92, 246, 0.2));
+  border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+}
+
+.room-yt-title {
+  flex: 1;
+  min-width: 0;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #f6f0ff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.room-yt-btn {
+  flex: none;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 9px;
+  font-family: inherit;
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #2b1600;
+  background: linear-gradient(180deg, #ffe27a, #ffc107 58%, #d99a04);
+  border: 1px solid rgba(255, 224, 150, 0.62);
+}
+
+.room-yt-close {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  color: #f3e9ff;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--line-strong);
+}
+
+.room-yt-stage .yt-frame {
+  max-height: 178px;
+}
+
+.room-yt-stage .yt-controls {
+  gap: 6px;
+  padding: 6px 8px;
+}
+
+.room-yt-stage .yt-ctl {
+  height: 28px;
+  padding: 0 8px;
+  font-size: 10px;
+}
+
+/* Icons only inside the room: the labels would not fit on a 400px stage. */
+.room-yt-stage .yt-ctl span {
+  display: none;
+}
+
+.room-yt-error {
+  margin: 0;
+  padding: 6px 9px;
+  font-size: 10.5px;
+  line-height: 1.5;
+  color: #ffd9de;
+  background: rgba(239, 68, 68, 0.18);
+}
+
+/* The seats normally float 18px upward and centre themselves in the stage. With the
+   player above them that would tuck the first mic row under the video, so the card
+   and the seats stay stacked: video on top, mics directly under it. */
+.room-yt-stage + .room-seats {
+  margin: 0;
+  transform: none;
+}

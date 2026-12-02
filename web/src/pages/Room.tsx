@@ -26,7 +26,8 @@ import { RoomInvitePanel } from '../components/room/RoomInvitePanel';
 import { RoomSettingsPanel, type RoomSettingsPatch } from '../components/room/RoomSettingsPanel';
 import { RoomIdentitySheet, type RoomIdentityPatch } from '../components/room/RoomIdentitySheet';
 import { RoomMusicPanel } from '../components/room/RoomMusicPanel';
-import { YouTubeWatch } from '../components/youtube/YouTubeWatch';
+import { YouTubeWatch, type YouTubeEntry } from '../components/youtube/YouTubeWatch';
+import { RoomYouTubeStage } from '../components/room/RoomYouTubeStage';
 import { RoomChatPanel } from '../components/room/RoomChatPanel';
 import { RoomCup } from '../components/room/RoomCup';
 import { RoomFramesSheet, type WornFrame } from '../components/room/RoomFramesSheet';
@@ -88,6 +89,8 @@ export default function Room() {
   const [repeatGift, setRepeatGift] = useState<RepeatGiftInfo | null>(null);
   const [luckySpin, setLuckySpin] = useState<LuckyGiftSpin | null>(null);
   const [panel, setPanel] = useState<Panel>(null);
+  // The video the member is watching: it sits above the mic seats, so they stay on the mic.
+  const [youtubeVideo, setYoutubeVideo] = useState<YouTubeEntry | null>(null);
   const [presence, setPresence] = useState<PresenceUser[]>([]);
   const [members, setMembers] = useState<RoomMemberEntry[]>([]);
   const [memberBusy, setMemberBusy] = useState(false);
@@ -984,6 +987,17 @@ export default function Room() {
 
           {room.rules ? <p className="room-rules-line">{room.rules}</p> : null}
 
+          {youtubeVideo ? (
+            <RoomYouTubeStage
+              video={youtubeVideo}
+              onChange={() => {
+                setYoutubeVideo(null);
+                setPanel('youtube');
+              }}
+              onClose={() => setYoutubeVideo(null)}
+            />
+          ) : null}
+
           <section
             className="room-seats"
             data-mic-style={room.micStyle}
@@ -1153,7 +1167,13 @@ export default function Room() {
           />
           {panel === 'youtube' ? (
             <div className="yt-shell">
-              <YouTubeWatch onClose={() => setPanel(null)} />
+              <YouTubeWatch
+                onClose={() => setPanel(null)}
+                onPlayed={(entry) => {
+                  setYoutubeVideo(entry);
+                  setPanel(null);
+                }}
+              />
             </div>
           ) : null}
           <RoomGiftSheet

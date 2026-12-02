@@ -13,7 +13,7 @@ import { YouTubePlayer } from './YouTubePlayer';
  * Nothing is downloaded and no YouTube login is ever requested.
  */
 
-interface YouTubeEntry {
+export interface YouTubeEntry {
   videoId: string;
   title: string | null;
   favorite: boolean;
@@ -60,7 +60,14 @@ function watchedLabel(iso: string): string {
   return date.toLocaleDateString('ar-IQ', { day: 'numeric', month: 'short' });
 }
 
-export function YouTubeWatch({ onClose }: { onClose?: () => void }) {
+export function YouTubeWatch({
+  onClose,
+  onPlayed,
+}: {
+  onClose?: () => void;
+  /** The room hands the chosen video to the stage above the mic seats. */
+  onPlayed?: (entry: YouTubeEntry) => void;
+}) {
   const toast = useToast();
   const [link, setLink] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -111,6 +118,7 @@ export function YouTubeWatch({ onClose }: { onClose?: () => void }) {
         listRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       }
       await reload();
+      if (outcome.entry) onPlayed?.(outcome.entry);
     } catch (err) {
       setCurrent(null);
       setError(

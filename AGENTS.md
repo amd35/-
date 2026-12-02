@@ -645,7 +645,10 @@
 - Client `web/src/components/youtube/`: `YouTubePlayer.tsx` creates YouTube's official IFrame player
   (API script loaded once per session; error codes 2/5/100/101/150 mapped to Arabic messages, plus
   play/pause, mute, volume and fullscreen controls). `YouTubeWatch.tsx` is the section itself.
-- It is reachable from the room's «المزيد» sheet as a full-screen overlay (`.yt-shell`, so the voice
-  room, the music and any call keep running) and as the `/youtube` page.
+- It is reachable from the room's «المزيد» sheet. Pasting a link there closes the sheet and puts the
+  player on the stage **above the mic seats** (`RoomYouTubeStage`, `.room-yt-stage`, so the member stays
+  on the mic; the voice room, the music and any call keep running). `.room-yt-stage + .room-seats` drops the
+  seats' usual -18px lift so the first mic row never hides under the player. «تغيير» reopens the sheet,
+  «×» takes it off the stage. The same section is also the `/youtube` page.
 - The sandbox preview IP is refused by YouTube's bot check («Sign in to confirm you're not a bot» → error
   150). That is the datacenter network, not the app: a phone on a normal connection plays normally.
