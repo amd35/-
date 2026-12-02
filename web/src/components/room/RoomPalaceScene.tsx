@@ -115,29 +115,34 @@ export function RoomPalaceScene({ className }: { className?: string }) {
           />
           <circle r="4" cy="-1" fill="#ff4fa3" opacity="0.9" />
         </g>
-        <text
-          x="200"
-          y="352"
-          textAnchor="middle"
-          fontSize="19"
-          fontWeight="700"
-          fill="#ffe9a8"
-          style={{ fontFamily: 'system-ui, sans-serif' }}
-        >
-          يلا فون
-        </text>
-        <text
-          x="200"
-          y="372"
-          textAnchor="middle"
-          fontSize="9"
-          fill="#ffd9f0"
-          opacity="0.85"
-          style={{ fontFamily: 'system-ui, sans-serif' }}
-        >
-          YALLA PHONE ROYAL
-        </text>
       </g>
+
+      {/* The wordmark sits in the sky above the palace — never between the mic rows. */}
+      <text
+        x="200"
+        y="196"
+        textAnchor="middle"
+        fontSize="13"
+        fontWeight="700"
+        letterSpacing="2"
+        fill="#ffe9a8"
+        opacity="0.95"
+        style={{ fontFamily: 'system-ui, sans-serif' }}
+      >
+        يلا فون
+      </text>
+      <text
+        x="200"
+        y="210"
+        textAnchor="middle"
+        fontSize="6"
+        letterSpacing="2.4"
+        fill="#ffd9f0"
+        opacity="0.8"
+        style={{ fontFamily: 'system-ui, sans-serif' }}
+      >
+        YALLA PHONE ROYAL
+      </text>
 
       {/* Hanging lanterns */}
       {[70, 330].map((x, index) => (

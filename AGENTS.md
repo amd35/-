@@ -769,7 +769,12 @@
   billiards, betting games, room settings, room management, members, upgrade, mic switcher, families, invite,
   gift-ads switch). There is no tools strip under the bar — keep the single list, do not duplicate it.
 - Seats stay the room's real seats (`room_mics`); the reference look is CSS only: purple glass orb, white mic,
-  gold pedestal (`.seat-ring::after`) and the number pill on the orb. Two rows of five fill the same grid.
+  gold pedestal (`.seat-ring::after`) and the number pill on the orb. Two rows of five fill the same grid:
+  `.room-seats` uses `grid-auto-rows: auto`, a 6px row gap and `align-content: center` inside a `flex: 1 1 auto`
+  block, so the two rows sit tight and centred in the stage height. A free seat also carries the generic
+  `.empty` class, whose empty-state `padding: 36px` used to make every row ~58px taller than its content —
+  `.seat` resets `padding`/`gap` to keep it that way. The palace scene's wordmark sits in the sky above the
+  gate (`RoomPalaceScene`), never between the mic rows.
 - «إشعار الغرفة» is `RoomNoticeBoard` (the «يلا فون دردشة - دخل الغرفة» welcome card was removed); the rules are `rooms.rules`, one per line, written by
   management in the room settings (`POST /rooms/:id/settings { rules }`). Empty → the reference's six defaults.
 - The room picture changed in «هوية الغرفة» is `rooms.avatar_url`; every room card shows `avatarUrl ?? coverUrl`

@@ -8929,18 +8929,20 @@ table.data tr:hover td {
 .room-seats {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  /* Every row and every cell is exactly the same height: no seat sits higher
-     or lower than its neighbour, and nothing moves. */
-  grid-auto-rows: 1fr;
+  /* Two tight rows of five (1-5 above, 6-10 below). A row is only as tall as
+     its seat, so no empty band opens between the two rows. */
+  grid-auto-rows: auto;
   align-content: center;
   align-items: stretch;
-  gap: 10px 2px;
-  margin: auto 0;
-  padding: 10px 0 6px;
+  gap: 6px 2px;
+  /* The block takes the height left between the strip and the dock, and its
+     rows stay centred in it. */
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0;
+  padding: 2px 0;
   border-radius: 18px;
   background: transparent;
-  /* Seats sit a little higher on the stage (+2%). */
-  transform: translateY(calc(-18px - 2%));
 }
 
 .seat {
@@ -8949,8 +8951,12 @@ table.data tr:hover td {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  height: 100%;
+  width: 100%;
   min-width: 0;
+  /* A free seat carries the `.empty` class: neutralise the generic empty-state
+     block so a seat is only as tall as its ring and name. */
+  padding: 0;
+  gap: 0;
 }
 
 .seat-hit {
@@ -8976,8 +8982,8 @@ table.data tr:hover td {
   display: grid;
   place-items: center;
   /* The stage is wider now: the rings grow with it and fill their column. */
-  width: clamp(44px, 13.2vw, 56px);
-  height: clamp(44px, 13.2vw, 56px);
+  width: clamp(48px, 14.5vw, 62px);
+  height: clamp(48px, 14.5vw, 62px);
   border-radius: 50%;
   padding: 0;
   overflow: visible;
@@ -17473,8 +17479,8 @@ button.ad-hit {
 
 /* ---------------------------------------------------------- the mic seats */
 .room-seats {
-  gap: 14px 2px;
-  padding: 12px 0 18px;
+  gap: 6px 2px;
+  padding: 2px 0 0;
 }
 
 [data-mic-style] .seat-ring {
@@ -17525,7 +17531,7 @@ button.ad-hit {
 }
 
 .seat-name {
-  margin-top: 10px;
+  margin-top: 6px;
 }
 
 .seat.locked .seat-ring::after {
