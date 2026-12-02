@@ -56,6 +56,8 @@ import familyRoutes from './routes/families';
 import adminFamilyRoutes from './routes/adminFamilies';
 import royalRoutes from './routes/royal';
 import adminRoyalRoutes from './routes/adminRoyal';
+import loveRoutes from './routes/love';
+import adminLoveRoutes from './routes/adminLove';
 import referralRoutes from './routes/referrals';
 import friendInviteRoutes from './routes/friendInvites';
 import youtubeRoutes from './routes/youtube';
@@ -164,6 +166,8 @@ app.use('/api/ai-girls', aiGirlRoutes);
 app.use('/api/admin', adminAiPersonaRoutes);
 app.use('/api/admin', adminCompanionRoutes);
 app.use('/api/admin', adminRoyalRoutes);
+app.use('/api/love', loveRoutes);
+app.use('/api/admin', adminLoveRoutes);
 
 app.use('/uploads', express.static(UPLOAD_DIR, { maxAge: '7d', fallthrough: true }));
 // Gift artwork shipped inside the web app (web/public/gifts) — same paths work in the Android shell.

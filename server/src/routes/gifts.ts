@@ -17,6 +17,7 @@ import { awardXpSafe, getXpSettings, xpForCoins } from '../progression';
 import { getSettings } from '../settings';
 import { createWithdrawal, enabledMethods, serializeWithdrawal } from '../payouts';
 import { moveCoins, moveGold } from '../wallet';
+import { onChatGift } from '../love';
 import { HttpError, asyncHandler, iraqDateStr, isUuid, nextIraqMidnight } from '../utils';
 import { assertCapability } from '../security/service';
 
@@ -500,6 +501,12 @@ router.post(
         refId: outcome.send.id,
         xp: xpForCoins('gift', Number(outcome.send.coins), xpSettings),
       });
+      // ROYAL LOVE — a gift inside the chat counts once per gift send.
+      try {
+        await onChatGift({ conversationId, senderId: me, giftSendId: outcome.send.id });
+      } catch (error) {
+        console.error('[love] gift hearts failed', (error as Error).message);
+      }
     }
 
     const giftInfo: GiftMessageInfo = {

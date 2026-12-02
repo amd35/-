@@ -23,6 +23,7 @@ const Register = lazy(() => import('./pages/Auth').then((m) => ({ default: m.Reg
 const ForgotPassword = lazy(() => import('./pages/Auth').then((m) => ({ default: m.ForgotPassword })));
 const VerifyEmail = lazy(() => import('./pages/VerifyEmail'));
 const ChatRoom = lazy(() => import('./pages/ChatRoom'));
+const Love = lazy(() => import('./pages/Love'));
 const Calls = lazy(() => import('./pages/Calls'));
 const RandomCalls = lazy(() => import('./pages/RandomCalls'));
 const Wallet = lazy(() => import('./pages/Wallet'));
@@ -122,6 +123,14 @@ export default function App() {
           element={
             <Protected>
               <ChatRoom />
+            </Protected>
+          }
+        />
+        <Route
+          path="/love"
+          element={
+            <Protected>
+              <Love />
             </Protected>
           }
         />

@@ -3442,3 +3442,161 @@ CREATE TABLE IF NOT EXISTS ai_companion_subscriptions (
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now()
 );
+
+-- ═══════════════════════════════════════════════════════════════════════════
+-- YALLA PHONE — ROYAL LOVE (المتابعة الإجبارية + الحب المزدوج + الارتباط الملكي)
+-- Every heart is awarded by the server from a real, stored event; the pair's
+-- balance, the daily cap and the money hold all live in these tables.
+-- ═══════════════════════════════════════════════════════════════════════════
+
+-- One row: the admin's knobs for the whole system.
+CREATE TABLE IF NOT EXISTS love_settings (
+  id integer PRIMARY KEY DEFAULT 1 CHECK (id = 1),
+  enabled boolean NOT NULL DEFAULT true,
+  challenges_enabled boolean NOT NULL DEFAULT true,
+  target_hearts integer NOT NULL DEFAULT 100,
+  daily_cap integer NOT NULL DEFAULT 20,
+  hearts_message integer NOT NULL DEFAULT 2,
+  hearts_gift integer NOT NULL DEFAULT 3,
+  hearts_challenge integer NOT NULL DEFAULT 5,
+  hearts_daily integer NOT NULL DEFAULT 2,
+  relationship_price integer NOT NULL DEFAULT 10000000,
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+INSERT INTO love_settings (id) VALUES (1) ON CONFLICT (id) DO NOTHING;
+
+-- One row per couple. `user_a < user_b` keeps a single row per unordered pair.
+CREATE TABLE IF NOT EXISTS love_pairs (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_a uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  user_b uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  hearts integer NOT NULL DEFAULT 0,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  CHECK (user_a <> user_b),
+  UNIQUE (user_a, user_b)
+);
+CREATE INDEX IF NOT EXISTS love_pairs_b_idx ON love_pairs (user_b);
+
+-- Every heart movement. The unique (pair, kind, ref) key is the anti-cheat:
+-- a retried message, a replayed gift or a double claim can only count once.
+CREATE TABLE IF NOT EXISTS love_events (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  pair_id uuid NOT NULL REFERENCES love_pairs(id) ON DELETE CASCADE,
+  kind text NOT NULL,
+  ref_id text NOT NULL,
+  hearts integer NOT NULL,
+  actor_id uuid REFERENCES users(id) ON DELETE SET NULL,
+  day date NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (pair_id, kind, ref_id)
+);
+CREATE INDEX IF NOT EXISTS love_events_pair_idx ON love_events (pair_id, created_at DESC);
+
+-- Hearts earned per Baghdad day, used to enforce the admin's daily ceiling.
+CREATE TABLE IF NOT EXISTS love_daily (
+  pair_id uuid NOT NULL REFERENCES love_pairs(id) ON DELETE CASCADE,
+  day date NOT NULL,
+  hearts integer NOT NULL DEFAULT 0,
+  PRIMARY KEY (pair_id, day)
+);
+
+-- The catalog of shared daily challenges (admin managed).
+CREATE TABLE IF NOT EXISTS love_challenges (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  key text NOT NULL UNIQUE,
+  title text NOT NULL,
+  description text NOT NULL DEFAULT '',
+  kind text NOT NULL,             -- messages | gift | question | activity
+  target integer NOT NULL DEFAULT 1,
+  hearts integer NOT NULL DEFAULT 5,
+  active boolean NOT NULL DEFAULT true,
+  sort_order integer NOT NULL DEFAULT 0,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+INSERT INTO love_challenges (key, title, description, kind, target, hearts, sort_order) VALUES
+  ('messages_5', 'تبادل رسائل متبادلة', 'أرسلوا 5 رسائل متبادلة اليوم بين الطرفين.', 'messages', 5, 5, 1),
+  ('gift_1', 'هدية داخل الدردشة', 'أرسل الطرفان هدية واحدة على الأقل داخل المحادثة.', 'gift', 1, 5, 2),
+  ('question_1', 'سؤال التعارف', 'أجب أنت وشريكك عن سؤال اليوم.', 'question', 2, 5, 3),
+  ('activity_1', 'نشاط يومي مشترك', 'تفاعل الطرفان اليوم: رسالة أو مكالمة من كل طرف.', 'activity', 2, 5, 4)
+ON CONFLICT (key) DO NOTHING;
+
+-- Each partner's answer to the daily acquaintance question.
+CREATE TABLE IF NOT EXISTS love_answers (
+  pair_id uuid NOT NULL REFERENCES love_pairs(id) ON DELETE CASCADE,
+  day date NOT NULL,
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  answer text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (pair_id, day, user_id)
+);
+
+-- The relationship frames/badges the admin publishes (design, image or video).
+CREATE TABLE IF NOT EXISTS love_frames (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  name text NOT NULL UNIQUE,
+  kind text NOT NULL DEFAULT 'design',  -- design | image | video
+  design text,                          -- animated vector scene key
+  image_url text,
+  video_url text,
+  min_hearts integer NOT NULL DEFAULT 100,
+  active boolean NOT NULL DEFAULT true,
+  sort_order integer NOT NULL DEFAULT 0,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+INSERT INTO love_frames (name, kind, design, min_hearts, sort_order) VALUES
+  ('الإطار الملكي', 'design', 'royal', 100, 1),
+  ('القلب الذهبي', 'design', 'golden', 100, 2),
+  ('الحب الأبدي', 'design', 'eternal', 100, 3)
+ON CONFLICT (name) DO NOTHING;
+
+-- Active and past relationships. Two partial unique indexes stop a member from
+-- holding two active relationships at once (they can never switch partner silently).
+CREATE TABLE IF NOT EXISTS love_relationships (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  pair_id uuid NOT NULL REFERENCES love_pairs(id) ON DELETE CASCADE,
+  user_a uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  user_b uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  frame_id uuid REFERENCES love_frames(id) ON DELETE SET NULL,
+  status text NOT NULL DEFAULT 'active',   -- active | ended
+  request_id uuid,
+  started_at timestamptz NOT NULL DEFAULT now(),
+  ended_at timestamptz,
+  ended_by uuid REFERENCES users(id) ON DELETE SET NULL,
+  end_reason text,
+  CHECK (user_a <> user_b)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS love_relationships_active_a_idx
+  ON love_relationships (user_a) WHERE status = 'active';
+CREATE UNIQUE INDEX IF NOT EXISTS love_relationships_active_b_idx
+  ON love_relationships (user_b) WHERE status = 'active';
+CREATE INDEX IF NOT EXISTS love_relationships_pair_idx ON love_relationships (pair_id, started_at DESC);
+
+-- A royal proposal. The requester's coins are moved to an escrow hold when the
+-- request is created and settled only on accept (refunded on reject/cancel).
+CREATE TABLE IF NOT EXISTS love_requests (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  pair_id uuid NOT NULL REFERENCES love_pairs(id) ON DELETE CASCADE,
+  requester_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  target_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  price integer NOT NULL,
+  status text NOT NULL DEFAULT 'pending',  -- pending | accepted | rejected | cancelled
+  created_at timestamptz NOT NULL DEFAULT now(),
+  responded_at timestamptz,
+  CHECK (requester_id <> target_id)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS love_requests_pending_idx
+  ON love_requests (pair_id) WHERE status = 'pending';
+CREATE INDEX IF NOT EXISTS love_requests_target_idx ON love_requests (target_id, status);
+CREATE INDEX IF NOT EXISTS love_requests_requester_idx ON love_requests (requester_id, status);
+
+-- Full admin audit trail for every love setting, frame, challenge and account action.
+CREATE TABLE IF NOT EXISTS love_admin_logs (
+  id bigserial PRIMARY KEY,
+  admin_id uuid,
+  admin_name text,
+  action text NOT NULL,
+  detail jsonb NOT NULL DEFAULT '{}'::jsonb,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS love_admin_logs_created_idx ON love_admin_logs (created_at DESC);

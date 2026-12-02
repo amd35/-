@@ -27,6 +27,7 @@ import { CountryPicker } from '../components/CountryPicker';
 import { GenderBadge, GenderPicker } from '../components/GenderPicker';
 import { SecurityCenterSheet } from '../components/security/SecurityCenterSheet';
 import { GiftGallery } from '../components/profile/GiftGallery';
+import { RoyalLoveCard, type LoveProfileSummary } from '../components/profile/RoyalLoveCard';
 import type { UserCardData } from '../components/UserCard';
 
 interface ProfileResponse {
@@ -34,6 +35,8 @@ interface ProfileResponse {
   counts: { friends: number; followers: number; following: number; rooms?: number };
   earnings: { total: number; calls: number } | null;
   gifts?: { count: number; coins: number; sent?: number };
+  /** ROYAL LOVE — the relationship card both partners share. */
+  love?: LoveProfileSummary | null;
   isSelf: boolean;
 }
 
@@ -241,6 +244,14 @@ export function Profile() {
         />
 
         <StaffDashboardCard />
+
+        {stats?.love ? (
+          <RoyalLoveCard
+            love={stats.love}
+            me={me.user}
+            onEnded={() => void loadStats()}
+          />
+        ) : null}
 
         <div id="profile-gifts">
           <GiftGallery userId={me.user.id} />
@@ -628,9 +639,16 @@ export function UserProfile() {
 
         <section className="card stack">
           <div className="inline" style={{ gap: 8 }}>
-            <button className="btn btn-primary btn-sm grow" onClick={() => void openChat()}>
-              <Icon name="chat" size={15} /> {t('message')}
-            </button>
+            {/* ROYAL LOVE — المتابعة الإجبارية: المراسلة تظهر بعد المتابعة فقط. */}
+            {user.isFollowing ? (
+              <button className="btn btn-primary btn-sm grow" onClick={() => void openChat()}>
+                <Icon name="chat" size={15} /> {t('message')}
+              </button>
+            ) : (
+              <button className="btn btn-primary btn-sm grow" onClick={() => void toggleFollow()}>
+                <Icon name="users" size={15} /> متابعة لبدء المراسلة
+              </button>
+            )}
             <button
               className="btn btn-ghost btn-sm grow"
               onClick={() => void startCall({ id: user.id, displayName: user.displayName, avatarUrl: user.avatarUrl, gender: user.gender }, 'voice')}
@@ -644,9 +662,14 @@ export function UserProfile() {
               <Icon name="video" size={15} /> {t('videoCall')}
             </button>
           </div>
+          {!user.isFollowing ? (
+            <div className="tiny muted">
+              لا يمكن بدء محادثة جديدة قبل متابعة المستخدم — بعد المتابعة يظهر زر المراسلة.
+            </div>
+          ) : null}
           <div className="inline" style={{ gap: 8 }}>
             <button className="btn btn-outline btn-sm grow" onClick={() => void toggleFollow()}>
-              <Icon name="users" size={15} /> {user.isFollowing ? t('following') : t('follow')}
+              <Icon name="users" size={15} /> {user.isFollowing ? 'إلغاء المتابعة' : 'متابعة'}
             </button>
             <button className="btn btn-outline btn-sm grow" onClick={() => void addFriend()}>
               <Icon name="plus" size={15} /> {user.isFriend ? t('friends') : t('addFriend')}
@@ -680,6 +703,10 @@ export function UserProfile() {
               {data.earnings.calls} {t('calls')}
             </div>
           </section>
+        ) : null}
+
+        {data.love ? (
+          <RoyalLoveCard love={data.love} me={me?.user ?? null} />
         ) : null}
 
         <GiftGallery userId={user.id} />

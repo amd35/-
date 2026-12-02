@@ -13,6 +13,8 @@ import { ADMIN_BADGE_BY_RANK, AdminBubbleDecor } from '../components/AdminRoyal'
 import { LookMedia } from '../components/Cosmetics';
 import { LevelBadge, VipBadge, type VipInfo } from '../components/ProgressionBadges';
 import { GiftShop, type GiftItem, type GiftMessage } from '../components/GiftShop';
+import { DoubleLoveSheet } from '../components/love/DoubleLoveSheet';
+import type { LovePairPayload } from '../lib/love';
 
 interface Message {
   id: string;
@@ -49,7 +51,7 @@ export default function ChatRoom() {
   const navigate = useNavigate();
   const { t } = useI18n();
   const { me, refresh } = useAuth();
-  const { on, send, online } = useRealtime();
+  const { on, onCoalesced, send, online } = useRealtime();
   const { startCall } = useCall();
   const toast = useToast();
 
@@ -59,6 +61,10 @@ export default function ChatRoom() {
   const [loading, setLoading] = useState(true);
   const [peerTyping, setPeerTyping] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [loveOpen, setLoveOpen] = useState(false);
+  const [loveHearts, setLoveHearts] = useState<number | null>(null);
+  /** True when this peer is the member's active royal partner. */
+  const [lovePartner, setLovePartner] = useState(false);
   const [sending, setSending] = useState(false);
   const [giftOpen, setGiftOpen] = useState(false);
   const [recording, setRecording] = useState(false);
@@ -320,6 +326,21 @@ export default function ChatRoom() {
     }
   };
 
+  // ROYAL LOVE — the couple's counter sits in the header and follows the socket,
+  // so both partners see the same number the moment the server moves it.
+  useEffect(() => {
+    if (!peer?.id) return;
+    const read = () =>
+      api<LovePairPayload>(`/love/pair/${peer.id}`)
+        .then((payload) => {
+          setLoveHearts(payload.hearts);
+          setLovePartner(payload.relationship?.partner.id === peer.id);
+        })
+        .catch(() => setLoveHearts(null));
+    void read();
+    return onCoalesced('love:update', () => void read(), 900);
+  }, [peer?.id, onCoalesced]);
+
   const isOnline = peer ? online.has(peer.id) || peer.online : false;
 
   return (
@@ -336,6 +357,7 @@ export default function ChatRoom() {
             <VipBadge vip={peer?.vip} size={13} />
             <span>{peer?.displayName ?? t('loading')}</span>
             {peer?.isSupport ? <span className="official-badge">{t('officialBadge')}</span> : null}
+            {lovePartner ? <span className="rl-badge">❤️ ROYAL LOVE</span> : null}
           </div>
           <div className="row-sub">
             {peerTyping ? '…' : isOnline ? t('onlineNow') : t('offline')}
@@ -343,6 +365,14 @@ export default function ChatRoom() {
         </div>
         {!peer?.isSupport ? (
           <>
+            <button
+              className={`rl-chat-btn ${loveHearts === 100 ? 'full' : ''}`}
+              onClick={() => setLoveOpen(true)}
+              aria-label="الحب المزدوج"
+            >
+              <Icon name="heart" size={13} />
+              <b>{loveHearts ?? 0}</b>
+            </button>
             <button
               className="icon-btn"
               onClick={() => callPeer('voice')}
@@ -590,6 +620,12 @@ export default function ChatRoom() {
           )}
         </div>
       </Sheet>
+
+      <DoubleLoveSheet
+        open={loveOpen}
+        onClose={() => setLoveOpen(false)}
+        peer={peer ? { id: peer.id, displayName: peer.displayName, avatarUrl: peer.avatarUrl } : null}
+      />
     </div>
   );
 }

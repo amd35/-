@@ -15,6 +15,7 @@ import {
   toPublicUser,
   vipJoins,
 } from '../serializers';
+import { loveProfileSummary } from '../love';
 import { HttpError, asyncHandler, intParam, isUuid } from '../utils';
 
 const router = Router();
@@ -314,6 +315,8 @@ router.get(
        LIMIT 40`,
       [row.id]
     );
+    // ROYAL LOVE — the relationship card is part of both partners' profiles.
+    const love = await loveProfileSummary(row.id, me);
     res.json({
       user: decorate(row),
       counts: {
@@ -339,6 +342,7 @@ router.get(
         imageUrl: frame.image_url,
         rarity: frame.rarity,
       })),
+      love,
       isSelf,
     });
   })

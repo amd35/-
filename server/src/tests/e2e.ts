@@ -414,6 +414,14 @@ async function main(): Promise<void> {
     await call(`/calls/${first.data.callId}/end`, { method: 'POST', token: alice.token });
 
     section('Chat: send, receive, read receipt');
+    // ROYAL LOVE: a conversation needs a follow first (المتابعة الإجبارية).
+    const gatedChat = await call('/chat/conversations', {
+      method: 'POST',
+      token: bob.token,
+      body: { userId: alice.id },
+    });
+    ok(gatedChat.status === 403, 'chat requires a follow first', gatedChat.data);
+    await call(`/users/${bob.id}/follow`, { method: 'POST', token: alice.token });
     const conversation = await call('/chat/conversations', {
       method: 'POST',
       token: alice.token,

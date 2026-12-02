@@ -24,6 +24,7 @@ import {
   registerSupportConversation,
   supportUserId,
 } from '../support';
+import { onChatMessage } from '../love';
 import { HttpError, asyncHandler, intParam, isUuid } from '../utils';
 import {
   assertCapability,
@@ -127,11 +128,26 @@ router.post(
     const peerId = String(req.body?.userId || '');
     if (!peerId || peerId === me) throw new HttpError(400, 'Invalid user', 'invalid_target');
 
-    const peer = await one<{ id: string; is_banned: boolean }>(
-      'SELECT id, is_banned FROM users WHERE id = $1',
+    const peer = await one<{ id: string; is_banned: boolean; is_bot: boolean; is_support: boolean }>(
+      'SELECT id, is_banned, is_bot, is_support FROM users WHERE id = $1',
       [peerId]
     );
     if (!peer || peer.is_banned) throw new HttpError(404, 'User not found', 'user_not_found');
+
+    // ROYAL LOVE — المتابعة الإجبارية: a new conversation starts only after the
+    // caller follows the other member (the support desk and the companion are exempt).
+    if (!peer.is_support && !peer.is_bot) {
+      const follows = await one(
+        'SELECT 1 FROM follows WHERE follower_id = $1 AND following_id = $2',
+        [me, peerId]
+      );
+      if (!follows) {
+        throw new HttpError(403, 'يجب متابعة المستخدم أولاً لبدء المحادثة', 'follow_required', {
+          requiresFollow: true,
+          userId: peerId,
+        });
+      }
+    }
     const blocked = await one(
       `SELECT 1 FROM blocked_users
        WHERE (user_id = $1 AND blocked_id = $2) OR (user_id = $2 AND blocked_id = $1)`,
@@ -244,8 +260,11 @@ router.post(
     const conversationId = req.params.id;
     await assertMember(conversationId, me);
 
-    const peer = await one<{ user_id: string }>(
-      'SELECT user_id FROM conversation_members WHERE conversation_id = $1 AND user_id <> $2 LIMIT 1',
+    const peer = await one<{ user_id: string; is_bot: boolean; is_support: boolean }>(
+      `SELECT cm.user_id, u.is_bot, u.is_support
+       FROM conversation_members cm
+       JOIN users u ON u.id = cm.user_id
+       WHERE cm.conversation_id = $1 AND cm.user_id <> $2 LIMIT 1`,
       [conversationId, me]
     );
     if (peer) {
@@ -255,6 +274,31 @@ router.post(
         [me, peer.user_id]
       );
       if (blocked) throw new HttpError(403, 'You cannot message this user', 'blocked');
+
+      // ROYAL LOVE — the follow requirement cannot be bypassed through a direct
+      // link or a notification: one of the two must follow the other to talk.
+      if (!peer.is_support && !peer.is_bot) {
+        const linked = await one(
+          `SELECT 1 FROM follows
+           WHERE (follower_id = $1 AND following_id = $2)
+              OR (follower_id = $2 AND following_id = $1)
+           LIMIT 1`,
+          [me, peer.user_id]
+        );
+        if (!linked) {
+          const mine = await one<{ is_admin: boolean }>('SELECT is_admin FROM users WHERE id = $1', [
+            me,
+          ]);
+          if (!mine?.is_admin) {
+            throw new HttpError(
+              403,
+              'يجب متابعة المستخدم أولاً لإرسال الرسائل',
+              'follow_required',
+              { requiresFollow: true, userId: peer.user_id }
+            );
+          }
+        }
+      }
     }
 
     const body = String(req.body?.body || '').slice(0, 4000);
@@ -314,6 +358,22 @@ router.post(
       ]);
       return rows[0];
     });
+
+    // ROYAL LOVE — a real reply earns the couple's hearts, decided by the server
+    // from the stored messages only. A love failure never blocks the chat.
+    if (type !== 'gift') {
+      try {
+        await onChatMessage({
+          conversationId,
+          senderId: me,
+          messageId: message.id,
+          body,
+          type,
+        });
+      } catch (error) {
+        console.error('[love] message hearts failed', (error as Error).message);
+      }
+    }
 
     // The recipient is online, so the message is delivered the moment it is sent.
     let deliveredAt: string | null = null;
