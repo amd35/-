@@ -33,6 +33,7 @@ import { YouTubeIcon } from '../components/youtube/YouTubeIcon';
 import { RoomYouTubeStage, type RoomWatch } from '../components/room/RoomYouTubeStage';
 import { RoomToolsSheet, type RoomTool } from '../components/room/RoomTopTools';
 import { RoomPeopleStrip } from '../components/room/RoomPeopleStrip';
+import { RoomLiveChat } from '../components/room/RoomLiveChat';
 import { RoomPeopleSheet } from '../components/room/RoomPeopleSheet';
 import { RoomMuteDialog } from '../components/room/RoomMuteDialog';
 import { RoomNoticeBoard } from '../components/room/RoomNoticeBoard';
@@ -1221,7 +1222,7 @@ export default function Room() {
             onMore={() => setToolsOpen(true)}
             onInvite={() => setPanel('invite')}
             onPower={() => setLeaveAsk(true)}
-            rankLabel={`ترتيب ${room.level}`}
+            rankLabel={room.rank ? `ترتيب ${room.rank}` : 'ترتيب +100'}
             saveButton={
               <button
                 type="button"
@@ -1255,6 +1256,8 @@ export default function Room() {
             onOpenEye={() => setPeopleOpen(true)}
             onOpenUser={setProfileUserId}
           />
+
+          <RoomLiveChat messages={messages} onOpen={() => setPanel('chat')} />
 
           {announcement && !giftBarsOff ? (
             <RoomGiftAnnouncement

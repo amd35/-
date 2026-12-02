@@ -276,18 +276,20 @@ export async function roomOwner(ownerId: string | null) {
 export async function getRoomDetail(roomId: string, meId: string) {
   const room = await one<RoomRow>('SELECT * FROM rooms WHERE id = $1', [roomId]);
   if (!room || !room.is_active) throw new HttpError(404, 'Room not found', 'room_not_found');
-  const [mics, owner, access, roles, frames, capacity, like, member, staff, save] = await Promise.all([
-    roomMics(roomId, meId),
-    roomOwner(room.owner_id),
-    roomAccess(roomId, meId, room.owner_id),
-    roomRoles(roomId),
-    activeRoomFrames(roomId),
-    roomCapacity(roomId),
-    roomLikeState(roomId, meId),
-    isRoomMember(roomId, meId),
-    roomStaff(roomId),
-    roomSaveState(roomId, meId),
-  ]);
+  const [mics, owner, access, roles, frames, capacity, like, member, staff, save, rank] =
+    await Promise.all([
+      roomMics(roomId, meId),
+      roomOwner(room.owner_id),
+      roomAccess(roomId, meId, room.owner_id),
+      roomRoles(roomId),
+      activeRoomFrames(roomId),
+      roomCapacity(roomId),
+      roomLikeState(roomId, meId),
+      isRoomMember(roomId, meId),
+      roomStaff(roomId),
+      roomSaveState(roomId, meId),
+      roomRank(roomId),
+    ]);
   // The room's latest gift keeps the fixed announcement bar filled for everyone
   // who walks in, not only for the people who were there when it was sent.
   const lastGift = await one<{
@@ -346,7 +348,32 @@ export async function getRoomDetail(roomId: string, meId: string) {
     ...like,
     ...save,
     member,
+    rank,
   };
+}
+
+/**
+ * The room's real position on the public room board (التصنيفات والترتيب) — the same
+ * all-time order `roomLeaderboard('all', 'active')` uses: room XP, then members,
+ * then likes. `null` when the room is outside the board's top 100.
+ */
+export async function roomRank(roomId: string): Promise<number | null> {
+  const rows = await q<{ rank: string }>(
+    `WITH board AS (
+       SELECT r.id,
+              (SELECT count(*)::int FROM room_members m WHERE m.room_id = r.id) AS members,
+              (SELECT count(*)::int FROM room_likes l WHERE l.room_id = r.id) AS likes,
+              COALESCE((SELECT sum(e.xp)::int FROM room_xp_events e WHERE e.room_id = r.id), 0) AS period_xp
+         FROM rooms r
+        WHERE r.is_active = true
+     ), ranked AS (
+       SELECT id, ROW_NUMBER() OVER (ORDER BY period_xp DESC, members DESC, likes DESC) AS rank
+         FROM board
+     )
+     SELECT rank FROM ranked WHERE id = $1`,
+    [roomId]
+  );
+  return rows.length ? Number(rows[0].rank) : null;
 }
 
 export interface RoomRoleEntry {

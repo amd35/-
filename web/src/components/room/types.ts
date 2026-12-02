@@ -137,6 +137,8 @@ export interface RoomData {
   levelXpNext: number | null;
   /** Mic seats the level opens (5 → 10 → 15). */
   micSlots: number;
+  /** Real position on the public room board (1 = highest activity); null outside the top 100. */
+  rank: number | null;
   owner: SeatUser | null;
   role: 'owner' | 'admin' | 'supervisor' | 'member';
   canManage: boolean;
