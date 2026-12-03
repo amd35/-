@@ -3733,24 +3733,49 @@ ON CONFLICT (key) DO NOTHING;
 -- is granted to (directly or through an active rank). Each opens «لوحة الطاقم».
 INSERT INTO profile_functions (key, name_ar, name_en, icon, url, permission, kind, sort_order)
 SELECT * FROM (VALUES
-  ('admin_rooms', 'إدارة الغرف', 'Manage rooms', 'mic', '/staff', 'manage_rooms', 'admin', 200),
-  ('admin_users', 'إدارة المستخدمين', 'Manage users', 'users', '/staff', 'manage_users', 'admin', 210),
-  ('admin_staff', 'إدارة المشرفين', 'Manage staff', 'shield', '/staff', 'manage_staff', 'admin', 220),
-  ('admin_agents', 'إدارة الوكالات', 'Manage agencies', 'users', '/staff', 'manage_agents', 'admin', 230),
-  ('admin_gifts', 'إدارة الهدايا', 'Manage gifts', 'gift', '/staff', 'manage_gifts', 'admin', 240),
-  ('admin_store', 'إدارة المتجر', 'Manage store', 'card', '/staff', 'manage_store', 'admin', 250),
-  ('admin_cards', 'إدارة الكروت والإطارات', 'Manage cards & frames', 'sparkle', '/staff', 'manage_cards', 'admin', 260),
-  ('admin_vip', 'إدارة VIP', 'Manage VIP', 'star', '/staff', 'manage_vip', 'admin', 270),
-  ('admin_events', 'إدارة الفعاليات', 'Manage events', 'play', '/staff', 'manage_events', 'admin', 280),
-  ('admin_recharge', 'إدارة الشحن', 'Manage recharge', 'card', '/staff', 'manage_recharge', 'admin', 290),
-  ('admin_music', 'إدارة الموسيقى', 'Manage music', 'play', '/staff', 'manage_music', 'admin', 300),
-  ('admin_games', 'إدارة الألعاب', 'Manage games', 'game', '/staff', 'manage_games', 'admin', 310),
-  ('admin_calls', 'إدارة المكالمات', 'Manage calls', 'phone', '/staff', 'manage_calls', 'admin', 320),
-  ('admin_chat', 'إدارة الدردشة', 'Manage chat', 'chat', '/staff', 'manage_chat', 'admin', 330),
-  ('admin_security', 'الحماية والاعتراضات', 'Safety & appeals', 'shield', '/staff', 'manage_security', 'admin', 340),
-  ('admin_reports', 'الإحصائيات والتقارير', 'Stats & reports', 'chart', '/staff', 'view_reports', 'admin', 350)
+  ('admin_rooms', 'إدارة الغرف', 'Manage rooms', 'mic', '/admin?tab=rooms', 'manage_rooms', 'admin', 200),
+  ('admin_users', 'إدارة المستخدمين', 'Manage users', 'users', '/admin?tab=users', 'manage_users', 'admin', 210),
+  ('admin_staff', 'إدارة المشرفين', 'Manage staff', 'userCheck', '/admin?tab=ranks', 'manage_staff', 'admin', 220),
+  ('admin_agents', 'إدارة الوكالات', 'Manage agencies', 'briefcase', '/admin?tab=agents', 'manage_agents', 'admin', 230),
+  ('admin_gifts', 'إدارة الهدايا', 'Manage gifts', 'gift', '/admin?tab=gift-store', 'manage_gifts', 'admin', 240),
+  ('admin_store', 'إدارة المتجر', 'Manage store', 'shoppingBag', '/admin?tab=room-ads', 'manage_store', 'admin', 250),
+  ('admin_cards', 'إدارة الكروت والإطارات', 'Manage cards & frames', 'frame', '/admin?tab=frames', 'manage_cards', 'admin', 260),
+  ('admin_vip', 'إدارة VIP', 'Manage VIP', 'crown', '/admin?tab=levels-vip', 'manage_vip', 'admin', 270),
+  ('admin_events', 'إدارة الفعاليات', 'Manage events', 'calendar', '/admin?tab=activities', 'manage_events', 'admin', 280),
+  ('admin_recharge', 'إدارة الشحن', 'Manage recharge', 'wallet', '/admin?tab=orders', 'manage_recharge', 'admin', 290),
+  ('admin_music', 'إدارة الموسيقى', 'Manage music', 'music', '/admin?tab=music', 'manage_music', 'admin', 300),
+  ('admin_games', 'إدارة الألعاب', 'Manage games', 'game', '/admin?tab=ludo', 'manage_games', 'admin', 310),
+  ('admin_calls', 'إدارة المكالمات', 'Manage calls', 'phone', '/admin?tab=calls', 'manage_calls', 'admin', 320),
+  ('admin_chat', 'إدارة الدردشة', 'Manage chat', 'chat', '/admin?tab=reports', 'manage_chat', 'admin', 330),
+  ('admin_security', 'الحماية والاعتراضات', 'Safety & appeals', 'shieldCheck', '/admin?tab=ai-security', 'manage_security', 'admin', 340),
+  ('admin_reports', 'الإحصائيات والتقارير', 'Stats & reports', 'chart', '/admin?tab=overview', 'view_reports', 'admin', 350)
 ) AS seed(key, name_ar, name_en, icon, url, permission, kind, sort_order)
 ON CONFLICT (key) DO NOTHING;
+
+-- Every administrative tile used to open the same generic staff panel. Each one now
+-- opens its own section of the admin panel (`/admin?tab=…`). Only rows still on the
+-- old default are rewritten, so a URL an admin typed by hand is never overwritten.
+UPDATE profile_functions AS f
+   SET url = v.url, updated_at = now()
+  FROM (VALUES
+    ('admin_rooms', '/admin?tab=rooms'),
+    ('admin_users', '/admin?tab=users'),
+    ('admin_staff', '/admin?tab=ranks'),
+    ('admin_agents', '/admin?tab=agents'),
+    ('admin_gifts', '/admin?tab=gift-store'),
+    ('admin_store', '/admin?tab=room-ads'),
+    ('admin_cards', '/admin?tab=frames'),
+    ('admin_vip', '/admin?tab=levels-vip'),
+    ('admin_events', '/admin?tab=activities'),
+    ('admin_recharge', '/admin?tab=orders'),
+    ('admin_music', '/admin?tab=music'),
+    ('admin_games', '/admin?tab=ludo'),
+    ('admin_calls', '/admin?tab=calls'),
+    ('admin_chat', '/admin?tab=reports'),
+    ('admin_security', '/admin?tab=ai-security'),
+    ('admin_reports', '/admin?tab=overview')
+  ) AS v(key, url)
+ WHERE f.key = v.key AND f.url = '/staff';
 
 -- Per-user grants, independent of a rank. The server re-checks every one.
 CREATE TABLE IF NOT EXISTS user_permissions (

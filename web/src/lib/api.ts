@@ -104,7 +104,10 @@ export async function api<T = unknown>(path: string, options: RequestOptions = {
 
 async function request<T>(path: string, options: RequestOptions): Promise<T> {
   const headers: Record<string, string> = {};
-  const token = options.admin ? getAdminToken() : getToken();
+  // An app account flagged as admin (users.is_admin) manages everything with its own
+  // session — the server accepts that token on /api/admin/* too, so the panel opens
+  // from inside the app without a second login.
+  const token = options.admin ? getAdminToken() || getToken() : getToken();
   if (token) headers.authorization = `Bearer ${token}`;
   let body: BodyInit | undefined;
   if (options.form) {

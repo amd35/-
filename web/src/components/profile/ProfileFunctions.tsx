@@ -19,6 +19,32 @@ export interface ProfileFunction {
   kind: string;
 }
 
+/**
+ * One real icon per administrative tile. The admin sections were all rendered with
+ * the same generic shield before, so the grid was unreadable; this map gives every
+ * section its own shape while the row's stored `icon` stays the fallback for tiles
+ * the admin creates later.
+ */
+const ADMIN_TILE_ICONS: Record<string, string> = {
+  admin_rooms: 'mic',
+  admin_users: 'users',
+  admin_staff: 'userCheck',
+  admin_agents: 'briefcase',
+  admin_gifts: 'gift',
+  admin_store: 'shoppingBag',
+  admin_cards: 'frame',
+  admin_vip: 'crown',
+  admin_events: 'calendar',
+  admin_recharge: 'wallet',
+  admin_music: 'music',
+  admin_games: 'game',
+  admin_calls: 'phone',
+  admin_chat: 'chat',
+  admin_security: 'shieldCheck',
+  admin_reports: 'chart',
+  admin_catalogs: 'layers',
+};
+
 /** The built-in tiles that ship their own glossy artwork. */
 const ART_KEYS = [
   'agency_center',
@@ -236,9 +262,8 @@ export function ProfileFunctions({
             {ART_KEYS.includes(item.key) ? (
               <FunctionArt tileKey={item.key} />
             ) : (
-              <Icon name={item.icon} size={22} />
+              <Icon name={ADMIN_TILE_ICONS[item.key] ?? item.icon} size={22} />
             )}
-            {item.kind === 'admin' ? <Icon name="shield" size={12} className="rpv2-fn-shield" /> : null}
           </span>
           <span className="rpv2-fn-label">{item.nameAr || item.nameEn}</span>
         </button>

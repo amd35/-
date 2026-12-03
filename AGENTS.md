@@ -947,3 +947,21 @@ Administrators rearrange a room's mic seats permanently, without touching the pe
   `/api/admin/users/:id/permissions` (GET/POST/DELETE), `/api/admin/permission-grants`,
   `/api/admin/profile-functions` (GET/POST/PATCH/DELETE) — all behind `requireAdmin()`, writes
   `superadmin` only. Built-in tiles are hidden, never deleted, so the reference grid can be restored.
+- **Administrative tiles open their own section, not one shared page.** Every `kind = 'admin'` row's `url`
+  is `/admin?tab=<tab>`: rooms · users · ranks · agents · gift-store · room-ads · frames · levels-vip ·
+  activities · orders · music · ludo · calls · reports · ai-security · overview. `schema.sql` seeds those
+  URLs and a guarded `UPDATE … WHERE url = '/staff'` migrates existing rows, so a URL an admin typed by
+  hand is never overwritten. `Admin.tsx` reads the tab from `?tab=`, keeps the address bar in sync (browser
+  back works) and shows «اللوحة المركزية» in the head for every section.
+- **Icons.** `ADMIN_TILE_ICONS` in `ProfileFunctions.tsx` maps each administrative key to its own
+  Lucide-style icon (`userCheck`, `briefcase`, `shoppingBag`, `crown`, `calendar`, `wallet`, `music`,
+  `shieldCheck`, `layers` were added to the `Icon` registry); the old generic blue shield badge is gone and
+  admin tiles carry a gold ring instead. Names and order of the tiles are unchanged.
+- **The panel opens from inside the app.** `api({ admin: true })` uses the admin token when there is one and
+  otherwise the signed-in user's token; `currentAdmin()` already accepts an `is_admin` account, so
+  `Admin.tsx` checks `/auth/me` → `user.isAdmin` and renders the panel without a second login (leaving it
+  returns to the app instead of signing the member out).
+- «إدارة الموسيقى 🎵» is a real read-only section: `GET /api/admin/music` (`server/src/routes/adminMusic.ts`)
+  returns every room with a saved library (`room_music_tracks`) with its track count and current track, the
+  300 newest tracks and the totals; `web/src/components/admin/MusicTab.tsx` renders them with loading and
+  empty states. Playing and deleting a track stays with the room's own management.

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { api, getAdminToken, setAdminToken } from '../lib/api';
 import { Icon, useToast } from '../lib/ui';
 import { adminError } from '../components/admin/shared';
@@ -30,6 +30,7 @@ import ReportsTab from '../components/admin/ReportsTab';
 import BroadcastTab from '../components/admin/BroadcastTab';
 import SecurityTab from '../components/admin/SecurityTab';
 import RoomsTab from '../components/admin/RoomsTab';
+import MusicTab from '../components/admin/MusicTab';
 import RoomUpgradesTab from '../components/admin/RoomUpgradesTab';
 import RoomCupTab from '../components/admin/RoomCupTab';
 import RoomFramesTab from '../components/admin/RoomFramesTab';
@@ -76,6 +77,7 @@ const TABS = [
   { id: 'love', label: 'ROYAL LOVE ❤️', icon: 'heart' },
   { id: 'families', label: 'العائلات وألعاب الرهن 👑', icon: 'users' },
   { id: 'rooms', label: 'غرف الدردشة والمايكات', icon: 'mic' },
+  { id: 'music', label: 'إدارة الموسيقى 🎵', icon: 'music' },
   { id: 'room-upgrades', label: 'متجر ترقيات الغرف', icon: 'package' },
   { id: 'game', label: 'لعبة أم الحجار', icon: 'play' },
   { id: 'ludo', label: 'لعبة لودو 🎲', icon: 'game' },
@@ -158,8 +160,19 @@ function AdminLogin({ onDone }: { onDone: (token: string) => void }) {
 
 export default function Admin() {
   const [token, setTokenState] = useState<string | null>(getAdminToken());
-  const [tab, setTab] = useState<TabId>('hub');
+  const [params, setParams] = useSearchParams();
+  const navigate = useNavigate();
+  const initialTab = params.get('tab');
+  const [tab, setTab] = useState<TabId>(
+    TABS.some((item) => item.id === initialTab) ? (initialTab as TabId) : 'hub'
+  );
   const [nonce, setNonce] = useState(0);
+  /**
+   * An app account flagged as admin (users.is_admin) has no separate admin token:
+   * every /api/admin/* route already accepts its own session, so a section opened
+   * from the app lands on the real panel instead of a second login form.
+   */
+  const [inAppAdmin, setInAppAdmin] = useState<boolean | null>(null);
 
   useEffect(() => {
     const endSession = () => setTokenState(null);
@@ -167,7 +180,47 @@ export default function Admin() {
     return () => window.removeEventListener('connect:admin-session-ended', endSession);
   }, []);
 
-  if (!token) {
+  useEffect(() => {
+    if (token) {
+      setInAppAdmin(null);
+      return;
+    }
+    let alive = true;
+    api<{ user?: { isAdmin?: boolean } }>('/auth/me')
+      .then((me) => {
+        if (alive) setInAppAdmin(Boolean(me?.user?.isAdmin));
+      })
+      .catch(() => {
+        if (alive) setInAppAdmin(false);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [token]);
+
+  /** Keeps the address bar on the open section, so every section has its own URL. */
+  const openTab = (next: TabId) => {
+    setTab(next);
+    setParams(next === 'hub' ? {} : { tab: next }, { replace: true });
+  };
+
+  // A deep link opened while the panel is already mounted (another tile, the browser's
+  // back button) switches the section instead of leaving the old one on screen.
+  const paramTab = params.get('tab');
+  useEffect(() => {
+    const next = TABS.some((item) => item.id === paramTab) ? (paramTab as TabId) : 'hub';
+    setTab((current) => (current === next ? current : next));
+  }, [paramTab]);
+
+  if (!token && inAppAdmin === null) {
+    return (
+      <div className="admin-login" dir="rtl">
+        <span className="spinner" />
+      </div>
+    );
+  }
+
+  if (!token && !inAppAdmin) {
     return (
       <AdminLogin
         onDone={(next) => {
@@ -194,7 +247,7 @@ export default function Admin() {
           <button
             key={item.id}
             className={`admin-nav-item ${tab === item.id ? 'active' : ''}`}
-            onClick={() => setTab(item.id)}
+            onClick={() => openTab(item.id)}
           >
             <Icon name={item.icon} size={17} />
             {item.label}
@@ -208,18 +261,28 @@ export default function Admin() {
           <button
             className="admin-nav-item"
             onClick={() => {
-              setAdminToken(null);
-              setTokenState(null);
+              if (token) {
+                setAdminToken(null);
+                setTokenState(null);
+                return;
+              }
+              // In-app admin: leaving the panel must not sign the member out of the app.
+              navigate('/');
             }}
           >
             <Icon name="logout" size={17} />
-            تسجيل الخروج
+            {token ? 'تسجيل الخروج' : 'العودة للتطبيق'}
           </button>
         </div>
       </aside>
 
       <main className="admin-main" key={`${tab}-${nonce}`}>
         <div className="admin-head">
+          {tab !== 'hub' ? (
+            <button type="button" className="btn btn-ghost btn-sm" onClick={() => openTab('hub')}>
+              <Icon name="arrowRight" size={15} /> اللوحة المركزية
+            </button>
+          ) : null}
           <h1>{TABS.find((item) => item.id === tab)?.label}</h1>
           <div className="spacer" />
           <span className="pill">
@@ -259,6 +322,7 @@ export default function Admin() {
         {tab === 'love' ? <LoveTab /> : null}
         {tab === 'families' ? <FamiliesTab /> : null}
         {tab === 'rooms' ? <RoomsTab /> : null}
+        {tab === 'music' ? <MusicTab /> : null}
         {tab === 'room-upgrades' ? <RoomUpgradesTab /> : null}
         {tab === 'game' ? <GameTab /> : null}
         {tab === 'ludo' ? <LudoTab /> : null}
