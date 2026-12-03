@@ -81,6 +81,7 @@ const CATEGORY_BY_TYPE: Record<string, PushCategory> = {
   admin_broadcast: 'admin',
   staff_message: 'admin',
   support_reply: 'admin',
+  support_message: 'admin',
   support_status: 'admin',
   support_broadcast: 'admin',
 };

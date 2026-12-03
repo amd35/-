@@ -1043,3 +1043,26 @@ Administrators rearrange a room's mic seats permanently, without touching the pe
   provider (JWT, icon/channel/route in the message, invalid-token deactivation, dedupe, campaign
   counters, in-app row); preview at 400px (admin tab renders and sends, prefs sheet persists to
   the server). Real delivery to a phone is **not** verified without the Firebase keys and APK.
+
+## «الدعم الفني» — the support desk account and its team
+- `ensureSupportUser()` (`server/src/support.ts`) seeds the real `users` row flagged `is_support`
+  (`username = '000002'`, «الدعم الفني»). It is **not** part of the member directory and has no
+  profile page; the only way to reach it is its chat.
+- `ensureSupportThread(userId)` seeds that member's direct conversation with the desk (plus the
+  welcome note) and `GET /api/chat/conversations` calls it, so «الدعم الفني» sits first in every
+  member's chat list (`ORDER BY peer.is_support DESC`) from their first launch. No `support_tickets`
+  row is written by the seeding — the ticket is opened by the first real message
+  (`noteUserSupportMessage` inserts it `ON CONFLICT (user_id) DO NOTHING`).
+- **Control is only the `support_tickets` permission** (a rank permission or a direct
+  `user_permissions` grant; `users.is_admin` = `*`): the staff panel (`/staff` → tickets) and the
+  admin panel answer through `sendSupportReply`, and every route re-checks it server-side.
+- **Every support-team account gets the message.** `supportTeamIds()` resolves the administration,
+  active ranks whose `permissions` carry `support_tickets` (or `*`) and direct grants;
+  `noteUserSupportMessage` then emits `support:message` and writes a `support_message` notification
+  (title «رسالة دعم جديدة», body `<sender>: <text>`, `data.link = '/staff'`) to each of them, so the
+  phone push (`support_message` → `admin` category) reaches them even with the app closed.
+- Verified against the running API with two throwaway accounts: a brand-new account sees the desk
+  first in `/chat/conversations`, its message opens the ticket, an account holding
+  `support_tickets` receives the `support_message` notification (sender name + text, link `/staff`),
+  both accounts deleted and the leftover conversation/messages removed afterwards. Preview at 400px:
+  the «الدعم الفني» row with the «رسمي» badge sits first in the chat list.

@@ -41,6 +41,7 @@ const ICON_BY_TYPE: Record<string, string> = {
   withdrawal_approved: 'check',
   withdrawal_rejected: 'alert',
   support_reply: 'chat',
+  support_message: 'chat',
   support_status: 'shield',
   support_broadcast: 'bell',
 };

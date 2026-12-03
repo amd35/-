@@ -24,6 +24,7 @@ import {
 } from '../roomInvites';
 import { awardXpSafe, getXpSettings } from '../progression';
 import {
+  ensureSupportThread,
   markSupportReadByUser,
   noteUserSupportMessage,
   registerSupportConversation,
@@ -64,6 +65,8 @@ router.get(
   asyncHandler(async (req, res) => {
     const me = reqUser(req).id;
     await ensureBotConversation(me);
+    // «الدعم الفني» is part of every member's chat list from the first launch.
+    await ensureSupportThread(me);
     const rows = await q(
       `SELECT c.id, c.last_message_at,
               peer.id AS peer_id, peer.username AS peer_username, peer.display_name AS peer_name,

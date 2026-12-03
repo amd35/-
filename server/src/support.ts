@@ -140,6 +140,39 @@ export async function ensureSupportTicket(userId: string): Promise<SupportTicket
   return { ticketId: ticket, conversationId, supportId, status: 'open' };
 }
 
+/**
+ * The member's permanent chat with the support desk, created once with the welcome
+ * note. It is seeded for every account so «الدعم الفني» is visible in their chat list;
+ * the ticket row itself is only opened when they really write.
+ */
+export async function ensureSupportThread(userId: string): Promise<string> {
+  const supportId = await ensureSupportUser();
+  const existing = await one<{ id: string }>(
+    `SELECT c.id FROM conversations c
+     JOIN conversation_members a ON a.conversation_id = c.id AND a.user_id = $1
+     JOIN conversation_members b ON b.conversation_id = c.id AND b.user_id = $2
+     WHERE c.type = 'direct' LIMIT 1`,
+    [userId, supportId]
+  );
+  if (existing) return existing.id;
+  return tx(async (c) => {
+    const { rows } = await c.query<{ id: string }>(
+      `INSERT INTO conversations (type, last_message_at) VALUES ('direct', now()) RETURNING id`
+    );
+    const id = rows[0].id;
+    await c.query(
+      'INSERT INTO conversation_members (conversation_id, user_id) VALUES ($1, $2), ($1, $3)',
+      [id, userId, supportId]
+    );
+    await c.query('INSERT INTO messages (conversation_id, sender_id, body) VALUES ($1, $2, $3)', [
+      id,
+      supportId,
+      WELCOME,
+    ]);
+    return id;
+  });
+}
+
 /** Links an already-created direct conversation with support to a ticket row. */
 export async function registerSupportConversation(userId: string, conversationId: string): Promise<void> {
   await q(
@@ -162,8 +195,31 @@ export async function logSupportEvent(
 }
 
 /**
- * Called when a user writes into their support thread: bumps the admin unread
- * counter, reopens a closed ticket, and pings connected admin panels.
+ * Every account that may answer the support desk: the administration, the ranks
+ * holding `support_tickets` and the accounts granted it directly. That permission
+ * is the only thing that gives control over the support account.
+ */
+export async function supportTeamIds(): Promise<string[]> {
+  const rows = await q<{ id: string }>(
+    `SELECT DISTINCT u.id
+       FROM users u
+       LEFT JOIN user_ranks ur ON ur.user_id = u.id AND ur.is_active
+            AND (ur.expires_at IS NULL OR ur.expires_at > now())
+       LEFT JOIN ranks r ON r.key = ur.rank_key AND r.is_active = true
+       LEFT JOIN user_permissions p ON p.user_id = u.id AND p.permission = 'support_tickets'
+      WHERE u.is_banned = false AND u.is_bot = false AND u.is_support = false
+        AND (u.is_admin = true
+             OR r.permissions ? 'support_tickets'
+             OR r.permissions ? '*'
+             OR p.permission = 'support_tickets')`
+  );
+  return rows.map((row) => row.id);
+}
+
+/**
+ * Called when a user writes into their support thread: opens the ticket if the
+ * seeded thread had none, bumps the admin unread counter, reopens a closed ticket,
+ * pings the admin panels and delivers the message to every support-team account.
  */
 export async function noteUserSupportMessage(input: {
   conversationId: string;
@@ -171,11 +227,23 @@ export async function noteUserSupportMessage(input: {
   body: string;
   type: string;
 }): Promise<void> {
-  const ticket = await one<{ id: string; status: string }>(
+  let ticket = await one<{ id: string; status: string }>(
     'SELECT id, status FROM support_tickets WHERE conversation_id = $1',
     [input.conversationId]
   );
-  if (!ticket) return;
+  if (!ticket) {
+    await q(
+      `INSERT INTO support_tickets (user_id, conversation_id) VALUES ($1, $2)
+       ON CONFLICT (user_id) DO NOTHING`,
+      [input.userId, input.conversationId]
+    );
+    ticket = await one<{ id: string; status: string }>(
+      'SELECT id, status FROM support_tickets WHERE conversation_id = $1',
+      [input.conversationId]
+    );
+    if (!ticket) return;
+    await logSupportEvent('system', 'ticket_created', { ticketId: ticket.id, userId: input.userId });
+  }
   const reopened = ticket.status !== 'open';
   await q(
     `UPDATE support_tickets
@@ -193,6 +261,33 @@ export async function noteUserSupportMessage(input: {
     body: input.body.slice(0, 120),
     type: input.type,
   });
+
+  // «فريق الدعم الفني»: the message lands on every team member's own account
+  // (live event + notification + phone push), so no ticket waits unseen.
+  const team = await supportTeamIds();
+  if (!team.length) return;
+  const sender = await one<{ display_name: string | null }>(
+    'SELECT display_name FROM users WHERE id = $1',
+    [input.userId]
+  );
+  const preview = input.body.slice(0, 80) || 'مرفق';
+  const title = 'رسالة دعم جديدة';
+  const text = `${sender?.display_name || 'عضو'}: ${preview}`;
+  for (const id of team) {
+    if (id === input.userId) continue;
+    emitToUser(id, 'support:message', {
+      ticketId: ticket.id,
+      userId: input.userId,
+      body: preview,
+      type: input.type,
+    });
+    await notify(id, 'support_message', title, text, {
+      ticketId: ticket.id,
+      conversationId: input.conversationId,
+      userId: input.userId,
+      link: '/staff',
+    });
+  }
 }
 
 /** Marks the support side of a thread as read (user opened it). */
