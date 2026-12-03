@@ -807,6 +807,29 @@
   accounts have no profile page (`GET /users/:id` excludes them, and the conversation payload carries
   `peer.isBot`).
 
+## «تحرير ترتيب المايكات» (admin mic layout editor)
+- Only `manage_mic_layout` holders may rearrange seats: the general admin (`users.is_admin` → `*`) or an account
+  the admin granted it in «الوظائف والصلاحيات». The room owner and its staff cannot reorder without that grant.
+  The key lives in `PROFILE_PERMISSION_CATALOG` (`server/src/permissions.ts`), so the admin panel lists it.
+- `GET /api/rooms/:id` returns `canEditMicLayout`; the room's «المزيد» sheet shows «تحرير ترتيب المايكات» only
+  when it is true (`web/src/pages/Room.tsx`).
+- `POST /api/rooms/:id/mics/layout { order: [micId…] }` writes `room_mics.position` 1..n inside one transaction
+  (negative shift first so the `(room_id, position)` unique index never collides);
+  `POST /api/rooms/:id/mics/layout/reset` restores the creation order from `room_mics.default_position`
+  (set by every seat insert; `schema.sql` backfills it once for older rows). Both broadcast `room`, so every
+  open stage re-renders with the new order.
+- Only `position` changes: the occupant, `joined_at`, mute/lock state, the XP session and the audio/WebRTC
+  connection stay on the seat, so reordering never moves a member off the mic or reconnects their voice.
+- Client: `web/src/components/room/MicLayoutEditor.tsx` (+ `web/src/micLayoutEditor.css`, imported in `main.tsx`)
+  is a portal sheet drawing the real 5-column stage grid: long-press + drag (finger or mouse) moves a seat to the
+  drop position with a pink drop-target border, tapping two seats swaps them, and the footer carries
+  حفظ الترتيب / إلغاء / إعادة الترتيب الافتراضي. Occupants update live while it is open, so a member joining
+  does not discard the arrangement being made.
+- Verified: API script (member gets `canEditMicLayout: false` and `403 mic_layout_forbidden`, save/re-read/DB
+  positions, occupant + `joined_at` unchanged after the move, reset, incomplete order `400`) 12/12; and in the
+  preview at 400px (tool hidden for an ordinary member, editor opens, touch drag and tap swap, save → server and
+  stage order match, reset) with no console errors. `src/tests/e2e.ts` 89/89.
+
 ## «غرفة مشاهدة يوتيوب» (synced watch room)
 - One video per room: `room_watch_state` (video_id, title, playing, position_seconds, set_by, updated_at).
   While playing the real position is `position_seconds + (now - updated_at)`, so a member who walks in late

@@ -1,5 +1,6 @@
 import type { PoolClient } from 'pg';
-import { one, q } from './db';
+import { one, q, tx } from './db';
+import { hasPermission } from './permissions';
 import { activeRankFor, isOfficialAdmin } from './ranks';
 import { isOnline } from './realtime';
 import { activeRoomFrames } from './roomFrames';
@@ -276,7 +277,7 @@ export async function roomOwner(ownerId: string | null) {
 export async function getRoomDetail(roomId: string, meId: string) {
   const room = await one<RoomRow>('SELECT * FROM rooms WHERE id = $1', [roomId]);
   if (!room || !room.is_active) throw new HttpError(404, 'Room not found', 'room_not_found');
-  const [mics, owner, access, roles, frames, capacity, like, member, staff, save, rank] =
+  const [mics, owner, access, roles, frames, capacity, like, member, staff, save, rank, canEditMicLayout] =
     await Promise.all([
       roomMics(roomId, meId),
       roomOwner(room.owner_id),
@@ -289,6 +290,9 @@ export async function getRoomDetail(roomId: string, meId: string) {
       roomStaff(roomId),
       roomSaveState(roomId, meId),
       roomRank(roomId),
+      // «تحرير ترتيب المايكات»: the general admin, or a member the admin granted
+      // the `manage_mic_layout` permission. Nobody else may rearrange the stage.
+      hasPermission(meId, 'manage_mic_layout'),
     ]);
   // The room's latest gift keeps the fixed announcement bar filled for everyone
   // who walks in, not only for the people who were there when it was sent.
@@ -340,6 +344,7 @@ export async function getRoomDetail(roomId: string, meId: string) {
       : null,
     owner,
     ...access,
+    canEditMicLayout,
     roles,
     mics,
     frames,
@@ -569,4 +574,32 @@ export async function packMicPositions(client: PoolClient, roomId: string): Prom
     await client.query('UPDATE room_mics SET position = $2 WHERE id = $1', [row.id, position]);
     position += 1;
   }
+}
+
+/**
+ * «تحرير ترتيب المايكات»: the admin's own seat order becomes positions 1..n.
+ * Only the row's `position` changes — the occupant, mute/lock state and joined_at
+ * stay on the seat, so nobody is moved off the mic or re-connected to voice.
+ */
+export async function saveMicLayout(roomId: string, orderedIds: string[]): Promise<void> {
+  await tx(async (client) => {
+    const found = await client.query<{ id: string }>('SELECT id FROM room_mics WHERE room_id = $1', [roomId]);
+    const current = found.rows.map((row) => row.id);
+    const complete = current.length === orderedIds.length && current.every((id) => orderedIds.includes(id));
+    if (!complete) throw new HttpError(400, 'The order must list every mic exactly once', 'invalid_order');
+    // Positions go negative first so the (room_id, position) unique index never collides.
+    await client.query('UPDATE room_mics SET position = -position - 1000000 WHERE room_id = $1', [roomId]);
+    for (let index = 0; index < orderedIds.length; index += 1) {
+      await client.query('UPDATE room_mics SET position = $2 WHERE id = $1', [orderedIds[index], index + 1]);
+    }
+  });
+}
+
+/** The seats' original order (creation order) — «إعادة الترتيب الافتراضي». */
+export async function defaultMicOrder(roomId: string): Promise<string[]> {
+  const rows = await q<{ id: string }>(
+    'SELECT id FROM room_mics WHERE room_id = $1 ORDER BY default_position ASC NULLS LAST, id ASC',
+    [roomId]
+  );
+  return rows.map((row) => row.id);
 }

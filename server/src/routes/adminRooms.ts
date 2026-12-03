@@ -69,12 +69,15 @@ router.post(
       );
       const created = inserted.rows[0];
       for (let position = 1; position <= micCount; position += 1) {
-        await client.query('INSERT INTO room_mics (room_id, position, label, kind) VALUES ($1, $2, $3, $4)', [
-          created.id,
-          position,
-          position === 1 ? 'المايك الرئيسي' : `مايك ${position}`,
-          position === 1 ? 'host' : 'speaker',
-        ]);
+        await client.query(
+          'INSERT INTO room_mics (room_id, position, default_position, label, kind) VALUES ($1, $2, $2, $3, $4)',
+          [
+            created.id,
+            position,
+            position === 1 ? 'المايك الرئيسي' : `مايك ${position}`,
+            position === 1 ? 'host' : 'speaker',
+          ]
+        );
       }
       return created;
     });
@@ -146,7 +149,7 @@ router.post(
       );
       const position = Number(next.rows[0].position);
       const inserted = await client.query<{ id: string }>(
-        'INSERT INTO room_mics (room_id, position, label, kind) VALUES ($1, $2, $3, $4) RETURNING id',
+        'INSERT INTO room_mics (room_id, position, default_position, label, kind) VALUES ($1, $2, $2, $3, $4) RETURNING id',
         [roomId, position, label || `مايك ${position}`, kind]
       );
       return inserted.rows[0].id;

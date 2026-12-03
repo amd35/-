@@ -89,7 +89,8 @@ export async function syncRoomMics(roomId: string, level: number): Promise<numbe
       position += 1;
       total += 1;
       await client.query(
-        'INSERT INTO room_mics (room_id, position, label, kind) VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING',
+        `INSERT INTO room_mics (room_id, position, default_position, label, kind)
+         VALUES ($1, $2, $2, $3, $4) ON CONFLICT DO NOTHING`,
         [roomId, position, position === 1 ? 'المايك الرئيسي' : `مايك ${position}`, position === 1 ? 'host' : 'speaker']
       );
       added += 1;

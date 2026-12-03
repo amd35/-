@@ -12,6 +12,7 @@ import { activeRankFor, isOfficialAdmin, RANK_PERMISSION_LABELS } from './ranks'
  */
 export const PROFILE_PERMISSION_CATALOG: { key: string; label: string; section: string }[] = [
   { key: 'manage_rooms', label: 'إدارة الغرف', section: 'rooms' },
+  { key: 'manage_mic_layout', label: 'تحرير ترتيب المايكات', section: 'rooms' },
   { key: 'manage_users', label: 'إدارة المستخدمين', section: 'users' },
   { key: 'manage_staff', label: 'إدارة المشرفين', section: 'staff' },
   { key: 'manage_agents', label: 'إدارة الوكالات', section: 'agents' },

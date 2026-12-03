@@ -44,6 +44,7 @@ import { RoomCup, type CupSummary } from '../components/room/RoomCup';
 import { RoomFramesSheet, type WornFrame } from '../components/room/RoomFramesSheet';
 import { RoomStoreSheet } from '../components/room/RoomStoreSheet';
 import { MicSlotsSheet } from '../components/room/MicSlotsSheet';
+import { MicLayoutEditor } from '../components/room/MicLayoutEditor';
 import { RoomBettingGames } from '../components/room/RoomBettingGames';
 import { RoomSeatsUnlock } from '../components/room/RoomSeatsUnlock';
 import type {
@@ -119,6 +120,8 @@ export default function Room() {
   const [members, setMembers] = useState<RoomMemberEntry[]>([]);
   const [memberBusy, setMemberBusy] = useState(false);
   const [micsOpen, setMicsOpen] = useState(false);
+  /** «تحرير ترتيب المايكات» — the administration's live stage editor. */
+  const [micEditorOpen, setMicEditorOpen] = useState(false);
   const [seatsUnlock, setSeatsUnlock] = useState<{ slots: number; level: number } | null>(null);
   const [storeOpen, setStoreOpen] = useState(false);
   const [bettingOpen, setBettingOpen] = useState(false);
@@ -878,9 +881,19 @@ export default function Room() {
         manageOnly: true,
       });
     }
+    // «تحرير ترتيب المايكات»: the general admin, or a member granted that permission.
+    if (room?.canEditMicLayout) {
+      list.unshift({
+        key: 'mic-layout',
+        label: 'تحرير ترتيب المايكات',
+        icon: <Icon name="mic" size={17} />,
+        onClick: () => setMicEditorOpen(true),
+        badge: 'أدمن',
+      });
+    }
     return list;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [room?.canManage, giftBarsOff, id]);
+  }, [room?.canManage, room?.canEditMicLayout, giftBarsOff, id]);
 
   const sendMessage = async (body: string, announcement = false): Promise<boolean> => {
     if (sending) return false;
@@ -1489,6 +1502,15 @@ export default function Room() {
             onGames={() => navigate('/games')}
           />
           <RoomToolsSheet open={toolsOpen} tools={tools} onClose={() => setToolsOpen(false)} />
+
+          {room?.canEditMicLayout ? (
+            <MicLayoutEditor
+              open={micEditorOpen}
+              room={room}
+              onClose={() => setMicEditorOpen(false)}
+              onSaved={(next) => setRoom(next)}
+            />
+          ) : null}
           <RoomPeopleSheet
             open={peopleOpen}
             others={people?.others ?? []}

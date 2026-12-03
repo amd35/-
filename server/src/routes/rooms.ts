@@ -5,14 +5,17 @@ import { broadcast, emitToUser, emitToUsers } from '../realtime';
 import { roomPresenceUserIds } from '../wsHandlers';
 import { ROOM_PEOPLE_FEATURED, assertRoomNotMuted, roomMuteLog, roomPeople } from '../roomPeople';
 import {
+  defaultMicOrder,
   getRoomDetail,
   listRooms,
   roomAccess,
   roomMessageById,
   roomMessages,
+  saveMicLayout,
   serializeRoom,
   type RoomRow,
 } from '../rooms';
+import { hasPermission } from '../permissions';
 import { notify } from '../notify';
 import { markRoomInvitesJoined, shareRoomInvite, type InviteRoomRow } from '../roomInvites';
 import { GiftRow, assertGiftLevel } from '../gifts';
@@ -103,9 +106,9 @@ router.post(
       const created = inserted.rows[0];
       // A new room starts at level 1, which opens the first five mic seats.
       for (let position = 1; position <= micSlotsForLevel(1); position += 1) {
-        await client.query('INSERT INTO room_mics (room_id, position, label, kind) VALUES ($1, $2, $3, $4)', [
-          created.id,
-          position,
+        await client.query(
+          'INSERT INTO room_mics (room_id, position, default_position, label, kind) VALUES ($1, $2, $2, $3, $4)',
+          [created.id, position,
           position === 1 ? 'المايك الرئيسي' : `مايك ${position}`,
           position === 1 ? 'host' : 'speaker',
         ]);
@@ -840,6 +843,51 @@ async function moderateAccess(roomId: string, me: string) {
   if (!access.canModerate) throw new HttpError(403, 'You cannot moderate this room', 'not_moderator');
   return { room, access };
 }
+
+/**
+ * «تحرير ترتيب المايكات»: only the general admin — or a member the admin granted
+ * the `manage_mic_layout` permission — may rearrange the stage. The room owner and
+ * its staff cannot reorder seats without that grant.
+ */
+async function assertMicLayoutAccess(roomId: string, me: string): Promise<void> {
+  const room = await one<{ id: string }>('SELECT id FROM rooms WHERE id = $1', [roomId]);
+  if (!room) throw new HttpError(404, 'Room not found', 'room_not_found');
+  if (!(await hasPermission(me, 'manage_mic_layout'))) {
+    throw new HttpError(403, 'You cannot edit the mic order', 'mic_layout_forbidden');
+  }
+}
+
+/** Saves the admin's seat order; the new order reaches every open stage. */
+router.post(
+  '/:id/mics/layout',
+  requireAuth(),
+  asyncHandler(async (req, res) => {
+    const me = reqUser(req).id;
+    const roomId = req.params.id;
+    await assertMicLayoutAccess(roomId, me);
+    const order = Array.isArray(req.body?.order) ? (req.body.order as unknown[]).map(String) : [];
+    if (!order.length) throw new HttpError(400, 'Send the mic order', 'missing_order');
+    await saveMicLayout(roomId, order);
+    broadcast('room', { roomId });
+    res.json({ room: await getRoomDetail(roomId, me) });
+  })
+);
+
+/** «إعادة الترتيب الافتراضي»: back to the seats' original creation order. */
+router.post(
+  '/:id/mics/layout/reset',
+  requireAuth(),
+  asyncHandler(async (req, res) => {
+    const me = reqUser(req).id;
+    const roomId = req.params.id;
+    await assertMicLayoutAccess(roomId, me);
+    const order = await defaultMicOrder(roomId);
+    if (!order.length) throw new HttpError(404, 'This room has no mic seats', 'no_mics');
+    await saveMicLayout(roomId, order);
+    broadcast('room', { roomId });
+    res.json({ room: await getRoomDetail(roomId, me) });
+  })
+);
 
 /** Mute/unmute a seat. The occupant may mute themselves; staff may mute anyone. */
 router.post(

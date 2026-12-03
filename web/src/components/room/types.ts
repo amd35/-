@@ -143,6 +143,8 @@ export interface RoomData {
   role: 'owner' | 'admin' | 'supervisor' | 'member';
   canManage: boolean;
   canModerate: boolean;
+  /** «تحرير ترتيب المايكات»: the general admin, or a member granted that permission. */
+  canEditMicLayout: boolean;
   roles: RoomRoleEntry[];
   mics: RoomMic[];
   /** Latest gift sent in this room, shown in the fixed announcement bar. */

@@ -888,6 +888,10 @@ CREATE TABLE IF NOT EXISTS room_mics (
 ALTER TABLE room_mics ADD COLUMN IF NOT EXISTS muted boolean NOT NULL DEFAULT false;
 -- Minutes of room XP already paid for the current occupancy of this seat.
 ALTER TABLE room_mics ADD COLUMN IF NOT EXISTS xp_minutes integer NOT NULL DEFAULT 0;
+-- «إعادة الترتيب الافتراضي»: the order the seats were created in. `position` is the
+-- order the admin arranges, so the default order needs its own immutable value.
+ALTER TABLE room_mics ADD COLUMN IF NOT EXISTS default_position integer;
+UPDATE room_mics SET default_position = position WHERE default_position IS NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS room_mics_position_uidx ON room_mics (room_id, position);
 CREATE INDEX IF NOT EXISTS room_mics_user_idx ON room_mics (user_id);
 
@@ -1023,8 +1027,8 @@ WITH created AS (
   WHERE NOT EXISTS (SELECT 1 FROM rooms)
   RETURNING id
 )
-INSERT INTO room_mics (room_id, position, label, kind)
-SELECT created.id, seat.position, labels.label, CASE WHEN seat.position = 1 THEN 'host' ELSE 'speaker' END
+INSERT INTO room_mics (room_id, position, default_position, label, kind)
+SELECT created.id, seat.position, seat.position, labels.label, CASE WHEN seat.position = 1 THEN 'host' ELSE 'speaker' END
 FROM created
 CROSS JOIN generate_series(1, 15) AS seat(position)
 CROSS JOIN LATERAL (
@@ -1044,8 +1048,8 @@ WITH starter AS (
   )
   AND (SELECT count(*) FROM room_mics m WHERE m.room_id = starter.id) < 15
 )
-INSERT INTO room_mics (room_id, position, label, kind)
-SELECT room_id, position, 'مايك ' || position, 'speaker' FROM missing;
+INSERT INTO room_mics (room_id, position, default_position, label, kind)
+SELECT room_id, position, position, 'مايك ' || position, 'speaker' FROM missing;
 
 -- ============================================================================
 -- Official ranks & daily boxes
