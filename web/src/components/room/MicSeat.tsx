@@ -82,7 +82,10 @@ export function MicSeat({
                 displayName: mic.user.displayName,
                 avatarUrl: mic.user.avatarUrl,
                 online: mic.user.online,
-                frame: royal ? null : mic.user.frame,
+                // Inside the voice room only the original photo is shown — the
+                // member's profile frame is never drawn on a mic seat. The room's
+                // own gifted frame (giftFrame) still renders, untouched.
+                frame: null,
               }}
               size={50}
             />

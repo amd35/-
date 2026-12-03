@@ -133,7 +133,8 @@ export function RoomMembersPanel({
                   displayName: member.displayName,
                   avatarUrl: member.avatarUrl,
                   online: member.online,
-                  frame: member.frame ?? null,
+                  // The room shows the plain photo only, never the profile frame.
+                  frame: null,
                 }}
                 size={34}
                 onOpen={onOpenUser ? () => onOpenUser(member.id) : undefined}
@@ -183,7 +184,7 @@ export function RoomMembersPanel({
                 displayName: visitor.displayName,
                 avatarUrl: visitor.avatarUrl,
                 online: true,
-                frame: visitor.frame ?? null,
+                frame: null,
               }}
               size={34}
               onOpen={onOpenUser ? () => onOpenUser(visitor.id) : undefined}

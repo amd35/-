@@ -19132,7 +19132,10 @@ button.ad-hit {
     0 0 0 3px rgba(124, 58, 237, 0.45),
     0 0 26px rgba(255, 200, 70, 0.35),
     inset 0 0 18px rgba(0, 0, 0, 0.5);
-  overflow: hidden;
+  /* The avatar is already a clipped circle, so the ring must NOT clip: frames
+     (design, photo/PNG and the painted admin artwork) are drawn a little larger
+     than the avatar and their wings/crown would be cut off by `overflow: hidden`. */
+  overflow: visible;
 }
 .rpv2-avatar-ring .rp-look-ring,
 .rpv2-avatar-ring .vip-avatar-frame {
@@ -19151,6 +19154,21 @@ button.ad-hit {
   filter: blur(4px);
 }
 .rpv2-avatar-wing { display: none; }
+/* The painted admin artwork frame draws ~2.4× the avatar and needs a centred
+   slot; when one is equipped the identity stacks so its wings, crown and banner
+   are never clipped by the card edge or hidden behind the name. Design/photo
+   frames keep the normal left-aligned layout. */
+.rpv2-id:has(.av-frame-art) {
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+.rpv2-id:has(.av-frame-art) .rpv2-avatar {
+  margin: 46px 0 68px;
+}
+.rpv2-id:has(.av-frame-art) .rpv2-id-info {
+  align-items: center;
+}
 .rpv2-id-info {
   display: flex;
   flex-direction: column;

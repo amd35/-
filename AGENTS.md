@@ -976,7 +976,11 @@ Administrators rearrange a room's mic seats permanently, without touching the pe
   Engine: `web/src/components/frames/PremiumAnimatedFrame.tsx` — transparent canvas (cleared every
   frame, only the ring band and effects are painted, so the face is never covered). Wired into
   `AvatarFrame.tsx`'s `DESIGNS` map, so **every** `<Avatar>` that receives a `frame` renders it:
-  profile, mic seats, room member list, the eye list, chat/friend/user lists and the store previews.
+  profile, the eye list, chat/friend/user lists and the store previews.
+  **Inside the voice room the profile frame is intentionally NOT drawn**: `MicSeat` and
+  `RoomMembersPanel` pass `frame: null`, so a seat/list shows only the original photo. The room's own
+  gifted frame (`giftFrame` / `.seat-gift-frame`) is a separate system and is untouched. The self-profile
+  avatar ring (`.rpv2-avatar-ring`) uses `overflow: visible` so the chosen frame is never clipped.
 - Performance: all canvases share **one** `requestAnimationFrame` loop; an `IntersectionObserver`
   stops a canvas that is off screen (verified: the off-screen store cards report no pixel change
   until scrolled in), `document.hidden` stops the loop, `devicePixelRatio` is capped at 2 and the
