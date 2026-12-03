@@ -74,6 +74,8 @@ export interface VipInfo {
   bubbleImageUrl: string | null;
   source: string;
   expiresAt: string | null;
+  /** The tier's own subscription length, used to draw the profile progress bar. */
+  durationDays?: number;
 }
 
 export function serializeLevel(row: LevelRow) {
@@ -523,6 +525,7 @@ function vipInfoFromTier(row: VipTierRow, expiresAt: string | null, source: stri
     bubbleImageUrl: row.bubble_image_url,
     source,
     expiresAt,
+    durationDays: Number(row.duration_days ?? 30),
   };
 }
 

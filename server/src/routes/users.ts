@@ -267,13 +267,30 @@ router.get(
         : await one<FeedRow>(`${FEED_SELECT} AND u.id = $2`, [me, targetId]);
     if (!row) throw new HttpError(404, 'User not found', 'user_not_found');
 
-    const counts = await one<{ friends: string; followers: string; following: string; rooms: string }>(
+    const isSelf = row.id === me;
+    // «تاريخ الزوار»: a real visitor row, refreshed on every profile open.
+    if (!isSelf) {
+      await q(
+        `INSERT INTO profile_visits (user_id, visitor_id) VALUES ($1, $2)
+         ON CONFLICT (user_id, visitor_id)
+         DO UPDATE SET visits = profile_visits.visits + 1, last_seen_at = now()`,
+        [row.id, me]
+      );
+    }
+    const counts = await one<{
+      friends: string;
+      followers: string;
+      following: string;
+      rooms: string;
+      visitors: string;
+    }>(
       `SELECT
         (SELECT count(*)::text FROM friendships f WHERE f.status = 'accepted'
           AND (f.requester_id = $1 OR f.addressee_id = $1)) AS friends,
         (SELECT count(*)::text FROM follows f WHERE f.following_id = $1) AS followers,
         (SELECT count(*)::text FROM follows f WHERE f.follower_id = $1) AS following,
-        (SELECT count(*)::text FROM rooms r WHERE r.created_by = $1 OR r.owner_id = $1) AS rooms`,
+        (SELECT count(*)::text FROM rooms r WHERE r.created_by = $1 OR r.owner_id = $1) AS rooms,
+        (SELECT count(*)::text FROM profile_visits v WHERE v.user_id = $1) AS visitors`,
       [row.id]
     );
     const earnings = await one<{ total: string; calls: string }>(
@@ -281,7 +298,6 @@ router.get(
        FROM earnings WHERE user_id = $1`,
       [row.id]
     );
-    const isSelf = row.id === me;
     // Received-gift totals power the profile card and the gift gallery header.
     const gifts = await one<{ count: string; coins: string }>(
       `SELECT COALESCE(SUM(quantity), 0)::text AS count,
@@ -324,6 +340,7 @@ router.get(
         followers: Number(counts?.followers || 0),
         following: Number(counts?.following || 0),
         rooms: Number(counts?.rooms || 0),
+        visitors: Number(counts?.visitors || 0),
       },
       earnings: isSelf
         ? { total: Number(earnings?.total || 0), calls: Number(earnings?.calls || 0) }

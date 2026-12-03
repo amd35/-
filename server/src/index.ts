@@ -41,6 +41,8 @@ import roomAdRoutes from './routes/roomAds';
 import adminSupportRoutes from './routes/adminSupport';
 import supportRoutes from './routes/support';
 import staffRoutes from './routes/staff';
+import profileRoutes from './routes/profile';
+import adminPermissionRoutes from './routes/adminPermissions';
 import agentRoutes from './routes/agents';
 import adminAgentRoutes from './routes/adminAgents';
 import securityRoutes from './routes/security';
@@ -168,6 +170,8 @@ app.use('/api/admin', adminCompanionRoutes);
 app.use('/api/admin', adminRoyalRoutes);
 app.use('/api/love', loveRoutes);
 app.use('/api/admin', adminLoveRoutes);
+app.use('/api/profile', profileRoutes);
+app.use('/api/admin', adminPermissionRoutes);
 
 app.use('/uploads', express.static(UPLOAD_DIR, { maxAge: '7d', fallthrough: true }));
 // Gift artwork shipped inside the web app (web/public/gifts) — same paths work in the Android shell.

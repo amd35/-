@@ -1,11 +1,13 @@
 /**
  * Royal profile screen — laid out in the reference order:
- * top bar (status + settings) → gold name plaque → framed avatar with wings
- * and a level ribbon → level / VIP / position badges → ID bar with copy →
- * identity card → Diamond & Gold balances → six counters → four actions.
+ * top bar (settings + Yalla Phone wordmark + position) → avatar with the VIP
+ * frame → the four account counters (visitors, fans, following, friends) →
+ * Diamond & Gold cards → VIP card with its real progress → «الوظائف شائعة
+ * الاستخدام» grid → the detailed counters and the profile actions.
  *
- * Every figure comes from the signed-in account (`/auth/me` + `/users/:id`);
- * nothing here is placeholder data.
+ * Every figure comes from the signed-in account (`/auth/me` + `/users/:id`) and
+ * the tiles come from `GET /api/profile/functions`. Nothing here writes a
+ * balance: the Diamond and Gold cards only display `me.wallet`.
  */
 import type { Me } from '../../lib/auth';
 import { assetUrl } from '../../lib/api';
@@ -17,18 +19,18 @@ import { rankName } from '../RankBadge';
 import { LevelBadge, formatXp } from '../ProgressionBadges';
 import { GenderBadge } from '../GenderPicker';
 import { countryFlag, countryName } from '../../lib/countries';
+import { ProfileFunctions, type ProfileFunction } from './ProfileFunctions';
 import {
   CrownSvg,
   EditSvg,
   GiftSvg,
-  ShieldSvg,
   TrophySvg,
   WalletSvg,
   WingsSvg,
 } from './RoyalArt';
 
 export interface ProfileStats {
-  counts: { friends: number; followers: number; following: number; rooms?: number };
+  counts: { friends: number; followers: number; following: number; rooms?: number; visitors?: number };
   earnings: { total: number; calls: number } | null;
   gifts?: { count: number; coins: number; sent?: number };
   invites?: { joins: number; earned: number } | null;
@@ -36,7 +38,7 @@ export interface ProfileStats {
 
 export type ConnectionKind = 'followers' | 'following' | 'friends';
 
-/** A profile shortcut rendered as a tile inside the counters grid. */
+/** A profile shortcut rendered below the function grid. */
 export interface ProfileSectionLink {
   key: string;
   label: string;
@@ -49,6 +51,7 @@ export function ProfileHero({
   me,
   stats,
   sections = [],
+  functions = [],
   onSettings,
   onCustomize,
   onEdit,
@@ -63,6 +66,7 @@ export function ProfileHero({
   me: Me;
   stats: ProfileStats | null;
   sections?: ProfileSectionLink[];
+  functions?: ProfileFunction[];
   onSettings: () => void;
   onCustomize: () => void;
   onEdit: () => void;
@@ -126,6 +130,57 @@ export function ProfileHero({
     }
   };
 
+  /* VIP progress is the real subscription window: days left of the tier's own
+     duration. The tier and the expiry come from the server; nothing is faked. */
+  const vip = me.vip;
+  const vipTotalDays = vip?.durationDays && vip.durationDays > 0 ? vip.durationDays : 30;
+  const vipDaysLeft = vip?.expiresAt
+    ? Math.max(0, Math.ceil((new Date(vip.expiresAt).getTime() - Date.now()) / 86_400_000))
+    : null;
+  const vipPercent = vip
+    ? vipDaysLeft === null
+      ? 100
+      : Math.max(2, Math.min(100, Math.round((vipDaysLeft / vipTotalDays) * 100)))
+    : 0;
+  const vipExpiry = vip?.expiresAt
+    ? new Date(vip.expiresAt).toLocaleDateString(lang === 'ar' ? 'ar-IQ' : 'en-GB', {
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+      })
+    : '';
+
+  const topStats: { key: string; label: string; value: number; icon: string; onClick: () => void }[] = [
+    {
+      key: 'visitors',
+      label: lang === 'ar' ? 'تاريخ الزوار' : 'Visitors',
+      value: stats?.counts.visitors ?? 0,
+      icon: 'eye',
+      onClick: () => onConnections('followers'),
+    },
+    {
+      key: 'followers',
+      label: lang === 'ar' ? 'معجب' : 'Fans',
+      value: stats?.counts.followers ?? 0,
+      icon: 'users',
+      onClick: () => onConnections('followers'),
+    },
+    {
+      key: 'following',
+      label: lang === 'ar' ? 'تابع' : 'Following',
+      value: stats?.counts.following ?? 0,
+      icon: 'user',
+      onClick: () => onConnections('following'),
+    },
+    {
+      key: 'friends',
+      label: t('friendsCount'),
+      value: stats?.counts.friends ?? 0,
+      icon: 'heart',
+      onClick: () => onConnections('friends'),
+    },
+  ];
+
   const counters: {
     key: string;
     label: string;
@@ -160,30 +215,6 @@ export function ProfileHero({
       onClick: onRooms,
     },
     {
-      key: 'followers',
-      label: t('followers'),
-      value: stats?.counts.followers ?? 0,
-      icon: 'users',
-      tone: 'blue',
-      onClick: () => onConnections('followers'),
-    },
-    {
-      key: 'following',
-      label: t('followingCount'),
-      value: stats?.counts.following ?? 0,
-      icon: 'users',
-      tone: 'pink',
-      onClick: () => onConnections('following'),
-    },
-    {
-      key: 'friends',
-      label: t('friendsCount'),
-      value: stats?.counts.friends ?? 0,
-      icon: 'user',
-      tone: 'gold',
-      onClick: () => onConnections('friends'),
-    },
-    {
       key: 'earnings',
       label: t('earnings'),
       value: stats?.earnings?.total ?? 0,
@@ -211,7 +242,7 @@ export function ProfileHero({
   ];
 
   return (
-    <section className={`rp-shell${me.adminLook ? ' is-admin' : ''}`}>
+    <section className={`rp-shell rpv2${me.adminLook ? ' is-admin' : ''}`}>
       {profileBg ? (
         <span className="rp-look-bg" aria-hidden="true">
           <LookMedia cosmetic={profileBg} />
@@ -223,59 +254,239 @@ export function ProfileHero({
         </span>
       ) : null}
       {showEffects ? <span className="admin-profile-aura" aria-hidden="true" /> : null}
+      <span className="rpv2-rays" aria-hidden="true" />
 
-      {/* 1 — status and settings */}
-      <div className="rp-topbar">
-        <span className="rp-status rp-status-name" title={t('onlineNow')}>
-          <i className="rp-status-dot" aria-hidden="true" />
-          <b>{me.user.displayName}</b>
-        </span>
-        <button className="rp-gear" type="button" onClick={onSettings} aria-label={t('settings')}>
+      {/* 1 — settings · Yalla Phone wordmark · position */}
+      <div className="rpv2-top">
+        <button className="rpv2-gear" type="button" onClick={onSettings} aria-label={t('settings')}>
           <Icon name="settings" size={18} />
+        </button>
+        <div className="rpv2-brand">
+          <CrownSvg className="rpv2-brand-crown" />
+          <b className="rpv2-brand-name">يلا فون</b>
+          <span className="rpv2-brand-sub">دردشة و اتصالات</span>
+        </div>
+        <div className="rpv2-me">
+          <i className="rpv2-dot" aria-hidden="true" />
+          <b>{position || me.user.displayName}</b>
+        </div>
+      </div>
+
+      {/* 2 — avatar with its VIP frame, and the account identity beside it */}
+      <div className="rpv2-id">
+        <button
+          type="button"
+          className="rpv2-avatar"
+          onClick={onCustomize}
+          aria-label={t('customizeProfile')}
+        >
+          {showEffects ? <span className="rpv2-avatar-glow" aria-hidden="true" /> : null}
+          {showEffects ? (
+            <>
+              <WingsSvg className="rpv2-avatar-wing is-start" />
+              <WingsSvg className="rpv2-avatar-wing is-end" flip />
+            </>
+          ) : null}
+          <span className="rpv2-avatar-ring">
+            <Avatar user={{ ...me.user, online: true }} size={92} />
+            {ringLook ? <LookMedia cosmetic={ringLook} className="rp-look-ring" /> : null}
+            {crownLook ? <LookMedia cosmetic={crownLook} className="rp-look-crown" /> : null}
+            {vip?.frameImageUrl ? (
+              <img className="vip-avatar-frame" src={assetUrl(vip.frameImageUrl)} alt="" />
+            ) : null}
+          </span>
+          <span className={`rpv2-vip-tag${vip ? '' : ' is-empty'}`}>
+            <CrownSvg className="rpv2-vip-tag-crown" />
+            {vip ? `VIP${vip.tier}` : 'VIP'}
+          </span>
+        </button>
+
+        <div className="rpv2-id-info">
+          <span className="rpv2-id-line">
+            <b className={`rpv2-name${nameStyle?.design ? ` name-style-${nameStyle.design}` : ''}`}>
+              {me.user.displayName}
+            </b>
+            <GenderBadge gender={me.user.gender} size={13} />
+            {me.user.verified ? (
+              <span className="rpv2-verified" title={t('verified')} aria-label={t('verified')}>
+                <Icon name="check" size={11} />
+              </span>
+            ) : null}
+          </span>
+          <button type="button" className="rpv2-idcode" onClick={() => void copyId()}>
+            <span>{t('id')}</span>
+            <b dir="ltr">{me.user.username}</b>
+            <Icon name="copy" size={12} />
+          </button>
+          <div className="rpv2-tags">
+            <span className="rpv2-tag is-level">
+              <LevelBadge level={level} size={18} color={me.level?.badgeColor ?? '#ffd75e'} />
+              Lv. {level}
+            </span>
+            <span className={`rpv2-tag is-vip${vip ? '' : ' is-empty'}`}>
+              <CrownSvg className="rpv2-tag-crown" />
+              {vip ? `VIP ${vip.tier}` : t('noVip')}
+            </span>
+            {position ? <span className="rpv2-tag is-rank">{position}</span> : null}
+          </div>
+          {wornTitle ? <span className="rpv2-title-tag">{wornTitle}</span> : null}
+        </div>
+      </div>
+
+      {/* 3 — the four counters of the reference */}
+      <div className="rpv2-stats">
+        {topStats.map((item) => (
+          <button key={item.key} type="button" className="rpv2-stat" onClick={item.onClick}>
+            <span className="rpv2-stat-icon">
+              <Icon name={item.icon} size={14} />
+            </span>
+            <b>{formatCoins(item.value)}</b>
+            <span>{item.label}</span>
+          </button>
+        ))}
+      </div>
+
+      {/* 4 — Diamond & Gold: display only, the wallet itself is untouched */}
+      <div className="rpv2-wallets">
+        <button className="rpv2-wallet is-diamond" type="button" onClick={onWallet}>
+          <span className="rpv2-wallet-art">
+            <CurrencyIcon code="DIAMOND" size={26} />
+          </span>
+          <span className="rpv2-wallet-body">
+            <b>{formatCoins(me.wallet.balance)}</b>
+            <span>{lang === 'ar' ? 'كريستال' : 'Crystal'}</span>
+          </span>
+          <span className="rpv2-wallet-plus" aria-hidden="true">
+            <Icon name="plus" size={12} />
+          </span>
+        </button>
+        <button className="rpv2-wallet is-gold" type="button" onClick={onGold}>
+          <span className="rpv2-wallet-art">
+            <CurrencyIcon code="GOLD" size={26} />
+          </span>
+          <span className="rpv2-wallet-body">
+            <b>{formatCoins(me.wallet.gold ?? 0)}</b>
+            <span>{lang === 'ar' ? 'عملات' : 'Coins'}</span>
+          </span>
+          <span className="rpv2-wallet-plus" aria-hidden="true">
+            <Icon name="plus" size={12} />
+          </span>
         </button>
       </div>
 
-      {/* 2 — gold name plaque with the crown above and the wings around it */}
-      <div className="rp-plaque">
-        <CrownSvg className="rp-plaque-crown" />
+      {/* 5 — VIP card with the real progress of the subscription window */}
+      <div className={`rpv2-vip${vip ? '' : ' is-empty'}`}>
+        <div className="rpv2-vip-head">
+          <div className="rpv2-vip-title">
+            <b>{vip ? `VIP${vip.tier}` : 'VIP'}</b>
+            <span>
+              {vip
+                ? lang === 'ar'
+                  ? vip.titleAr
+                  : vip.titleEn || vip.titleAr
+                : lang === 'ar'
+                  ? 'لم تشترك بعد'
+                  : 'Not subscribed yet'}
+            </span>
+          </div>
+          <span className="rpv2-vip-crown">
+            <CrownSvg />
+          </span>
+        </div>
+        <div className="rpv2-vip-bar">
+          <span className="rpv2-vip-bar-fill" style={{ width: `${vipPercent}%` }}>
+            <i aria-hidden="true" />
+          </span>
+          <span className="rpv2-vip-bar-next">
+            {vip ? (vip.tier >= 5 ? (lang === 'ar' ? 'أعلى رتبة' : 'Top tier') : `VIP${vip.tier + 1}`) : ''}
+          </span>
+        </div>
+        <div className="rpv2-vip-foot">
+          <span>
+            {vip ? (lang === 'ar' ? `الحفاظ على VIP${vip.tier}` : `Maintain VIP${vip.tier}`) : t('noVip')}
+            {vip && vipDaysLeft !== null ? ` • ${vipDaysLeft} ${lang === 'ar' ? 'يوم' : 'days'}` : ''}
+          </span>
+          {vip ? (
+            <span className="rpv2-vip-expiry">
+              <Icon name="clock" size={11} />{' '}
+              {vipExpiry
+                ? `${lang === 'ar' ? 'صالح حتى' : 'Valid until'}: ${vipExpiry}`
+                : lang === 'ar'
+                  ? 'عضوية دائمة'
+                  : 'Lifetime'}
+            </span>
+          ) : (
+            <button type="button" className="rpv2-vip-cta" onClick={onAchievements}>
+              {lang === 'ar' ? 'اشترك الآن' : 'Subscribe'}
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* 6 — «الوظائف شائعة الاستخدام»: server-filtered by the real permissions */}
+      <h2 className="rpv2-section-title">{lang === 'ar' ? 'الوظائف شائعة الاستخدام' : 'Frequently used'}</h2>
+      <ProfileFunctions items={functions} onGifts={onGifts} />
+
+      {/* 7 — the account's own shortcuts (calls, looks, safety…) */}
+      {sections.length ? (
+        <div className="rpv2-chips">
+          {sections.map((item) => (
+            <button key={item.key} type="button" className="rpv2-chip" onClick={item.onClick}>
+              <span className={`rpv2-chip-icon is-${item.tone}`}>
+                <Icon name={item.icon} size={13} />
+              </span>
+              {item.label}
+            </button>
+          ))}
+        </div>
+      ) : null}
+
+      {/* 8 — identity card: position, bio, country, join date, equipped looks */}
+      <section className="rp-card rpv2-card">
+        {cardBg ? (
+          <span className="rp-card-bg" aria-hidden="true">
+            <LookMedia cosmetic={cardBg} />
+          </span>
+        ) : null}
         {showEffects ? (
           <>
-            <WingsSvg className="rp-plaque-wing is-start" />
-            <WingsSvg className="rp-plaque-wing is-end" flip />
+            <WingsSvg className="rp-card-wing is-start" />
+            <WingsSvg className="rp-card-wing is-end" flip />
           </>
         ) : null}
-        <div className="rp-plaque-body">
-          {cardBg ? (
-            <span className="rp-card-bg" aria-hidden="true">
-              <LookMedia cosmetic={cardBg} />
+        {me.cosmetics?.namecard ? (
+          <NameCard
+            cosmetic={me.cosmetics.namecard}
+            name={me.user.displayName}
+            id={me.user.username}
+            avatarUrl={me.user.avatarUrl}
+          />
+        ) : (
+          <h3 className="rp-card-title">{title}</h3>
+        )}
+        <p className="rp-card-bio">{me.user.bio || t('noBio')}</p>
+        <div className="rpv2-card-meta">
+          {me.user.country ? (
+            <span className="rp-card-meta">
+              {countryFlag(me.user.country)} {countryName(me.user.country, lang)}
             </span>
           ) : null}
-          {me.cosmetics?.namecard ? (
-            <NameCard
-              cosmetic={me.cosmetics.namecard}
-              name={me.user.displayName}
-              id={me.user.username}
-              avatarUrl={me.user.avatarUrl}
-            />
-          ) : (
-            <span className={`rp-plaque-name${nameStyle?.design ? ` name-style-${nameStyle.design}` : ''}`}>
-              {me.user.displayName} <GenderBadge gender={me.user.gender} size={12} />
-              {badgeLook ? (
-                <span className="rp-look-badge">
-                  {badgeLook.imageUrl || badgeLook.videoUrl ? (
-                    <LookMedia cosmetic={badgeLook} autoPlay={false} />
-                  ) : (
-                    <Icon name="sparkle" size={10} />
-                  )}
-                  VIP
-                </span>
-              ) : null}
+          {joined ? (
+            <span className="rp-card-meta">
+              <Icon name="clock" size={12} /> {t('joined')}: {joined}
             </span>
-          )}
-          {wornTitle ? <span className="rp-look-title">{wornTitle}</span> : null}
-          {me.user.verified ? (
-            <span className="rp-plaque-check" title={t('verified')} aria-label={t('verified')}>
-              <Icon name="check" size={12} />
+          ) : null}
+          <span className="rp-card-meta">
+            <Icon name="star" size={12} /> {formatXp(xp)} XP
+          </span>
+          {badgeLook ? (
+            <span className="rp-look-badge">
+              {badgeLook.imageUrl || badgeLook.videoUrl ? (
+                <LookMedia cosmetic={badgeLook} autoPlay={false} />
+              ) : (
+                <Icon name="sparkle" size={10} />
+              )}
+              VIP
             </span>
           ) : null}
           {me.agent?.status === 'active' ? (
@@ -285,127 +496,12 @@ export function ProfileHero({
             </span>
           ) : null}
         </div>
-      </div>
-
-      {/* 3 — avatar: ornate frame, wings, crown and level ribbon; tap to change photo / frame */}
-      <div className="rp-avatar">
-        {showEffects ? (
-          <>
-            <WingsSvg className="rp-avatar-wing is-start" />
-            <WingsSvg className="rp-avatar-wing is-end" flip />
-            <span className="rp-avatar-glow" aria-hidden="true" />
-          </>
-        ) : null}
-        <button
-          type="button"
-          className="rp-avatar-ring"
-          onClick={onCustomize}
-          aria-label={t('customizeProfile')}
-        >
-          <Avatar user={{ ...me.user, online: true }} size={84} />
-          {ringLook ? <LookMedia cosmetic={ringLook} className="rp-look-ring" /> : null}
-          {crownLook ? <LookMedia cosmetic={crownLook} className="rp-look-crown" /> : null}
-          {me.vip?.frameImageUrl ? (
-            <img className="vip-avatar-frame" src={assetUrl(me.vip.frameImageUrl)} alt="" />
-          ) : null}
-          <span className="rp-avatar-tap">
-            <Icon name="sparkle" size={13} />
-          </span>
-        </button>
-      </div>
-
-      {/* 4 — level / VIP / position badges */}
-      <div className="rp-badges">
-        <div className="rp-badge is-level">
-          <span className="rp-badge-art">
-            <LevelBadge level={level} size={34} color={me.level?.badgeColor ?? '#ffd75e'} />
-          </span>
-          <span className="rp-badge-label">{t('level')}</span>
-          <b className="rp-badge-value">Lv. {level}</b>
-          <span className="rp-badge-sub">{formatXp(xp)} XP</span>
-        </div>
-        <div className={`rp-badge is-vip${me.vip ? '' : ' is-empty'}`}>
-          <span className="rp-badge-art">
-            <CrownSvg className="rp-badge-crown" />
-          </span>
-          <span className="rp-badge-label">VIP</span>
-          <b className="rp-badge-value">{me.vip ? `VIP ${me.vip.tier}` : '—'}</b>
-          <span className="rp-badge-sub">
-            {me.vip ? (lang === 'ar' ? me.vip.titleAr : me.vip.titleEn || me.vip.titleAr) : t('noVip')}
-          </span>
-        </div>
-        <div className={`rp-badge is-rank${position ? '' : ' is-empty'}`}>
-          <span className="rp-badge-art">
-            <ShieldSvg className="rp-badge-shield" />
-          </span>
-          <span className="rp-badge-label">{t('position')}</span>
-          <b className="rp-badge-value">{position || t('member')}</b>
-          <span className="rp-badge-sub">{t('royalAccount')}</span>
-        </div>
-      </div>
-
-      {/* 5 — account ID with copy */}
-      <div className="rp-idbar">
-        <span className="rp-idbar-label">{t('id')}</span>
-        <b className="rp-idbar-value" dir="ltr">
-          {me.user.username}
-        </b>
-        <button className="rp-copy" type="button" onClick={() => void copyId()} aria-label={t('copyId')}>
-          <Icon name="copy" size={14} />
-        </button>
-      </div>
-
-      {/* 6 — identity card */}
-      <section className="rp-card">
-        {showEffects ? (
-          <>
-            <WingsSvg className="rp-card-wing is-start" />
-            <WingsSvg className="rp-card-wing is-end" flip />
-          </>
-        ) : null}
-        <h3 className="rp-card-title">{title}</h3>
-        <p className="rp-card-bio">{me.user.bio || t('noBio')}</p>
-        {me.user.country ? (
-          <span className="rp-card-meta">
-            {countryFlag(me.user.country)} {countryName(me.user.country, lang)}
-          </span>
-        ) : null}
-        {joined ? (
-          <span className="rp-card-meta">
-            <Icon name="clock" size={12} /> {t('joined')}: {joined}
-          </span>
-        ) : null}
       </section>
 
-      {/* 7 — balances */}
-      <div className="rp-wallets">
-        <button className="rp-wallet is-gems" type="button" onClick={onWallet}>
-          <span className="rp-wallet-head">
-            <span className="rp-wallet-icon">
-              <CurrencyIcon code="DIAMOND" size={24} />
-            </span>
-            <span className="rp-wallet-name">{lang === 'ar' ? 'الماس' : 'Diamond'}</span>
-          </span>
-          <b className="rp-wallet-value">{formatCoins(me.wallet.balance)}</b>
-          <span className="rp-wallet-plus" aria-hidden="true">
-            <Icon name="plus" size={13} />
-          </span>
-        </button>
-        <button className="rp-wallet is-beans" type="button" onClick={onGold}>
-          <span className="rp-wallet-head">
-            <span className="rp-wallet-icon">
-              <CurrencyIcon code="GOLD" size={24} />
-            </span>
-            <span className="rp-wallet-name">{t('gold')}</span>
-          </span>
-          <b className="rp-wallet-value">{formatCoins(me.wallet.gold ?? 0)}</b>
-          <span className="rp-wallet-plus" aria-hidden="true">
-            <Icon name="plus" size={13} />
-          </span>
-        </button>
+      {/* 9 — the detailed counters */}
+      <div className="rpv2-section-head">
+        <h2 className="rpv2-section-title">{lang === 'ar' ? 'إحصائيات الحساب' : 'Account stats'}</h2>
       </div>
-
-      {/* 8 — the main counters: gifts, rooms, people, earnings, calls and invites */}
       <div className="rp-stats">
         {counters.map((item) => (
           <button key={item.key} className="rp-stat" type="button" onClick={item.onClick}>
@@ -416,17 +512,9 @@ export function ProfileHero({
             <span className="rp-stat-label">{item.label}</span>
           </button>
         ))}
-        {sections.map((item) => (
-          <button key={item.key} className="rp-stat is-section" type="button" onClick={item.onClick}>
-            <span className={`rp-stat-icon is-${item.tone}`}>
-              <Icon name={item.icon} size={15} />
-            </span>
-            <span className="rp-stat-label is-strong">{item.label}</span>
-          </button>
-        ))}
       </div>
 
-      {/* 9 — the four profile actions */}
+      {/* 10 — the four profile actions */}
       <div className="rp-actions">
         <button className="rp-action" type="button" onClick={onAchievements}>
           <span className="rp-action-art">
@@ -453,6 +541,7 @@ export function ProfileHero({
           <span>{t('editProfile')}</span>
         </button>
       </div>
+
     </section>
   );
 }

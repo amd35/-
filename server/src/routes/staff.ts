@@ -8,6 +8,7 @@ import { emitToUser, isOnline } from '../realtime';
 import { moveGold, moveCoins } from '../wallet';
 import { moveProfit } from '../gifts';
 import { activeRankFor, isOfficialAdmin, type RankRow } from '../ranks';
+import { PROFILE_PERMISSION_CATALOG, directPermissions } from '../permissions';
 import { logSupportEvent, sendSupportReply, supportUserId } from '../support';
 import { HttpError, asyncHandler } from '../utils';
 import { roomPresenceCounts } from '../wsHandlers';
@@ -48,7 +49,10 @@ async function resolveStaff(userId: string): Promise<StaffActor | null> {
   );
   if (!user || user.is_bot || user.is_support) return null;
   const rank = await activeRankFor(user.id);
-  const permissions = Array.isArray(rank?.permissions) ? rank.permissions : [];
+  // A direct grant from the admin panel counts exactly like a rank permission,
+  // so the profile tile and this panel stay in sync when it is granted/revoked.
+  const granted = await directPermissions(user.id);
+  const permissions = [...new Set([...(Array.isArray(rank?.permissions) ? rank.permissions : []), ...granted])];
   const full = Boolean(user.is_admin) || isOfficialAdmin(rank) || permissions.includes('*');
   return {
     id: user.id,
@@ -113,6 +117,12 @@ router.get(
       return;
     }
     const allowed = (permission: string) => actor.full || actor.permissions.includes(permission);
+    // «الوظائف شائعة الاستخدام»: every administrative permission this account
+    // really holds, with its Arabic label, shown as its own section of the panel.
+    const administrative = PROFILE_PERMISSION_CATALOG.filter((item) => allowed(item.key)).map((item) => ({
+      key: item.key,
+      label: item.label,
+    }));
     // One panel per permission the rank carries: each key is a real section with
     // its own tools, titled with the permission it comes from.
     const sections = {
@@ -125,6 +135,7 @@ router.get(
       boxes: allowed('manage_boxes'),
       balances: allowed('manage_balances'),
       agent: allowed('agent_panel'),
+      admin: administrative.length > 0,
     };
     // A rank without any support/supervision permission (e.g. المستخدم الجديد)
     // is not staff: it never sees the panel.
@@ -158,6 +169,7 @@ router.get(
           }
         : null,
       permissions: actor.full ? ['*'] : actor.permissions,
+      administrative,
       sections,
       stats: {
         openTickets: Number(stats?.open_tickets ?? 0),

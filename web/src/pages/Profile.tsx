@@ -17,6 +17,7 @@ import {
 import { AppShell } from '../components/AppShell';
 import { RankTag } from '../components/RankBadge';
 import { ProfileHero, type ConnectionKind } from '../components/profile/ProfileHero';
+import type { ProfileFunction } from '../components/profile/ProfileFunctions';
 import { ConnectionsSheet } from '../components/profile/ConnectionsSheet';
 import { StatusLinkCard } from '../components/profile/StatusLinkCard';
 import { StaffDashboardCard } from '../components/profile/StaffDashboardCard';
@@ -32,7 +33,7 @@ import type { UserCardData } from '../components/UserCard';
 
 interface ProfileResponse {
   user: UserCardData;
-  counts: { friends: number; followers: number; following: number; rooms?: number };
+  counts: { friends: number; followers: number; following: number; rooms?: number; visitors?: number };
   earnings: { total: number; calls: number } | null;
   gifts?: { count: number; coins: number; sent?: number };
   /** ROYAL LOVE — the relationship card both partners share. */
@@ -53,6 +54,8 @@ export function Profile() {
   const [invitesOpen, setInvitesOpen] = useState(false);
   const [requests, setRequests] = useState<{ id: string; user: UserCardData }[]>([]);
   const [stats, setStats] = useState<ProfileResponse | null>(null);
+  /* «الوظائف شائعة الاستخدام» — the tiles the server allows this account. */
+  const [functions, setFunctions] = useState<ProfileFunction[]>([]);
   const [invites, setInvites] = useState<{ joins: number; earned: number } | null>(null);
   const [name, setName] = useState(me?.user.displayName ?? '');
   const [bio, setBio] = useState(me?.user.bio ?? '');
@@ -76,12 +79,14 @@ export function Profile() {
 
   const loadStats = useCallback(async () => {
     if (!userId) return;
-    const [profile, friendRequests, referral] = await Promise.all([
+    const [profile, friendRequests, referral, tileData] = await Promise.all([
       api<ProfileResponse>(`/users/${userId}`).catch(() => null),
       api<{ requests: { id: string; user: UserCardData }[] }>('/users/friends/requests').catch(() => null),
       api<{ joins: number; earned: number }>('/referrals/me').catch(() => null),
+      api<{ functions: ProfileFunction[] }>('/profile/functions').catch(() => null),
     ]);
     if (profile) setStats(profile);
+    if (tileData) setFunctions(tileData.functions);
     if (friendRequests) setRequests(friendRequests.requests);
     if (referral) setInvites({ joins: referral.joins, earned: referral.earned });
   }, [userId]);
@@ -192,6 +197,7 @@ export function Profile() {
         <ProfileHero
           me={me}
           stats={stats ? { ...stats, invites } : null}
+          functions={functions}
           sections={[
             {
               key: 'activities',

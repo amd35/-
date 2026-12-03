@@ -553,3 +553,20 @@
   background: rgba(255, 255, 255, 0.03);
   border: 1px solid var(--line);
 }
+
+/* «الصلاحيات الإدارية» — the administrative permissions a member really holds. */
+.staff-perm-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 2px 2px 10px;
+}
+.staff-perm-chip {
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #ffe9a8;
+  background: rgba(120, 60, 190, 0.35);
+  border: 1px solid rgba(255, 215, 94, 0.35);
+}

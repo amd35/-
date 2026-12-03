@@ -3687,3 +3687,95 @@ CREATE INDEX IF NOT EXISTS room_mutes_active_idx
 
 -- No socket survives a restart, so an open visit from before it is a ghost.
 UPDATE room_presence SET left_at = now() WHERE left_at IS NULL;
+
+-- =====================================================================
+-- Royal profile: dynamic functions + per-user permission grants
+-- =====================================================================
+-- The profile's «الوظائف شائعة الاستخدام» grid is data, not hardcoded: the
+-- built-in tiles are seeded once (admin edits win), and every tile may require
+-- a permission. A tile is shown only when the caller really holds it.
+CREATE TABLE IF NOT EXISTS profile_functions (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  key text NOT NULL UNIQUE,
+  name_ar text NOT NULL DEFAULT '',
+  name_en text NOT NULL DEFAULT '',
+  icon text NOT NULL DEFAULT 'sparkle',
+  url text NOT NULL DEFAULT '/',
+  permission text,
+  kind text NOT NULL DEFAULT 'builtin' CHECK (kind IN ('builtin', 'admin')),
+  sort_order integer NOT NULL DEFAULT 0,
+  is_active boolean NOT NULL DEFAULT true,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+INSERT INTO profile_functions (key, name_ar, name_en, icon, url, permission, kind, sort_order)
+SELECT * FROM (VALUES
+  ('agency_center', 'مركز الوكالة والضيف', 'Agency & guest center', 'users', '/agents', NULL, 'builtin', 10),
+  ('charm_level', 'مستوى الجاذبية', 'Charm level', 'sparkle', '/levels', NULL, 'builtin', 20),
+  ('wealth_level', 'مستوى الثروة', 'Wealth level', 'star', '/royal', NULL, 'builtin', 30),
+  ('backpack', 'حقيبة الظهر', 'Backpack', 'package', '/frames', NULL, 'builtin', 40),
+  ('customer_service', 'خدمة العملاء', 'Customer service', 'shield', '/settings', NULL, 'builtin', 50),
+  ('badge', 'الشارة', 'Badge', 'check', '/frames', NULL, 'builtin', 60),
+  ('gift_gallery', 'معرض الهدايا', 'Gift gallery', 'gift', '#gifts', NULL, 'builtin', 70),
+  ('store', 'المتجر', 'Store', 'card', '/ads', NULL, 'builtin', 80),
+  ('events_center', 'مركز الفعاليات', 'Events center', 'play', '/activities', NULL, 'builtin', 90),
+  ('duo_space', 'مساحة الثنائي', 'Duo space', 'heart', '/love', NULL, 'builtin', 100),
+  ('close_friends', 'علاقة صداقة مقربة', 'Close friendship', 'users', '/families', NULL, 'builtin', 110)
+) AS seed(key, name_ar, name_en, icon, url, permission, kind, sort_order)
+ON CONFLICT (key) DO NOTHING;
+
+-- Administrative sections: their tiles appear only for a member the permission
+-- is granted to (directly or through an active rank). Each opens «لوحة الطاقم».
+INSERT INTO profile_functions (key, name_ar, name_en, icon, url, permission, kind, sort_order)
+SELECT * FROM (VALUES
+  ('admin_rooms', 'إدارة الغرف', 'Manage rooms', 'mic', '/staff', 'manage_rooms', 'admin', 200),
+  ('admin_users', 'إدارة المستخدمين', 'Manage users', 'users', '/staff', 'manage_users', 'admin', 210),
+  ('admin_staff', 'إدارة المشرفين', 'Manage staff', 'shield', '/staff', 'manage_staff', 'admin', 220),
+  ('admin_agents', 'إدارة الوكالات', 'Manage agencies', 'users', '/staff', 'manage_agents', 'admin', 230),
+  ('admin_gifts', 'إدارة الهدايا', 'Manage gifts', 'gift', '/staff', 'manage_gifts', 'admin', 240),
+  ('admin_store', 'إدارة المتجر', 'Manage store', 'card', '/staff', 'manage_store', 'admin', 250),
+  ('admin_cards', 'إدارة الكروت والإطارات', 'Manage cards & frames', 'sparkle', '/staff', 'manage_cards', 'admin', 260),
+  ('admin_vip', 'إدارة VIP', 'Manage VIP', 'star', '/staff', 'manage_vip', 'admin', 270),
+  ('admin_events', 'إدارة الفعاليات', 'Manage events', 'play', '/staff', 'manage_events', 'admin', 280),
+  ('admin_recharge', 'إدارة الشحن', 'Manage recharge', 'card', '/staff', 'manage_recharge', 'admin', 290),
+  ('admin_music', 'إدارة الموسيقى', 'Manage music', 'play', '/staff', 'manage_music', 'admin', 300),
+  ('admin_games', 'إدارة الألعاب', 'Manage games', 'game', '/staff', 'manage_games', 'admin', 310),
+  ('admin_calls', 'إدارة المكالمات', 'Manage calls', 'phone', '/staff', 'manage_calls', 'admin', 320),
+  ('admin_chat', 'إدارة الدردشة', 'Manage chat', 'chat', '/staff', 'manage_chat', 'admin', 330),
+  ('admin_security', 'الحماية والاعتراضات', 'Safety & appeals', 'shield', '/staff', 'manage_security', 'admin', 340),
+  ('admin_reports', 'الإحصائيات والتقارير', 'Stats & reports', 'chart', '/staff', 'view_reports', 'admin', 350)
+) AS seed(key, name_ar, name_en, icon, url, permission, kind, sort_order)
+ON CONFLICT (key) DO NOTHING;
+
+-- Per-user grants, independent of a rank. The server re-checks every one.
+CREATE TABLE IF NOT EXISTS user_permissions (
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  permission text NOT NULL,
+  granted_by uuid REFERENCES admin_users(id) ON DELETE SET NULL,
+  granted_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (user_id, permission)
+);
+
+CREATE TABLE IF NOT EXISTS permission_grants_log (
+  id bigserial PRIMARY KEY,
+  actor_kind text NOT NULL DEFAULT 'admin',
+  actor_id uuid,
+  actor_name text NOT NULL DEFAULT '',
+  target_user_id uuid REFERENCES users(id) ON DELETE CASCADE,
+  permission text NOT NULL,
+  action text NOT NULL CHECK (action IN ('grant', 'revoke')),
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS permission_grants_log_target_idx
+  ON permission_grants_log (target_user_id, created_at DESC);
+
+-- «تاريخ الزوار»: one row per visitor, refreshed on every profile open.
+CREATE TABLE IF NOT EXISTS profile_visits (
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  visitor_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  visits integer NOT NULL DEFAULT 1,
+  last_seen_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (user_id, visitor_id)
+);
+CREATE INDEX IF NOT EXISTS profile_visits_user_idx ON profile_visits (user_id, last_seen_at DESC);

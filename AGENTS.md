@@ -863,3 +863,28 @@
   and blocked refusals: 11/11) and in the preview (card in the chat, «دخول الغرفة» opens that room, status
   flips to «دخل الغرفة ✓», the stored notification opens the room, panel search + multi-select send).
   `src/tests/e2e.ts` 89/89. Test accounts, rooms, conversations and messages were deleted afterwards.
+
+## Royal profile (الملف الشخصي الملكي) + function tiles & permissions
+- `web/src/components/profile/ProfileHero.tsx` is the reference layout: settings · «يلا فون» wordmark ·
+  position, avatar with the VIP frame, the four counters (visitors / fans / following / friends), the
+  Diamond & Gold cards, the VIP card with its real progress, then «الوظائف شائعة الاستخدام».
+  The Diamond and Gold cards only **display** `me.wallet` (`balance` = diamonds, `gold` = coins) — the
+  profile never writes a wallet, a price or a ledger row.
+- VIP progress = days left of the tier's own `duration_days` (`activeVip` now returns `durationDays`);
+  a lifetime VIP (no `expires_at`) shows «عضوية دائمة». No VIP rule is changed.
+- «تاريخ الزوار» is `profile_visits` (one row per visitor, `visits` + `last_seen_at`), written inside
+  `GET /api/users/:id` for every non-self open and returned as `counts.visitors`.
+- Function tiles are **data**, not markup: `profile_functions` (seeded once, `ON CONFLICT (key) DO NOTHING`)
+  and `GET /api/profile/functions` returns only the tiles the caller may use. A tile with a `permission`
+  appears only when the account holds it (rank permission or a direct `user_permissions` grant), so granting
+  or revoking shows/hides its icon with no client change and no duplicates.
+- `user_permissions` is the direct grant table; `permission_grants_log` is the append-only audit (grant /
+  revoke, actor, target). `server/src/permissions.ts` holds the catalog and `effectivePermissions()`
+  (`*` for `users.is_admin`, else rank permissions ∪ direct grants). `/auth/me` `staffPermissions` and
+  `resolveStaff()` both use it, so the staff panel enforces the same keys server-side.
+- Admin panel: «الوظائف والصلاحيات 🔑» (`web/src/components/admin/PermissionsTab.tsx`) —
+  search a user by ID, bulk grant/revoke, create a tile (name, icon, url, required permission, order),
+  hide/delete tiles, and read the grant log. Routes: `/api/admin/permissions/catalog`,
+  `/api/admin/users/:id/permissions` (GET/POST/DELETE), `/api/admin/permission-grants`,
+  `/api/admin/profile-functions` (GET/POST/PATCH/DELETE) — all behind `requireAdmin()`, writes
+  `superadmin` only. Built-in tiles are hidden, never deleted, so the reference grid can be restored.

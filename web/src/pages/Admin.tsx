@@ -44,6 +44,7 @@ import FamiliesTab from '../components/admin/FamiliesTab';
 import { AdminHub } from '../components/admin/AdminHub';
 import RoyalTab from '../components/admin/RoyalTab';
 import LoveTab from '../components/admin/LoveTab';
+import PermissionsTab from '../components/admin/PermissionsTab';
 
 const TABS = [
   { id: 'hub', label: 'اللوحة المركزية', icon: 'shield' },
@@ -51,6 +52,7 @@ const TABS = [
   { id: 'support', label: 'الدعم الفني', icon: 'shield' },
   { id: 'agents', label: 'إدارة الوكلاء', icon: 'users' },
   { id: 'users', label: 'المستخدمون', icon: 'users' },
+  { id: 'permissions', label: 'الوظائف والصلاحيات 🔑', icon: 'lock' },
   { id: 'ranks', label: 'إدارة الرتب والبوكسات', icon: 'star' },
   { id: 'appearance', label: 'مظهر الإدارة', icon: 'sparkle' },
   { id: 'backgrounds', label: 'إدارة خلفيات التطبيق', icon: 'image' },
@@ -233,6 +235,7 @@ export default function Admin() {
         {tab === 'support' ? <SupportTab /> : null}
         {tab === 'agents' ? <AgentsTab /> : null}
         {tab === 'users' ? <UsersTab /> : null}
+        {tab === 'permissions' ? <PermissionsTab /> : null}
         {tab === 'ranks' ? <RanksTab /> : null}
         {tab === 'appearance' ? <AdminLookTab /> : null}
         {tab === 'backgrounds' ? <BackgroundsTab /> : null}

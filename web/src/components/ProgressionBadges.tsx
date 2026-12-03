@@ -29,6 +29,7 @@ export interface VipInfo {
   bubbleImageUrl: string | null;
   source: string;
   expiresAt: string | null;
+  durationDays?: number;
 }
 
 export interface VipTier {

@@ -22,6 +22,8 @@ interface StaffMe {
   staff: boolean;
   rank: (RankInfo & { power?: number }) | null;
   permissions: string[];
+  /** Administrative permissions granted directly from the admin panel. */
+  administrative?: { key: string; label: string }[];
   sections: {
     tickets: boolean;
     users: boolean;
@@ -32,6 +34,7 @@ interface StaffMe {
     boxes: boolean;
     balances: boolean;
     agent: boolean;
+    admin: boolean;
   } | null;
   stats: {
     openTickets: number;
@@ -546,6 +549,16 @@ export default function StaffPanel() {
             </button>
           </div>
         </header>
+
+        {data.administrative?.length ? (
+          <section className="staff-perm-chips">
+            {data.administrative.map((item) => (
+              <span key={item.key} className="staff-perm-chip">
+                {item.label}
+              </span>
+            ))}
+          </section>
+        ) : null}
 
         {stats ? (
           <section className="staff-stats">
