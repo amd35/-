@@ -295,10 +295,6 @@ export function ProfileHero({
               <img className="vip-avatar-frame" src={assetUrl(vip.frameImageUrl)} alt="" />
             ) : null}
           </span>
-          <span className={`rpv2-vip-tag${vip ? '' : ' is-empty'}`}>
-            <CrownSvg className="rpv2-vip-tag-crown" />
-            {vip ? `VIP${vip.tier}` : 'VIP'}
-          </span>
         </button>
 
         <div className="rpv2-id-info">
@@ -354,7 +350,7 @@ export function ProfileHero({
           </span>
           <span className="rpv2-wallet-body">
             <b>{formatCoins(me.wallet.balance)}</b>
-            <span>{lang === 'ar' ? 'كريستال' : 'Crystal'}</span>
+            <span>{lang === 'ar' ? 'الماس' : 'Diamond'}</span>
           </span>
           <span className="rpv2-wallet-plus" aria-hidden="true">
             <Icon name="plus" size={12} />
@@ -366,7 +362,7 @@ export function ProfileHero({
           </span>
           <span className="rpv2-wallet-body">
             <b>{formatCoins(me.wallet.gold ?? 0)}</b>
-            <span>{lang === 'ar' ? 'عملات' : 'Coins'}</span>
+            <span>{lang === 'ar' ? 'الذهب' : 'Gold'}</span>
           </span>
           <span className="rpv2-wallet-plus" aria-hidden="true">
             <Icon name="plus" size={12} />

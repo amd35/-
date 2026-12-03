@@ -19151,28 +19151,6 @@ button.ad-hit {
   filter: blur(4px);
 }
 .rpv2-avatar-wing { display: none; }
-.rpv2-vip-tag {
-  position: absolute;
-  inset-inline: 50%;
-  bottom: -7px;
-  transform: translateX(50%);
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  padding: 2px 9px 2px 7px;
-  border-radius: 999px;
-  font-size: 9.5px;
-  font-weight: 900;
-  letter-spacing: 0.4px;
-  color: #2a1204;
-  background: linear-gradient(180deg, #fff3c4, #f5b731 55%, #c07d10);
-  border: 1px solid rgba(255, 246, 208, 0.9);
-  box-shadow: 0 4px 12px -4px rgba(255, 190, 60, 0.8);
-  white-space: nowrap;
-}
-.rpv2-vip-tag.is-empty { filter: grayscale(0.7); opacity: 0.8; }
-.rpv2-vip-tag-crown { width: 12px; height: 9px; }
-
 .rpv2-id-info {
   display: flex;
   flex-direction: column;
