@@ -808,27 +808,63 @@
   `peer.isBot`).
 
 ## «تحرير ترتيب المايكات» (admin mic layout editor)
-- Only `manage_mic_layout` holders may rearrange seats: the general admin (`users.is_admin` → `*`) or an account
-  the admin granted it in «الوظائف والصلاحيات». The room owner and its staff cannot reorder without that grant.
-  The key lives in `PROFILE_PERMISSION_CATALOG` (`server/src/permissions.ts`), so the admin panel lists it.
-- `GET /api/rooms/:id` returns `canEditMicLayout`; the room's «المزيد» sheet shows «تحرير ترتيب المايكات» only
-  when it is true (`web/src/pages/Room.tsx`).
-- `POST /api/rooms/:id/mics/layout { order: [micId…] }` writes `room_mics.position` 1..n inside one transaction
-  (negative shift first so the `(room_id, position)` unique index never collides);
-  `POST /api/rooms/:id/mics/layout/reset` restores the creation order from `room_mics.default_position`
-  (set by every seat insert; `schema.sql` backfills it once for older rows). Both broadcast `room`, so every
-  open stage re-renders with the new order.
-- Only `position` changes: the occupant, `joined_at`, mute/lock state, the XP session and the audio/WebRTC
-  connection stay on the seat, so reordering never moves a member off the mic or reconnects their voice.
-- Client: `web/src/components/room/MicLayoutEditor.tsx` (+ `web/src/micLayoutEditor.css`, imported in `main.tsx`)
-  is a portal sheet drawing the real 5-column stage grid: long-press + drag (finger or mouse) moves a seat to the
-  drop position with a pink drop-target border, tapping two seats swaps them, and the footer carries
-  حفظ الترتيب / إلغاء / إعادة الترتيب الافتراضي. Occupants update live while it is open, so a member joining
-  does not discard the arrangement being made.
-- Verified: API script (member gets `canEditMicLayout: false` and `403 mic_layout_forbidden`, save/re-read/DB
-  positions, occupant + `joined_at` unchanged after the move, reset, incomplete order `400`) 12/12; and in the
-  preview at 400px (tool hidden for an ordinary member, editor opens, touch drag and tap swap, save → server and
-  stage order match, reset) with no console errors. `src/tests/e2e.ts` 89/89.
+Administrators rearrange a room's mic seats permanently, without touching the people sitting on them.
+
+### Permission (`manage_mic_layout`)
+- The key lives in `PROFILE_PERMISSION_CATALOG` (`server/src/permissions.ts`, section `rooms`), so the admin panel
+  («الوظائف والصلاحيات 🔑») lists it and can grant/revoke it per account through `user_permissions`. The general
+  admin (`users.is_admin = true`) passes every key (`*`).
+- **Room ownership and room staff do not imply it.** Owner, room admin and moderator get `403 mic_layout_forbidden`
+  until the general admin grants `manage_mic_layout`; `canManage` is never consulted for this.
+- Server gate: `assertMicLayoutAccess()` (`server/src/routes/rooms.ts`) resolves the room (`404 room_not_found`)
+  then `hasPermission(me, 'manage_mic_layout')` (`403 mic_layout_forbidden`). It runs on the two write routes only —
+  opening and reading the stage needs no special permission.
+- `GET /api/rooms/:id` returns `canEditMicLayout` (`server/src/rooms.ts` → `hasPermission`), and `Room.tsx` renders
+  the «المزيد» entry «تحرير ترتيب المايكات» only when it is true, so an unauthorised member never sees the tool.
+
+### Endpoints
+- `POST /api/rooms/:id/mics/layout { order: [micId…] }` — `order` must list **every** seat of the room exactly once
+  (`400 missing_order` when empty, `400 invalid_order` otherwise). `saveMicLayout()` rewrites `room_mics.position`
+  to 1..n in one transaction, shifting every position negative first (`position = -position - 1000000`) so the
+  `(room_id, position)` unique index never collides mid-update.
+- `POST /api/rooms/:id/mics/layout/reset` — restores the creation order from `room_mics.default_position` (written
+  by every seat insert; `schema.sql` backfills it once for older rows); a room without seats answers `404 no_mics`.
+- Both broadcast `room`, so every open stage re-renders with the new order, and both answer `{ room }` from
+  `getRoomDetail(roomId, me)`.
+- **Only `position` changes.** Occupant (`user_id`), `joined_at`, mute/lock state, `xp_minutes`, the XP session and
+  the WebRTC/audio connection belong to the seat row, so reordering never drops a member off a mic, resets their
+  mic-minute XP or reconnects their voice. Seat count still follows the room level — the order is purely visual.
+
+### Drag-and-drop mechanics (`web/src/components/room/MicLayoutEditor.tsx`)
+- A portal sheet (`.mle-backdrop` / `.mle-sheet`; styles in `web/src/micLayoutEditor.css`, imported by `main.tsx`)
+  drawing the real stage grid in `room.mics` order with `data-mic-style={room.micStyle}`; each cell carries
+  `data-mic-cell={index}`, the seat number, avatar (or lock/mic icon when empty), name and a mute badge.
+- **Pointer events only** (`onPointerDown/Move/Up/Cancel`) — no HTML5 drag-and-drop, so it works with a finger in the
+  Android WebView. A press stores `{ id, index, startX, startY, active, moved }` in `pressRef`.
+- **Arming the drag:** a mouse arms at once (`setTimeout(…, 0)`); a finger must hold **320 ms**, then
+  `navigator.vibrate(12)` fires and the seat becomes `is-dragging`. The hold delay keeps the sheet scrollable.
+- A pointer that travels **> 10 px before** the hold completes cancels the press as a scroll; once armed, a movement
+  of **> 8 px** marks the press as a real drag.
+- **Drop target** is resolved with `document.elementFromPoint(x, y)` → `closest('[data-mic-cell]')` → its index, so
+  the drop follows the finger instead of relying on enter/leave events; that cell gets the pink `is-drop-target`
+  border and the index is kept in `overRef` for the release.
+- **Release:** an armed press that moved reorders the list (`splice(from, 1)` → `splice(to, 0, item)`, the other
+  seats shift) and marks the sheet dirty; an armed press that stayed put is a tap.
+- **Tap-to-swap:** the first tap selects a seat (`is-selected`), a second tap on another seat swaps the two
+  (`[a, b] = [b, a]`) and marks it dirty; tapping the selected seat again clears the selection.
+- `pointercancel` clears the armed press, its timer and the highlight, so an interrupted touch leaves no ghost drag.
+- **Footer:** «حفظ الترتيب» posts `order = order.map(mic => mic.id)` (disabled until the order is dirty or while a
+  request runs), applies the returned room and closes; «إلغاء» closes and discards the local order (a fresh copy is
+  taken on every open); «إعادة الترتيب الافتراضي» calls the reset route and replaces the local order with the
+  server's without closing. Failures surface in the toast with the API message.
+- While the sheet is open, `room.mics` updates are merged in place — occupants joining/leaving refresh their seat and
+  new seats are appended — so a member walking in never discards the arrangement being made.
+
+### Verified
+- API script (member gets `canEditMicLayout: false` and `403 mic_layout_forbidden`, save/re-read/DB positions,
+  occupant + `joined_at` unchanged after the move, reset, incomplete order `400`) 12/12; and in the preview at
+  400px (tool hidden for an ordinary member, editor opens, touch drag and tap swap, save → server and stage order
+  match, reset) with no console errors. `src/tests/e2e.ts` 89/89.
 
 ## «غرفة مشاهدة يوتيوب» (synced watch room)
 - One video per room: `room_watch_state` (video_id, title, playing, position_seconds, set_by, updated_at).
