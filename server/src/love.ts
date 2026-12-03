@@ -1267,7 +1267,7 @@ export async function loveAdminOverview() {
          JOIN users ua ON ua.id = p.user_a
          JOIN users ub ON ub.id = p.user_b
          WHERE e.created_at > now() - interval '7 days'
-         GROUP BY p.id, e.day, ua.display_name, ub.display_name
+         GROUP BY p.id, e.day, ua.id, ua.display_name, ub.id, ub.display_name
          HAVING count(*) >= 10
          ORDER BY count(*) DESC LIMIT 30`
       ),
