@@ -1295,6 +1295,13 @@ function readFrameBody(body: Record<string, unknown>): Partial<FrameRow> {
     if (!Number.isFinite(price) || price < 0) throw new HttpError(400, 'Invalid frame price', 'invalid_frame');
     out.price = price;
   }
+  if (body.currency !== undefined) {
+    const currency = String(body.currency);
+    if (currency !== 'diamond' && currency !== 'gold') {
+      throw new HttpError(400, 'Invalid frame currency', 'invalid_frame');
+    }
+    out.currency = currency;
+  }
   if (body.rarity !== undefined) {
     const rarity = String(body.rarity);
     if (!(FRAME_RARITIES as readonly string[]).includes(rarity)) {
@@ -1386,9 +1393,9 @@ router.post(
 
     const created = await one<FrameRow>(
       `INSERT INTO avatar_frames
-        (slug, name, name_en, kind, design, image_url, price, rarity, duration_days, is_rare, is_active, sort_order, category, min_vip,
-         description, tier, video_url, video_poster_url, video_duration_seconds, video_loop, video_sound)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21)
+        (slug, name, name_en, kind, design, image_url, price, currency, rarity, duration_days, is_rare, is_active, sort_order,
+         category, min_vip, description, tier, video_url, video_poster_url, video_duration_seconds, video_loop, video_sound)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22)
        ON CONFLICT (slug) DO NOTHING
        RETURNING *`,
       [
@@ -1399,6 +1406,7 @@ router.post(
         fields.design ?? null,
         fields.image_url ?? null,
         fields.price ?? 0,
+        fields.currency ?? 'diamond',
         fields.rarity ?? 'common',
         fields.duration_days ?? 0,
         fields.is_rare ?? false,
@@ -1436,9 +1444,9 @@ router.patch(
     }
     const updated = await one<FrameRow>(
       `UPDATE avatar_frames SET name = $2, name_en = $3, kind = $4, design = $5, image_url = $6,
-         price = $7, rarity = $8, duration_days = $9, is_rare = $10, is_active = $11, sort_order = $12,
-         category = $13, min_vip = $14, description = $15, tier = $16, video_url = $17,
-         video_poster_url = $18, video_duration_seconds = $19, video_loop = $20, video_sound = $21
+         price = $7, currency = $8, rarity = $9, duration_days = $10, is_rare = $11, is_active = $12, sort_order = $13,
+         category = $14, min_vip = $15, description = $16, tier = $17, video_url = $18,
+         video_poster_url = $19, video_duration_seconds = $20, video_loop = $21, video_sound = $22
        WHERE id = $1 RETURNING *`,
       [
         existing.id,
@@ -1448,6 +1456,7 @@ router.patch(
         merged.design,
         merged.image_url,
         merged.price,
+        merged.currency ?? 'diamond',
         merged.rarity,
         merged.duration_days,
         merged.is_rare,

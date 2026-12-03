@@ -37,6 +37,8 @@ export interface FrameRow {
   design: string | null;
   image_url: string | null;
   price: number;
+  /** Wallet that pays for the item: diamonds (gifts) or gold (games). */
+  currency: 'diamond' | 'gold';
   rarity: string;
   duration_days: number;
   is_rare: boolean;
@@ -68,6 +70,7 @@ export interface FrameCatalogItem {
   design: string | null;
   imageUrl: string | null;
   price: number;
+  currency: 'diamond' | 'gold';
   rarity: string;
   durationDays: number;
   isRare: boolean;
@@ -101,6 +104,7 @@ export function serializeFrame(row: FrameRow): Omit<FrameCatalogItem, 'owned' | 
     design: row.design,
     imageUrl: row.image_url,
     price: Number(row.price),
+    currency: row.currency === 'gold' ? 'gold' : 'diamond',
     rarity: row.rarity,
     durationDays: Number(row.duration_days),
     isRare: Boolean(row.is_rare),
@@ -149,7 +153,7 @@ export async function ownsFrame(userId: string, frameId: string): Promise<boolea
 }
 
 const CATALOG_SELECT = `
-  SELECT f.id, f.slug, f.name, f.name_en, f.kind, f.design, f.image_url, f.price, f.rarity,
+  SELECT f.id, f.slug, f.name, f.name_en, f.kind, f.design, f.image_url, f.price, f.currency, f.rarity,
          f.duration_days, f.is_rare, f.is_active, f.sort_order, f.category, f.min_vip,
          f.admin_only, f.admin_rank, f.description, f.tier, f.royal_level,
          f.video_url, f.video_poster_url, f.video_duration_seconds, f.video_loop, f.video_sound,

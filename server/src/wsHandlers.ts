@@ -5,6 +5,7 @@ import { assertCapability } from './security/service';
 import { royalEntryFor } from './royalRewards';
 import { activeRoomMute, enterRoomVisit, leaveRoomVisit } from './roomPeople';
 import { clearRoomMessages, postRoomJoinMessage } from './rooms';
+import { FRAME_FIELDS, frameFromRow, frameJoins } from './serializers';
 import { isUuid } from './utils';
 
 /**
@@ -163,8 +164,14 @@ export function registerSocketHandlers(): void {
       username: string | null;
       avatar_url: string | null;
       level: number | null;
+      frame_id?: string | null;
+      frame_design?: string | null;
+      frame_kind?: string | null;
+      frame_image_url?: string | null;
+      frame_rarity?: string | null;
     }>(
-      'SELECT id, display_name, username, avatar_url, level FROM users WHERE id = ANY($1::uuid[])',
+      `SELECT u.id, u.display_name, u.username, u.avatar_url, u.level, ${FRAME_FIELDS}
+         FROM users u ${frameJoins('u')} WHERE u.id = ANY($1::uuid[])`,
       [ids]
     );
     const room = await one<{ owner_id: string | null }>('SELECT owner_id FROM rooms WHERE id = $1', [roomId]);
@@ -184,6 +191,7 @@ export function registerSocketHandlers(): void {
         displayName: user.display_name || user.username || '',
         avatarUrl: user.avatar_url,
         level: Number(user.level ?? 1) || 1,
+        frame: frameFromRow(user),
         role:
           room?.owner_id === user.id ? 'owner' : roleByUser.get(user.id) ?? 'member',
         member: room?.owner_id === user.id || memberSet.has(user.id),

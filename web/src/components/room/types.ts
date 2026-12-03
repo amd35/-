@@ -79,6 +79,8 @@ export interface RoomMemberEntry {
   level: number;
   online: boolean;
   role: RoomMemberRole;
+  /** The frame the member wears, shown on the same avatar as the stage. */
+  frame?: import('../AvatarFrame').FrameInfo | null;
   joinedAt: string | null;
 }
 

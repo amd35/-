@@ -2,6 +2,7 @@ import { useId, type CSSProperties, type ReactNode } from 'react';
 import { assetUrl } from '../lib/api';
 import { VIP_EAGLE_DESIGNS, VIP_EAGLE_FRAMES, VipEagleFrame } from './VipEagleFrame';
 import { ADMIN_DESIGNS, ADMIN_POSITIONS, AdminRoyalFrame, isAdminDesign } from './AdminRoyal';
+import { PREMIUM_DESIGNS, PremiumAnimatedFrame } from './frames/PremiumAnimatedFrame';
 
 export interface FrameInfo {
   id: string;
@@ -458,6 +459,8 @@ function ArtFrame({ src }: { src: string }) {
 const DESIGNS: Record<string, () => ReactNode> = {
   ...Object.fromEntries(VIP_EAGLE_DESIGNS.map((key) => [key, () => <VipEagleFrame design={key} />])),
   ...Object.fromEntries(ADMIN_DESIGNS.map((key) => [key, () => <AdminRoyalFrame design={key} />])),
+  // Premium animated frames: real canvas effects, transparent, one shared loop.
+  ...Object.fromEntries(PREMIUM_DESIGNS.map((key) => [key, () => <PremiumAnimatedFrame design={key} />])),
   'eagle-gold': GoldEagle,
   'eagle-silver': SilverEagle,
   'royal-crown': RoyalCrown,

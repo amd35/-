@@ -1,6 +1,7 @@
 import type { PoolClient, QueryResultRow } from 'pg';
 import { one, q, tx } from './db';
 import { isOnline } from './realtime';
+import { FRAME_FIELDS, frameFromRow, frameJoins, type FrameInfo } from './serializers';
 import { HttpError } from './utils';
 
 /**
@@ -77,6 +78,8 @@ export interface RoomMemberEntry {
   avatarUrl: string | null;
   level: number;
   online: boolean;
+  /** The frame the member wears, so the list shows the same avatar as the stage. */
+  frame: FrameInfo | null;
   role: RoomMemberRole;
   joinedAt: string | null;
 }
@@ -88,6 +91,11 @@ interface MemberRow {
   avatar_url: string | null;
   level: number | null;
   joined_at: string | null;
+  frame_id?: string | null;
+  frame_design?: string | null;
+  frame_kind?: string | null;
+  frame_image_url?: string | null;
+  frame_rarity?: string | null;
 }
 
 function run<T extends QueryResultRow>(
@@ -139,9 +147,10 @@ export async function roomCapacity(roomId: string, client?: PoolClient): Promise
 export async function roomMembers(roomId: string): Promise<RoomMemberEntry[]> {
   const [rows, room, roles] = await Promise.all([
     q<MemberRow>(
-      `SELECT u.id, u.display_name, u.username, u.avatar_url, u.level, m.joined_at
+      `SELECT u.id, u.display_name, u.username, u.avatar_url, u.level, m.joined_at, ${FRAME_FIELDS}
          FROM room_members m
          JOIN users u ON u.id = m.user_id
+         ${frameJoins('u')}
         WHERE m.room_id = $1
         ORDER BY m.joined_at ASC
         LIMIT 300`,
@@ -161,6 +170,7 @@ export async function roomMembers(roomId: string): Promise<RoomMemberEntry[]> {
     avatarUrl: row.avatar_url,
     level: Number(row.level ?? 1) || 1,
     online: isOnline(row.id),
+    frame: frameFromRow(row),
     role: room?.owner_id === row.id ? 'owner' : roleByUser.get(row.id) ?? 'member',
     joinedAt: row.joined_at,
   }));
@@ -169,7 +179,8 @@ export async function roomMembers(roomId: string): Promise<RoomMemberEntry[]> {
   const ownerId = room?.owner_id;
   if (ownerId && !list.some((entry) => entry.id === ownerId)) {
     const owner = await one<MemberRow>(
-      'SELECT id, display_name, username, avatar_url, level FROM users WHERE id = $1',
+      `SELECT u.id, u.display_name, u.username, u.avatar_url, u.level, ${FRAME_FIELDS}
+         FROM users u ${frameJoins('u')} WHERE u.id = $1`,
       [ownerId]
     );
     if (owner) {
@@ -179,6 +190,7 @@ export async function roomMembers(roomId: string): Promise<RoomMemberEntry[]> {
         avatarUrl: owner.avatar_url,
         level: Number(owner.level ?? 1) || 1,
         online: isOnline(owner.id),
+        frame: frameFromRow(owner),
         role: 'owner',
         joinedAt: null,
       });

@@ -3808,3 +3808,29 @@ CREATE TABLE IF NOT EXISTS profile_visits (
   PRIMARY KEY (user_id, visitor_id)
 );
 CREATE INDEX IF NOT EXISTS profile_visits_user_idx ON profile_visits (user_id, last_seen_at DESC);
+
+-- ============================================================================
+-- «الإطارات المتحركة الفاخرة» (premium animated avatar frames)
+-- Seven built-in canvas effects (real motion, transparent background) plus the
+-- admin's own uploaded WebM/PNG frames. `currency` says which wallet pays:
+-- diamonds (gifts currency) or gold (games currency) — never mixed.
+-- ============================================================================
+ALTER TABLE avatar_frames ADD COLUMN IF NOT EXISTS currency text NOT NULL DEFAULT 'diamond';
+ALTER TABLE avatar_frames DROP CONSTRAINT IF EXISTS avatar_frames_currency_check;
+ALTER TABLE avatar_frames ADD CONSTRAINT avatar_frames_currency_check
+  CHECK (currency IN ('diamond', 'gold'));
+
+INSERT INTO avatar_frames
+  (slug, name, name_en, kind, design, price, currency, rarity, duration_days, is_rare, is_active,
+   sort_order, category, min_vip, description, tier)
+SELECT * FROM (VALUES
+  ('premium-fire',      'إطار النيران الملكية',  'Royal Fire',        'design', 'premium-fire',      1200, 'diamond', 'epic',      0,  false, true, 200, 'frame', 0, 'نيران حقيقية متحركة تلتف حول صورتك وتصعد للأعلى.', 'purchasable'),
+  ('premium-ice',       'إطار الجليد المتجمد',   'Frozen Ice',        'design', 'premium-ice',       1400, 'diamond', 'epic',      30, false, true, 210, 'frame', 0, 'بلورات جليدية تتشكل وتتساقط الثلوج حول صورتك.', 'purchasable'),
+  ('premium-lightning', 'إطار الصواعق الكهربائية','Electric Storm',    'design', 'premium-lightning',  900, 'diamond', 'rare',       7, false, true, 220, 'frame', 0, 'صواعق كهربائية تومض وتتحرك حول الصورة باستمرار.', 'purchasable'),
+  ('premium-gold',      'إطار الطاقة الذهبية',   'Golden Energy',     'design', 'premium-gold',       600, 'gold',    'legendary', 30, true,  true, 230, 'frame', 0, 'طاقة ذهبية وجزيئات تدور حول صورتك بلمعان فاخر.', 'purchasable'),
+  ('premium-galaxy',    'إطار المجرة الكونية',   'Galaxy',            'design', 'premium-galaxy',    2500, 'diamond', 'legendary',  0, true,  true, 240, 'frame', 0, 'مجرة ونجوم وكواكب وجزيئات فضائية متحركة.', 'purchasable'),
+  ('premium-emerald',   'إطار الزمرد الأخضر',    'Emerald Energy',    'design', 'premium-emerald',      0, 'diamond', 'rare',       0, false, true, 250, 'frame', 0, 'دخان أخضر وطاقة زمردية تتحرك حول صورتك — إطار مجاني.', 'free'),
+  ('premium-purple',    'إطار بنفسجي ملكي',      'Royal Violet',      'design', 'premium-purple',     900, 'gold',    'vip',       30, true,  true, 260, 'frame', 2, 'طاقة بنفسجية ملكية متحركة مع لمعان وموجات ضوئية.', 'purchasable')
+) AS seed(slug, name, name_en, kind, design, price, currency, rarity, duration_days, is_rare, is_active,
+          sort_order, category, min_vip, description, tier)
+ON CONFLICT (slug) DO NOTHING;

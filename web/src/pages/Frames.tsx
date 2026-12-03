@@ -17,6 +17,7 @@ interface FrameItem {
   design: string | null;
   imageUrl: string | null;
   price: number;
+  currency: 'diamond' | 'gold';
   rarity: string;
   durationDays: number;
   isRare: boolean;
@@ -39,7 +40,7 @@ interface FrameItem {
 }
 
 type Tab = 'all' | 'owned' | 'locked' | 'rare';
-type CategoryKey = 'all' | CosmeticCategory | 'premium';
+type CategoryKey = 'all' | CosmeticCategory | 'premium' | 'premium_frames';
 
 interface PremiumIdItem {
   id: string;
@@ -56,6 +57,7 @@ const CATEGORIES: { key: CategoryKey; ar: string; en: string }[] = [
   { key: 'namecard', ar: 'البطاقات', en: 'Cards' },
   { key: 'bubble', ar: 'الفقاعات', en: 'Bubbles' },
   { key: 'frame', ar: 'الإطارات', en: 'Frames' },
+  { key: 'premium_frames', ar: 'الإطارات الفاخرة', en: 'Premium frames' },
   { key: 'royal_frame', ar: 'إطارات الأيدي والملكية', en: 'Royal frames' },
   { key: 'profile_bg', ar: 'خلفيات الملف', en: 'Profile backgrounds' },
   { key: 'card_bg', ar: 'خلفيات البطاقات', en: 'Card backgrounds' },
@@ -185,6 +187,25 @@ export default function Frames() {
   /** Owned and locked looks are always shown as two clear sections. */
   const groups = useMemo(() => {
     if (category === 'premium') return [] as { key: string; label: string; items: FrameItem[] }[];
+    // «الإطارات الفاخرة»: the animated premium frames, grouped by rarity.
+    if (category === 'premium_frames') {
+      const premium = frames.filter((frame) => (frame.design ?? '').startsWith('premium-'));
+      const order = ['vip', 'legendary', 'epic', 'rare', 'common'];
+      const labels: Record<string, string> = {
+        vip: lang === 'ar' ? 'ملكية VIP' : 'VIP',
+        legendary: lang === 'ar' ? 'أسطورية' : 'Legendary',
+        epic: lang === 'ar' ? 'ملحمية' : 'Epic',
+        rare: lang === 'ar' ? 'نادرة' : 'Rare',
+        common: lang === 'ar' ? 'عادية' : 'Common',
+      };
+      return order
+        .map((rarity) => ({
+          key: `premium-${rarity}`,
+          label: labels[rarity],
+          items: premium.filter((frame) => frame.rarity === rarity),
+        }))
+        .filter((group) => group.items.length > 0);
+    }
     const inCategory = (frame: FrameItem) =>
       category === 'all' || (frame.category ?? 'frame') === category;
     const rare = (frame: FrameItem) =>
@@ -221,6 +242,9 @@ export default function Frames() {
         <div className="inline">
           <span className="pill pill-green">
             <Icon name="coins" size={12} /> {formatCoinsCompact(me?.wallet.balance ?? 0)}
+          </span>
+          <span className="pill rarity-legendary">
+            <Icon name="crown" size={12} /> {formatCoinsCompact(me?.wallet.gold ?? 0)}
           </span>
           <button className="icon-btn" onClick={() => navigate(-1)} aria-label="back">
             <Icon name="arrowRight" size={19} />
@@ -337,7 +361,9 @@ export default function Frames() {
                 <div className="frame-price">
                   {frame.price > 0 ? (
                     <>
-                      <Icon name="coins" size={13} /> {formatCoins(frame.price)}
+                      <Icon name={frame.currency === 'gold' ? 'crown' : 'coins'} size={13} />{' '}
+                      {formatCoins(frame.price)}{' '}
+                      <span className="tiny muted">{frame.currency === 'gold' ? 'ذهب' : 'ألماس'}</span>
                     </>
                   ) : frame.tier === 'exclusive' ? (
                     <span className="pill rarity-vip" style={{ fontSize: 10 }}>
@@ -443,7 +469,9 @@ export default function Frames() {
                   disabled={vipBlocked(tryFrame)}
                   onClick={() => void buy(tryFrame).then(() => setTryFrame(null))}
                 >
-                  {tryFrame.price > 0 ? `${t('buy')} • ${formatCoins(tryFrame.price)} ${t('coins')}` : t('getFree')}
+                  {tryFrame.price > 0
+                    ? `${t('buy')} • ${formatCoins(tryFrame.price)} ${tryFrame.currency === 'gold' ? 'ذهب' : t('coins')}`
+                    : t('getFree')}
                 </button>
               </>
             )}

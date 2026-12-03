@@ -4,6 +4,7 @@ import { Avatar, formatCoins, Icon, Sheet, useToast } from '../../lib/ui';
 import { AdminCard, Empty, Field, Table, Toggle, useAdminData } from './shared';
 import { CosmeticPreview, type CosmeticCategory } from '../Cosmetics';
 import { VIP_EAGLE_DESIGNS } from '../VipEagleFrame';
+import { PREMIUM_DESIGNS } from '../frames/PremiumAnimatedFrame';
 
 interface AdminFrame {
   id: string;
@@ -14,6 +15,7 @@ interface AdminFrame {
   design: string | null;
   imageUrl: string | null;
   price: number;
+  currency: 'diamond' | 'gold';
   rarity: string;
   durationDays: number;
   isRare: boolean;
@@ -47,6 +49,7 @@ const DESIGN_KEYS = [
   'aurora',
   'emerald',
   'rainbow',
+  ...PREMIUM_DESIGNS,
 ];
 
 const SECTIONS: { key: CosmeticCategory; label: string; designs: string[] }[] = [
@@ -112,6 +115,7 @@ const EMPTY_FORM = {
   design: 'eagle-gold',
   imageUrl: '',
   price: 1000,
+  currency: 'diamond' as 'diamond' | 'gold',
   rarity: 'common',
   durationDays: 0,
   isRare: false,
@@ -164,6 +168,7 @@ export default function FramesTab() {
       design: frame.design ?? 'eagle-gold',
       imageUrl: frame.imageUrl ?? '',
       price: frame.price,
+      currency: frame.currency === 'gold' ? 'gold' : 'diamond',
       rarity: frame.rarity,
       durationDays: frame.durationDays,
       isRare: frame.isRare,
@@ -209,6 +214,7 @@ export default function FramesTab() {
         description: form.description,
         tier: form.tier,
         price: Number(form.price),
+        currency: form.currency,
         rarity: form.rarity,
         durationDays: Number(form.durationDays),
         isRare: form.isRare,
@@ -482,7 +488,17 @@ export default function FramesTab() {
               <option value="exclusive">حصري (منح إداري)</option>
             </select>
           </Field>
-          <Field label="السعر بالماس">
+          <Field label="عملة السعر">
+            <select
+              className="select"
+              value={form.currency}
+              onChange={(event) => setForm({ ...form, currency: event.target.value as 'diamond' | 'gold' })}
+            >
+              <option value="diamond">ألماس</option>
+              <option value="gold">ذهب</option>
+            </select>
+          </Field>
+          <Field label={form.currency === 'gold' ? 'السعر بالذهب' : 'السعر بالألماس'}>
             <input
               className="input"
               type="number"
@@ -657,7 +673,11 @@ export default function FramesTab() {
                 <td className="tiny" dir="ltr">
                   {frame.kind === 'video' ? 'video' : frame.kind === 'image' ? 'image' : frame.design}
                 </td>
-                <td>{frame.price > 0 ? formatCoins(frame.price) : 'مجاني'}</td>
+                <td>
+                  {frame.price > 0
+                    ? `${formatCoins(frame.price)} ${frame.currency === 'gold' ? 'ذهب' : 'ألماس'}`
+                    : 'مجاني'}
+                </td>
                 <td>
                   <span className={`pill rarity-${frame.rarity}`} style={{ fontSize: 10 }}>
                     {frame.rarity}

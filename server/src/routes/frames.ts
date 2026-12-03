@@ -3,7 +3,7 @@ import { one, q, tx } from '../db';
 import { reqUser, requireAuth } from '../auth';
 import { FrameRow, getFrameForUser, listFrames, ownsFrame } from '../frames';
 import { activeVip } from '../progression';
-import { moveCoins } from '../wallet';
+import { moveCoins, moveGold } from '../wallet';
 import { HttpError, asyncHandler } from '../utils';
 
 const router = Router();
@@ -24,10 +24,14 @@ router.get(
   asyncHandler(async (req, res) => {
     const me = reqUser(req).id;
     const frames = await listFrames(me);
-    const wallet = await one<{ balance: number }>('SELECT balance FROM wallets WHERE user_id = $1', [me]);
+    const wallet = await one<{ balance: number; gold: number }>(
+      'SELECT balance, gold FROM wallets WHERE user_id = $1',
+      [me]
+    );
     res.json({
       frames,
       balance: wallet?.balance ?? 0,
+      gold: Number(wallet?.gold ?? 0),
       equippedFrameId: frames.find((frame) => frame.equipped)?.id ?? null,
     });
   })
@@ -64,19 +68,27 @@ router.post(
       }
 
       let balanceAfter: number | null = null;
+      let goldAfter: number | null = null;
       const price = Number(frame.price);
       if (price > 0) {
         // The ledger's unique (user, type, ref) index makes a double charge impossible.
-        const moved = await moveCoins(c, {
+        const entry = {
           userId: me,
           amount: -price,
           type: 'frame_purchase',
           refType: 'avatar_frame',
           refId: frameId,
-          meta: { slug: frame.slug, name: frame.name },
-        });
-        if (!moved.applied) throw new HttpError(409, 'You already own this frame', 'already_owned');
-        balanceAfter = moved.balanceAfter;
+          meta: { slug: frame.slug, name: frame.name, currency: frame.currency },
+        };
+        if (frame.currency === 'gold') {
+          const moved = await moveGold(c, entry);
+          if (!moved.applied) throw new HttpError(409, 'You already own this frame', 'already_owned');
+          goldAfter = moved.balanceAfter;
+        } else {
+          const moved = await moveCoins(c, entry);
+          if (!moved.applied) throw new HttpError(409, 'You already own this frame', 'already_owned');
+          balanceAfter = moved.balanceAfter;
+        }
       }
 
       const expiresAt =
@@ -90,11 +102,11 @@ router.post(
          DO UPDATE SET expires_at = EXCLUDED.expires_at, acquired_at = now()`,
         [me, frameId, expiresAt]
       );
-      return { balanceAfter };
+      return { balanceAfter, goldAfter };
     });
 
     const frame = await getFrameForUser(me, frameId);
-    res.status(201).json({ frame, balance: outcome.balanceAfter });
+    res.status(201).json({ frame, balance: outcome.balanceAfter, gold: outcome.goldAfter });
   })
 );
 

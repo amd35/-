@@ -2,6 +2,7 @@ import { Avatar, Icon, Sheet } from '../../lib/ui';
 import type { RoomCapacity, RoomMemberEntry, RoomStaff } from './types';
 
 export interface PresenceUser {
+  frame?: import('../AvatarFrame').FrameInfo | null;
   id: string;
   displayName: string;
   avatarUrl: string | null;
@@ -128,7 +129,12 @@ export function RoomMembersPanel({
           return (
             <div key={member.id} className="room-panel-row">
               <Avatar
-                user={{ displayName: member.displayName, avatarUrl: member.avatarUrl, online: member.online }}
+                user={{
+                  displayName: member.displayName,
+                  avatarUrl: member.avatarUrl,
+                  online: member.online,
+                  frame: member.frame ?? null,
+                }}
                 size={34}
                 onOpen={onOpenUser ? () => onOpenUser(member.id) : undefined}
               />
@@ -173,7 +179,12 @@ export function RoomMembersPanel({
         {visitors.map((visitor) => (
           <div key={visitor.id} className="room-panel-row">
             <Avatar
-              user={{ displayName: visitor.displayName, avatarUrl: visitor.avatarUrl, online: true }}
+              user={{
+                displayName: visitor.displayName,
+                avatarUrl: visitor.avatarUrl,
+                online: true,
+                frame: visitor.frame ?? null,
+              }}
               size={34}
               onOpen={onOpenUser ? () => onOpenUser(visitor.id) : undefined}
             />

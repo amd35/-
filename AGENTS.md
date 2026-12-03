@@ -965,3 +965,38 @@ Administrators rearrange a room's mic seats permanently, without touching the pe
   returns every room with a saved library (`room_music_tracks`) with its track count and current track, the
   300 newest tracks and the totals; `web/src/components/admin/MusicTab.tsx` renders them with loading and
   empty states. Playing and deleting a track stays with the room's own management.
+
+## «الإطارات المتحركة الفاخرة» (premium animated avatar frames)
+- Seven built-in designs are **real canvas animations**, not images or videos:
+  `premium-fire` (flames licking round the picture + rising embers), `premium-ice`
+  (growing frost crystals + drifting snow), `premium-lightning` (jagged bolts that jump and flash),
+  `premium-gold` (counter-rotating gold arcs + orbiting particles), `premium-galaxy`
+  (rotating star band, nebula, planets, comet), `premium-emerald` (green smoke wisps + emerald glints),
+  `premium-purple` (outward energy waves + orbiting orbs + royal diamonds).
+  Engine: `web/src/components/frames/PremiumAnimatedFrame.tsx` — transparent canvas (cleared every
+  frame, only the ring band and effects are painted, so the face is never covered). Wired into
+  `AvatarFrame.tsx`'s `DESIGNS` map, so **every** `<Avatar>` that receives a `frame` renders it:
+  profile, mic seats, room member list, the eye list, chat/friend/user lists and the store previews.
+- Performance: all canvases share **one** `requestAnimationFrame` loop; an `IntersectionObserver`
+  stops a canvas that is off screen (verified: the off-screen store cards report no pixel change
+  until scrolled in), `document.hidden` stops the loop, `devicePixelRatio` is capped at 2 and the
+  particle count scales with the canvas size. A 50px seat avatar costs a handful of shapes.
+- Catalog: still one `avatar_frames` table. `currency` (`diamond` default | `gold`) says which
+  wallet pays; `POST /api/frames/:id/buy` charges `moveCoins` (diamonds) or `moveGold` (gold) —
+  the ledger's unique `(user, type, ref)` index keeps a retry from charging twice, and a second
+  purchase of an owned frame is `409 already_owned`. `duration_days` (0 = permanent, else 7/30…)
+  sets `user_avatar_frames.expires_at`; an expired frame stops rendering (every frame join requires
+  a live ownership row). Seeded `ON CONFLICT (slug) DO NOTHING`, so admin edits survive a boot:
+  fire 1200💎 permanent, ice 1400💎/30d, lightning 900💎/7d, gold 600🪙/30d, galaxy 2500💎 permanent,
+  emerald free, royal purple 900🪙/30d + `min_vip = 2`.
+- Store: `/frames` has a «الإطارات الفاخرة» chip that groups the premium frames by rarity, shows
+  the gold and diamond balances, prices each item in its own currency, and previews the animation
+  live in the try sheet before buying.
+- Admin: «إدارة المظاهر والدخوليات» → frames. `POST/PATCH /api/admin/frames` accept `currency`,
+  and the design picker lists the seven premium keys, so a new frame can be published without code.
+  Uploaded WebM/PNG frames keep working exactly as before.
+- Verified in the preview (mobile 400px): all seven canvases paint and change pixels, each with its
+  own colour (fire orange, ice cyan, lightning blue, gold, galaxy violet, emerald green, purple),
+  the try sheet, the profile picture, a mic seat (77px) and the room members list (44px) all show
+  the animated frame, and the buy/equip/expiry rules were exercised against the running API
+  (insufficient gold `402`, purchase debits gold, double buy `409`, free frame `201`, equip `200`).

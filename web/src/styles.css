@@ -484,6 +484,14 @@ p {
   filter: drop-shadow(0 0 4px rgba(255, 213, 94, 0.35));
 }
 
+/* Premium animated frames: a transparent canvas the size of the frame box. */
+.av-frame > canvas.av-premium {
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+}
+
 .av-frame-image > img {
   width: 100%;
   height: 100%;
