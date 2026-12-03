@@ -29,7 +29,7 @@ const SUPPORT_AVATAR =
   );
 
 const WELCOME =
-  'أهلاً بك في الدعم الفني لـ Yalla Phone 💜\nاكتب مشكلتك أو استفسارك هنا، وتقدر ترسل صورة أو فيديو أو تسجيل صوتي. فريقنا يرد عليك بأقرب وقت.';
+  'أهلاً بك في الدعم الفني لـ Yalla Phone 💜\nاكتب مشكلتك أو استفسارك هنا، وتقدر ترسل صورة أو فيديو أو تسجيل صوتي. فريقنا يرد عليك بأقرب وقت.\nإذا تريد موظف رسمي يتواصل وياك، اكتب: «أبي موظف رسمي».';
 
 let cachedSupportId: string | null = null;
 
@@ -288,6 +288,180 @@ export async function noteUserSupportMessage(input: {
       link: '/staff',
     });
   }
+}
+
+/* ------------------------------------------------------------------ *
+ * «المساعد الآلي» of the support desk.
+ * It answers every message in the support thread and, when the member
+ * asks for an official employee, confirms that the ticket is sent to the
+ * support team and pings every team account.
+ * ------------------------------------------------------------------ */
+
+const ESCALATION_PATTERN =
+  /(موظف|موضف|مسؤول|مسئول|مسوول|اداري|إداري|بشري|حقيقي|ممثل|فريق\s*الدعم|يتواصل|تواصل\s*وياي|\b(human|agent|real person|representative|operator|live support|support team)\b)/i;
+
+const GREETING_PATTERN = /^(هلا|هلو|مرحبا|مرحباً|السلام|سلام|اهلا|أهلا|صباح|مساء|hi|hello|hey)/i;
+
+const ASK_FOR_AGENT = 'إذا تريد موظف رسمي يتواصل وياك، اكتب: «أبي موظف رسمي».';
+
+function supportAutoReply(
+  body: string,
+  type: string,
+  name: string
+): { text: string; escalate: boolean } {
+  const text = body.trim();
+  if (ESCALATION_PATTERN.test(text)) {
+    return {
+      escalate: true,
+      text:
+        'سيتم إرسال التذكرة إلى فريق الدعم الفني ✅\n' +
+        'موظف رسمي راح يتواصل وياك هنا بأقرب وقت — اكتب تفاصيل مشكلتك بهذه المحادثة حتى تكون جاهزة إله.',
+    };
+  }
+  if (type !== 'text') {
+    return {
+      escalate: false,
+      text: `وصلنا المرفق ✅ فريق الدعم الفني راح يراجعه ويرد عليك بأقرب وقت.\n${ASK_FOR_AGENT}`,
+    };
+  }
+  if (/(اختصاص|شنو\s*انت|منو\s*انت|شغلك|تساعد|مساعدة)/.test(text)) {
+    return {
+      escalate: false,
+      text:
+        'أنا المساعد الآلي للدعم الفني 🤖\n' +
+        'أساعدك بمشاكل الحساب، الشحن، المكالمات، الهدايا والغرف — اكتب مشكلتك بالتفصيل وأنا أوصلها للفريق.\n' +
+        ASK_FOR_AGENT,
+    };
+  }
+  if (text.length <= 30 && GREETING_PATTERN.test(text)) {
+    return {
+      escalate: false,
+      text: `هلا بيك ${name || 'صديقي'} 👋 أنا المساعد الآلي للدعم الفني.\nاكتب مشكلتك بالتفصيل وأنا أوصلها للفريق. ${ASK_FOR_AGENT}`,
+    };
+  }
+  return {
+    escalate: false,
+    text: `وصلتنا رسالتك ✅ فريق الدعم الفني راح يراجعها ويرد عليك بأقرب وقت.\n${ASK_FOR_AGENT}`,
+  };
+}
+
+/** Pings every support-team account that a member asked for an official employee. */
+async function notifySupportEscalation(
+  ticketId: string,
+  userId: string,
+  name: string | null
+): Promise<void> {
+  const recent = await one<{ id: string }>(
+    `SELECT id FROM support_events
+      WHERE action = 'escalate' AND ticket_id = $1 AND created_at > now() - interval '5 minutes'
+      LIMIT 1`,
+    [ticketId]
+  );
+  if (recent) return;
+  const team = await supportTeamIds();
+  const title = 'طلب موظف رسمي 👤';
+  const text = `${name || 'عضو'} يطلب موظف رسمي يتواصل وياه`;
+  for (const id of team) {
+    if (id === userId) continue;
+    emitToUser(id, 'support:message', { ticketId, userId, body: text, type: 'text', escalate: true });
+    await notify(id, 'support_message', title, text, {
+      ticketId,
+      userId,
+      link: '/staff',
+      escalate: true,
+    });
+  }
+}
+
+/**
+ * Answers a member's support message as the support account. Called after the
+ * message was stored and the team was notified, so the member always gets a
+ * reply even when nobody from the team is online.
+ */
+export function scheduleSupportBotReply(input: {
+  userId: string;
+  conversationId: string;
+  body: string;
+  type: string;
+}): void {
+  void (async () => {
+    try {
+      const ticket = await one<{ id: string }>(
+        'SELECT id FROM support_tickets WHERE conversation_id = $1',
+        [input.conversationId]
+      );
+      if (!ticket) return;
+      const member = await one<{ display_name: string | null }>(
+        'SELECT display_name FROM users WHERE id = $1',
+        [input.userId]
+      );
+      const reply = supportAutoReply(input.body, input.type, member?.display_name || '');
+      // An escalation always answers; a plain acknowledgement at most once a minute.
+      if (!reply.escalate) {
+        const recent = await one<{ id: string }>(
+          `SELECT id FROM support_events
+            WHERE action = 'auto_reply' AND ticket_id = $1
+              AND created_at > now() - interval '60 seconds'
+            LIMIT 1`,
+          [ticket.id]
+        );
+        if (recent) return;
+      }
+
+      const supportId = await ensureSupportUser();
+      const support = await one<{ display_name: string | null; avatar_url: string | null }>(
+        'SELECT display_name, avatar_url FROM users WHERE id = $1',
+        [supportId]
+      );
+      emitToUser(input.userId, 'chat:typing', {
+        conversationId: input.conversationId,
+        userId: supportId,
+      });
+      await new Promise((resolve) => setTimeout(resolve, 900 + Math.random() * 700));
+
+      const rows = await q<{ id: string; created_at: string }>(
+        `INSERT INTO messages (conversation_id, sender_id, body) VALUES ($1, $2, $3)
+         RETURNING id, created_at`,
+        [input.conversationId, supportId, reply.text]
+      );
+      await q('UPDATE conversations SET last_message_at = now() WHERE id = $1', [
+        input.conversationId,
+      ]);
+      await q(
+        'UPDATE support_tickets SET last_message_at = now(), unread_user = unread_user + 1 WHERE id = $1',
+        [ticket.id]
+      );
+      emitToUser(input.userId, 'message:new', {
+        id: rows[0].id,
+        conversationId: input.conversationId,
+        senderId: supportId,
+        senderName: support?.display_name ?? SUPPORT_DISPLAY_NAME,
+        senderAvatar: support?.avatar_url ?? null,
+        body: reply.text,
+        type: 'text',
+        attachmentUrl: null,
+        attachmentName: null,
+        createdAt: rows[0].created_at,
+        readAt: null,
+        mine: false,
+      });
+
+      // Notify before logging: the log row is what the 5-minute dedupe looks for.
+      if (reply.escalate) {
+        await q(`UPDATE support_tickets SET subject = COALESCE(subject, 'طلب موظف رسمي') WHERE id = $1`, [
+          ticket.id,
+        ]);
+        await notifySupportEscalation(ticket.id, input.userId, member?.display_name ?? null);
+      }
+      await logSupportEvent('bot', reply.escalate ? 'escalate' : 'auto_reply', {
+        ticketId: ticket.id,
+        userId: input.userId,
+        detail: input.body.slice(0, 120),
+      });
+    } catch (error) {
+      console.error('[support] auto reply failed', (error as Error).message);
+    }
+  })();
 }
 
 /** Marks the support side of a thread as read (user opened it). */

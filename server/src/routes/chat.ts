@@ -28,6 +28,7 @@ import {
   markSupportReadByUser,
   noteUserSupportMessage,
   registerSupportConversation,
+  scheduleSupportBotReply,
   supportUserId,
 } from '../support';
 import { onChatMessage } from '../love';
@@ -426,6 +427,14 @@ router.post(
     if (peer && peer.user_id === (await supportUserId())) {
       // Support threads are answered from the admin panel, not by a chat participant.
       await noteUserSupportMessage({
+        conversationId,
+        userId: me,
+        body: body || attachmentName || '',
+        type,
+      });
+      // The desk's own assistant acknowledges right away and escalates a request
+      // for an official employee to the whole support team.
+      scheduleSupportBotReply({
         conversationId,
         userId: me,
         body: body || attachmentName || '',
