@@ -28,6 +28,7 @@ import FinancialTab from '../components/admin/FinancialTab';
 import FinanceTab from '../components/admin/FinanceTab';
 import ReportsTab from '../components/admin/ReportsTab';
 import BroadcastTab from '../components/admin/BroadcastTab';
+import PushNotificationsTab from '../components/admin/PushNotificationsTab';
 import SecurityTab from '../components/admin/SecurityTab';
 import RoomsTab from '../components/admin/RoomsTab';
 import MusicTab from '../components/admin/MusicTab';
@@ -88,6 +89,7 @@ const TABS = [
   { id: 'financial', label: 'الأرباح والسحوبات', icon: 'coins' },
   { id: 'reports', label: 'البلاغات', icon: 'alert' },
   { id: 'broadcast', label: 'إشعار عام', icon: 'bell' },
+  { id: 'push', label: 'إدارة إشعارات الهاتف 📲', icon: 'bell' },
   { id: 'ai-girls', label: 'شخصيات الذكاء الاصطناعي 🤖', icon: 'video' },
   { id: 'ai-security', label: 'الحماية الذكية AI', icon: 'shield' },
   { id: 'security', label: 'الأمان', icon: 'lock' },
@@ -333,6 +335,7 @@ export default function Admin() {
         {tab === 'financial' ? <FinancialTab /> : null}
         {tab === 'reports' ? <ReportsTab /> : null}
         {tab === 'broadcast' ? <BroadcastTab /> : null}
+        {tab === 'push' ? <PushNotificationsTab /> : null}
         {tab === 'ai-girls' ? <AiGirlsTab /> : null}
         {tab === 'ai-security' ? <AiSecurityTab /> : null}
         {tab === 'security' ? <SecurityTab /> : null}

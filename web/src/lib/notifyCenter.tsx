@@ -10,6 +10,8 @@ import {
 import { useNavigate } from 'react-router-dom';
 import { LuxuryNotification, type LuxuryItem } from '../components/LuxuryNotification';
 import { onNotificationTap, showNotification } from './appNotify';
+import { useAuth } from './auth';
+import { initNativePush } from './push';
 import { useRealtime } from './realtime';
 
 type NewItem = Omit<LuxuryItem, 'key'>;
@@ -62,6 +64,7 @@ function routeOf(data: Record<string, unknown>): string | undefined {
  */
 export function NotifyProvider({ children }: { children: ReactNode }) {
   const { on } = useRealtime();
+  const { token } = useAuth();
   const navigate = useNavigate();
   const [items, setItems] = useState<LuxuryItem[]>([]);
 
@@ -74,6 +77,16 @@ export function NotifyProvider({ children }: { children: ReactNode }) {
     const key = `local-${counter}`;
     setItems((current) => [...current.filter((row) => row.key !== key).slice(-2), { ...item, key }]);
   }, []);
+
+  // Real FCM push: registers the device once a member is signed in, shows the
+  // luxury card while the app is open and opens the tapped screen.
+  useEffect(() => {
+    if (!token) return;
+    void initNativePush({
+      onForeground: (item) => show({ kind: 'system', title: item.title, body: item.body, route: item.route }),
+      onOpen: (route) => navigate(route),
+    });
+  }, [token, show, navigate]);
 
   useEffect(() => {
     const push = (item: NewItem) => {

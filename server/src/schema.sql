@@ -3834,3 +3834,80 @@ SELECT * FROM (VALUES
 ) AS seed(slug, name, name_en, kind, design, price, currency, rarity, duration_days, is_rare, is_active,
           sort_order, category, min_vip, description, tier)
 ON CONFLICT (slug) DO NOTHING;
+
+-- ============================================================================
+-- «إدارة إشعارات الهاتف» — real FCM push (device tokens, admin campaigns,
+-- delivery log). Secrets stay on the server; the client only receives a token.
+-- ============================================================================
+ALTER TABLE users ADD COLUMN IF NOT EXISTS notify_prefs jsonb NOT NULL DEFAULT '{}'::jsonb;
+ALTER TABLE user_vips ADD COLUMN IF NOT EXISTS expiry_reminded_at timestamptz;
+
+-- The delivery master switch is a real settings row, so the admin toggle can
+-- UPDATE it (an UPDATE on a missing key would silently change nothing).
+INSERT INTO app_settings (key, value) VALUES ('push_enabled', 'true'::jsonb)
+ON CONFLICT (key) DO NOTHING;
+
+-- Staff may not send notifications until the general admin grants it.
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_name = 'admin_users' AND column_name = 'can_send_push'
+  ) THEN
+    ALTER TABLE admin_users ADD COLUMN can_send_push boolean NOT NULL DEFAULT false;
+    UPDATE admin_users SET can_send_push = true WHERE role = 'superadmin';
+  END IF;
+END $$;
+
+CREATE TABLE IF NOT EXISTS device_tokens (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  token text NOT NULL UNIQUE,
+  platform text NOT NULL DEFAULT 'android',
+  device_label text,
+  app_version text,
+  is_active boolean NOT NULL DEFAULT true,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  last_seen_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS device_tokens_user_idx ON device_tokens (user_id) WHERE is_active;
+
+CREATE TABLE IF NOT EXISTS push_campaigns (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  title text NOT NULL,
+  body text NOT NULL DEFAULT '',
+  image_url text,
+  route text,
+  kind text NOT NULL DEFAULT 'admin',
+  priority text NOT NULL DEFAULT 'high',
+  audience jsonb NOT NULL DEFAULT '{"type":"all"}'::jsonb,
+  status text NOT NULL DEFAULT 'draft',
+  scheduled_at timestamptz,
+  sent_at timestamptz,
+  created_by uuid,
+  created_by_name text,
+  target_count integer NOT NULL DEFAULT 0,
+  success_count integer NOT NULL DEFAULT 0,
+  failure_count integer NOT NULL DEFAULT 0,
+  last_error text,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS push_campaigns_status_idx ON push_campaigns (status, scheduled_at);
+CREATE INDEX IF NOT EXISTS push_campaigns_created_idx ON push_campaigns (created_at DESC);
+
+CREATE TABLE IF NOT EXISTS push_deliveries (
+  id bigserial PRIMARY KEY,
+  campaign_id uuid REFERENCES push_campaigns(id) ON DELETE CASCADE,
+  user_id uuid,
+  token text NOT NULL,
+  dedupe_key text,
+  status text NOT NULL DEFAULT 'pending',
+  error text,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+-- One row per (event, device): a retried or repeated send can never duplicate.
+CREATE UNIQUE INDEX IF NOT EXISTS push_deliveries_dedupe_idx ON push_deliveries (dedupe_key, token);
+CREATE INDEX IF NOT EXISTS push_deliveries_campaign_idx ON push_deliveries (campaign_id);
+CREATE INDEX IF NOT EXISTS push_deliveries_created_idx ON push_deliveries (created_at DESC);

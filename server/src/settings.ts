@@ -111,6 +111,8 @@ export interface AppSettings {
   cup_prize_3: number;
   app_name: string;
   support_contact: string;
+  /** Master switch for the smart phone-notification system (FCM push). */
+  push_enabled: boolean;
 }
 
 export const SETTINGS_DEFAULTS: AppSettings = {
@@ -170,6 +172,7 @@ export const SETTINGS_DEFAULTS: AppSettings = {
   cup_prize_3: 1000,
   app_name: 'يلا فون',
   support_contact: 'support@connectplus.app',
+  push_enabled: true,
 };
 
 let cache: AppSettings | null = null;
@@ -299,6 +302,7 @@ const COERCE: Record<string, (value: unknown) => unknown> = {
   cup_prize_3: (v) => Math.max(0, Math.trunc(Number(v) || 0)),
   app_name: (v) => String(v || 'يلا فون').slice(0, 60),
   support_contact: (v) => String(v || '').slice(0, 120),
+  push_enabled: (v) => Boolean(v),
 };
 
 /** Only whitelisted keys are persisted; percentages are kept summing to 100. */

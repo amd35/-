@@ -1000,3 +1000,46 @@ Administrators rearrange a room's mic seats permanently, without touching the pe
   the try sheet, the profile picture, a mic seat (77px) and the room members list (44px) all show
   the animated frame, and the buy/equip/expiry rules were exercised against the running API
   (insufficient gold `402`, purchase debits gold, double buy `409`, free frame `201`, equip `200`).
+
+## «إدارة إشعارات الهاتف» (real Firebase Cloud Messaging push)
+- **Server sender**: `server/src/push.ts` speaks FCM HTTP v1 directly (RS256 JWT signed with
+  `node:crypto`, OAuth token cached, no SDK). Credentials come only from the server env:
+  `FCM_SERVICE_ACCOUNT_JSON` (or `FCM_PROJECT_ID` + `FCM_CLIENT_EMAIL` + `FCM_PRIVATE_KEY`).
+  Without them `pushConfigured()` is false and every send is recorded as **failed** with the
+  reason — never a fake success. `APP_PUBLIC_URL` is needed so an uploaded `/uploads/...` image
+  becomes an absolute https URL for FCM.
+- **Tables** (`schema.sql`): `device_tokens` (one row per token, unique; re-registering reassigns
+  the token to the current account), `push_campaigns` (admin sends + schedule + counters),
+  `push_deliveries` (per-device log with a unique `(dedupe_key, token)` index → a repeated event
+  can never be sent twice). `users.notify_prefs` holds the member's category switches.
+- **Automatic events**: `notify()` / `notifyWith()` (`server/src/notify.ts`) call
+  `pushForNotification()` after inserting the in-app row, so message, call, room invite, gift,
+  friend request/accept, reward, admin notice and VIP events all push. An online member is
+  skipped (`isOnline`) because the WebSocket already delivered the event. `vipExpiryReminders()`
+  (30 s scheduler, `startPushScheduler`) warns once per subscription within 24 h using
+  `user_vips.expiry_reminded_at`.
+- **Routes**: `server/src/routes/push.ts` (`/api/push`: config, register, unregister, prefs, test)
+  and `server/src/routes/adminPush.ts` mounted at **`/api/admin/push`** (overview, send, campaigns
+  PATCH/DELETE/send, audience preview, users search, image upload, staff grant). Do not mount the
+  admin push router on bare `/api/admin`: its `requireAdmin()` would intercept `/api/admin/login`.
+- **Permissions**: `admin_users.can_send_push` (defaults false; superadmin gets it at column
+  creation). `assertPushAccess()` allows superadmin always, staff only when granted. The master
+  switch is `app_settings.push_enabled` — it must exist as a real row (seeded in `schema.sql`)
+  because `updateSettings` only UPDATEs existing keys. While paused, scheduled campaigns wait
+  (`runCampaign` throws `push_paused`) instead of being consumed.
+- **Client**: `web/src/lib/push.ts` (dynamic `@capacitor/push-notifications`) creates the nine
+  Android channels, asks for permission, posts the token to `/api/push/register` on every launch
+  and routes a tap via `data.route`. `NotifyProvider` starts it once a member is signed in and
+  shows the luxury card for a foreground push. `NotificationPrefsSheet` (Settings → «أنواع
+  الإشعارات») edits `users.notify_prefs`.
+- **Admin UI**: `/admin?tab=push` → «إدارة إشعارات الهاتف 📲» (`PushNotificationsTab.tsx`):
+  audience (all/users/segment/offline), urgent templates, image, schedule, edit/pause/cancel,
+  send-now, history with target/success/failure and the admin name, delivery switch, staff grants.
+- **Android build**: `web/android/app/google-services.json` must be supplied per build (not in
+  Git) and `npm run sync:android` run before Gradle. Full setup and the remaining device test
+  checklist: `docs/PUSH.md`.
+- **Verified**: API suite 20/20 (register, prefs, schedule/edit/cancel, staff 403 then granted,
+  paused switch, unconfigured send stored as failed); FCM pipeline 19/19 against a mocked
+  provider (JWT, icon/channel/route in the message, invalid-token deactivation, dedupe, campaign
+  counters, in-app row); preview at 400px (admin tab renders and sends, prefs sheet persists to
+  the server). Real delivery to a phone is **not** verified without the Firebase keys and APK.

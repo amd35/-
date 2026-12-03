@@ -9,6 +9,7 @@ import { formatCoins, formatCountdown, Icon, Sheet, useCountdown, useToast } fro
 import { AppShell } from '../components/AppShell';
 import { GiftCodeSheet } from '../components/GiftCodeSheet';
 import { LoginMethodsSheet } from '../components/auth/LoginMethodsSheet';
+import { NotificationPrefsSheet } from '../components/NotificationPrefsSheet';
 
 type SheetKind =
   | 'gift'
@@ -20,6 +21,7 @@ type SheetKind =
   | 'delete'
   | 'login'
   | 'admin'
+  | 'push'
   | null;
 
 export default function Settings() {
@@ -338,6 +340,15 @@ export default function Settings() {
             </button>
           </div>
 
+          <div className="row" onClick={() => setSheet('push')}>
+            <Icon name="bell" size={19} />
+            <div className="row-main">
+              <div className="row-title">أنواع الإشعارات</div>
+              <div className="row-sub">اختر ما يصلك على هاتفك</div>
+            </div>
+            <Icon name="arrowLeft" size={17} />
+          </div>
+
           <div className="row" onClick={() => setSheet('privacy')}>
             <Icon name="shield" size={19} />
             <div className="row-main">
@@ -485,6 +496,8 @@ export default function Settings() {
       <GiftCodeSheet open={sheet === 'gift'} onClose={() => setSheet(null)} />
 
       <LoginMethodsSheet open={sheet === 'login'} onClose={() => setSheet(null)} />
+
+      <NotificationPrefsSheet open={sheet === 'push'} onClose={() => setSheet(null)} />
 
       <Sheet open={sheet === 'calls'} onClose={() => setSheet(null)} title={t('callSettings')}>
         <div className="stack">

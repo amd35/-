@@ -20,6 +20,9 @@ import { startRandomCallSweeper } from './randomCalls';
 import chatRoutes from './routes/chat';
 import walletRoutes from './routes/wallet';
 import notificationRoutes from './routes/notifications';
+import pushRoutes from './routes/push';
+import adminPushRoutes from './routes/adminPush';
+import { startPushScheduler } from './push';
 import uploadRoutes from './routes/uploads';
 import frameRoutes from './routes/frames';
 import giftRoutes from './routes/gifts';
@@ -126,6 +129,8 @@ app.use('/api/random-calls', randomCallRoutes);
 app.use('/api/chat', chatRoutes);
 app.use('/api/wallet', walletRoutes);
 app.use('/api/notifications', notificationRoutes);
+app.use('/api/push', pushRoutes);
+app.use('/api/admin/push', adminPushRoutes);
 app.use('/api/uploads', uploadRoutes);
 app.use('/api/frames', frameRoutes);
 app.use('/api/gifts', giftRoutes);
@@ -250,6 +255,7 @@ async function bootstrap(): Promise<void> {
   startRandomCallSweeper();
   startRoyalCycleLoop();
   startCompanionScheduler();
+  startPushScheduler();
   server.listen(PORT, '0.0.0.0', () => {
     console.log(`[api] listening on 0.0.0.0:${PORT}`);
   });

@@ -1,5 +1,6 @@
 import type { PoolClient } from 'pg';
 import { q } from './db';
+import { pushForNotification } from './push';
 import { emitToUser } from './realtime';
 
 export interface NotificationRow {
@@ -43,6 +44,9 @@ export async function notifyWith(
     createdAt: rows[0].created_at,
   };
   emitToUser(userId, 'notification', row);
+  // Real phone push for the same event (never a second in-app card: the socket
+  // already delivered it). Failures must never break the caller's transaction.
+  void pushForNotification(userId, type, title, body, data, row.id).catch(() => undefined);
   return row;
 }
 
@@ -67,5 +71,6 @@ export async function notify(
     createdAt: rows[0].created_at,
   };
   emitToUser(userId, 'notification', row);
+  void pushForNotification(userId, type, title, body, data, row.id).catch(() => undefined);
   return row;
 }
