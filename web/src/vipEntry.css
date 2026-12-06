@@ -1,0 +1,368 @@
+/* «الدخوليات الملكية» — the VIP arrival scene (gold arch, red carpet, TON VIP
+   banners, limousine). One scene serves every rank entry; the catalog row
+   supplies the name and the star count. */
+
+.vip-entry {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 220px;
+  overflow: hidden;
+  background:
+    radial-gradient(120% 70% at 50% 0%, rgba(255, 205, 90, 0.3), transparent 62%),
+    radial-gradient(90% 60% at 50% 100%, rgba(140, 16, 32, 0.45), transparent 72%),
+    linear-gradient(180deg, #0a0410 0%, #170b17 46%, #07030a 100%);
+}
+
+/* Inside the full-screen entry overlay the scene fills the viewport. */
+.look-entry-media > .vip-entry {
+  position: absolute;
+  inset: 0;
+  min-height: 0;
+}
+
+/* Store / admin previews keep a landscape frame instead of a full screen. */
+.entry-preview .vip-entry,
+.admin-look-entry .vip-entry,
+.vip-entry.is-preview {
+  min-height: 0;
+  aspect-ratio: 16 / 10;
+  border-radius: 18px;
+}
+
+.vip-entry-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.vip-entry-rays {
+  transform-box: view-box;
+  transform-origin: 210px 150px;
+  animation: vipRays 22s linear infinite;
+}
+
+.vip-entry-bokeh circle {
+  animation: vipTwinkle 2.8s ease-in-out infinite;
+}
+
+.vip-entry-arch {
+  transform-box: view-box;
+  transform-origin: 210px 250px;
+  animation: vipArchIn 1s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.vip-entry-banner {
+  animation: vipFadeIn 0.7s ease-out both;
+}
+
+.vip-entry-car {
+  animation: vipCarIn 1.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.vip-entry-shine {
+  position: absolute;
+  top: -25%;
+  left: -45%;
+  width: 42%;
+  height: 150%;
+  background: linear-gradient(105deg, transparent, rgba(255, 255, 255, 0.26), transparent);
+  transform: rotate(8deg);
+  animation: vipShine 3.4s ease-in-out 0.5s infinite;
+  pointer-events: none;
+}
+
+.vip-entry-plate {
+  position: absolute;
+  /* Hangs inside the arch, exactly where the video puts the title. */
+  top: 15%;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  min-width: 60%;
+  max-width: 92%;
+  padding: 8px 22px 10px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(255, 207, 64, 0.78);
+  background: radial-gradient(120% 130% at 50% 0%, rgba(255, 224, 130, 0.24), rgba(10, 4, 12, 0.74) 72%);
+  box-shadow:
+    0 12px 40px rgba(255, 170, 40, 0.32),
+    inset 0 0 22px rgba(255, 190, 60, 0.22);
+  animation: vipPlateIn 1s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.vip-entry-crown {
+  width: 34px;
+  height: 23px;
+  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.65));
+}
+
+.vip-entry-name {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 20px;
+  font-weight: 900;
+  line-height: 1.25;
+  text-align: center;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: #ffe9a3;
+  text-shadow:
+    0 1px 0 #b8860b,
+    0 2px 0 #8a5a06,
+    0 6px 18px rgba(0, 0, 0, 0.85),
+    0 0 22px rgba(255, 150, 40, 0.7);
+}
+
+.vip-entry-stars {
+  display: flex;
+  gap: 4px;
+  font-size: 15px;
+  line-height: 1;
+  color: #ffd75e;
+  text-shadow: 0 0 10px rgba(255, 180, 40, 0.85);
+}
+
+.vip-entry-stars i {
+  font-style: normal;
+  animation: vipStarIn 0.55s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+
+.entry-preview .vip-entry-plate,
+.admin-look-entry .vip-entry-plate {
+  top: 10%;
+  padding: 5px 14px 7px;
+}
+
+.entry-preview .vip-entry-name,
+.admin-look-entry .vip-entry-name {
+  font-size: 13px;
+}
+
+.entry-preview .vip-entry-crown,
+.admin-look-entry .vip-entry-crown {
+  width: 22px;
+  height: 15px;
+}
+
+.entry-preview .vip-entry-stars,
+.admin-look-entry .vip-entry-stars {
+  font-size: 10px;
+}
+
+@keyframes vipRays {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes vipTwinkle {
+  0%,
+  100% {
+    opacity: 0.3;
+  }
+  50% {
+    opacity: 0.95;
+  }
+}
+
+@keyframes vipArchIn {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes vipFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes vipCarIn {
+  from {
+    opacity: 0;
+    transform: translateX(-150px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes vipShine {
+  0% {
+    left: -45%;
+  }
+  55% {
+    left: 115%;
+  }
+  100% {
+    left: 115%;
+  }
+}
+
+@keyframes vipPlateIn {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) translateY(-16px) scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0) scale(1);
+  }
+}
+
+@keyframes vipStarIn {
+  from {
+    opacity: 0;
+    transform: scale(0) rotate(-40deg);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* «الدخوليات الملكية 1–50» — one arrival scene per royal level. The tint and
+   the crown grow with the level band, so all fifty stay one vector scene. */
+.royal-entry {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 220px;
+  overflow: hidden;
+  background:
+    radial-gradient(120% 70% at 50% 0%, rgba(255, 255, 255, 0.06), transparent 60%),
+    linear-gradient(180deg, #0a0410 0%, #150a1e 46%, #06030a 100%);
+}
+
+.royal-entry::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(120% 65% at 50% 0%, var(--entry-tint), transparent 62%);
+  opacity: 0.26;
+  pointer-events: none;
+}
+
+.look-entry-media > .royal-entry {
+  position: absolute;
+  inset: 0;
+  min-height: 0;
+}
+
+.entry-preview .royal-entry,
+.admin-look-entry .royal-entry,
+.royal-entry.is-preview {
+  min-height: 0;
+  aspect-ratio: 16 / 10;
+  border-radius: 18px;
+}
+
+.royal-entry-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.royal-entry-rays {
+  transform-box: view-box;
+  transform-origin: 210px 300px;
+  animation: vipRays 26s linear infinite;
+}
+
+.royal-entry-arch {
+  transform-box: view-box;
+  transform-origin: 210px 330px;
+  animation: vipArchIn 1s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.royal-entry-crown {
+  transform-box: view-box;
+  transform-origin: 210px 148px;
+  animation: vipFadeIn 0.8s ease-out both;
+}
+
+.royal-entry-medal {
+  animation: vipStarIn 0.9s cubic-bezier(0.2, 0.9, 0.3, 1.15) 0.2s both;
+  transform-box: view-box;
+  transform-origin: 210px 330px;
+}
+
+.royal-entry-gem {
+  animation: vipTwinkle 2.4s ease-in-out infinite;
+}
+
+.royal-entry-sparks circle {
+  animation: vipTwinkle 3s ease-in-out infinite;
+}
+
+.royal-entry-plate {
+  position: absolute;
+  left: 50%;
+  bottom: 7%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  min-width: 58%;
+  max-width: 90%;
+  padding: 8px 20px 10px;
+  border-radius: 20px;
+  border: 1.5px solid var(--entry-tint, #ffcf40);
+  background: linear-gradient(180deg, rgba(12, 6, 18, 0.86), rgba(6, 3, 10, 0.94));
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
+  animation: vipPlateIn 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) 0.35s both;
+  text-align: center;
+}
+
+.royal-entry-band {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1.4px;
+  color: var(--entry-tint, #ffcf40);
+  text-transform: uppercase;
+}
+
+.royal-entry-name {
+  font-size: 15px;
+  font-weight: 800;
+  color: #fff;
+}
+
+.royal-entry-title {
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.royal-entry-level {
+  font-size: 11px;
+  font-weight: 700;
+  color: #ffd75e;
+}
+
+.royal-entry-shine {
+  position: absolute;
+  top: -25%;
+  left: -45%;
+  width: 40%;
+  height: 150%;
+  background: linear-gradient(105deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+  transform: rotate(8deg);
+  animation: vipShine 3.8s ease-in-out 0.6s infinite;
+  pointer-events: none;
+}

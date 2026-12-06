@@ -1,0 +1,63 @@
+import { BrowserRouter } from 'react-router-dom';
+import { createRoot } from 'react-dom/client';
+import App from './App';
+import { I18nProvider } from './lib/i18n';
+import { ToastProvider } from './lib/ui';
+import { AuthProvider } from './lib/auth';
+import { RealtimeProvider } from './lib/realtime';
+import { NotifyProvider } from './lib/notifyCenter';
+import { BackgroundsProvider } from './lib/backgrounds';
+import { CallProvider } from './lib/call';
+import { setupNativeShell } from './lib/native';
+import { captureStatusRef } from './lib/statusLink';
+import './styles.css';
+import './game.css';
+import './ludo.css';
+import './ludo-fx.css';
+import './ludo-gold.css';
+import './lucky.css';
+import './country.css';
+import './giftBoutique.css';
+import './loginRewards.css';
+import './notifications.css';
+import './music.css';
+import './youtube.css';
+import './vipEntry.css';
+import './love.css';
+import './micLayoutEditor.css';
+
+// Opening the app always lands on the main screen. The browser (and the Android
+// WebView) restores the last URL of the previous session, which could be a bottom-nav
+// tab such as «ملفي الشخصي»; reset those tab roots before the router mounts.
+// Deep links (/chats/:id, /u/:id, /rooms/:id …) are left untouched.
+const TAB_ROOTS = ['/profile', '/chats', '/calls', '/games'];
+if (TAB_ROOTS.includes(window.location.pathname)) {
+  window.history.replaceState(null, '', '/');
+}
+
+// A visitor arriving through a shared «رابط الحالة» keeps the code until signup.
+captureStatusRef();
+
+void setupNativeShell();
+
+const root = createRoot(document.getElementById('root') as HTMLElement);
+
+root.render(
+  <BrowserRouter>
+    <I18nProvider>
+      <ToastProvider>
+        <AuthProvider>
+          <RealtimeProvider>
+            <NotifyProvider>
+              <BackgroundsProvider>
+                <CallProvider>
+                  <App />
+                </CallProvider>
+              </BackgroundsProvider>
+            </NotifyProvider>
+          </RealtimeProvider>
+        </AuthProvider>
+      </ToastProvider>
+    </I18nProvider>
+  </BrowserRouter>
+);
