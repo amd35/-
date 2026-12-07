@@ -13,6 +13,7 @@ import {
   requireAuth,
   signUserToken,
 } from '../auth';
+import { openSession, revokeAllSessions, revokeSession } from '../sessions';
 import { equippedCosmetics, equippedFrameInfo } from '../frames';
 import { agentFor, commissionRate } from '../agents';
 import { adminLookForUser } from '../adminLook';
@@ -397,9 +398,11 @@ router.post(
       { freeCalls: (await getSettings()).free_calls_per_day }
     );
     await recordLogin(created.id, 'register', req);
+    // Opens this device's session; any older session of the account is ended.
+    const sessionId = await openSession(created.id, 'register', req);
 
     res.status(201).json({
-      token: signUserToken(created.id, created.token_version ?? 0),
+      token: signUserToken(created.id, created.token_version ?? 0, sessionId),
       ...(await buildMe(created.id)),
       emailVerification,
     });
@@ -439,7 +442,12 @@ router.post(
     }
     await clearAttempts(identifier, 'login');
     await recordLogin(user.id, 'password', req);
-    res.json({ token: signUserToken(user.id, user.token_version ?? 0), ...(await buildMe(user.id)) });
+    // The password is verified: now this device becomes the account's only live session.
+    const sessionId = await openSession(user.id, 'password', req);
+    res.json({
+      token: signUserToken(user.id, user.token_version ?? 0, sessionId),
+      ...(await buildMe(user.id)),
+    });
   })
 );
 
@@ -760,17 +768,30 @@ router.post(
   })
 );
 
-// «الخروج من جميع الأجهزة»: bump the session generation; this device gets a fresh token.
+// «الخروج من جميع الأجهزة»: every other session ends; this device gets a fresh one.
 router.post(
   '/logout-all',
   requireAuth(),
   asyncHandler(async (req, res) => {
     const me = reqUser(req).id;
+    await revokeAllSessions(me, 'logout_all');
     const row = await one<{ token_version: number }>(
       'UPDATE users SET token_version = token_version + 1 WHERE id = $1 RETURNING token_version',
       [me]
     );
-    res.json({ token: signUserToken(me, Number(row?.token_version ?? 1)) });
+    const sessionId = await openSession(me, 'logout_all', req);
+    res.json({ token: signUserToken(me, Number(row?.token_version ?? 1), sessionId) });
+  })
+);
+
+// Signing out ends this device's session on the server too, not only in the browser.
+router.post(
+  '/logout',
+  requireAuth(),
+  asyncHandler(async (req, res) => {
+    const sessionId = reqUser(req).session_id;
+    if (sessionId) await revokeSession(sessionId, 'logout');
+    res.json({ signedOut: true });
   })
 );
 
@@ -815,7 +836,11 @@ router.post(
     if (newUserId) await applyReferral(req.body?.ref, newUserId);
     if (user.is_banned) throw new HttpError(403, 'This account is banned', 'banned');
     await recordLogin(user.id, 'google', req);
-    res.json({ token: signUserToken(user.id, user.token_version ?? 0), ...(await buildMe(user.id)) });
+    const sessionId = await openSession(user.id, 'google', req);
+    res.json({
+      token: signUserToken(user.id, user.token_version ?? 0, sessionId),
+      ...(await buildMe(user.id)),
+    });
   })
 );
 

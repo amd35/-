@@ -349,7 +349,13 @@ async function main(): Promise<void> {
     );
     syntheticIds.push(...synth.map((row) => row.id));
     for (const row of synth) {
-      const token = signUserToken(row.id);
+      // A socket only opens for a live session (one account, one session).
+      const [session] = await q<{ id: string }>(
+        `INSERT INTO user_sessions (user_id, method, device)
+         VALUES ($1, 'test', 'presence test') RETURNING id`,
+        [row.id]
+      );
+      const token = signUserToken(row.id, 0, session.id);
       sockets.push(await joinRoom(token, roomId));
     }
     const reachedHundred = await waitFor(

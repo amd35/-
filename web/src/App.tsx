@@ -9,6 +9,7 @@ import { CallOverlay } from './components/CallOverlay';
 import { GiftTicker } from './components/GiftTicker';
 import { BigGiftBanner } from './components/BigGiftBanner';
 import { GenderPrompt } from './components/GenderPrompt';
+import { SessionEndedModal } from './components/SessionEndedModal';
 import { DailyBoxModal } from './components/DailyBoxModal';
 import { LoginRewardModal } from './components/LoginRewardModal';
 import { LevelUpOverlay } from './components/LevelUpOverlay';
@@ -87,6 +88,7 @@ export default function App() {
     <>
       <BackgroundLayer />
       <GenderPrompt />
+      <SessionEndedModal />
       <GiftTicker />
       <BigGiftBanner />
       <Suspense

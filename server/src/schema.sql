@@ -2896,6 +2896,24 @@ CREATE TABLE IF NOT EXISTS login_events (
 );
 CREATE INDEX IF NOT EXISTS login_events_user_idx ON login_events (user_id, created_at DESC);
 
+-- One active session per account: a successful sign-in revokes every older device.
+-- The partial unique index makes a second live session impossible at the database level.
+CREATE TABLE IF NOT EXISTS user_sessions (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  method text NOT NULL DEFAULT 'password',
+  device text,
+  ip text,
+  user_agent text,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  last_seen_at timestamptz NOT NULL DEFAULT now(),
+  revoked_at timestamptz,
+  revoked_reason text
+);
+CREATE INDEX IF NOT EXISTS user_sessions_user_idx ON user_sessions (user_id, created_at DESC);
+CREATE UNIQUE INDEX IF NOT EXISTS user_sessions_one_active_idx
+  ON user_sessions (user_id) WHERE revoked_at IS NULL;
+
 -- --------------------------------------------- AI companions (مكالمات الذكاء الاصطناعي)
 -- Virtual personas live in their own table: no login accounts, no wallet, no fake users.
 CREATE TABLE IF NOT EXISTS ai_personas (

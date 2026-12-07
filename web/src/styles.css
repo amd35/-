@@ -19874,3 +19874,34 @@ button.ad-hit {
   color: #ffe9a8;
 }
 .admin-perm-item input { accent-color: #a855f7; }
+
+/* ------------------------------------------------------------------ «حسابك دخل من جهاز آخر» */
+.session-ended-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+}
+.session-ended-icon {
+  width: 58px;
+  height: 58px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: #ff7ac1;
+  background: var(--grad-soft);
+  border: 1px solid var(--line-strong);
+}
+.session-ended-card h3 {
+  font-size: 15px;
+  line-height: 1.8;
+  font-weight: 800;
+}
+.session-ended-card p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.9;
+  color: var(--muted);
+}
+.session-ended-card .btn { margin-top: 6px; }

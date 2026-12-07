@@ -155,9 +155,21 @@
   `server/src/sms.ts` (Twilio / `SMS_PROVIDER_URL`) stays as the fallback. 6 digits, 5 minutes, one live code per
   phone+purpose (a new request cancels the old one), 5 attempts per code, 12 requests / 15 min throttle.
   Outside preview, no configured channel returns `502 otp_unavailable` instead of a fake success.
-- Sessions are 30-day JWTs carrying `ver = users.token_version`. `POST /api/auth/logout-all` bumps the column and
-  returns a fresh token, so every other device gets `401 session_revoked` on its next call. Passwords are bcrypt only;
-  OTPs are bcrypt-hashed in `otp_codes`.
+- **One account, one live session.** Every successful sign-in (`register`, `login`, `google`) opens a row in
+  `user_sessions` and revokes the account's older rows in the same transaction (`server/src/sessions.ts`), so the old
+  device is cut off only after the new sign-in has succeeded. The partial unique index `user_sessions_one_active_idx`
+  makes a second live session impossible at the database level. The JWT carries `sid = user_sessions.id`; `currentUser`
+  rejects a missing/revoked session with `401 session_replaced` (another device signed in) or `401 session_ended`
+  (sign-out or admin action), so a revoked session can never post a message, start a call or move money. Tokens issued
+  before this feature (no `sid`) are signed out once.
+- `POST /api/auth/logout` ends the caller's session; `POST /api/auth/logout-all` ends every other session and still
+  bumps `users.token_version`. Passwords are bcrypt only; OTPs are bcrypt-hashed in `otp_codes`.
+- Admin → «إدارة جلسات المستخدمين» (`/api/admin/sessions`, superadmin/moderator): live sessions with device, IP,
+  sign-in time and online state, the ended-session log with its reason, and `POST /api/admin/sessions/:id/revoke`
+  ends any session and disconnects that device immediately.
+- Client: `web/src/lib/api.ts` turns those 401 codes into a `connect:session-ended` event; `SessionEndedModal.tsx`
+  shows «تم تسجيل الدخول إلى حسابك من جهاز آخر» with «العودة إلى تسجيل الدخول». The WebSocket closes an ended
+  session with code `4003` after a `session:ended` event (`realtime.ts` → `closeSessions`).
 - Every successful sign-in/registration writes `login_events` (method, IP, user agent) and updates
   `users.last_login_at`. Admin → «المستخدمون» shows verification pills, last login and a «سجل الدخول» sheet;
   `GET /api/admin/accounts/stats` feeds the counters. Neither route ever exposes password hashes or OTP codes.
