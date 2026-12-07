@@ -14,7 +14,7 @@ import { HomeMembersSheet } from '../components/home/HomeMembersSheet';
 import { DEFAULT_HOME_ORDER, type HomeBoard, type HomeBanner, type HomeLayout, type HomeRoom } from '../components/home/types';
 import '../home.css';
 
-type RoomTab = 'popular' | 'visited';
+type RoomTab = 'mine' | 'discover' | 'popular';
 
 /**
  * الصفحة الرئيسية — the reference layout, top to bottom:
@@ -133,7 +133,7 @@ export default function Home() {
 
   const visibleRooms = useMemo(() => {
     let list = rooms;
-    if (roomTab === 'visited') list = list.filter((room) => room.member || room.mine);
+    if (roomTab === 'mine') list = list.filter((room) => room.member || room.mine);
     if (country) list = list.filter((room) => countryCodeOf(room.country) === country);
     if (roomTab === 'popular') {
       list = [...list].sort((a, b) => b.present - a.present || b.members - a.members || b.level - a.level);
@@ -187,7 +187,7 @@ export default function Home() {
             <div className="hp-empty">
               <Icon name="mic" size={22} />
               <b>
-                {roomTab === 'visited'
+                {roomTab === 'mine'
                   ? 'لم تدخل أي غرفة بعد'
                   : country
                     ? 'لا توجد غرف لهذه الدولة بعد'
@@ -251,10 +251,17 @@ export default function Home() {
         <div className="hp-roomsbar">
           <button
             type="button"
-            className={`hp-chip ${roomTab === 'visited' ? 'is-on' : ''}`}
-            onClick={() => setRoomTab('visited')}
+            className={`hp-chip ${roomTab === 'mine' ? 'is-on' : ''}`}
+            onClick={() => setRoomTab('mine')}
           >
-            غرف زرتها
+            غرفي
+          </button>
+          <button
+            type="button"
+            className={`hp-chip ${roomTab === 'discover' ? 'is-on' : ''}`}
+            onClick={() => setRoomTab('discover')}
+          >
+            اكتشاف
           </button>
           <button
             type="button"
@@ -264,13 +271,9 @@ export default function Home() {
             شائع
           </button>
           <span className="hp-roomsbar-spacer" />
-          <button
-            type="button"
-            className="hp-mini"
-            onClick={() => setCreateOpen(true)}
-            aria-label="إنشاء غرفة"
-          >
-            <Icon name="plus" size={17} />
+          <button type="button" className="hp-create" onClick={() => setCreateOpen(true)}>
+            <Icon name="plus" size={14} />
+            إنشاء غرفة
           </button>
           <button
             type="button"

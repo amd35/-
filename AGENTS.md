@@ -1090,7 +1090,10 @@ Administrators rearrange a room's mic seats permanently, without touching the pe
   الشرف = diamonds received, اللاعبون = gold won in games (`gold_transactions.type = 'game_prize'`).
   Nothing is stored, so a card can never be written by hand; an empty ledger shows «لا يوجد بعد».
 - Room cards use `GET /api/rooms`, which also returns `present` (live websocket presence), `members`,
-  `member` (already walked in → «غرف زرتها»), `ownerName` and `ownerAvatarUrl`.
+  `member` (already walked in → the «غرفي» tab), `ownerName` and `ownerAvatarUrl`.
+- The rooms row follows the reference order: tabs «غرفي» · «اكتشاف» · «شائع», then the labelled
+  «إنشاء غرفة» button, search and the member directory. «غرفي» = owned or walked-into rooms,
+  «اكتشاف» = every active room, «شائع» = the same list sorted by live presence.
 - «أيقونة المستخدمين» opens `web/src/components/home/HomeMembersSheet.tsx` — the member directory
   (search, tabs, gender filter, favourites, paging) that used to sit in the middle of the home page.
 - Hidden admin entry: pressing and holding the member name in the home top bar for 0.8 s opens `/admin`

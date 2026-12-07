@@ -441,7 +441,7 @@ export async function listRooms(userId?: string | null) {
     members: Number(row.members),
     mine: Boolean(userId && row.created_by === userId),
     saved: Boolean(row.saved),
-    /** Already walked into this room — «غرف زرتها» on the home screen. */
+    /** Already walked into this room — the «غرفي» tab on the home screen. */
     member: Boolean(row.member),
     ownerName: row.owner_name || '',
     ownerAvatarUrl: row.owner_avatar,
