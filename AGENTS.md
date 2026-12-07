@@ -198,6 +198,8 @@
 - Admin panel: `/admin`, username `admin`. The password starts as the `ADMIN_PASSWORD` secret; once it is
   changed from the panel's **Security** tab, the stored hash wins (`admin_users.password_source = 'custom'`)
   and a boot no longer overwrites it. Setting the secret again only affects a row still on `'secret'`.
+- `ADMIN_EMAIL` (when set) is seeded into `admin_users.email` at boot, and `/admin/login` matches **either** the
+  e-mail or the `admin` username, so the panel can be opened with the admin's e-mail address.
 
 ## In-app admin mode (وضع الأدمن)
 - `users.is_admin = true` lets that app account call every `/api/admin/*` route with its **own user token**
