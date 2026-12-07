@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../lib/api';
 import { useAuth } from '../lib/auth';
@@ -46,6 +46,38 @@ export default function Home() {
   const [roomName, setRoomName] = useState('');
   const [roomDesc, setRoomDesc] = useState('');
   const [saving, setSaving] = useState(false);
+
+  // Hidden admin entry: press and hold the name in the top bar for 0.8s to open
+  // the admin panel. Nothing is drawn on screen, so members never see a button.
+  const adminPress = useRef<number | null>(null);
+  const adminOpened = useRef(false);
+
+  const adminPressStart = () => {
+    adminOpened.current = false;
+    if (adminPress.current) window.clearTimeout(adminPress.current);
+    adminPress.current = window.setTimeout(() => {
+      adminPress.current = null;
+      adminOpened.current = true;
+      navigate('/admin');
+    }, 800);
+  };
+
+  const adminPressEnd = () => {
+    if (adminPress.current) {
+      window.clearTimeout(adminPress.current);
+      adminPress.current = null;
+    }
+  };
+
+  useEffect(() => adminPressEnd, []);
+
+  const openProfile = () => {
+    if (adminOpened.current) {
+      adminOpened.current = false;
+      return;
+    }
+    navigate('/profile');
+  };
 
   const loadHome = useCallback(async () => {
     try {
@@ -179,7 +211,16 @@ export default function Home() {
       <div className="hp">
         {/* 1 · top bar */}
         <header className="hp-bar">
-          <button type="button" className="hp-user" onClick={() => navigate('/profile')}>
+          <button
+            type="button"
+            className="hp-user"
+            onClick={openProfile}
+            onPointerDown={adminPressStart}
+            onPointerUp={adminPressEnd}
+            onPointerLeave={adminPressEnd}
+            onPointerCancel={adminPressEnd}
+            onContextMenu={(event) => event.preventDefault()}
+          >
             <Avatar user={me?.user ?? null} size={44} />
             <span className="hp-user-txt">
               <b>{me?.user.displayName || 'يلا فون'}</b>

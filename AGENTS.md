@@ -1093,5 +1093,8 @@ Administrators rearrange a room's mic seats permanently, without touching the pe
   `member` (already walked in → «غرف زرتها»), `ownerName` and `ownerAvatarUrl`.
 - «أيقونة المستخدمين» opens `web/src/components/home/HomeMembersSheet.tsx` — the member directory
   (search, tabs, gender filter, favourites, paging) that used to sit in the middle of the home page.
+- Hidden admin entry: pressing and holding the member name in the home top bar for 0.8 s opens `/admin`
+  (no visible button; a normal tap still opens the profile). The panel keeps its own login, so the gesture
+  only reveals the door, it never grants access.
 - Admin panel: «الرئيسية والبانرات 🖼️» → `web/src/components/admin/HomeTab.tsx` (banner CRUD, artwork
   upload, show/hide, order, and the four section switches).
