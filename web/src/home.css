@@ -1,0 +1,623 @@
+/* ============================================================================
+   الصفحة الرئيسية — the home screen (black · gold · royal red)
+   One scoped block under `.hp` so nothing here can restyle another page.
+   ========================================================================== */
+
+.hp {
+  --hp-gold: #ffc93c;
+  --hp-gold-deep: #b8862b;
+  --hp-red: #e11d48;
+  --hp-ink: #f7f1e3;
+  --hp-muted: #a396ad;
+  padding: 10px 12px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  direction: rtl;
+}
+
+/* ------------------------------------------------------------------ 1. top bar */
+.hp-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 11px;
+  border-radius: 18px;
+  border: 1px solid rgba(255, 201, 60, 0.28);
+  background:
+    radial-gradient(120% 160% at 100% 0%, rgba(225, 29, 72, 0.22), transparent 62%),
+    linear-gradient(180deg, rgba(28, 20, 34, 0.96), rgba(12, 9, 16, 0.96));
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.hp-user {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  flex: 1 1 auto;
+  background: none;
+  border: 0;
+  padding: 0;
+  color: inherit;
+  text-align: right;
+  cursor: pointer;
+}
+
+.hp-user-txt {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.25;
+}
+
+.hp-user-txt b {
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--hp-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hp-user-txt em {
+  font-style: normal;
+  font-size: 11px;
+  color: var(--hp-gold);
+  opacity: 0.9;
+}
+
+.hp-bar-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+
+.hp-wallet {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 34px;
+  padding: 0 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 201, 60, 0.45);
+  background: linear-gradient(180deg, rgba(255, 201, 60, 0.18), rgba(255, 201, 60, 0.06));
+  color: var(--hp-gold);
+  font-weight: 800;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.hp-wallet i {
+  display: inline-grid;
+  place-items: center;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: var(--hp-gold);
+  color: #1a1206;
+  font-style: normal;
+}
+
+.hp-icon {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--hp-ink);
+  cursor: pointer;
+}
+
+.hp-icon:active { transform: scale(0.94); }
+
+/* ----------------------------------------------------------------- 2. rooms bar */
+.hp-roomsbar {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.hp-chip {
+  flex: 0 0 auto;
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--hp-muted);
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.hp-chip.is-on {
+  color: #1b1206;
+  border-color: transparent;
+  background: linear-gradient(135deg, #ffe08a, var(--hp-gold) 55%, var(--hp-gold-deep));
+  box-shadow: 0 6px 16px rgba(255, 201, 60, 0.3);
+}
+
+.hp-roomsbar-spacer { flex: 1 1 auto; }
+
+.hp-mini {
+  flex: 0 0 auto;
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 201, 60, 0.34);
+  background: linear-gradient(180deg, rgba(255, 201, 60, 0.16), rgba(225, 29, 72, 0.14));
+  color: var(--hp-gold);
+  cursor: pointer;
+}
+
+.hp-mini:active { transform: scale(0.93); }
+
+/* --------------------------------------------------------------------- 3. banner */
+.hp-banner {
+  position: relative;
+  border-radius: 20px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 201, 60, 0.42);
+  background: #100b16;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(0, 0, 0, 0.4) inset;
+  aspect-ratio: 16 / 7;
+}
+
+.hp-banner-track {
+  display: flex;
+  /* Physical direction on purpose: the carousel slides with translateX, which the
+     RTL page direction would otherwise invert. The words inside stay RTL. */
+  direction: ltr;
+  height: 100%;
+  transition: transform 0.45s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.hp-slide {
+  position: relative;
+  flex: 0 0 100%;
+  height: 100%;
+  border: 0;
+  padding: 0;
+  background: #0d0912;
+  cursor: pointer;
+  overflow: hidden;
+}
+
+.hp-slide img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.hp-slide::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(270deg, rgba(8, 5, 12, 0.92) 8%, rgba(8, 5, 12, 0.55) 46%, rgba(8, 5, 12, 0.1) 78%);
+}
+
+.hp-slide-txt {
+  position: absolute;
+  direction: rtl;
+  inset-inline-end: 14px;
+  inset-block-end: 12px;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 66%;
+  text-align: right;
+}
+
+.hp-slide-badge {
+  align-self: flex-start;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 800;
+  color: #24060d;
+  background: linear-gradient(135deg, #ffd76e, #ff8a3d);
+}
+
+.hp-slide-title {
+  font-size: 16px;
+  font-weight: 900;
+  color: #fff8e6;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85);
+}
+
+.hp-slide-sub {
+  font-size: 11.5px;
+  color: #e6d9c2;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.9);
+}
+
+.hp-dots {
+  position: absolute;
+  inset-block-start: 10px;
+  inset-inline-start: 12px;
+  display: flex;
+  gap: 5px;
+  z-index: 2;
+}
+
+.hp-dot {
+  width: 16px;
+  height: 4px;
+  border-radius: 999px;
+  border: 0;
+  padding: 0;
+  background: rgba(255, 255, 255, 0.35);
+  cursor: pointer;
+  transition: width 0.2s ease, background 0.2s ease;
+}
+
+.hp-dot.is-on {
+  width: 26px;
+  background: var(--hp-gold);
+}
+
+/* ------------------------------------------------------------- 4. ranking cards */
+.hp-ranks {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.hp-rank {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 9px 7px 10px;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 201, 60, 0.3);
+  background:
+    radial-gradient(120% 90% at 50% -20%, rgba(255, 201, 60, 0.18), transparent 70%),
+    linear-gradient(180deg, rgba(26, 18, 32, 0.96), rgba(12, 9, 16, 0.96));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+.hp-rank-head {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--hp-gold);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hp-rank-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.hp-rank-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  background: none;
+  border: 0;
+  padding: 0;
+  color: inherit;
+  cursor: pointer;
+  text-align: right;
+}
+
+.hp-rank-row:active { opacity: 0.75; }
+
+.hp-rank-num {
+  flex: 0 0 auto;
+  display: inline-grid;
+  place-items: center;
+  width: 15px;
+  height: 15px;
+  border-radius: 5px;
+  font-size: 9.5px;
+  font-weight: 900;
+  color: #21160a;
+  background: #8c7b63;
+}
+
+.hp-rank-num.is-1 { background: linear-gradient(135deg, #fff0b3, #ffc93c); }
+.hp-rank-num.is-2 { background: linear-gradient(135deg, #f2f2f2, #b9bcc4); }
+.hp-rank-num.is-3 { background: linear-gradient(135deg, #f0c08a, #b8743a); }
+
+.hp-rank-name {
+  min-width: 0;
+  flex: 1 1 auto;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #efe6d6;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hp-rank-val {
+  flex: 0 0 auto;
+  font-size: 9px;
+  font-weight: 800;
+  color: var(--hp-gold);
+  opacity: 0.9;
+}
+
+.hp-rank-empty {
+  padding: 12px 4px;
+  text-align: center;
+  font-size: 10px;
+  color: var(--hp-muted);
+}
+
+/* ------------------------------------------------------------------ 5. flags */
+.hp-flags {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 2px 2px 6px;
+  scrollbar-width: none;
+}
+
+.hp-flags::-webkit-scrollbar { display: none; }
+
+.hp-flag {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--hp-muted);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.hp-flag .fi {
+  width: 20px;
+  height: 15px;
+  border-radius: 3px;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.25);
+}
+
+.hp-flag.is-on {
+  color: #1b1206;
+  border-color: transparent;
+  background: linear-gradient(135deg, #ffe08a, var(--hp-gold) 60%, var(--hp-gold-deep));
+  box-shadow: 0 6px 16px rgba(255, 201, 60, 0.28);
+}
+
+/* -------------------------------------------------------------- 6. room cards */
+.hp-rooms {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.hp-room {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 1px solid rgba(255, 201, 60, 0.55);
+  border-radius: 20px;
+  overflow: hidden;
+  background: #0e0a13;
+  cursor: pointer;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5), inset 0 0 0 1px rgba(255, 201, 60, 0.12);
+  text-align: right;
+}
+
+.hp-room:active { transform: scale(0.99); }
+
+.hp-room-art {
+  position: relative;
+  display: block;
+  aspect-ratio: 16 / 8.4;
+  background:
+    radial-gradient(90% 120% at 50% 0%, rgba(255, 201, 60, 0.16), transparent 65%),
+    linear-gradient(160deg, #241630, #0d0912);
+}
+
+.hp-room-art img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.hp-room-art::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(0deg, rgba(6, 4, 9, 0.95) 4%, rgba(6, 4, 9, 0.35) 46%, rgba(6, 4, 9, 0.05) 72%);
+}
+
+.hp-room-live {
+  position: absolute;
+  inset-block-start: 10px;
+  inset-inline-start: 10px;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 800;
+  color: #fff;
+  background: rgba(10, 6, 14, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(4px);
+}
+
+.hp-room-live i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #64748b;
+}
+
+.hp-room-live.is-live i {
+  background: #22c55e;
+  box-shadow: 0 0 8px #22c55e;
+}
+
+.hp-room-level {
+  position: absolute;
+  inset-block-start: 10px;
+  inset-inline-end: 10px;
+  z-index: 1;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 900;
+  color: #1b1206;
+  background: linear-gradient(135deg, #ffe08a, var(--hp-gold));
+}
+
+.hp-room-body {
+  position: relative;
+  z-index: 1;
+  margin-top: -34px;
+  padding: 0 12px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.hp-room-name {
+  font-size: 15px;
+  font-weight: 900;
+  color: #fff6e2;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.9);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hp-room-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.hp-room-owner {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.hp-room-owner span {
+  font-size: 11.5px;
+  color: #d8cbb6;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hp-room-tags {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+
+.hp-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #efe4cf;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.hp-tag .fi {
+  width: 15px;
+  height: 11px;
+  border-radius: 2px;
+}
+
+.hp-empty {
+  padding: 26px 16px;
+  border-radius: 18px;
+  border: 1px dashed rgba(255, 201, 60, 0.32);
+  background: rgba(255, 255, 255, 0.03);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: center;
+}
+
+/* ------------------------------------------------------------- members sheet */
+.hp-sheet-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.hp-sheet-search input {
+  flex: 1 1 auto;
+  min-width: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  outline: none;
+}
+
+/* create-room sheet */
+.hp-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.hp-form label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--hp-muted);
+}
+
+.hp-form input,
+.hp-form textarea {
+  width: 100%;
+  padding: 11px 12px;
+  border-radius: 13px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--ink);
+  font: inherit;
+  outline: none;
+}

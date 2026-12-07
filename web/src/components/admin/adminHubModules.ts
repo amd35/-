@@ -138,6 +138,7 @@ export const ADMIN_HUB_GROUPS: AdminHubGroup[] = [
 
 /** The always-visible shortcuts row (also listed in the sidebar). */
 export const ADMIN_QUICK_TOOLS: AdminHubItem[] = [
+  { tab: 'home', label: 'الرئيسية والبانرات', hint: 'بانرات الرئيسية وأقسامها', icon: 'image', permission: 'system_settings' },
   { tab: 'ads', label: 'الدخوليات والفيديوهات', hint: 'إعلانات بصورة أو فيديو', icon: 'play', permission: 'manage_events' },
   { tab: 'frames', label: 'الفقاعات والإطارات', hint: 'المظاهر والدخوليات', icon: 'sparkle', permission: 'manage_cards' },
   { tab: 'backgrounds', label: 'البطاقات والخلفيات', hint: 'خلفيات التطبيق', icon: 'image', permission: 'system_settings' },

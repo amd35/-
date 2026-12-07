@@ -1072,3 +1072,26 @@ Administrators rearrange a room's mic seats permanently, without touching the pe
   `support_tickets` receives the `support_message` notification (sender name + text, link `/staff`),
   both accounts deleted and the leftover conversation/messages removed afterwards. Preview at 400px:
   the «الدعم الفني» row with the «رسمي» badge sits first in the chat list.
+
+## «الصفحة الرئيسية» (home screen) and its admin controls
+- `web/src/pages/Home.tsx` renders the reference order in one pass: top bar · rooms bar · banner rail ·
+  three ranking cards · country flags · room cards. The bottom navigation comes from `AppShell`
+  (`NAV` holds the explicit labels الرئيسية · اللعبة · المحادثات · الاتصالات · أنا, so the i18n keys are
+  no longer used there). Styles live in `web/src/home.css`, all scoped under `.hp`.
+- **The section order and visibility are data**: `GET /api/home` returns `{ banners, layout }`, and
+  `layout` (`app_settings.home_layout` = `{ order, hidden }`) is what the page maps over. Hiding or
+  reordering a section in the admin panel needs no code change.
+- `home_banners` is admin content: `title`, `subtitle`, `badge`, `image_url`, `link_url`, `is_active`,
+  `sort_order`. One starter banner is seeded only while the table is empty. Member read: `GET /api/home`;
+  admin CRUD: `/api/admin/home-banners` + `POST /api/admin/home-banners/upload`; layout: `/api/admin/home-layout`.
+  `link_url` must be an in-app path (`/activities`, `/wallet`…) — the rail never opens a new tab, because
+  Android's navigation guard hands `window.open`/`target="_blank"` to the system chooser.
+- The three ranking cards read `/api/leaderboards/home?period=week`: العشاق = diamonds spent on gifts,
+  الشرف = diamonds received, اللاعبون = gold won in games (`gold_transactions.type = 'game_prize'`).
+  Nothing is stored, so a card can never be written by hand; an empty ledger shows «لا يوجد بعد».
+- Room cards use `GET /api/rooms`, which also returns `present` (live websocket presence), `members`,
+  `member` (already walked in → «غرف زرتها»), `ownerName` and `ownerAvatarUrl`.
+- «أيقونة المستخدمين» opens `web/src/components/home/HomeMembersSheet.tsx` — the member directory
+  (search, tabs, gender filter, favourites, paging) that used to sit in the middle of the home page.
+- Admin panel: «الرئيسية والبانرات 🖼️» → `web/src/components/admin/HomeTab.tsx` (banner CRUD, artwork
+  upload, show/hide, order, and the four section switches).

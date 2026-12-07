@@ -3928,3 +3928,30 @@ CREATE TABLE IF NOT EXISTS push_deliveries (
 CREATE UNIQUE INDEX IF NOT EXISTS push_deliveries_dedupe_idx ON push_deliveries (dedupe_key, token);
 CREATE INDEX IF NOT EXISTS push_deliveries_campaign_idx ON push_deliveries (campaign_id);
 CREATE INDEX IF NOT EXISTS push_deliveries_created_idx ON push_deliveries (created_at DESC);
+
+-- «بانرات الرئيسية»: the large banner rail on the home screen. Admin content —
+-- one row per banner (artwork, headline, destination, order). Nothing else writes
+-- here, so the home screen always shows exactly what the administration published.
+CREATE TABLE IF NOT EXISTS home_banners (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  title text NOT NULL DEFAULT '',
+  subtitle text NOT NULL DEFAULT '',
+  badge text NOT NULL DEFAULT '',
+  image_url text,
+  link_url text,
+  is_active boolean NOT NULL DEFAULT true,
+  sort_order integer NOT NULL DEFAULT 0,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS home_banners_order_idx ON home_banners (sort_order, created_at);
+
+-- One starter banner, seeded only while the table is empty (admin edits win).
+INSERT INTO home_banners (title, subtitle, badge, image_url, link_url, sort_order)
+SELECT 'نشاط إعادة الشحن', 'اشحن الآن واجمع هدايا المستويات الملكية', 'نشاط', '/store/daily-store.jpg', '/activities', 10
+WHERE NOT EXISTS (SELECT 1 FROM home_banners);
+
+-- Home layout switches: which sections the home screen shows, and in what order.
+-- Empty object = every section visible in the default order.
+INSERT INTO app_settings (key, value) VALUES ('home_layout', '{}'::jsonb)
+ON CONFLICT (key) DO NOTHING;

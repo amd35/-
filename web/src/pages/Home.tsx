@@ -1,302 +1,286 @@
-import { useCallback, useEffect, useState } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { api, assetUrl } from '../lib/api';
+import { api } from '../lib/api';
 import { useAuth } from '../lib/auth';
-import { useBackgrounds } from '../lib/backgrounds';
-import { useI18n } from '../lib/i18n';
 import { useRealtime } from '../lib/realtime';
-import {
-  Avatar,
-  EmptyState,
-  formatCoins,
-  Icon,
-  useDebounced,
-  useToast,
-} from '../lib/ui';
-import { AppShell, BellButton, CoinPill } from '../components/AppShell';
-import { UserCard, type UserCardData } from '../components/UserCard';
-import { GenderFilter, type Gender } from '../components/GenderPicker';
-import { HomeActivityRow } from '../components/activities/HomeActivityRow';
+import { Avatar, formatCoinsCompact, Icon, Sheet, useToast } from '../lib/ui';
+import { AppShell, BellButton } from '../components/AppShell';
+import { CurrencyIcon } from '../components/CurrencyIcon';
+import { HomeBanners } from '../components/home/HomeBanners';
+import { HomeRankCards } from '../components/home/HomeRankCards';
+import { HomeFlags, countryCodeOf } from '../components/home/HomeFlags';
+import { HomeRoomCard } from '../components/home/HomeRoomCard';
+import { HomeMembersSheet } from '../components/home/HomeMembersSheet';
+import { DEFAULT_HOME_ORDER, type HomeBoard, type HomeBanner, type HomeLayout, type HomeRoom } from '../components/home/types';
+import '../home.css';
 
-type Tab = 'all' | 'online' | 'favorites';
+type RoomTab = 'popular' | 'visited';
 
-/** Members loaded per page; the grid keeps loading more while accounts remain. */
-const PAGE = 60;
-
-/** The admin-managed Yalla Phone cover banner; hidden when no cover is published. */
-function HomeCover() {
-  const { backgrounds } = useBackgrounds();
-  const url = assetUrl(backgrounds.yalla_cover);
-  if (!url) return null;
-  return (
-    <div className="home-cover">
-      <img src={url} alt="" loading="lazy" />
-    </div>
-  );
-}
-
+/**
+ * الصفحة الرئيسية — the reference layout, top to bottom:
+ *   1. bar (picture · name · wallet · settings · notifications)
+ *   2. rooms bar (زرتها · شائع · إنشاء غرفة · بحث · المستخدمون)
+ *   3. banner rail (admin banners, several of them)
+ *   4. three ranking cards (العشاق · الشرف · اللاعبون)
+ *   5. country flags
+ *   6. room cards
+ *   7. bottom navigation (AppShell)
+ * Every number and picture comes from the live API — no placeholder content.
+ */
 export default function Home() {
-  const { t, lang } = useI18n();
   const { me } = useAuth();
-  const { online, onCoalesced } = useRealtime();
+  const { onCoalesced } = useRealtime();
   const navigate = useNavigate();
   const toast = useToast();
 
-  const [tab, setTab] = useState<Tab>('all');
-  // «بنت أو ولد»: narrows the member directory by the account's saved gender.
-  const [gender, setGender] = useState<'' | Gender>('');
-  const [query, setQuery] = useState('');
-  const debouncedQuery = useDebounced(query);
-  const [users, setUsers] = useState<UserCardData[]>([]);
-  const [suggestions, setSuggestions] = useState<UserCardData[]>([]);
-  const [total, setTotal] = useState(0);
-  const [loading, setLoading] = useState(true);
-  const [loadingMore, setLoadingMore] = useState(false);
+  const [banners, setBanners] = useState<HomeBanner[]>([]);
+  const [layout, setLayout] = useState<HomeLayout>({ order: [...DEFAULT_HOME_ORDER], hidden: [] });
+  const [boards, setBoards] = useState<HomeBoard[]>([]);
+  const [rooms, setRooms] = useState<HomeRoom[]>([]);
+  const [roomsLoading, setRoomsLoading] = useState(true);
 
-  const loadUsers = useCallback(async (quiet = false, offset = 0) => {
-    if (!quiet) setLoading(true);
+  const [roomTab, setRoomTab] = useState<RoomTab>('popular');
+  const [country, setCountry] = useState<string | null>(null);
+  const [membersOpen, setMembersOpen] = useState(false);
+  const [createOpen, setCreateOpen] = useState(false);
+  const [roomName, setRoomName] = useState('');
+  const [roomDesc, setRoomDesc] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  const loadHome = useCallback(async () => {
     try {
-      const response = await api<{ users: UserCardData[]; total?: number }>(
-        `/users?filter=${tab}&q=${encodeURIComponent(debouncedQuery)}&gender=${gender}&limit=${PAGE}&offset=${offset}`
-      );
-      setTotal(response.total ?? response.users.length);
-      setUsers((current) => {
-        if (offset > 0) {
-          // Pages can overlap when presence reorders the feed — never show a member twice.
-          const seen = new Set(current.map((user) => user.id));
-          return [...current, ...response.users.filter((user) => !seen.has(user.id))];
-        }
-        if (!quiet) return response.users;
-        // Background refresh: update the first page, keep whatever was already loaded.
-        const fresh = new Set(response.users.map((user) => user.id));
-        return [...response.users, ...current.filter((user) => !fresh.has(user.id))];
-      });
-    } catch (error) {
-      toast.push((error as Error).message, 'error');
-    } finally {
-      setLoading(false);
+      const response = await api<{ banners: HomeBanner[]; layout: HomeLayout }>('/home');
+      setBanners(response.banners ?? []);
+      if (response.layout?.order?.length) setLayout(response.layout);
+      else setLayout({ order: [...DEFAULT_HOME_ORDER], hidden: [] });
+    } catch {
+      // A missing banner must never stop the home screen from rendering.
     }
-  }, [tab, debouncedQuery, gender, toast]);
-
-  const loadMore = useCallback(async () => {
-    setLoadingMore(true);
-    await loadUsers(true, users.length);
-    setLoadingMore(false);
-  }, [loadUsers, users.length]);
-
-  useEffect(() => {
-    void loadUsers();
-  }, [loadUsers]);
-
-  // Keep the online counter and the people list live. Presence arrives in bursts
-  // (one event per member coming online), so they are merged into one refresh —
-  // and nothing is fetched while the screen is in the background.
-  useEffect(() => {
-    const off = onCoalesced(
-      'presence',
-      () => {
-        if (!document.hidden) void loadUsers(true);
-      },
-      2500
-    );
-    const onVisible = () => {
-      if (document.visibilityState === 'visible') void loadUsers(true);
-    };
-    document.addEventListener('visibilitychange', onVisible);
-    return () => {
-      off();
-      document.removeEventListener('visibilitychange', onVisible);
-    };
-  }, [onCoalesced, loadUsers]);
-
-  useEffect(() => {
-    api<{ users: UserCardData[] }>('/users/suggestions')
-      .then((response) => setSuggestions(response.users))
-      .catch(() => undefined);
   }, []);
 
-  const toggleFavorite = async (user: UserCardData) => {
+  const loadBoards = useCallback(async () => {
     try {
-      const response = await api<{ favorite: boolean }>(`/users/${user.id}/favorite`, {
+      const response = await api<{ boards: HomeBoard[] }>('/leaderboards/home?period=week');
+      setBoards(response.boards ?? []);
+    } catch {
+      setBoards([]);
+    }
+  }, []);
+
+  const loadRooms = useCallback(
+    async (quiet = false) => {
+      if (!quiet) setRoomsLoading(true);
+      try {
+        const response = await api<{ rooms: HomeRoom[] }>('/rooms');
+        setRooms(response.rooms ?? []);
+      } catch (error) {
+        if (!quiet) toast.push((error as Error).message, 'error');
+      } finally {
+        setRoomsLoading(false);
+      }
+    },
+    [toast]
+  );
+
+  useEffect(() => {
+    void loadHome();
+    void loadBoards();
+    void loadRooms();
+  }, [loadHome, loadBoards, loadRooms]);
+
+  // Rooms change while the screen is open (someone walks in, a seat frees up):
+  // presence and room events arrive in bursts, so they share one refresh.
+  useEffect(() => {
+    const offRoom = onCoalesced('room', () => { if (!document.hidden) void loadRooms(true); }, 2500);
+    const offPresence = onCoalesced('presence', () => { if (!document.hidden) void loadRooms(true); }, 4000);
+    return () => {
+      offRoom();
+      offPresence();
+    };
+  }, [onCoalesced, loadRooms]);
+
+  const visibleRooms = useMemo(() => {
+    let list = rooms;
+    if (roomTab === 'visited') list = list.filter((room) => room.member || room.mine);
+    if (country) list = list.filter((room) => countryCodeOf(room.country) === country);
+    if (roomTab === 'popular') {
+      list = [...list].sort((a, b) => b.present - a.present || b.members - a.members || b.level - a.level);
+    }
+    return list;
+  }, [rooms, roomTab, country]);
+
+  const createRoom = async () => {
+    if (saving) return;
+    if (roomName.trim().length < 2) {
+      toast.push('اكتب اسم الغرفة', 'error');
+      return;
+    }
+    setSaving(true);
+    try {
+      const response = await api<{ room: { id: string } }>('/rooms', {
         method: 'POST',
+        body: { name: roomName.trim(), description: roomDesc.trim() },
       });
-      const patch = (list: UserCardData[]) =>
-        list.map((item) => (item.id === user.id ? { ...item, isFavorite: response.favorite } : item));
-      setUsers(patch);
-      setSuggestions(patch);
+      setCreateOpen(false);
+      setRoomName('');
+      setRoomDesc('');
+      toast.push('تم إنشاء غرفتك', 'success');
+      navigate(`/rooms/${response.room.id}`);
     } catch (error) {
-      toast.push((error as Error).message, 'error');
+      const code = (error as { code?: string }).code;
+      toast.push(
+        code === 'room_exists' ? 'عندك غرفة وحدة فقط — افتحها من القائمة' : (error as Error).message,
+        'error'
+      );
+    } finally {
+      setSaving(false);
     }
   };
 
-  const hour = new Date().getHours();
-  const greeting =
-    hour < 12 ? (lang === 'ar' ? 'صباح الخير' : 'Good morning') : hour < 18 ? (lang === 'ar' ? 'مساء الخير' : 'Good afternoon') : lang === 'ar' ? 'مساء الخير' : 'Good evening';
+  const hidden = new Set(layout.hidden ?? []);
+  const order = layout.order?.length ? layout.order : [...DEFAULT_HOME_ORDER];
+  const shows = (key: string) => !hidden.has(key) && order.includes(key);
+
+  const section = (key: string) => {
+    if (key === 'banner') return shows(key) && banners.length ? <HomeBanners banners={banners} /> : null;
+    if (key === 'rankings') return shows(key) && boards.length ? <HomeRankCards boards={boards} /> : null;
+    if (key === 'flags') return shows(key) ? <HomeFlags rooms={rooms} value={country} onChange={setCountry} /> : null;
+    if (key === 'rooms') {
+      if (!shows(key)) return null;
+      return (
+        <div className="hp-rooms">
+          {roomsLoading ? (
+            [0, 1].map((index) => <div key={index} className="skeleton" style={{ height: 190, borderRadius: 20 }} />)
+          ) : visibleRooms.length === 0 ? (
+            <div className="hp-empty">
+              <Icon name="mic" size={22} />
+              <b>
+                {roomTab === 'visited'
+                  ? 'لم تدخل أي غرفة بعد'
+                  : country
+                    ? 'لا توجد غرف لهذه الدولة بعد'
+                    : 'لا توجد غرف بعد'}
+              </b>
+              <button type="button" className="btn btn-primary btn-sm" onClick={() => setCreateOpen(true)}>
+                <Icon name="plus" size={14} /> أنشئ غرفتك
+              </button>
+            </div>
+          ) : (
+            visibleRooms.map((room) => <HomeRoomCard key={room.id} room={room} />)
+          )}
+        </div>
+      );
+    }
+    return null;
+  };
 
   return (
-    <AppShell
-      title={me?.config.appName || 'يلا فون'}
-      subtitle={greeting}
-      active="home"
-      right={
-        <div className="inline">
-          <CoinPill balance={me?.wallet.balance ?? 0} />
-          <BellButton />
-        </div>
-      }
-    >
-      <div className="page">
-        <HomeCover />
-        <button type="button" className="royal-home-card" onClick={() => navigate('/royal')}>
-          <span className="royal-home-crown" aria-hidden="true">👑</span>
-          <span className="royal-home-main">
-            <b>التميّز الملكي</b>
-            <span className="tiny muted">50 مستوى • امتيازات • هوية ملكية</span>
-          </span>
-          <Icon name="arrowLeft" size={18} />
-        </button>
-        <HomeActivityRow />
-        <button type="button" className="room-card" onClick={() => navigate('/rooms')}>
-          <span className="room-cover">
-            <Icon name="mic" size={24} />
-          </span>
-          <span className="room-main">
-            <span className="room-name">{t('roomsTitle')}</span>
-            <span className="tiny muted room-desc">{t('roomsHomeHint')}</span>
-          </span>
-          <Icon name="arrowLeft" size={18} />
-        </button>
-
-        <div className="home-hub-grid single">
-          <button type="button" className="home-hub-card violet" onClick={() => navigate('/families')}>
-            <span className="home-hub-icon">
-              <Icon name="shield" size={20} />
+    <AppShell title="يلا فون" bare active="home">
+      <div className="hp">
+        {/* 1 · top bar */}
+        <header className="hp-bar">
+          <button type="button" className="hp-user" onClick={() => navigate('/profile')}>
+            <Avatar user={me?.user ?? null} size={44} />
+            <span className="hp-user-txt">
+              <b>{me?.user.displayName || 'يلا فون'}</b>
+              <em>ID {me?.user.username || '—'}</em>
             </span>
-            <b>العائلات</b>
-            <span className="tiny muted">انضم لعائلة أو أنشئ عرشك</span>
           </button>
-        </div>
-
-        <div className="search">
-          <Icon name="search" size={18} />
-          <input
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder={t('search')}
-          />
-          {query ? (
-            <button className="icon-btn plain" onClick={() => setQuery('')} aria-label="clear">
-              <Icon name="x" size={16} />
+          <div className="hp-bar-actions">
+            <button type="button" className="hp-wallet" onClick={() => navigate('/wallet')}>
+              <CurrencyIcon code="DIAMOND" size={14} />
+              <span>{formatCoinsCompact(me?.wallet.balance ?? 0)}</span>
+              <i aria-hidden="true">
+                <Icon name="plus" size={10} />
+              </i>
             </button>
-          ) : null}
-        </div>
+            <button
+              type="button"
+              className="hp-icon"
+              onClick={() => navigate('/settings')}
+              aria-label="الإعدادات"
+            >
+              <Icon name="settings" size={18} />
+            </button>
+            <BellButton />
+          </div>
+        </header>
 
-        <div className="tabs">
-          <button className={`tab ${tab === 'all' ? 'active' : ''}`} onClick={() => setTab('all')}>
-            {t('allUsers')}
-          </button>
-          <button className={`tab ${tab === 'online' ? 'active' : ''}`} onClick={() => setTab('online')}>
-            {t('online')}
+        {/* 2 · rooms bar */}
+        <div className="hp-roomsbar">
+          <button
+            type="button"
+            className={`hp-chip ${roomTab === 'visited' ? 'is-on' : ''}`}
+            onClick={() => setRoomTab('visited')}
+          >
+            غرف زرتها
           </button>
           <button
-            className={`tab ${tab === 'favorites' ? 'active' : ''}`}
-            onClick={() => setTab('favorites')}
+            type="button"
+            className={`hp-chip ${roomTab === 'popular' ? 'is-on' : ''}`}
+            onClick={() => setRoomTab('popular')}
           >
-            {t('myFavorites')}
+            شائع
+          </button>
+          <span className="hp-roomsbar-spacer" />
+          <button
+            type="button"
+            className="hp-mini"
+            onClick={() => setCreateOpen(true)}
+            aria-label="إنشاء غرفة"
+          >
+            <Icon name="plus" size={17} />
+          </button>
+          <button
+            type="button"
+            className="hp-mini"
+            onClick={() => setMembersOpen(true)}
+            aria-label="بحث"
+          >
+            <Icon name="search" size={16} />
+          </button>
+          <button
+            type="button"
+            className="hp-mini"
+            onClick={() => setMembersOpen(true)}
+            aria-label="المستخدمون"
+          >
+            <Icon name="users" size={16} />
           </button>
         </div>
 
-        <GenderFilter value={gender} onChange={setGender} />
-
-        {suggestions.length > 0 && tab === 'all' && !query && !gender ? (
-          <section className="stack">
-            <div className="section-head">
-              <h2>{t('suggestions')}</h2>
-              <span className="tiny muted">{suggestions.length}</span>
-            </div>
-            <div className="hscroll">
-              {suggestions.map((user) => (
-                <div
-                  key={user.id}
-                  className="suggest-card"
-                  onClick={() => navigate(`/u/${user.id}`)}
-                  role="button"
-                >
-                  <AvatarMini user={user} online={online.has(user.id) || user.online} />
-                  <span className="tiny" style={{ fontWeight: 600 }}>
-                    {user.displayName}
-                  </span>
-                  <button
-                    className="btn btn-ghost btn-xs"
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      void api(`/users/${user.id}/friend`, { method: 'POST' })
-                        .then(() => toast.push(t('friendRequested'), 'success'))
-                        .catch((error: Error) => toast.push(error.message, 'error'));
-                    }}
-                  >
-                    <Icon name="plus" size={12} /> {t('addFriend')}
-                  </button>
-                </div>
-              ))}
-            </div>
-          </section>
-        ) : null}
-
-        <section className="stack">
-          <div className="section-head">
-            <h2>{tab === 'favorites' ? t('favorites') : t('users')}</h2>
-            <span className="tiny muted">
-              {users.filter((user) => online.has(user.id) || user.online).length} {t('online')}
-              {tab === 'all' && total > 0 ? ` • ${total}` : ''}
-            </span>
-          </div>
-
-          {loading ? (
-            <div className="user-grid">
-              {[0, 1, 2, 3].map((index) => (
-                <div key={index} className="skeleton" style={{ height: 168 }} />
-              ))}
-            </div>
-          ) : users.length === 0 ? (
-            <EmptyState
-              icon="users"
-              title={query ? t('noResults') : t('noUsers')}
-              hint={query ? undefined : t('freeCallsInfo')}
-            />
-          ) : (
-            <>
-              <div className="user-grid">
-                {users.map((user) => (
-                  <UserCard key={user.id} user={user} onToggleFavorite={(item) => void toggleFavorite(item)} />
-                ))}
-              </div>
-              {tab === 'all' && users.length < total ? (
-                <button
-                  type="button"
-                  className="btn btn-ghost btn-block"
-                  onClick={() => void loadMore()}
-                  disabled={loadingMore}
-                >
-                  {loadingMore
-                    ? '...'
-                    : lang === 'ar'
-                      ? `عرض المزيد (${users.length} من ${total})`
-                      : `Show more (${users.length} of ${total})`}
-                </button>
-              ) : null}
-            </>
-          )}
-        </section>
-
-        <div className="tiny muted center" style={{ paddingBottom: 10 }}>
-          {t('freeCallsInfo')}
-        </div>
+        {/* 3–6 · the admin-ordered sections */}
+        {order.map((key) => (
+          <Fragment key={key}>{section(key)}</Fragment>
+        ))}
       </div>
+
+      <HomeMembersSheet open={membersOpen} onClose={() => setMembersOpen(false)} />
+
+      <Sheet open={createOpen} onClose={() => setCreateOpen(false)} title="إنشاء غرفة">
+        <div className="hp-form">
+          <label htmlFor="hp-room-name">اسم الغرفة</label>
+          <input
+            id="hp-room-name"
+            value={roomName}
+            onChange={(event) => setRoomName(event.target.value)}
+            placeholder="مثال: غرفة الأصدقاء"
+            maxLength={60}
+          />
+          <label htmlFor="hp-room-desc">وصف مختصر (اختياري)</label>
+          <input
+            id="hp-room-desc"
+            value={roomDesc}
+            onChange={(event) => setRoomDesc(event.target.value)}
+            placeholder="عن ماذا تتحدث الغرفة؟"
+            maxLength={160}
+          />
+          <button type="button" className="btn btn-primary btn-block" onClick={() => void createRoom()} disabled={saving}>
+            {saving ? '...' : 'إنشاء الغرفة'}
+          </button>
+          <span className="tiny muted">غرفة واحدة لكل مستخدم — 5 مايكات تزيد مع مستوى الغرفة.</span>
+        </div>
+      </Sheet>
     </AppShell>
   );
-}
-
-function AvatarMini({ user, online }: { user: UserCardData; online?: boolean }) {
-  return <Avatar user={{ ...user, online }} size={52} />;
 }

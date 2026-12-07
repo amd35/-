@@ -410,12 +410,26 @@ export async function roomRoles(roomId: string): Promise<RoomRoleEntry[]> {
 }
 
 export async function listRooms(userId?: string | null) {
-  const rows = await q<RoomRow & { mic_count: string; occupied: string; saved: boolean }>(
+  const rows = await q<
+    RoomRow & {
+      mic_count: string;
+      occupied: string;
+      saved: boolean;
+      member: boolean;
+      members: string;
+      owner_name: string | null;
+      owner_avatar: string | null;
+    }
+  >(
     `SELECT r.*,
        (SELECT count(*)::text FROM room_mics m WHERE m.room_id = r.id) AS mic_count,
        (SELECT count(*)::text FROM room_mics m WHERE m.room_id = r.id AND m.user_id IS NOT NULL) AS occupied,
-       EXISTS (SELECT 1 FROM saved_rooms s WHERE s.room_id = r.id AND s.user_id = $1::uuid) AS saved
+       EXISTS (SELECT 1 FROM saved_rooms s WHERE s.room_id = r.id AND s.user_id = $1::uuid) AS saved,
+       EXISTS (SELECT 1 FROM room_members rm WHERE rm.room_id = r.id AND rm.user_id = $1::uuid) AS member,
+       (SELECT count(*)::text FROM room_members rm WHERE rm.room_id = r.id) AS members,
+       u.display_name AS owner_name, u.avatar_url AS owner_avatar
      FROM rooms r
+     LEFT JOIN users u ON u.id = r.owner_id
      WHERE r.is_active = true
      ORDER BY r.sort_order ASC, r.created_at ASC`,
     [userId ?? null]
@@ -424,8 +438,13 @@ export async function listRooms(userId?: string | null) {
     ...serializeRoom(row),
     micCount: Number(row.mic_count),
     occupied: Number(row.occupied),
+    members: Number(row.members),
     mine: Boolean(userId && row.created_by === userId),
     saved: Boolean(row.saved),
+    /** Already walked into this room — «غرف زرتها» on the home screen. */
+    member: Boolean(row.member),
+    ownerName: row.owner_name || '',
+    ownerAvatarUrl: row.owner_avatar,
   }));
 }
 

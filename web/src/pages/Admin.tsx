@@ -4,6 +4,7 @@ import { api, getAdminToken, setAdminToken } from '../lib/api';
 import { Icon, useToast } from '../lib/ui';
 import { adminError } from '../components/admin/shared';
 import Overview from '../components/admin/Overview';
+import HomeTab from '../components/admin/HomeTab';
 import UsersTab from '../components/admin/UsersTab';
 import RanksTab from '../components/admin/RanksTab';
 import LevelsVipTab from '../components/admin/LevelsVipTab';
@@ -52,6 +53,7 @@ import PermissionsTab from '../components/admin/PermissionsTab';
 const TABS = [
   { id: 'hub', label: 'اللوحة المركزية', icon: 'shield' },
   { id: 'overview', label: 'نظرة عامة', icon: 'chart' },
+  { id: 'home', label: 'الرئيسية والبانرات 🖼️', icon: 'image' },
   { id: 'support', label: 'الدعم الفني', icon: 'shield' },
   { id: 'agents', label: 'إدارة الوكلاء', icon: 'users' },
   { id: 'users', label: 'المستخدمون', icon: 'users' },
@@ -366,6 +368,7 @@ export default function Admin() {
           />
         ) : null}
         {tab === 'overview' ? <Overview /> : null}
+        {tab === 'home' ? <HomeTab /> : null}
         {tab === 'support' ? <SupportTab /> : null}
         {tab === 'agents' ? <AgentsTab /> : null}
         {tab === 'users' ? <UsersTab /> : null}

@@ -205,3 +205,144 @@ export async function roomLeaderboard(period: string, sort: string): Promise<Roo
     return presence.get(roomId) ?? 0;
   }
 }
+
+/* ------------------------------------------------------- home ranking cards */
+
+/** How many members each home ranking card shows. */
+export const HOME_BOARD_SIZE = 3;
+
+export interface HomeBoardEntry {
+  rank: number;
+  id: string;
+  displayName: string;
+  username: string;
+  avatarUrl: string | null;
+  level: number;
+  /** The number the card prints beside the member (diamonds or gold coins). */
+  value: number;
+}
+
+export interface HomeBoard {
+  key: 'lovers' | 'honor' | 'players';
+  label: string;
+  unit: 'diamond' | 'gold';
+  entries: HomeBoardEntry[];
+}
+
+interface BoardRow {
+  id: string;
+  display_name: string | null;
+  username: string | null;
+  avatar_url: string | null;
+  level: number | null;
+  value: string | number | null;
+  vip_tier?: number | null;
+  vip_name_ar?: string | null;
+  vip_name_en?: string | null;
+  vip_color?: string | null;
+  vip_title_ar?: string | null;
+  vip_title_en?: string | null;
+  vip_badge_url?: string | null;
+  vip_frame_url?: string | null;
+  vip_bubble_url?: string | null;
+  vip_source?: string | null;
+  vip_expires_at?: string | Date | null;
+}
+
+const BOARD_MEMBER_FILTER = 'u.is_bot = false AND u.is_support = false';
+
+function toEntries(rows: BoardRow[]): HomeBoardEntry[] {
+  return rows.map((row, index) => ({
+    rank: index + 1,
+    id: row.id,
+    displayName: row.display_name || row.username || '',
+    username: row.username || '',
+    avatarUrl: row.avatar_url,
+    level: Number(row.level ?? 1) || 1,
+    value: Number(row.value) || 0,
+  }));
+}
+
+/** «ترتيب العشاق»: the members who actually spent the most diamonds on gifts. */
+export async function loversBoard(period: string): Promise<HomeBoardEntry[]> {
+  const start = periodStart(period);
+  const rows = await q<BoardRow>(
+    `SELECT u.id, u.display_name, u.username, u.avatar_url, u.level, spent.diamonds AS value, ${VIP_FIELDS}
+       FROM (
+         SELECT sender_id AS id, sum(coins)::bigint AS diamonds
+           FROM gift_sends
+          WHERE currency = 'diamond' AND ($1::timestamptz IS NULL OR created_at >= $1)
+          GROUP BY sender_id
+       ) spent
+       JOIN users u ON u.id = spent.id
+       LEFT JOIN user_vips uv ON uv.user_id = u.id AND uv.is_active
+         AND (uv.expires_at IS NULL OR uv.expires_at > now())
+       LEFT JOIN vip_tiers vt ON vt.tier = uv.tier AND vt.is_active = true
+      WHERE ${BOARD_MEMBER_FILTER}
+      ORDER BY spent.diamonds DESC, u.created_at ASC
+      LIMIT ${HOME_BOARD_SIZE}`,
+    [start]
+  );
+  return toEntries(rows);
+}
+
+/** «ترتيب الشرف»: the members who actually received the most diamonds in gifts. */
+export async function honorBoard(period: string): Promise<HomeBoardEntry[]> {
+  const start = periodStart(period);
+  const rows = await q<BoardRow>(
+    `SELECT u.id, u.display_name, u.username, u.avatar_url, u.level, earned.diamonds AS value, ${VIP_FIELDS}
+       FROM (
+         SELECT recipient_id AS id, sum(coins)::bigint AS diamonds
+           FROM gift_sends
+          WHERE currency = 'diamond' AND ($1::timestamptz IS NULL OR created_at >= $1)
+          GROUP BY recipient_id
+       ) earned
+       JOIN users u ON u.id = earned.id
+       LEFT JOIN user_vips uv ON uv.user_id = u.id AND uv.is_active
+         AND (uv.expires_at IS NULL OR uv.expires_at > now())
+       LEFT JOIN vip_tiers vt ON vt.tier = uv.tier AND vt.is_active = true
+      WHERE ${BOARD_MEMBER_FILTER}
+      ORDER BY earned.diamonds DESC, u.created_at ASC
+      LIMIT ${HOME_BOARD_SIZE}`,
+    [start]
+  );
+  return toEntries(rows);
+}
+
+/** «ترتيب اللاعبين»: the members who actually won the most gold in the games. */
+export async function playersBoard(period: string): Promise<HomeBoardEntry[]> {
+  const start = periodStart(period);
+  const rows = await q<BoardRow>(
+    `SELECT u.id, u.display_name, u.username, u.avatar_url, u.level, won.gold AS value, ${VIP_FIELDS}
+       FROM (
+         SELECT user_id AS id, sum(amount)::bigint AS gold
+           FROM gold_transactions
+          WHERE type = 'game_prize' AND amount > 0
+            AND ($1::timestamptz IS NULL OR created_at >= $1)
+          GROUP BY user_id
+       ) won
+       JOIN users u ON u.id = won.id
+       LEFT JOIN user_vips uv ON uv.user_id = u.id AND uv.is_active
+         AND (uv.expires_at IS NULL OR uv.expires_at > now())
+       LEFT JOIN vip_tiers vt ON vt.tier = uv.tier AND vt.is_active = true
+      WHERE ${BOARD_MEMBER_FILTER}
+      ORDER BY won.gold DESC, u.created_at ASC
+      LIMIT ${HOME_BOARD_SIZE}`,
+    [start]
+  );
+  return toEntries(rows);
+}
+
+/** The three cards the home screen shows, all read from the real ledgers. */
+export async function homeBoards(period = 'week'): Promise<HomeBoard[]> {
+  const [lovers, honor, players] = await Promise.all([
+    loversBoard(period),
+    honorBoard(period),
+    playersBoard(period),
+  ]);
+  return [
+    { key: 'lovers', label: 'ترتيب العشاق', unit: 'diamond', entries: lovers },
+    { key: 'honor', label: 'ترتيب الشرف', unit: 'diamond', entries: honor },
+    { key: 'players', label: 'ترتيب اللاعبين', unit: 'gold', entries: players },
+  ];
+}

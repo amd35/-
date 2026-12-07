@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { requireAuth } from '../auth';
-import { roomLeaderboard, supporterLeaderboard } from '../leaderboards';
+import { homeBoards, roomLeaderboard, supporterLeaderboard } from '../leaderboards';
 import { asyncHandler } from '../utils';
 
 const router = Router();
@@ -46,6 +46,20 @@ router.get(
       totalMembers: rooms.reduce((sum, room) => sum + room.members, 0),
       rooms,
     });
+  })
+);
+
+/**
+ * The three cards on the home screen (العشاق · الشرف · اللاعبون). Each is the
+ * top three of a real ledger, so the home screen never shows a stored or
+ * hand-written rank.
+ */
+router.get(
+  '/home',
+  requireAuth(),
+  asyncHandler(async (req, res) => {
+    const period = periodOf(req.query.period ?? 'week');
+    res.json({ period, boards: await homeBoards(period) });
   })
 );
 

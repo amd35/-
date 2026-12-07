@@ -65,7 +65,9 @@ router.get(
   '/',
   requireAuth(),
   asyncHandler(async (req, res) => {
-    res.json({ rooms: await listRooms(reqUser(req).id) });
+    const rooms = await listRooms(reqUser(req).id);
+    // «عدد الأعضاء المتصلين»: live websocket presence, never a stored counter.
+    res.json({ rooms: rooms.map((room) => ({ ...room, present: roomPresenceUserIds(room.id).length })) });
   })
 );
 

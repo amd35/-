@@ -1,22 +1,21 @@
 import type { ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../lib/auth';
-import { useI18n } from '../lib/i18n';
 import { formatCoinsCompact, Icon } from '../lib/ui';
 import { CurrencyIcon } from './CurrencyIcon';
 import { SavedRoomBubble } from './SavedRoomBubble';
 
+// Reference order, right to left: الرئيسية · اللعبة · المحادثات · الاتصالات · أنا
 const NAV = [
-  { key: 'home', path: '/', icon: 'home' },
-  { key: 'chats', path: '/chats', icon: 'chat' },
-  { key: 'calls', path: '/calls', icon: 'phone' },
-  { key: 'games', path: '/games', icon: 'game' },
-  { key: 'profile', path: '/profile', icon: 'user' },
+  { key: 'home', path: '/', icon: 'home', label: 'الرئيسية' },
+  { key: 'games', path: '/games', icon: 'game', label: 'اللعبة' },
+  { key: 'chats', path: '/chats', icon: 'chat', label: 'المحادثات' },
+  { key: 'calls', path: '/calls', icon: 'phone', label: 'الاتصالات' },
+  { key: 'profile', path: '/profile', icon: 'user', label: 'أنا' },
 ] as const;
 
 export function BottomNav({ active }: { active: string }) {
   const navigate = useNavigate();
-  const { t } = useI18n();
   const { me } = useAuth();
   const unread = me?.unreadMessages ?? 0;
 
@@ -30,7 +29,7 @@ export function BottomNav({ active }: { active: string }) {
             onClick={() => navigate(item.path)}
           >
             <Icon name={item.icon} size={21} />
-            <span>{t(item.key)}</span>
+            <span>{item.label}</span>
             {item.key === 'chats' && unread > 0 ? (
               <span
                 className="badge-dot"
