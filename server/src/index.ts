@@ -6,6 +6,7 @@ import { pool, migrate, waitForDatabase } from './db';
 import { attachRealtime, closeRealtime } from './realtime';
 import { registerSocketHandlers } from './wsHandlers';
 import { recoverStaleCalls, startBillingLoop } from './calls';
+import { mergeDuplicateDirectConversations } from './mergeConversations';
 import { startRoomLevelLoop, syncAllRoomMics } from './roomLevels';
 import { ensureBotUser } from './bot';
 import { ensureCrowdBots } from './bigGift';
@@ -226,6 +227,13 @@ registerGameSocket();
 async function bootstrap(): Promise<void> {
   await waitForDatabase();
   await migrate();
+  const merge = await mergeDuplicateDirectConversations().catch((error) => {
+    console.error('[chat] conversation merge failed', (error as Error).message);
+    return null;
+  });
+  if (merge && (merge.mergedThreads > 0 || merge.removedOrphans > 0)) {
+    console.log('[chat] merged duplicate conversations', merge);
+  }
   await ensureBotUser().catch((error) => console.error('[bot] seed failed', (error as Error).message));
   await ensureCrowdBots().catch((error) =>
     console.error('[gifts] crowd bot seed failed', (error as Error).message)

@@ -44,6 +44,7 @@ import LudoTab from '../components/admin/LudoTab';
 import ActivitiesTab from '../components/admin/ActivitiesTab';
 import FamiliesTab from '../components/admin/FamiliesTab';
 import { AdminHub } from '../components/admin/AdminHub';
+import { ADMIN_HUB_GROUPS, ADMIN_QUICK_TOOLS, groupKeyOf } from '../components/admin/adminHubModules';
 import RoyalTab from '../components/admin/RoyalTab';
 import LoveTab from '../components/admin/LoveTab';
 import PermissionsTab from '../components/admin/PermissionsTab';
@@ -175,6 +176,12 @@ export default function Admin() {
    * from the app lands on the real panel instead of a second login form.
    */
   const [inAppAdmin, setInAppAdmin] = useState<boolean | null>(null);
+  /** Granted permission keys of an in-app admin; null = full access. */
+  const [permissions, setPermissions] = useState<string[] | null>(null);
+  /** On a phone the sidebar is a drawer, so 43 sections never sit in one long row. */
+  const [navOpen, setNavOpen] = useState(false);
+  /** Which hub section is expanded — also driven by the sidebar. */
+  const [hubGroup, setHubGroup] = useState<string | null>(null);
 
   useEffect(() => {
     const endSession = () => setTokenState(null);
@@ -188,9 +195,12 @@ export default function Admin() {
       return;
     }
     let alive = true;
-    api<{ user?: { isAdmin?: boolean } }>('/auth/me')
+    api<{ user?: { isAdmin?: boolean }; staffPermissions?: string[] }>('/auth/me')
       .then((me) => {
-        if (alive) setInAppAdmin(Boolean(me?.user?.isAdmin));
+        if (!alive) return;
+        const full = Boolean(me?.user?.isAdmin);
+        setInAppAdmin(full);
+        setPermissions(full ? null : me?.staffPermissions ?? []);
       })
       .catch(() => {
         if (alive) setInAppAdmin(false);
@@ -203,8 +213,23 @@ export default function Admin() {
   /** Keeps the address bar on the open section, so every section has its own URL. */
   const openTab = (next: TabId) => {
     setTab(next);
+    setNavOpen(false);
     setParams(next === 'hub' ? {} : { tab: next }, { replace: true });
   };
+
+  /** Leaving the panel: an admin token signs out, an in-app admin only goes home. */
+  const exitPanel = () => {
+    setNavOpen(false);
+    if (token) {
+      setAdminToken(null);
+      setTokenState(null);
+      return;
+    }
+    navigate('/');
+  };
+
+  /** The section highlighted in the sidebar for the open screen. */
+  const activeGroup = tab === 'hub' ? hubGroup : groupKeyOf(tab) ?? null;
 
   // A deep link opened while the panel is already mounted (another tile, the browser's
   // back button) switches the section instead of leaving the old one on screen.
@@ -235,7 +260,8 @@ export default function Admin() {
 
   return (
     <div className="admin-shell" dir="rtl">
-      <aside className="admin-sidebar">
+      <div className={`admin-nav-backdrop ${navOpen ? 'is-open' : ''}`} onClick={() => setNavOpen(false)} />
+      <aside className={`admin-sidebar ${navOpen ? 'is-open' : ''}`}>
         <div className="brand" style={{ padding: '4px 8px 14px' }}>
           <div className="brand-mark">
             <Icon name="shield" size={19} />
@@ -245,33 +271,50 @@ export default function Admin() {
             <div className="tiny muted">لوحة التحكم</div>
           </div>
         </div>
-        {TABS.map((item) => (
+        <button
+          className={`admin-nav-item ${tab === 'hub' && !hubGroup ? 'active' : ''}`}
+          onClick={() => {
+            setHubGroup(null);
+            openTab('hub');
+          }}
+        >
+          <Icon name="shield" size={17} />
+          اللوحة المركزية
+        </button>
+
+        <div className="admin-nav-label">أقسام الإدارة</div>
+        {ADMIN_HUB_GROUPS.map((group) => (
           <button
-            key={item.id}
-            className={`admin-nav-item ${tab === item.id ? 'active' : ''}`}
-            onClick={() => openTab(item.id)}
+            key={group.key}
+            className={`admin-nav-item ${activeGroup === group.key ? 'active' : ''}`}
+            onClick={() => {
+              setHubGroup(group.key);
+              openTab('hub');
+            }}
+          >
+            <Icon name={group.icon} size={17} />
+            {group.label}
+          </button>
+        ))}
+
+        <div className="admin-nav-label">أدوات سريعة</div>
+        {ADMIN_QUICK_TOOLS.map((item) => (
+          <button
+            key={item.tab}
+            className={`admin-nav-item ${tab === item.tab ? 'active' : ''}`}
+            onClick={() => openTab(item.tab as TabId)}
           >
             <Icon name={item.icon} size={17} />
             {item.label}
           </button>
         ))}
+
         <div style={{ marginTop: 'auto', display: 'flex', flexDirection: 'column', gap: 6 }}>
           <button className="admin-nav-item" onClick={() => setNonce((value) => value + 1)}>
             <Icon name="refresh" size={17} />
             تحديث البيانات
           </button>
-          <button
-            className="admin-nav-item"
-            onClick={() => {
-              if (token) {
-                setAdminToken(null);
-                setTokenState(null);
-                return;
-              }
-              // In-app admin: leaving the panel must not sign the member out of the app.
-              navigate('/');
-            }}
-          >
+          <button className="admin-nav-item" onClick={exitPanel}>
             <Icon name="logout" size={17} />
             {token ? 'تسجيل الخروج' : 'العودة للتطبيق'}
           </button>
@@ -280,6 +323,15 @@ export default function Admin() {
 
       <main className="admin-main" key={`${tab}-${nonce}`}>
         <div className="admin-head">
+          <button
+            type="button"
+            className="admin-burger"
+            aria-label="قائمة الأقسام"
+            aria-expanded={navOpen}
+            onClick={() => setNavOpen((value) => !value)}
+          >
+            <Icon name="layers" size={18} />
+          </button>
           {tab !== 'hub' ? (
             <button type="button" className="btn btn-ghost btn-sm" onClick={() => openTab('hub')}>
               <Icon name="arrowRight" size={15} /> اللوحة المركزية
@@ -295,7 +347,17 @@ export default function Admin() {
           </a>
         </div>
 
-        {tab === 'hub' ? <AdminHub onNavigate={(next) => setTab(next as TabId)} /> : null}
+        {tab === 'hub' ? (
+          <AdminHub
+            onNavigate={(next) => openTab(next as TabId)}
+            onHome={() => navigate('/')}
+            onExit={exitPanel}
+            exitLabel={token ? 'تسجيل الخروج' : 'العودة للتطبيق'}
+            permissions={permissions}
+            expandedGroup={hubGroup}
+            onToggleGroup={setHubGroup}
+          />
+        ) : null}
         {tab === 'overview' ? <Overview /> : null}
         {tab === 'support' ? <SupportTab /> : null}
         {tab === 'agents' ? <AgentsTab /> : null}

@@ -1,4 +1,5 @@
 import { one, q, tx } from './db';
+import { ensureDirectConversationTx } from './directConversations';
 import { emitToUser } from './realtime';
 import { roomCapacity } from './roomMembers';
 import { HttpError } from './utils';
@@ -202,26 +203,7 @@ export async function shareRoomInvite(input: {
 
   const body = `🎟️ دعوة إلى غرفة «${room.name}»`;
   const outcome = await tx(async (c) => {
-    const found = await c.query<{ id: string }>(
-      `SELECT c.id FROM conversations c
-       JOIN conversation_members a ON a.conversation_id = c.id AND a.user_id = $1
-       JOIN conversation_members b ON b.conversation_id = c.id AND b.user_id = $2
-       WHERE c.type = 'direct' LIMIT 1`,
-      [senderId, recipientId]
-    );
-    let conversationId: string;
-    if (found.rowCount) {
-      conversationId = found.rows[0].id;
-    } else {
-      const created = await c.query<{ id: string }>(
-        "INSERT INTO conversations (type) VALUES ('direct') RETURNING id"
-      );
-      conversationId = created.rows[0].id;
-      await c.query(
-        'INSERT INTO conversation_members (conversation_id, user_id) VALUES ($1, $2), ($1, $3)',
-        [conversationId, senderId, recipientId]
-      );
-    }
+    const { id: conversationId } = await ensureDirectConversationTx(c, senderId, recipientId);
 
     const invite = await c.query<{ id: string; created_at: string }>(
       `INSERT INTO room_invites (room_id, sender_id, recipient_id, conversation_id)

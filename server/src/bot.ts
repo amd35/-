@@ -1,4 +1,5 @@
 import { one, q, tx } from './db';
+import { ensureDirectConversationTx } from './directConversations';
 import { emitToUser } from './realtime';
 
 /**
@@ -108,21 +109,18 @@ export async function ensureBotConversation(
   const user = await one<{ display_name: string }>('SELECT display_name FROM users WHERE id = $1', [
     userId,
   ]);
-  const conversationId = await tx(async (c) => {
-    const { rows } = await c.query<{ id: string }>(
-      `INSERT INTO conversations (type) VALUES ('direct') RETURNING id`
-    );
-    const id = rows[0].id;
-    await c.query(
-      'INSERT INTO conversation_members (conversation_id, user_id) VALUES ($1, $2), ($1, $3)',
-      [id, userId, botId]
-    );
-    await c.query('INSERT INTO messages (conversation_id, sender_id, body) VALUES ($1, $2, $3)', [
-      id,
-      botId,
-      greetingFor(user?.display_name || 'صديقي'),
-    ]);
-    return id;
+  // The welcome note is written only by the caller that really created the thread,
+  // so a double load can never post it twice.
+  const { id: conversationId } = await tx(async (c) => {
+    const thread = await ensureDirectConversationTx(c, userId, botId);
+    if (thread.created) {
+      await c.query('INSERT INTO messages (conversation_id, sender_id, body) VALUES ($1, $2, $3)', [
+        thread.id,
+        botId,
+        greetingFor(user?.display_name || 'صديقي'),
+      ]);
+    }
+    return thread;
   });
   return { botId, conversationId };
 }
