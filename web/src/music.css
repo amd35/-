@@ -1,5 +1,5 @@
-/* «قسم الموسيقى» — green gradient surface, light-green cards and gold 3D buttons.
-   Matches the reference artwork; only the music section uses these classes. */
+/* «قسم الموسيقى» — royal violet surface, lilac cards and pink 3D buttons.
+   Colour-only re-skin of the app palette; only the music section uses these classes. */
 
 .ms-shell {
   position: fixed;
@@ -7,10 +7,10 @@
   z-index: 100;
   display: flex;
   flex-direction: column;
-  color: #eafff3;
+  color: #f3e9ff;
   font-family: inherit;
   background:
-    radial-gradient(120% 80% at 50% -12%, #35936a 0%, #176b46 34%, #0b3d29 68%, #06251a 100%);
+    radial-gradient(120% 80% at 50% -12%, #5b21b6 0%, #3b0f6e 34%, #1f0a3d 68%, #0b0616 100%);
   animation: fadeIn 0.18s ease both;
 }
 
@@ -64,7 +64,7 @@
   flex: 0 0 auto;
   font-size: 11px;
   font-weight: 800;
-  color: #d8ffe9;
+  color: #ecd9ff;
   background: rgba(255, 255, 255, 0.12);
   border: 1px solid rgba(255, 255, 255, 0.18);
   border-radius: 999px;
@@ -104,8 +104,8 @@
 }
 
 .ms-now.on {
-  border-color: rgba(255, 208, 82, 0.55);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 0 18px rgba(255, 190, 60, 0.28);
+  border-color: rgba(255, 46, 147, 0.55);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 0 18px rgba(255, 46, 147, 0.28);
 }
 
 .ms-now-icon {
@@ -115,9 +115,9 @@
   height: 38px;
   flex: 0 0 auto;
   border-radius: 50%;
-  color: #ffd75e;
+  color: #ff8ac0;
   background: radial-gradient(circle at 30% 25%, rgba(255, 255, 255, 0.25), rgba(0, 0, 0, 0.25));
-  box-shadow: inset 0 0 0 1px rgba(255, 215, 94, 0.45);
+  box-shadow: inset 0 0 0 1px rgba(255, 138, 192, 0.45);
 }
 
 .ms-now.on .ms-now-icon {
@@ -140,7 +140,7 @@
 
 .ms-now-body small {
   font-size: 11px;
-  color: rgba(226, 255, 240, 0.75);
+  color: rgba(240, 230, 255, 0.75);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -155,7 +155,7 @@
   border-radius: 12px;
   border: 1px solid rgba(255, 255, 255, 0.22);
   background: rgba(0, 0, 0, 0.18);
-  color: #e9fff4;
+  color: #f0e3ff;
   font-size: 10.5px;
   font-weight: 800;
   font-family: inherit;
@@ -169,9 +169,9 @@
   gap: 8px;
   padding: 10px 12px;
   border-radius: 16px;
-  background: rgba(3, 30, 20, 0.45);
+  background: rgba(20, 10, 35, 0.45);
   border: 1px solid rgba(255, 255, 255, 0.14);
-  color: rgba(214, 255, 233, 0.8);
+  color: rgba(214, 196, 255, 0.8);
   box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.28);
 }
 
@@ -180,20 +180,20 @@
   min-width: 0;
   border: 0;
   background: transparent;
-  color: #f2fff8;
+  color: #f6f0ff;
   font-family: inherit;
   font-size: 13px;
   outline: none;
 }
 
 .ms-search input::placeholder {
-  color: rgba(198, 240, 219, 0.55);
+  color: rgba(214, 196, 255, 0.55);
 }
 
 .ms-search-clear {
   border: 0;
   background: rgba(255, 255, 255, 0.14);
-  color: #eafff3;
+  color: #f3e9ff;
   width: 22px;
   height: 22px;
   border-radius: 50%;
@@ -212,8 +212,8 @@
   padding: 13px 14px;
   border-radius: 18px;
   border: 1px solid rgba(255, 255, 255, 0.55);
-  background: linear-gradient(180deg, #f1fcf4 0%, #d9f2e0 100%);
-  color: #0d3b26;
+  background: linear-gradient(180deg, #f7f0ff 0%, #e6d6fb 100%);
+  color: #2e1065;
   font-family: inherit;
   text-align: right;
   cursor: pointer;
@@ -243,7 +243,7 @@
 .ms-song-body b {
   font-size: 14.5px;
   font-weight: 900;
-  color: #0b3321;
+  color: #2a0d4f;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -253,7 +253,7 @@
 .ms-song-body small {
   font-size: 10.5px;
   font-weight: 700;
-  color: #4c7a61;
+  color: #7a5ba8;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -263,17 +263,17 @@
   flex: 0 0 auto;
   font-size: 10.5px;
   font-weight: 900;
-  color: #1c6b3f;
-  background: rgba(76, 175, 80, 0.16);
-  border: 1px solid rgba(47, 143, 67, 0.28);
+  color: #6d28d9;
+  background: rgba(139, 92, 246, 0.16);
+  border: 1px solid rgba(139, 92, 246, 0.28);
   border-radius: 999px;
   padding: 4px 9px;
 }
 
 .ms-song.on {
-  border-color: #ffd24a;
-  background: linear-gradient(180deg, #fbffe9 0%, #e9f7cf 100%);
-  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.28), 0 0 0 2px rgba(255, 210, 74, 0.55);
+  border-color: #ff2e93;
+  background: linear-gradient(180deg, #fff0f8 0%, #fbd6ea 100%);
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.28), 0 0 0 2px rgba(255, 46, 147, 0.55);
 }
 
 .ms-song-note {
@@ -283,8 +283,8 @@
   height: 30px;
   flex: 0 0 auto;
   border-radius: 10px;
-  color: #1f7a48;
-  background: rgba(76, 175, 80, 0.16);
+  color: #7c3aed;
+  background: rgba(139, 92, 246, 0.16);
 }
 
 /* ── checkbox ─────────────────────────────────────────── */
@@ -295,16 +295,16 @@
   width: 23px;
   height: 23px;
   border-radius: 50%;
-  border: 2px solid #7cb694;
+  border: 2px solid #a78bfa;
   background: rgba(255, 255, 255, 0.75);
-  color: #4a2c00;
+  color: #ffffff;
   box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.12);
 }
 
 .ms-check.on {
-  border-color: #e0a300;
-  background: linear-gradient(180deg, #ffe98a, #ffc41f);
-  box-shadow: 0 2px 0 #b07800, inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  border-color: #e0399a;
+  background: linear-gradient(180deg, #ffd0e6, #ff5aa8);
+  box-shadow: 0 2px 0 #8b0f55, inset 0 1px 0 rgba(255, 255, 255, 0.8);
 }
 
 /* ── gold buttons ─────────────────────────────────────── */
@@ -319,16 +319,16 @@
   font-family: inherit;
   font-size: 14.5px;
   font-weight: 900;
-  color: #4a2c00;
-  background: linear-gradient(180deg, #ffe98a 0%, #ffcb2e 45%, #f0a800 100%);
-  box-shadow: 0 4px 0 #b07800, 0 10px 20px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  color: #ffffff;
+  background: linear-gradient(180deg, #ffd0e6 0%, #ff5aa8 45%, #d61f7a 100%);
+  box-shadow: 0 4px 0 #8b0f55, 0 10px 20px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.8);
   cursor: pointer;
   transition: transform 0.12s ease, box-shadow 0.12s ease;
 }
 
 .ms-gold:active {
   transform: translateY(2px);
-  box-shadow: 0 2px 0 #b07800, 0 6px 12px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  box-shadow: 0 2px 0 #8b0f55, 0 6px 12px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.7);
 }
 
 .ms-gold:disabled {
@@ -336,9 +336,9 @@
 }
 
 .ms-gold.off {
-  color: #55645b;
-  background: linear-gradient(180deg, #e3eae5 0%, #bcc9c0 100%);
-  box-shadow: 0 4px 0 #8b9a90, 0 8px 16px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  color: #6b6478;
+  background: linear-gradient(180deg, #e6e0ee 0%, #c9c0d6 100%);
+  box-shadow: 0 4px 0 #7a7388, 0 8px 16px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.7);
 }
 
 .ms-ghost {
@@ -350,7 +350,7 @@
   border-radius: 14px;
   border: 1px solid rgba(255, 255, 255, 0.28);
   background: rgba(255, 255, 255, 0.08);
-  color: #eafff3;
+  color: #f3e9ff;
   font-family: inherit;
   font-size: 12px;
   font-weight: 800;
@@ -364,7 +364,7 @@
   align-items: center;
   gap: 10px;
   padding: 10px 14px calc(12px + env(safe-area-inset-bottom));
-  background: linear-gradient(180deg, rgba(4, 28, 19, 0), rgba(4, 28, 19, 0.75) 45%, rgba(3, 22, 15, 0.92));
+  background: linear-gradient(180deg, rgba(18, 8, 30, 0), rgba(18, 8, 30, 0.75) 45%, rgba(11, 6, 22, 0.92));
 }
 
 .ms-all {
@@ -375,7 +375,7 @@
   border: 0;
   border-radius: 14px;
   background: rgba(255, 255, 255, 0.1);
-  color: #eafff3;
+  color: #f3e9ff;
   font-family: inherit;
   font-size: 12px;
   font-weight: 800;
@@ -411,7 +411,7 @@
   margin-top: 2px;
   font-size: 12px;
   font-weight: 900;
-  color: #ffd75e;
+  color: #ff8ac0;
 }
 
 .ms-subhead-actions {
@@ -433,7 +433,7 @@
   border-radius: 999px;
   border: 1px solid rgba(255, 255, 255, 0.2);
   background: rgba(255, 255, 255, 0.07);
-  color: #dcffee;
+  color: #f0e3ff;
   font-family: inherit;
   font-size: 11px;
   font-weight: 800;
@@ -441,9 +441,9 @@
 }
 
 .ms-chip.on {
-  border-color: #ffd24a;
-  background: rgba(255, 210, 74, 0.18);
-  color: #ffe9a8;
+  border-color: #ff2e93;
+  background: rgba(255, 46, 147, 0.18);
+  color: #ffd0e6;
 }
 
 .ms-saved {
@@ -459,14 +459,14 @@
   padding: 9px 10px;
   border-radius: 16px;
   border: 1px solid rgba(255, 255, 255, 0.5);
-  background: linear-gradient(180deg, #eefaf1 0%, #d7f0de 100%);
+  background: linear-gradient(180deg, #f6eeff 0%, #e3d2fa 100%);
   box-shadow: 0 6px 14px rgba(0, 0, 0, 0.22);
-  color: #0d3b26;
+  color: #2e1065;
 }
 
 .ms-track.playing {
-  border-color: #ffd24a;
-  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.22), 0 0 0 2px rgba(255, 210, 74, 0.5);
+  border-color: #ff2e93;
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.22), 0 0 0 2px rgba(255, 46, 147, 0.5);
 }
 
 .ms-track-cover {
@@ -477,8 +477,8 @@
   flex: 0 0 auto;
   border-radius: 11px;
   overflow: hidden;
-  color: #1f7a48;
-  background: rgba(76, 175, 80, 0.16);
+  color: #7c3aed;
+  background: rgba(139, 92, 246, 0.16);
 }
 
 .ms-track-cover img {
@@ -498,7 +498,7 @@
 .ms-track-body b {
   font-size: 12.5px;
   font-weight: 900;
-  color: #0b3321;
+  color: #2a0d4f;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -507,7 +507,7 @@
 .ms-track-body small {
   font-size: 10.5px;
   font-weight: 700;
-  color: #4c7a61;
+  color: #7a5ba8;
 }
 
 .ms-track-actions {
@@ -528,9 +528,9 @@
 }
 
 .ms-play {
-  color: #4a2c00;
-  background: linear-gradient(180deg, #ffe98a, #ffc41f);
-  box-shadow: 0 2px 0 #b07800, inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  color: #ffffff;
+  background: linear-gradient(180deg, #ffd0e6, #ff5aa8);
+  box-shadow: 0 2px 0 #8b0f55, inset 0 1px 0 rgba(255, 255, 255, 0.8);
 }
 
 .ms-remove {
@@ -541,7 +541,7 @@
 
 .ms-lock {
   flex: 0 0 auto;
-  color: #4c7a61;
+  color: #7a5ba8;
 }
 
 /* ── link box ─────────────────────────────────────────── */
@@ -554,7 +554,7 @@
   border-radius: 12px;
   border: 1px dashed rgba(255, 255, 255, 0.3);
   background: transparent;
-  color: #d8ffe9;
+  color: #ecd9ff;
   font-family: inherit;
   font-size: 11.5px;
   font-weight: 800;
@@ -572,8 +572,8 @@
   padding: 11px 12px;
   border-radius: 14px;
   border: 1px solid rgba(255, 255, 255, 0.2);
-  background: rgba(3, 30, 20, 0.5);
-  color: #f2fff8;
+  background: rgba(20, 10, 35, 0.5);
+  color: #f6f0ff;
   font-family: inherit;
   font-size: 12.5px;
   outline: none;
@@ -592,7 +592,7 @@
   padding: 12px;
   border-radius: 14px;
   background: rgba(0, 0, 0, 0.16);
-  color: rgba(226, 255, 240, 0.75);
+  color: rgba(240, 230, 255, 0.75);
   font-size: 11.5px;
   font-weight: 700;
   text-align: center;
@@ -602,9 +602,9 @@
   margin: 0;
   padding: 9px 12px;
   border-radius: 12px;
-  background: rgba(255, 210, 74, 0.16);
-  border: 1px solid rgba(255, 210, 74, 0.45);
-  color: #ffe9a8;
+  background: rgba(255, 46, 147, 0.16);
+  border: 1px solid rgba(255, 46, 147, 0.45);
+  color: #ffd0e6;
   font-size: 11.5px;
   font-weight: 800;
 }
@@ -628,7 +628,7 @@
   z-index: 3;
   display: flex;
   flex-direction: column;
-  background: radial-gradient(120% 80% at 50% -12%, #35936a 0%, #176b46 34%, #0b3d29 68%, #06251a 100%);
+  background: radial-gradient(120% 80% at 50% -12%, #5b21b6 0%, #3b0f6e 34%, #1f0a3d 68%, #0b0616 100%);
   animation: fadeIn 0.16s ease both;
 }
 
@@ -653,7 +653,7 @@
   display: grid;
   place-items: center;
   padding: 22px;
-  background: radial-gradient(circle at 50% 18%, rgba(16, 96, 74, 0.82), rgba(3, 18, 13, 0.92));
+  background: radial-gradient(circle at 50% 18%, rgba(76, 29, 149, 0.82), rgba(11, 6, 22, 0.92));
   backdrop-filter: blur(6px);
 }
 
@@ -663,9 +663,9 @@
   padding: 22px 20px 16px;
   border-radius: 26px;
   text-align: center;
-  color: #eafff6;
-  background: linear-gradient(165deg, #2aa37e 0%, #14765a 38%, #0a4738 100%);
-  border: 1px solid rgba(140, 255, 220, 0.38);
+  color: #f3e9ff;
+  background: linear-gradient(165deg, #7c3aed 0%, #4c1d95 38%, #240b45 100%);
+  border: 1px solid rgba(216, 180, 254, 0.38);
   box-shadow:
     0 26px 60px rgba(0, 0, 0, 0.55),
     inset 0 1px 0 rgba(255, 255, 255, 0.3),
@@ -680,7 +680,7 @@
   height: 84px;
   margin: 0 auto 12px;
   border-radius: 50%;
-  background: radial-gradient(circle at 32% 26%, rgba(180, 255, 235, 0.55), rgba(6, 60, 46, 0.85));
+  background: radial-gradient(circle at 32% 26%, rgba(233, 213, 255, 0.55), rgba(46, 16, 101, 0.85));
   box-shadow: inset 0 2px 6px rgba(255, 255, 255, 0.35), 0 10px 24px rgba(0, 0, 0, 0.4);
 }
 
@@ -696,7 +696,7 @@
   margin: 0 0 14px;
   font-size: 12px;
   line-height: 1.75;
-  color: rgba(230, 255, 245, 0.85);
+  color: rgba(240, 230, 255, 0.85);
 }
 
 .ms-perm-allow {
@@ -717,7 +717,7 @@
   margin-top: 10px;
   border: 0;
   background: transparent;
-  color: rgba(220, 255, 240, 0.65);
+  color: rgba(240, 230, 255, 0.65);
   font-family: inherit;
   font-size: 11.5px;
   font-weight: 700;
