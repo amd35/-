@@ -204,7 +204,7 @@ export function Profile() {
               label: lang === 'ar' ? 'نشاط الشحن' : 'Recharge activity',
               icon: 'gift',
               tone: 'gold',
-              onClick: () => navigate('/activities'),
+              onClick: () => navigate('/activities/recharge'),
             },
             {
               key: 'frames',

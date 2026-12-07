@@ -6,12 +6,15 @@ import {
   SECTION_KEYS,
   activitySections,
   consumptionLeaders,
+  normalizeRules,
+  sectionConfig,
   serializeChest,
   serializeReward,
   type ChestRow,
   type RewardRow,
   type SectionKey,
 } from '../activities';
+import { roomLeaderboard, supporterLeaderboard } from '../leaderboards';
 import { HttpError, asyncHandler } from '../utils';
 
 const router = Router();
@@ -100,7 +103,59 @@ router.get(
       },
       leaders,
       sections,
+      // «التصنيفات والترتيب» keeps its own live boards for the review card.
+      boards: await boardsForAdmin(sections.find((section) => section.key === 'leaderboards')!.rules.period),
     });
+  })
+);
+
+async function boardsForAdmin(period: string) {
+  const [supporters, rooms] = await Promise.all([
+    supporterLeaderboard(period),
+    roomLeaderboard(period, 'active'),
+  ]);
+  return { supporters: supporters.slice(0, 50), rooms: rooms.slice(0, 50) };
+}
+
+function sectionParam(value: unknown): SectionKey {
+  const key = String(value ?? '');
+  if (!SECTION_KEYS.includes(key as SectionKey)) {
+    throw new HttpError(400, 'قسم غير معروف', 'invalid_section');
+  }
+  return key as SectionKey;
+}
+
+/**
+ * One section's own configuration: on/off, its activity window and its own ranking
+ * rules. Each of the three sections stores its settings independently.
+ */
+router.patch(
+  '/activities/sections/:section/settings',
+  asyncHandler(async (req, res) => {
+    const key = sectionParam(req.params.section);
+    const body = (req.body ?? {}) as Record<string, unknown>;
+    const rules = body.rules === undefined ? null : JSON.stringify(normalizeRules(body.rules, key));
+    const row = await one<{ activity: SectionKey }>(
+      `UPDATE activity_sections SET
+         is_enabled = COALESCE($2, is_enabled),
+         starts_at = CASE WHEN $3::boolean THEN $4::timestamptz ELSE starts_at END,
+         ends_at = CASE WHEN $5::boolean THEN $6::timestamptz ELSE ends_at END,
+         rules = COALESCE($7::jsonb, rules),
+         updated_at = now()
+       WHERE activity = $1
+       RETURNING activity`,
+      [
+        key,
+        body.isEnabled === undefined ? null : Boolean(body.isEnabled),
+        body.startsAt !== undefined,
+        body.startsAt ? new Date(String(body.startsAt)).toISOString() : null,
+        body.endsAt !== undefined,
+        body.endsAt ? new Date(String(body.endsAt)).toISOString() : null,
+        rules,
+      ]
+    );
+    if (!row) throw new HttpError(404, 'القسم غير موجود', 'section_missing');
+    res.json({ section: await sectionConfig(key) });
   })
 );
 

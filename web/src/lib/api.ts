@@ -144,12 +144,18 @@ async function request<T>(path: string, options: RequestOptions): Promise<T> {
       setAdminToken(null);
       window.dispatchEvent(new Event('connect:admin-session-ended'));
     }
-    throw new ApiError(
-      response.status,
-      String(data.error || 'Request failed'),
-      data.code ? String(data.code) : undefined,
-      data.details
-    );
+    const code = data.code ? String(data.code) : undefined;
+    // «حساب واحد · جلسة نشطة واحدة»: a session replaced by a newer sign-in (or ended by
+    // the member/admin) must never leave the app looking signed in — the security
+    // notice takes over and signs this device out.
+    if (response.status === 401 && (code === 'session_replaced' || code === 'session_revoked')) {
+      window.dispatchEvent(
+        new CustomEvent('connect:session-ended', {
+          detail: { code, message: String(data.error || '') },
+        })
+      );
+    }
+    throw new ApiError(response.status, String(data.error || 'Request failed'), code, data.details);
   }
   return data as T;
 }

@@ -155,8 +155,17 @@
   `server/src/sms.ts` (Twilio / `SMS_PROVIDER_URL`) stays as the fallback. 6 digits, 5 minutes, one live code per
   phone+purpose (a new request cancels the old one), 5 attempts per code, 12 requests / 15 min throttle.
   Outside preview, no configured channel returns `502 otp_unavailable` instead of a fake success.
-- Sessions are 30-day JWTs carrying `ver = users.token_version`. `POST /api/auth/logout-all` bumps the column and
-  returns a fresh token, so every other device gets `401 session_revoked` on its next call. Passwords are bcrypt only;
+- Sessions are 30-day JWTs carrying `ver = users.token_version` **and** `sid = user_sessions.id`.
+  `server/src/sessions.ts` owns the rule «حساب واحد · جلسة نشطة واحدة»: every successful sign-in/registration
+  bumps `token_version`, marks the previous active row `replaced` and inserts the new row
+  (`createSession`, called from `/auth/register`, `/auth/login`, `/auth/google`, `/auth/logout-all`).
+  `currentUser()` checks the session **before** the generation: `replaced` → `401 session_replaced`,
+  ended → `401 session_revoked`. `realtime.ts` refuses a socket whose session is not active and
+  `closeUserSessions` closes the replaced device's sockets at login, so it cannot message, call or move money.
+  The client (`lib/api.ts`) turns those two codes into the `connect:session-ended` event rendered by
+  `components/SessionEndedNotice.tsx` (Arabic notice + «العودة إلى تسجيل الدخول»).
+  Admin → «إدارة جلسات المستخدمين 🔐» (`components/admin/SessionsTab.tsx`) reads `GET /api/admin/sessions
+  ?status=active|ended&q=` and ends one with `DELETE /api/admin/sessions/:id`. Passwords are bcrypt only;
   OTPs are bcrypt-hashed in `otp_codes`.
 - Every successful sign-in/registration writes `login_events` (method, IP, user agent) and updates
   `users.last_login_at`. Admin → «المستخدمون» shows verification pills, last login and a «سجل الدخول» sheet;
@@ -393,14 +402,25 @@
 - Admin: «نشاط الشحن والاستهلاك 🎁» tab; chest/reward images upload through `/api/admin/frames/upload`.
   Chests are disabled, never deleted, so user claims are never lost by an edit.
 
-## Activities screen sections (نشاط الشحن / التصنيفات والترتيب / نشاط دعم الاستهلاك)
-- `activity_sections` (one row per key: `recharge`, `leaderboards`, `consumption`) holds the header title,
-  subtitle and artwork of each of the three equal tabs on `/activities`; seeded once with `ON CONFLICT DO NOTHING`.
-- `GET /api/activities` returns `sections`; admin edits them in «نشاط الشحن والاستهلاك 🎁» →
-  «صور وعناوين الأقسام الثلاثة» via `PATCH /api/admin/activities/sections/:activity`
-  (`imageUrl: ''` clears the artwork, omitting it keeps it).
-- The middle tab reads the public boards live from `/api/leaderboards/supporters|rooms` (period chips), so no
-  ranking is stored twice. The old «أكثر الداعمين» card inside the consumption tab moved there.
+## Activities screen sections — three independent pages and routes
+- The three sections are **separate routes with separate pages and separate data**:
+  `/activities/recharge` (`pages/activities/RechargeActivity.tsx`), `/activities/consumption`
+  (`ConsumptionActivity.tsx`) and `/activities/leaderboards` (`LeaderboardsActivity.tsx`). `/activities`
+  redirects to the recharge page. The old single-tab `pages/Activities.tsx` is no longer routed.
+- Each page reads **only its own endpoint**: `GET /api/activities/recharge`, `/consumption`, `/leaderboards`.
+  `GET /api/activities` is kept for the home row (`activitiesOverview`). Shared UI lives in
+  `components/activities/` (`ActivityPageShell`, `ActivityLadder`, `ActivityRankCard`, `types.ts`).
+- `activity_sections` (one row per key) holds each section's title, subtitle, artwork **and its own config**:
+  `is_enabled`, `starts_at`, `ends_at`, `rules` = `{ period: day|week|month|all, limit }`. `active` = enabled
+  AND now inside the window; a disabled/expired section renders `SectionWindowNotice` on its page.
+- Real data only: recharge = `payment_orders` where `status='paid'` (period filtered on
+  `COALESCE(paid_at, created_at)`); consumption = `gift_send` diamond room gifts (`amount < 0`), so cancelled
+  rows never count; leaderboards = the live `supporterLeaderboard` / `roomLeaderboard` functions.
+- Admin has **one tab per section**: `activity-recharge` / `activity-consumption` / `activity-leaderboards`
+  (`components/admin/ActivitiesTab.tsx` takes a `section` prop). Each tab saves its own header
+  (`PATCH /api/admin/activities/sections/:section`) and config
+  (`PATCH /api/admin/activities/sections/:section/settings { isEnabled, startsAt, endsAt, rules }`), and shows
+  only its own chests/progress (ladders) or its own boards review (leaderboards).
 
 ## Official recharge agents (وكلاء الشحن)
 - `agents` is the single source of truth for an agency: `status` (`active` | `suspended` | `revoked`),

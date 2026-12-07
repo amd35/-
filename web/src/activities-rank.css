@@ -16,9 +16,9 @@
 }
 
 .act-rank.accent-gold {
-  --accent: #ffd75e;
-  --accent-2: #f5a623;
-  --accent-soft: rgba(255, 199, 87, 0.22);
+  --accent: #ff4fa3;
+  --accent-2: #d63384;
+  --accent-soft: rgba(255, 79, 163, 0.22);
 }
 
 .act-rank.accent-rose {

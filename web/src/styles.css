@@ -14242,7 +14242,7 @@ button.ad-hit {
   justify-content: flex-end;
   min-height: 230px;
   padding: 0;
-  border-color: rgba(255, 215, 94, 0.45);
+  border-color: rgba(255, 79, 163, 0.45);
 }
 
 .act-hero-img {
@@ -14271,8 +14271,8 @@ button.ad-hit {
 }
 
 .act-hero.with-image h2 {
-  color: #fff3c9;
-  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.85), 0 0 18px rgba(255, 200, 60, 0.45);
+  color: #fdf4ff;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.85), 0 0 18px rgba(255, 79, 163, 0.45);
 }
 
 .act-hero.with-image p.tiny {
@@ -14291,7 +14291,7 @@ button.ad-hit {
 .act-period {
   padding: 5px 12px;
   border-radius: 999px;
-  border: 1px solid rgba(255, 215, 94, 0.3);
+  border: 1px solid rgba(255, 79, 163, 0.3);
   background: rgba(255, 255, 255, 0.06);
   color: #e8dcff;
   font-size: 11px;
@@ -14299,9 +14299,9 @@ button.ad-hit {
 }
 
 .act-period.active {
-  color: #2a1400;
+  color: #1a0618;
   border-color: transparent;
-  background: linear-gradient(135deg, #ffd75e, #ffa42a);
+  background: linear-gradient(135deg, #ff4fa3, #8b5cf6);
 }
 
 .act-board-thumb {
@@ -14310,7 +14310,7 @@ button.ad-hit {
   flex: none;
   border-radius: 9px;
   object-fit: cover;
-  border: 1px solid rgba(255, 215, 94, 0.3);
+  border: 1px solid rgba(255, 79, 163, 0.3);
 }
 
 .act-board-thumb-empty {
@@ -14329,7 +14329,7 @@ button.ad-hit {
   gap: 6px;
   padding: 10px 12px;
   border-radius: 999px;
-  border: 1px solid rgba(255, 215, 94, 0.25);
+  border: 1px solid rgba(255, 79, 163, 0.25);
   background: rgba(28, 12, 46, 0.85);
   color: #e8dcff;
   font-size: 12.5px;
@@ -14337,10 +14337,10 @@ button.ad-hit {
 }
 
 .act-tab.active {
-  color: #2a1400;
+  color: #1a0618;
   border-color: transparent;
-  background: linear-gradient(135deg, #ffd75e, #ffa42a);
-  box-shadow: 0 8px 22px rgba(255, 180, 40, 0.35);
+  background: linear-gradient(135deg, #ff4fa3, #8b5cf6);
+  box-shadow: 0 8px 22px rgba(255, 79, 163, 0.35);
 }
 
 .act-hero {
@@ -14348,10 +14348,10 @@ button.ad-hit {
   overflow: hidden;
   padding: 18px 16px 16px;
   border-radius: 22px;
-  border: 1px solid rgba(255, 215, 94, 0.35);
+  border: 1px solid rgba(255, 79, 163, 0.35);
   background:
     radial-gradient(120% 90% at 50% 0%, rgba(168, 85, 247, 0.5), transparent 60%),
-    radial-gradient(90% 80% at 100% 100%, rgba(255, 159, 26, 0.28), transparent 65%),
+    radial-gradient(90% 80% at 100% 100%, rgba(139, 92, 246, 0.28), transparent 65%),
     linear-gradient(160deg, #1d0b33, #0a0410);
   text-align: center;
   box-shadow: 0 18px 40px rgba(0, 0, 0, 0.5), inset 0 0 0 1px rgba(255, 255, 255, 0.04);
@@ -14360,14 +14360,14 @@ button.ad-hit {
 .act-hero h2 {
   margin: 2px 0 4px;
   font-size: 20px;
-  color: #ffe9a8;
-  text-shadow: 0 0 18px rgba(255, 200, 60, 0.45);
+  color: #ffd6ea;
+  text-shadow: 0 0 18px rgba(255, 79, 163, 0.45);
 }
 
 .act-hero-crown {
   display: block;
   font-size: 22px;
-  filter: drop-shadow(0 0 10px rgba(255, 210, 80, 0.7));
+  filter: drop-shadow(0 0 10px rgba(255, 79, 163, 0.7));
 }
 
 .act-total {
@@ -14379,9 +14379,9 @@ button.ad-hit {
 
 .act-total b {
   font-size: 26px;
-  color: #fff6d6;
+  color: #fdf4ff;
   letter-spacing: 0.5px;
-  text-shadow: 0 0 16px rgba(255, 200, 60, 0.4);
+  text-shadow: 0 0 16px rgba(255, 79, 163, 0.4);
 }
 
 .act-next {
@@ -14414,14 +14414,14 @@ button.ad-hit {
   gap: 10px 12px;
   padding: 14px;
   border-radius: 20px;
-  border: 1px solid rgba(255, 215, 94, 0.22);
+  border: 1px solid rgba(255, 79, 163, 0.22);
   background: linear-gradient(155deg, rgba(43, 16, 74, 0.96), rgba(12, 6, 20, 0.98));
   box-shadow: 0 14px 34px rgba(0, 0, 0, 0.45);
 }
 
 .act-chest-card.claimable {
-  border-color: var(--accent, #ffd75e);
-  box-shadow: 0 0 0 1px var(--accent, #ffd75e), 0 16px 36px rgba(0, 0, 0, 0.5),
+  border-color: var(--accent, #ff4fa3);
+  box-shadow: 0 0 0 1px var(--accent, #ff4fa3), 0 16px 36px rgba(0, 0, 0, 0.5),
     0 0 26px rgba(255, 190, 60, 0.25);
   animation: actPulse 2.8s ease-in-out infinite;
 }
@@ -14443,7 +14443,7 @@ button.ad-hit {
   position: absolute;
   inset: 6px;
   border-radius: 50%;
-  background: radial-gradient(circle, var(--accent, #ffd75e), transparent 68%);
+  background: radial-gradient(circle, var(--accent, #ff4fa3), transparent 68%);
   opacity: 0.35;
   filter: blur(6px);
   animation: actGlow 3.2s ease-in-out infinite;
@@ -14470,7 +14470,7 @@ button.ad-hit {
   height: 38px;
   border-radius: 8px 8px 12px 12px;
   background: linear-gradient(180deg, #7a4712, #341c07);
-  box-shadow: inset 0 0 0 2px var(--accent, #ffd75e), inset 0 -10px 16px rgba(0, 0, 0, 0.5),
+  box-shadow: inset 0 0 0 2px var(--accent, #ff4fa3), inset 0 -10px 16px rgba(0, 0, 0, 0.5),
     0 10px 20px rgba(0, 0, 0, 0.55);
 }
 
@@ -14482,7 +14482,7 @@ button.ad-hit {
   height: 26px;
   border-radius: 12px 12px 4px 4px;
   background: linear-gradient(180deg, #a2661d, #4a2a0c);
-  box-shadow: inset 0 0 0 2px var(--accent, #ffd75e), 0 6px 14px rgba(0, 0, 0, 0.45);
+  box-shadow: inset 0 0 0 2px var(--accent, #ff4fa3), 0 6px 14px rgba(0, 0, 0, 0.45);
   transform: perspective(160px) rotateX(-22deg);
   transform-origin: bottom center;
   animation: actLid 4.5s ease-in-out infinite;
@@ -14497,7 +14497,7 @@ button.ad-hit {
   margin-left: -7px;
   border-radius: 3px;
   background: linear-gradient(180deg, #fff1b8, #e2a72c);
-  box-shadow: 0 0 10px var(--accent, #ffd75e);
+  box-shadow: 0 0 10px var(--accent, #ff4fa3);
 }
 
 .act-chest-gems {
@@ -14519,7 +14519,7 @@ button.ad-hit {
   height: 5px;
   border-radius: 50%;
   background: #fff3c4;
-  box-shadow: 0 0 8px var(--accent, #ffd75e);
+  box-shadow: 0 0 8px var(--accent, #ff4fa3);
   opacity: 0;
   animation: actSpark 3s ease-in-out infinite;
 }
@@ -14549,7 +14549,7 @@ button.ad-hit {
 .act-chest-info h3 {
   margin: 0;
   font-size: 14.5px;
-  color: #ffe9a8;
+  color: #ffd6ea;
 }
 
 .act-bar {
@@ -14563,8 +14563,8 @@ button.ad-hit {
 .act-bar-fill {
   height: 100%;
   border-radius: 999px;
-  background: linear-gradient(90deg, var(--accent, #ffd75e), #ff9f1a);
-  box-shadow: 0 0 12px var(--accent, #ffd75e);
+  background: linear-gradient(90deg, var(--accent, #ff4fa3), #a855f7);
+  box-shadow: 0 0 12px var(--accent, #ff4fa3);
   transition: width 0.4s ease;
 }
 
@@ -14585,7 +14585,7 @@ button.ad-hit {
   font-size: 10px;
   color: #f4e8ff;
   background: rgba(255, 255, 255, 0.07);
-  border: 1px solid rgba(255, 215, 94, 0.25);
+  border: 1px solid rgba(255, 79, 163, 0.25);
 }
 
 .act-reward img {
@@ -14596,8 +14596,8 @@ button.ad-hit {
 }
 
 .act-reward.kind-title {
-  border-color: rgba(255, 215, 94, 0.55);
-  color: #ffe9a8;
+  border-color: rgba(255, 79, 163, 0.55);
+  color: #ffd6ea;
 }
 
 .act-reward.kind-badge {
@@ -14660,7 +14660,7 @@ button.ad-hit {
 }
 
 .act-leader.top-1 .act-leader-rank {
-  color: #ffd75e;
+  color: #ff4fa3;
 }
 
 .act-leader.top-2 .act-leader-rank {
@@ -14682,7 +14682,7 @@ button.ad-hit {
 
 .act-leader b {
   font-size: 12px;
-  color: #ffe9a8;
+  color: #ffd6ea;
 }
 
 .seat-title {
@@ -19874,3 +19874,61 @@ button.ad-hit {
   color: #ffe9a8;
 }
 .admin-perm-item input { accent-color: #a855f7; }
+
+/* ---------------------------------------------- «جلسة واحدة لكل حساب» notice */
+.session-ended {
+  position: fixed;
+  inset: 0;
+  z-index: 4000;
+  display: grid;
+  place-items: center;
+  padding: 22px;
+  background:
+    radial-gradient(700px 420px at 50% 0%, rgba(214, 51, 132, 0.28), transparent 65%),
+    rgba(8, 5, 12, 0.92);
+  backdrop-filter: blur(10px);
+}
+
+.session-ended-card {
+  width: 100%;
+  max-width: 380px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 24px 20px;
+  text-align: center;
+  border-radius: var(--radius);
+  border: 1px solid rgba(214, 51, 132, 0.4);
+  background:
+    radial-gradient(120% 90% at 50% -10%, rgba(139, 92, 246, 0.3), transparent 62%),
+    linear-gradient(165deg, rgba(26, 15, 38, 0.98), rgba(10, 6, 16, 0.98));
+  box-shadow: var(--shadow), 0 24px 60px -24px rgba(0, 0, 0, 0.9);
+}
+
+.session-ended-icon {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  color: #fff;
+  background: var(--grad);
+  box-shadow: 0 12px 26px -14px rgba(214, 51, 132, 0.9);
+}
+
+.session-ended-card h2 {
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.session-ended-card p {
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.7;
+}
+
+.session-ended-card .btn {
+  margin-top: 6px;
+  width: 100%;
+}

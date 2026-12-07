@@ -9,6 +9,7 @@ import { CallOverlay } from './components/CallOverlay';
 import { GiftTicker } from './components/GiftTicker';
 import { BigGiftBanner } from './components/BigGiftBanner';
 import { GenderPrompt } from './components/GenderPrompt';
+import { SessionEndedNotice } from './components/SessionEndedNotice';
 import { DailyBoxModal } from './components/DailyBoxModal';
 import { LoginRewardModal } from './components/LoginRewardModal';
 import { LevelUpOverlay } from './components/LevelUpOverlay';
@@ -36,7 +37,10 @@ const Settings = lazy(() => import('./pages/Settings'));
 const Frames = lazy(() => import('./pages/Frames'));
 const Ranks = lazy(() => import('./pages/Ranks'));
 const Levels = lazy(() => import('./pages/Levels'));
-const Activities = lazy(() => import('./pages/Activities'));
+// The three activities are three independent routes with their own pages and data.
+const RechargeActivity = lazy(() => import('./pages/activities/RechargeActivity'));
+const ConsumptionActivity = lazy(() => import('./pages/activities/ConsumptionActivity'));
+const LeaderboardsActivity = lazy(() => import('./pages/activities/LeaderboardsActivity'));
 const Royal = lazy(() => import('./pages/Royal'));
 const Rooms = lazy(() => import('./pages/Rooms'));
 const Room = lazy(() => import('./pages/Room'));
@@ -87,6 +91,7 @@ export default function App() {
     <>
       <BackgroundLayer />
       <GenderPrompt />
+      <SessionEndedNotice />
       <GiftTicker />
       <BigGiftBanner />
       <Suspense
@@ -214,11 +219,28 @@ export default function App() {
             </Protected>
           }
         />
+        <Route path="/activities" element={<Navigate to="/activities/recharge" replace />} />
         <Route
-          path="/activities"
+          path="/activities/recharge"
           element={
             <Protected>
-              <Activities />
+              <RechargeActivity />
+            </Protected>
+          }
+        />
+        <Route
+          path="/activities/consumption"
+          element={
+            <Protected>
+              <ConsumptionActivity />
+            </Protected>
+          }
+        />
+        <Route
+          path="/activities/leaderboards"
+          element={
+            <Protected>
+              <LeaderboardsActivity />
             </Protected>
           }
         />

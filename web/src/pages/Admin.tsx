@@ -43,6 +43,7 @@ import AiGirlsTab from '../components/admin/AiGirlsTab';
 import GameTab from '../components/admin/GameTab';
 import LudoTab from '../components/admin/LudoTab';
 import ActivitiesTab from '../components/admin/ActivitiesTab';
+import SessionsTab from '../components/admin/SessionsTab';
 import FamiliesTab from '../components/admin/FamiliesTab';
 import { AdminHub } from '../components/admin/AdminHub';
 import { ADMIN_HUB_GROUPS, ADMIN_QUICK_TOOLS, groupKeyOf } from '../components/admin/adminHubModules';
@@ -57,6 +58,7 @@ const TABS = [
   { id: 'support', label: 'الدعم الفني', icon: 'shield' },
   { id: 'agents', label: 'إدارة الوكلاء', icon: 'users' },
   { id: 'users', label: 'المستخدمون', icon: 'users' },
+  { id: 'sessions', label: 'إدارة جلسات المستخدمين 🔐', icon: 'shield' },
   { id: 'permissions', label: 'الوظائف والصلاحيات 🔑', icon: 'lock' },
   { id: 'ranks', label: 'إدارة الرتب والبوكسات', icon: 'star' },
   { id: 'appearance', label: 'مظهر الإدارة', icon: 'sparkle' },
@@ -76,7 +78,9 @@ const TABS = [
   { id: 'gift-packages', label: 'باقات الهدايا 🎒', icon: 'package' },
   { id: 'gift-announcements', label: 'إعلانات الهدايا', icon: 'sparkle' },
   { id: 'lucky-gifts', label: 'هدايا الحظ 🍀', icon: 'sparkle' },
-  { id: 'activities', label: 'نشاط الشحن والاستهلاك 🎁', icon: 'gift' },
+  { id: 'activity-recharge', label: 'إدارة نشاط الشحن 💎', icon: 'card' },
+  { id: 'activity-consumption', label: 'إدارة نشاط الاستهلاك 🎁', icon: 'gift' },
+  { id: 'activity-leaderboards', label: 'إدارة التصنيفات والترتيب 🏆', icon: 'chart' },
   { id: 'royal', label: 'النظام الملكي 👑', icon: 'star' },
   { id: 'love', label: 'ROYAL LOVE ❤️', icon: 'heart' },
   { id: 'families', label: 'العائلات وألعاب الرهن 👑', icon: 'users' },
@@ -174,7 +178,9 @@ export default function Admin() {
   const [token, setTokenState] = useState<string | null>(getAdminToken());
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
-  const initialTab = params.get('tab');
+  const requestedTab = params.get('tab');
+  // The old single «activities» link now opens the recharge section.
+  const initialTab = requestedTab === 'activities' ? 'activity-recharge' : requestedTab;
   const [tab, setTab] = useState<TabId>(
     TABS.some((item) => item.id === initialTab) ? (initialTab as TabId) : 'hub'
   );
@@ -372,6 +378,7 @@ export default function Admin() {
         {tab === 'support' ? <SupportTab /> : null}
         {tab === 'agents' ? <AgentsTab /> : null}
         {tab === 'users' ? <UsersTab /> : null}
+        {tab === 'sessions' ? <SessionsTab /> : null}
         {tab === 'permissions' ? <PermissionsTab /> : null}
         {tab === 'ranks' ? <RanksTab /> : null}
         {tab === 'appearance' ? <AdminLookTab /> : null}
@@ -391,7 +398,9 @@ export default function Admin() {
         {tab === 'gift-packages' ? <GiftPackagesTab /> : null}
         {tab === 'gift-announcements' ? <GiftAnnouncementsTab /> : null}
         {tab === 'lucky-gifts' ? <LuckyGiftsTab /> : null}
-        {tab === 'activities' ? <ActivitiesTab /> : null}
+        {tab === 'activity-recharge' ? <ActivitiesTab section="recharge" /> : null}
+        {tab === 'activity-consumption' ? <ActivitiesTab section="consumption" /> : null}
+        {tab === 'activity-leaderboards' ? <ActivitiesTab section="leaderboards" /> : null}
         {tab === 'royal' ? <RoyalTab /> : null}
         {tab === 'love' ? <LoveTab /> : null}
         {tab === 'families' ? <FamiliesTab /> : null}

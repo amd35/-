@@ -1,6 +1,7 @@
 import type { NextFunction, Request, Response } from 'express';
 import jwt from 'jsonwebtoken';
 import { one, q } from './db';
+import { sessionState, touchSession } from './sessions';
 import { HttpError } from './utils';
 
 export const JWT_SECRET = process.env.SECRET_KEY || 'connect-plus-dev-secret';
@@ -10,12 +11,16 @@ export interface TokenPayload {
   kind: 'user' | 'admin';
   /** Session generation; a mismatch with `users.token_version` means «خروج من كل الأجهزة». */
   ver?: number;
+  /** The one active session row of this account (`user_sessions.id`). */
+  sid?: string;
 }
 
-export function signUserToken(userId: string, version = 0): string {
-  return jwt.sign({ sub: userId, kind: 'user', ver: version } satisfies TokenPayload, JWT_SECRET, {
-    expiresIn: '30d',
-  });
+export function signUserToken(userId: string, version = 0, sessionId?: string): string {
+  return jwt.sign(
+    { sub: userId, kind: 'user', ver: version, ...(sessionId ? { sid: sessionId } : {}) } satisfies TokenPayload,
+    JWT_SECRET,
+    { expiresIn: '30d' }
+  );
 }
 
 export function signAdminToken(adminId: string): string {
@@ -39,6 +44,7 @@ export function verifyToken(token: string): TokenPayload {
     sub: String(payload.sub),
     kind: payload.kind as 'user' | 'admin',
     ver: typeof payload.ver === 'number' ? payload.ver : undefined,
+    sid: typeof payload.sid === 'string' ? payload.sid : undefined,
   };
 }
 
@@ -73,6 +79,24 @@ export async function currentUser(req: Request) {
     [payload.sub]
   );
   if (!user) throw new HttpError(401, 'Account not found', 'account_missing');
+  // «حساب واحد · جلسة نشطة واحدة»: the token names its session. A session replaced by
+  // a newer sign-in — or ended by the member / the admin — may not act at all, so a
+  // stale device can never send a message, start a call or move a balance. This check
+  // comes first so a replaced device gets its own message instead of a generic expiry.
+  if (payload.sid) {
+    const state = await sessionState(payload.sid, user.id);
+    if (state === 'replaced') {
+      throw new HttpError(
+        401,
+        'تم تسجيل الدخول إلى حسابك من جهاز آخر — تم إنهاء جلستك الحالية حفاظاً على أمان حسابك',
+        'session_replaced'
+      );
+    }
+    if (state !== 'active') {
+      throw new HttpError(401, 'Session ended, please sign in again', 'session_revoked');
+    }
+    void touchSession(payload.sid);
+  }
   // «الخروج من جميع الأجهزة» bumps the stored generation, so every older token dies here.
   if (Number(payload.ver ?? 0) !== Number(user.token_version ?? 0)) {
     throw new HttpError(401, 'Session ended, please sign in again', 'session_revoked');
@@ -160,9 +184,11 @@ export async function currentAdmin(req: Request) {
   if (payload.kind !== 'user') throw new HttpError(403, 'Admin access required', 'forbidden');
   // An app account flagged as admin (users.is_admin) manages everything from inside
   // the app with its own session, using the general admin account as its identity so
-  // every audit column that references admin_users stays valid.
+  // every audit column that references admin_users stays valid. `currentUser()` also
+  // re-checks the session, so a replaced device loses the panel too.
+  const member = await currentUser(req);
   const flagged = await one<{ is_admin: boolean }>('SELECT is_admin FROM users WHERE id = $1', [
-    payload.sub,
+    member.id,
   ]);
   if (!flagged?.is_admin) throw new HttpError(403, 'Admin access required', 'forbidden');
   const general = await one<{

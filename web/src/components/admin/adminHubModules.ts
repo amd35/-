@@ -115,7 +115,9 @@ export const ADMIN_HUB_GROUPS: AdminHubGroup[] = [
     tone: 'aqua',
     items: [
       { tab: 'overview', label: 'نظرة عامة', hint: 'أرقام التطبيق لحظة بلحظة', icon: 'chart', permission: 'view_reports' },
-      { tab: 'activities', label: 'نشاط الشحن والاستهلاك', hint: 'صناديق النشاط والترتيب', icon: 'gift', permission: 'view_reports' },
+      { tab: 'activity-recharge', label: 'إدارة نشاط الشحن', hint: 'صناديق الشحن وترتيب المشحنين', icon: 'card', permission: 'view_reports' },
+      { tab: 'activity-consumption', label: 'إدارة نشاط الاستهلاك', hint: 'صناديق الدعم وترتيب المستهلكين', icon: 'gift', permission: 'view_reports' },
+      { tab: 'activity-leaderboards', label: 'إدارة التصنيفات والترتيب', hint: 'الداعمون والغرف وقواعد الترتيب', icon: 'chart', permission: 'view_reports' },
       { tab: 'reports', label: 'الشكاوى والبلاغات', hint: 'بلاغات المستخدمين', icon: 'alert', permission: 'view_reports' },
     ],
   },

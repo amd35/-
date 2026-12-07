@@ -2444,6 +2444,13 @@ INSERT INTO activity_sections (activity, title, subtitle) VALUES
   ('consumption', 'نشاط دعم الاستهلاك', 'استهلك أكثر .. واحصل على مكافآت أروع')
 ON CONFLICT (activity) DO NOTHING;
 
+-- Each section is switched on/off, has its own activity window and its own ranking
+-- rules (period, how many places, tie rules). Stored per section, never shared.
+ALTER TABLE activity_sections ADD COLUMN IF NOT EXISTS is_enabled boolean NOT NULL DEFAULT true;
+ALTER TABLE activity_sections ADD COLUMN IF NOT EXISTS starts_at timestamptz;
+ALTER TABLE activity_sections ADD COLUMN IF NOT EXISTS ends_at timestamptz;
+ALTER TABLE activity_sections ADD COLUMN IF NOT EXISTS rules jsonb NOT NULL DEFAULT '{}'::jsonb;
+
 -- The royal title a member earned from an activity chest; shown in voice rooms.
 ALTER TABLE users ADD COLUMN IF NOT EXISTS title text;
 
@@ -2898,6 +2905,25 @@ CREATE TABLE IF NOT EXISTS login_events (
   created_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS login_events_user_idx ON login_events (user_id, created_at DESC);
+
+-- «حساب واحد · جلسة نشطة واحدة»: one row per sign-in. The user JWT carries the
+-- session id (`sid`); once the row is revoked here (a newer sign-in, the member
+-- signing out, or the admin ending it) every API call and socket of that device is
+-- refused, so a replaced device can never send messages, call or move money.
+CREATE TABLE IF NOT EXISTS user_sessions (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  token_version integer NOT NULL DEFAULT 0,
+  device text,
+  ip text,
+  user_agent text,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  last_seen_at timestamptz NOT NULL DEFAULT now(),
+  revoked_at timestamptz,
+  revoke_reason text
+);
+CREATE INDEX IF NOT EXISTS user_sessions_user_idx ON user_sessions (user_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS user_sessions_active_idx ON user_sessions (user_id) WHERE revoked_at IS NULL;
 
 -- --------------------------------------------- AI companions (مكالمات الذكاء الاصطناعي)
 -- Virtual personas live in their own table: no login accounts, no wallet, no fake users.

@@ -24,6 +24,8 @@ import { activeVip, awardDailyActivity, getLevelState } from '../progression';
 import { activeRankFor, isOfficialAdmin, serializeRankInfo } from '../ranks';
 import { directPermissions } from '../permissions';
 import { getPublicUser } from '../serializers';
+import { createSession } from '../sessions';
+import { closeUserSessions } from '../realtime';
 import { getSettings } from '../settings';
 import { sendSms, smsConfigured } from '../sms';
 import { appBaseUrl, mailConfigured, resetEmail, sendMail, verificationEmail } from '../mail';
@@ -398,8 +400,11 @@ router.post(
     );
     await recordLogin(created.id, 'register', req);
 
+    // One active session per account: the new device takes over, any older one ends.
+    const session = await createSession(created.id, req);
+    closeUserSessions(created.id, session.sessionId);
     res.status(201).json({
-      token: signUserToken(created.id, created.token_version ?? 0),
+      token: signUserToken(created.id, session.version, session.sessionId),
       ...(await buildMe(created.id)),
       emailVerification,
     });
@@ -439,7 +444,12 @@ router.post(
     }
     await clearAttempts(identifier, 'login');
     await recordLogin(user.id, 'password', req);
-    res.json({ token: signUserToken(user.id, user.token_version ?? 0), ...(await buildMe(user.id)) });
+    const session = await createSession(user.id, req);
+    closeUserSessions(user.id, session.sessionId);
+    res.json({
+      token: signUserToken(user.id, session.version, session.sessionId),
+      ...(await buildMe(user.id)),
+    });
   })
 );
 
@@ -760,17 +770,15 @@ router.post(
   })
 );
 
-// «الخروج من جميع الأجهزة»: bump the session generation; this device gets a fresh token.
+// «الخروج من جميع الأجهزة»: every other session ends; this device gets a fresh one.
 router.post(
   '/logout-all',
   requireAuth(),
   asyncHandler(async (req, res) => {
     const me = reqUser(req).id;
-    const row = await one<{ token_version: number }>(
-      'UPDATE users SET token_version = token_version + 1 WHERE id = $1 RETURNING token_version',
-      [me]
-    );
-    res.json({ token: signUserToken(me, Number(row?.token_version ?? 1)) });
+    const session = await createSession(me, req, 'logout_all');
+    closeUserSessions(me, session.sessionId);
+    res.json({ token: signUserToken(me, session.version, session.sessionId) });
   })
 );
 
@@ -815,7 +823,12 @@ router.post(
     if (newUserId) await applyReferral(req.body?.ref, newUserId);
     if (user.is_banned) throw new HttpError(403, 'This account is banned', 'banned');
     await recordLogin(user.id, 'google', req);
-    res.json({ token: signUserToken(user.id, user.token_version ?? 0), ...(await buildMe(user.id)) });
+    const session = await createSession(user.id, req);
+    closeUserSessions(user.id, session.sessionId);
+    res.json({
+      token: signUserToken(user.id, session.version, session.sessionId),
+      ...(await buildMe(user.id)),
+    });
   })
 );
 
