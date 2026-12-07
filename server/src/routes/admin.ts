@@ -43,7 +43,11 @@ router.post(
       role: string;
       is_active: boolean;
     }>(
-      'SELECT id, username, display_name, password_hash, role, is_active FROM admin_users WHERE username = $1',
+      `SELECT id, username, display_name, password_hash, role, is_active
+         FROM admin_users
+        WHERE lower(username) = $1 OR lower(email) = $1
+        ORDER BY (lower(username) = $1) DESC
+        LIMIT 1`,
       [username]
     );
     const ok = admin ? await bcrypt.compare(password, admin.password_hash) : false;

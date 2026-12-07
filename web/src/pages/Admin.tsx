@@ -99,7 +99,7 @@ const TABS = [
 type TabId = (typeof TABS)[number]['id'];
 
 function AdminLogin({ onDone }: { onDone: (token: string) => void }) {
-  const [username, setUsername] = useState('admin');
+  const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -135,8 +135,15 @@ function AdminLogin({ onDone }: { onDone: (token: string) => void }) {
           </div>
         </div>
         <div className="field">
-          <label>اسم المستخدم</label>
-          <input className="input" value={username} onChange={(event) => setUsername(event.target.value)} dir="ltr" />
+          <label>البريد الإلكتروني أو اسم المستخدم</label>
+          <input
+            className="input"
+            value={username}
+            onChange={(event) => setUsername(event.target.value)}
+            placeholder="admin أو بريدك الإلكتروني"
+            autoComplete="username"
+            dir="ltr"
+          />
         </div>
         <div className="field">
           <label>كلمة المرور</label>

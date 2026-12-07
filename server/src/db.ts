@@ -76,6 +76,12 @@ export async function migrate(): Promise<void> {
       [hash]
     );
   }
+
+  // The admin can sign in with this e-mail instead of the 'admin' username.
+  const adminEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase();
+  if (adminEmail) {
+    await pool.query('UPDATE admin_users SET email = $1 WHERE username = $2', [adminEmail, 'admin']);
+  }
   console.log('[db] schema ready');
 }
 

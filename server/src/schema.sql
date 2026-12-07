@@ -309,6 +309,9 @@ CREATE TABLE IF NOT EXISTS admin_users (
 );
 -- 'secret' = hash comes from the ADMIN_PASSWORD secret on boot; 'custom' = changed in the panel.
 ALTER TABLE admin_users ADD COLUMN IF NOT EXISTS password_source text NOT NULL DEFAULT 'secret';
+-- Optional e-mail the admin signs in with instead of the 'admin' username (seeded from ADMIN_EMAIL).
+ALTER TABLE admin_users ADD COLUMN IF NOT EXISTS email text;
+CREATE UNIQUE INDEX IF NOT EXISTS admin_users_email_key ON admin_users (lower(email));
 
 CREATE TABLE IF NOT EXISTS app_settings (
   key text PRIMARY KEY,
