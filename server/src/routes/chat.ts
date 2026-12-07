@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { one, q, tx } from '../db';
 import { reqUser, requireAuth } from '../auth';
 import { botIntro, botUserId, ensureBotConversation, scheduleBotReply } from '../bot';
+import { ensureDirectConversation } from '../directConversations';
 import { emitToUser, isOnline } from '../realtime';
 import { notify } from '../notify';
 import {
@@ -165,36 +166,14 @@ router.post(
     );
     if (blocked) throw new HttpError(403, 'You cannot message this user', 'blocked');
 
-    const existing = await one<{ id: string }>(
-      `SELECT c.id FROM conversations c
-       JOIN conversation_members a ON a.conversation_id = c.id AND a.user_id = $1
-       JOIN conversation_members b ON b.conversation_id = c.id AND b.user_id = $2
-       WHERE c.type = 'direct' LIMIT 1`,
-      [me, peerId]
-    );
-    if (existing) {
-      if (peerId === (await supportUserId())) {
-        await registerSupportConversation(me, existing.id);
-      }
-      res.json({ conversationId: existing.id, created: false });
-      return;
-    }
-
-    const created = await tx(async (c) => {
-      const { rows } = await c.query('INSERT INTO conversations (type) VALUES ($1) RETURNING id', [
-        'direct',
-      ]);
-      const conversationId = rows[0].id as string;
-      await c.query(
-        'INSERT INTO conversation_members (conversation_id, user_id) VALUES ($1, $2), ($1, $3)',
-        [conversationId, me, peerId]
-      );
-      return conversationId;
-    });
+    // One thread per pair, even when both members open the chat at once.
+    const conversation = await ensureDirectConversation(me, peerId);
     if (peerId === (await supportUserId())) {
-      await registerSupportConversation(me, created);
+      await registerSupportConversation(me, conversation.id);
     }
-    res.status(201).json({ conversationId: created, created: true });
+    res
+      .status(conversation.created ? 201 : 200)
+      .json({ conversationId: conversation.id, created: conversation.created });
   })
 );
 

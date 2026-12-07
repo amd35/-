@@ -1,4 +1,5 @@
 import { one, q, tx } from './db';
+import { ensureDirectConversation, ensureDirectConversationTx } from './directConversations';
 import { emitToAdmins, emitToUser } from './realtime';
 import { notify } from './notify';
 
@@ -86,26 +87,8 @@ export async function ensureSupportTicket(userId: string): Promise<SupportTicket
     };
   }
 
-  const direct = await one<{ id: string }>(
-    `SELECT c.id FROM conversations c
-     JOIN conversation_members a ON a.conversation_id = c.id AND a.user_id = $1
-     JOIN conversation_members b ON b.conversation_id = c.id AND b.user_id = $2
-     WHERE c.type = 'direct' LIMIT 1`,
-    [userId, supportId]
-  );
-  const conversationId =
-    direct?.id ??
-    (await tx(async (c) => {
-      const { rows } = await c.query<{ id: string }>(
-        `INSERT INTO conversations (type) VALUES ('direct') RETURNING id`
-      );
-      const id = rows[0].id;
-      await c.query(
-        'INSERT INTO conversation_members (conversation_id, user_id) VALUES ($1, $2), ($1, $3)',
-        [id, userId, supportId]
-      );
-      return id;
-    }));
+  // One desk thread per member, even when the chat list loads twice at once.
+  const { id: conversationId } = await ensureDirectConversation(userId, supportId);
 
   const ticket = await tx(async (c) => {
     const { rows } = await c.query<{ id: string }>(
@@ -147,30 +130,20 @@ export async function ensureSupportTicket(userId: string): Promise<SupportTicket
  */
 export async function ensureSupportThread(userId: string): Promise<string> {
   const supportId = await ensureSupportUser();
-  const existing = await one<{ id: string }>(
-    `SELECT c.id FROM conversations c
-     JOIN conversation_members a ON a.conversation_id = c.id AND a.user_id = $1
-     JOIN conversation_members b ON b.conversation_id = c.id AND b.user_id = $2
-     WHERE c.type = 'direct' LIMIT 1`,
-    [userId, supportId]
-  );
-  if (existing) return existing.id;
-  return tx(async (c) => {
-    const { rows } = await c.query<{ id: string }>(
-      `INSERT INTO conversations (type, last_message_at) VALUES ('direct', now()) RETURNING id`
-    );
-    const id = rows[0].id;
-    await c.query(
-      'INSERT INTO conversation_members (conversation_id, user_id) VALUES ($1, $2), ($1, $3)',
-      [id, userId, supportId]
-    );
-    await c.query('INSERT INTO messages (conversation_id, sender_id, body) VALUES ($1, $2, $3)', [
-      id,
-      supportId,
-      WELCOME,
-    ]);
-    return id;
+  // The chat list asks for this thread on every load, often twice at once, so the
+  // pair is locked: the welcome note is written only by the call that created it.
+  const { id } = await tx(async (c) => {
+    const thread = await ensureDirectConversationTx(c, userId, supportId);
+    if (thread.created) {
+      await c.query('INSERT INTO messages (conversation_id, sender_id, body) VALUES ($1, $2, $3)', [
+        thread.id,
+        supportId,
+        WELCOME,
+      ]);
+    }
+    return thread;
   });
+  return id;
 }
 
 /** Links an already-created direct conversation with support to a ticket row. */

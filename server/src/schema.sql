@@ -393,6 +393,20 @@ CREATE TABLE IF NOT EXISTS avatar_frames (
 );
 CREATE INDEX IF NOT EXISTS avatar_frames_order_idx ON avatar_frames (sort_order, price);
 
+-- The catalog columns below are written by seed blocks further down (royal and
+-- admin entries), so they must exist before those blocks run. Every statement is
+-- idempotent and repeated later where the cosmetic catalogue is documented.
+ALTER TABLE avatar_frames DROP CONSTRAINT IF EXISTS avatar_frames_kind_check;
+ALTER TABLE avatar_frames ADD CONSTRAINT avatar_frames_kind_check
+  CHECK (kind IN ('design', 'image', 'video'));
+ALTER TABLE avatar_frames ADD COLUMN IF NOT EXISTS description text NOT NULL DEFAULT '';
+ALTER TABLE avatar_frames ADD COLUMN IF NOT EXISTS video_url text;
+ALTER TABLE avatar_frames ADD COLUMN IF NOT EXISTS video_poster_url text;
+ALTER TABLE avatar_frames ADD COLUMN IF NOT EXISTS video_duration_seconds integer NOT NULL DEFAULT 0;
+ALTER TABLE avatar_frames ADD COLUMN IF NOT EXISTS video_loop boolean NOT NULL DEFAULT false;
+ALTER TABLE avatar_frames ADD COLUMN IF NOT EXISTS video_sound boolean NOT NULL DEFAULT false;
+ALTER TABLE avatar_frames ADD COLUMN IF NOT EXISTS tier text NOT NULL DEFAULT 'purchasable';
+
 -- One row per (user, frame): permanent when expires_at is NULL.
 CREATE TABLE IF NOT EXISTS user_avatar_frames (
   user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,

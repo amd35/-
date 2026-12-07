@@ -1035,7 +1035,22 @@ router.delete(
     if (row?.password_hash && !(await bcrypt.compare(password, row.password_hash))) {
       throw new HttpError(401, 'Password is wrong', 'invalid_credentials');
     }
+    // A conversation has no owner column, so deleting the account leaves the
+    // threads it belonged to without any member — they can never be opened
+    // again and used to pile up. Only those threads are removed.
+    const threads = await q<{ conversation_id: string }>(
+      'SELECT conversation_id FROM conversation_members WHERE user_id = $1',
+      [user.id]
+    );
     await q('DELETE FROM users WHERE id = $1', [user.id]);
+    if (threads.length > 0) {
+      await q(
+        `DELETE FROM conversations c
+          WHERE c.id = ANY($1::uuid[])
+            AND NOT EXISTS (SELECT 1 FROM conversation_members m WHERE m.conversation_id = c.id)`,
+        [threads.map((row) => row.conversation_id)]
+      );
+    }
     res.json({ deleted: true });
   })
 );
