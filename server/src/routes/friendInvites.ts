@@ -1,7 +1,9 @@
 import { Router } from 'express';
 import { reqUser, requireAuth } from '../auth';
 import {
+  acceptInviteByCode,
   createFriendInvite,
+  ensureInviteCodes,
   friendInviteOverview,
   FRIEND_INVITE_REWARD,
 } from '../friendInvites';
@@ -40,6 +42,19 @@ router.post(
   })
 );
 
+/**
+ * «الصق كود الدعوة» — the signed-in member claims a friend's code from inside the
+ * app. The inviter is paid once, exactly as on the signup path.
+ */
+router.post(
+  '/accept',
+  requireAuth(),
+  asyncHandler(async (req, res) => {
+    const me = reqUser(req);
+    res.json(await acceptInviteByCode(me.id, req.body?.code));
+  })
+);
+
 /** Every invitation the caller sent, who joined each one and the diamonds it paid. */
 router.get(
   '/',
@@ -47,6 +62,8 @@ router.get(
   asyncHandler(async (req, res) => {
     const me = reqUser(req);
     const origin = req.get('origin') || '';
+    // Every member has a few ready codes, so the sheet always shows something to copy.
+    await ensureInviteCodes(me.id);
     const overview = await friendInviteOverview(me.id);
     res.json({
       ...overview,

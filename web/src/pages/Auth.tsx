@@ -118,6 +118,8 @@ export function Register() {
   const [registered, setRegistered] = useState(false);
   const [country, setCountry] = useState('IQ');
   const [gender, setGender] = useState<Gender | null>(null);
+  // «الصق كود دعوة صديقك» — an 8-character friend code typed in, no link needed.
+  const [inviteCode, setInviteCode] = useState(() => getStatusRef() ?? '');
   const [otpSent, setOtpSent] = useState(false);
   const [code, setCode] = useState('');
   const [phoneToken, setPhoneToken] = useState('');
@@ -200,7 +202,7 @@ export function Register() {
         email: mode === 'email' ? email : undefined,
         phone: mode === 'phone' ? phone : undefined,
         phoneToken: mode === 'phone' ? phoneToken : undefined,
-        ref: getStatusRef() || undefined,
+        ref: inviteCode.trim() || getStatusRef() || undefined,
       });
       clearStatusRef();
       setRegistered(true);
@@ -334,6 +336,19 @@ export function Register() {
             placeholder="••••••••"
             dir="ltr"
           />
+        </div>
+
+        <div className="field">
+          <label>الصق كود دعوة صديقك (اختياري)</label>
+          <input
+            className="input"
+            value={inviteCode}
+            onChange={(event) => setInviteCode(event.target.value.toUpperCase().replace(/\s+/g, ''))}
+            placeholder="ABCD1234"
+            dir="ltr"
+            maxLength={8}
+          />
+          <div className="tiny muted">كود من 8 أحرف وأرقام يعطيك إياه صديقك من داخل التطبيق</div>
         </div>
 
         {error ? <div className="error-text">{error}</div> : null}

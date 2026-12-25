@@ -100,6 +100,8 @@ export interface Me {
   staffPermissions?: string[];
   /** Normal level state (XP), independent of VIP. */
   level: import('../components/ProgressionBadges').LevelState;
+  /** «المستوى الملكي» (1–50): unlocks animated pictures and the royal perks. */
+  royalLevel?: number;
   /** Active VIP subscription, or null. */
   vip: import('../components/ProgressionBadges').VipInfo | null;
   /** Equipped non-frame cosmetics, keyed by category (id | namecard | bubble | entry). */

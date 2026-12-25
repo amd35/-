@@ -2754,6 +2754,19 @@ INSERT INTO royal_privileges (key, name_ar, kind, icon, level, description) VALU
   ('emperor_crown',       'التاج الإمبراطوري',      'crown',      'crown',   50, 'التاج الإمبراطوري و VIP 5 الدائم')
 ON CONFLICT (key) DO NOTHING;
 
+-- «صورة شخصية متحركة» — opens at royal level 4 (and every level above it), so an
+-- aristocratic account can wear a moving picture in its profile and lists.
+INSERT INTO royal_privileges (key, name_ar, kind, icon, level, description) VALUES
+  ('animated_avatar', 'صورة شخصية متحركة', 'avatar', 'image', 4, 'صورة ملفك تتحرك (GIF) في كل مكان')
+ON CONFLICT (key) DO NOTHING;
+
+-- The ladder's privilege arrays are derived, so add the new key to every level
+-- that unlocks it without touching anything the admin already edited.
+UPDATE royal_levels
+   SET privileges = privileges || '["animated_avatar"]'::jsonb
+ WHERE level >= 4
+   AND NOT privileges @> '["animated_avatar"]'::jsonb;
+
 -- Each level row carries the privilege keys available at that level (cumulative),
 -- so the whole 1..50 ladder is defined in the database itself.
 UPDATE royal_levels rl

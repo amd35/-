@@ -262,6 +262,12 @@
   `(n-1)²×10M` default, so a requirement edited in the admin panel survives a restart.
 - These privileges are catalog/display gates (plus `gifts.min_royal_level` for real gift gating and the
   level-50 VIP 5 grant); they are not enforced per cosmetic item.
+- **«صورة شخصية متحركة»** is enforced: the privilege `animated_avatar` opens at royal level 4 (and every level
+  above it — `schema.sql` appends the key to `royal_levels.privileges` for `level >= 4`). `PATCH /auth/me` calls
+  `assertAnimatedAvatarAllowed()` (`server/src/animatedAvatar.ts`, `ANIMATED_AVATAR_LEVEL = 4`): a GIF
+  (`/uploads/…gif`) is refused with `403 animated_avatar_locked` below that level, any static picture is always
+  allowed. `/auth/me` carries `royalLevel`, and the edit sheet shows the unlocked/locked hint
+  (`pages/Profile.tsx`); the picture is a normal `<img>`, so the browser animates the GIF.
 - Calculation mode (`app_settings.royal_calc_mode`, admin «طريقة احتساب الترقية»): `combined` (default)
   compares `required_diamonds` with paid recharge + real diamond consumption; `separate` requires BOTH
   `royal_levels.required_recharge` and `required_consumption`. A level with both thresholds at 0 keeps its
@@ -650,8 +656,17 @@
   never colliding with a member's `users.referral_code`), an optional note, and its own payout row
   (`accepted_by`, `accepted_at`, `reward`). `accepted_by` is unique, so one account accepts one invitation.
 - API (`server/src/routes/friendInvites.ts`, user token): `POST /api/friend-invites` creates one invite,
-  `GET /api/friend-invites` returns the caller's 50 latest invites (who joined each) plus totals.
+  `GET /api/friend-invites` returns the caller's 50 latest invites (who joined each) plus totals and calls
+  `ensureInviteCodes()` first, so a member always has **three** ready 8-character codes to copy.
   Logic lives in `server/src/friendInvites.ts` (`FRIEND_INVITE_REWARD = REFERRAL_REWARD`).
+- **«الصق كود الدعوة»** — invitations work inside the app, no link needed:
+  `POST /api/friend-invites/accept { code }` (`acceptInviteByCode`) claims a friend's code for the signed-in
+  account through the same single-use `acceptFriendInvite` (own code `400 own_invite`, used code `409 invite_used`,
+  account already invited `409 invite_already_claimed`, unknown `404 invite_not_found`). A member's own
+  `users.referral_code` («كود حالتك») is accepted there too via `findReferrer` + `grantReferralBonus`, so any code
+  the app shows can be pasted. UI: `web/src/components/profile/InviteCodesCard.tsx` in the profile «الدعوات» sheet
+  (codes + copy + «كود دعوة جديد» + the paste field), and the same optional field on the signup screen
+  (`pages/Auth.tsx`, sent as `ref`).
 - Redemption happens in signup: `applyReferral()` (`routes/auth.ts`) claims the invite inside a transaction
   before the status-link fallback. The claim is a conditional `UPDATE ... WHERE accepted_by IS NULL`, writes the
   `referrals` row (unique `referred_id`, so one reward per new account) and credits the inviter via

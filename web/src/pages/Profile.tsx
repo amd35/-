@@ -21,6 +21,7 @@ import { ProfileHero, type ConnectionKind } from '../components/profile/ProfileH
 import type { ProfileFunction } from '../components/profile/ProfileFunctions';
 import { ConnectionsSheet } from '../components/profile/ConnectionsSheet';
 import { StatusLinkCard } from '../components/profile/StatusLinkCard';
+import { InviteCodesCard } from '../components/profile/InviteCodesCard';
 import { StaffDashboardCard } from '../components/profile/StaffDashboardCard';
 import { LevelBadge, VipBadge, formatXp } from '../components/ProgressionBadges';
 import { ProfileCustomize } from '../components/ProfileCustomize';
@@ -41,6 +42,9 @@ interface ProfileResponse {
   love?: LoveProfileSummary | null;
   isSelf: boolean;
 }
+
+/** «صورة شخصية متحركة» — the royal level that unlocks an animated (GIF) picture. */
+const ANIMATED_AVATAR_LEVEL = 4;
 
 export function Profile() {
   const { me, refresh } = useAuth();
@@ -130,6 +134,8 @@ export function Profile() {
   }, [userId, onCoalesced, loadStats, refresh]);
 
   if (!me) return null;
+
+  const animatedAvatarAllowed = (me.royalLevel ?? 1) >= ANIMATED_AVATAR_LEVEL;
 
   const save = async () => {
     setBusy(true);
@@ -357,8 +363,23 @@ export function Profile() {
             <Avatar user={me.user} size={84} />
             <label className="btn btn-ghost btn-sm">
               <Icon name="image" size={15} /> {t('chooseAvatar')}
-              <input type="file" accept="image/*" hidden onChange={(event) => void uploadAvatar(event)} />
+              <input
+                type="file"
+                accept="image/*,.gif"
+                hidden
+                onChange={(event) => void uploadAvatar(event)}
+              />
             </label>
+            {/* «صورة متحركة» — GIF avatars open at royal level 4 (and every level above it). */}
+            <div className="tiny muted center">
+              {animatedAvatarAllowed
+                ? lang === 'ar'
+                  ? 'ميزة ملكية: تقدر ترفع صورة متحركة (GIF)'
+                  : 'Royal perk: you can upload an animated (GIF) picture'
+                : lang === 'ar'
+                  ? `الصورة المتحركة تُفتح من المستوى الملكي ${ANIMATED_AVATAR_LEVEL}`
+                  : `Animated pictures open at royal level ${ANIMATED_AVATAR_LEVEL}`}
+            </div>
           </div>
           <div className="field">
             <label>{t('name')}</label>
@@ -402,6 +423,7 @@ export function Profile() {
       <ConnectionsSheet kind={connections} userId={me.user.id} onClose={() => setConnections(null)} />
 
       <Sheet open={invitesOpen} onClose={() => setInvitesOpen(false)} title={t('invites')}>
+        <InviteCodesCard />
         <StatusLinkCard />
       </Sheet>
     </AppShell>

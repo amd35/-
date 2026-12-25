@@ -13,6 +13,7 @@ import {
   requireAuth,
   signUserToken,
 } from '../auth';
+import { assertAnimatedAvatarAllowed } from '../animatedAvatar';
 import { equippedCosmetics, equippedFrameInfo } from '../frames';
 import { agentFor, commissionRate } from '../agents';
 import { adminLookForUser } from '../adminLook';
@@ -258,6 +259,12 @@ export async function buildMe(userId: string) {
   await awardDailyActivity(userId);
   const level = await getLevelState(userId);
   const vip = await activeVip(userId);
+  // «المستوى الملكي»: the client needs it to show which looks (an animated
+  // picture, for example) the account may use before it tries them.
+  const royal = await one<{ level: number }>(
+    'SELECT level FROM user_royal_state WHERE user_id = $1',
+    [userId]
+  );
   const agent = await agentFor(userId);
   // «توثيق الحساب»: the member's own verification state drives the gold badge
   // and the earnings screen, so it travels with every /auth/me.
@@ -274,6 +281,7 @@ export async function buildMe(userId: string) {
     rank: rank ? serializeRankInfo(rank) : null,
     staffPermissions,
     level,
+    royalLevel: Number(royal?.level ?? 1),
     vip,
     cosmetics: await equippedCosmetics(userId),
     adminLook: await adminLookForUser(userId),
@@ -1017,6 +1025,8 @@ router.patch(
     }
     if (avatarUrl) {
       await assertCapability(user.id, 'avatar');
+      // «صورة متحركة» — GIF avatars open at royal level 4 (and every level above it).
+      await assertAnimatedAvatarAllowed(user.id, avatarUrl);
       const media = await moderateAttachmentForUser({
         userId: user.id,
         url: avatarUrl,
