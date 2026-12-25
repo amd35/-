@@ -51,13 +51,13 @@
   height: min(58vw, 236px);
   border-radius: 50%;
   background:
-    radial-gradient(circle at 34% 26%, #fffdf0 0%, #ffe9a0 26%, #ffc63c 52%, #b87c11 78%, #6b4606 100%);
+    radial-gradient(circle at 34% 26%, #fffdf0 0%, var(--gold-soft) 26%, #ffc63c 52%, #b87c11 78%, #6b4606 100%);
   box-shadow:
     0 0 26px rgba(255, 214, 90, 0.75),
     0 0 70px rgba(255, 190, 60, 0.5),
     0 0 140px rgba(255, 170, 40, 0.32),
     inset 0 -14px 30px rgba(90, 52, 0, 0.55),
-    inset 0 12px 26px rgba(255, 255, 255, 0.55);
+    inset 0 12px 26px color-mix(in srgb, var(--surface) 55%, transparent);
   animation: luckyShake 0.42s ease-in-out infinite;
 }
 
@@ -66,7 +66,7 @@
   position: absolute;
   inset: 12% 18% 58% 16%;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0) 70%);
+  background: radial-gradient(circle, color-mix(in srgb, var(--surface) 95%, transparent), color-mix(in srgb, var(--surface) 0%, transparent) 70%);
   filter: blur(2px);
   pointer-events: none;
 }
@@ -100,7 +100,7 @@
   width: 160%;
   height: 160%;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(255, 255, 255, 0.95), rgba(255, 230, 150, 0.4) 40%, transparent 70%);
+  background: radial-gradient(circle, color-mix(in srgb, var(--surface) 95%, transparent), rgba(255, 230, 150, 0.4) 40%, transparent 70%);
   opacity: 0;
   pointer-events: none;
 }
@@ -122,7 +122,7 @@
   width: var(--size);
   height: var(--size);
   border-radius: 2px;
-  background: linear-gradient(135deg, #fffbe8, #ffd24a 45%, #b9821a);
+  background: linear-gradient(135deg, #fffbe8, var(--gold) 45%, #b9821a);
   box-shadow: 0 0 10px rgba(255, 214, 90, 0.9);
   transform: rotate(45deg);
   animation: luckyFly 1.05s cubic-bezier(0.15, 0.7, 0.35, 1) var(--delay) forwards;
@@ -143,7 +143,7 @@
   font-size: 12px;
   font-weight: 900;
   letter-spacing: 0.6px;
-  color: #ffdf7d;
+  color: var(--gold);
   text-shadow: 0 0 14px rgba(255, 190, 60, 0.8);
 }
 
@@ -182,10 +182,10 @@
   height: 54px;
   border-radius: 50%;
   overflow: hidden;
-  border: 2px solid #ffd75e;
+  border: 2px solid var(--gold);
   box-shadow: 0 0 18px rgba(255, 214, 90, 0.7);
   background: #2a1b05;
-  color: #ffe9a8;
+  color: var(--gold-soft);
   font-weight: 900;
   font-size: 22px;
 }
@@ -205,7 +205,7 @@
 .lucky-reveal-label {
   font-size: 11px;
   font-weight: 800;
-  color: #ffdf7d;
+  color: var(--gold);
   letter-spacing: 0.4px;
 }
 
@@ -224,7 +224,7 @@
 .lucky-reveal-amount small {
   font-size: 13px;
   font-weight: 800;
-  color: #ffdf7d;
+  color: var(--gold);
 }
 
 .lucky-reveal-empty {
@@ -305,7 +305,7 @@
 .gift-repeat-count {
   font-size: 10px;
   font-weight: 800;
-  color: #ffd75e;
+  color: var(--gold);
 }
 
 .gift-repeat-timer {
@@ -318,13 +318,13 @@
   border-radius: 50%;
   background:
     radial-gradient(circle, #1c1204 58%, transparent 60%),
-    conic-gradient(#ffd75e calc(var(--p, 1) * 360deg), rgba(255, 214, 90, 0.16) 0);
+    conic-gradient(var(--gold) calc(var(--p, 1) * 360deg), rgba(255, 214, 90, 0.16) 0);
 }
 
 .gift-repeat-timer b {
   font-size: 17px;
   font-weight: 900;
-  color: #ffe9a8;
+  color: var(--gold-soft);
   line-height: 1;
   font-variant-numeric: tabular-nums;
 }
@@ -344,7 +344,7 @@
   padding: 9px 10px;
   border: 0;
   border-radius: 14px;
-  background: linear-gradient(180deg, #ffe27a, #f3b62c 60%, #c98a12);
+  background: linear-gradient(180deg, var(--gold), #f3b62c 60%, #c98a12);
   color: #2a1a00;
   font-size: 10px;
   font-weight: 900;
@@ -399,7 +399,7 @@
   height: 68px;
   flex: 0 0 auto;
   border-radius: 50%;
-  background: radial-gradient(circle at 34% 26%, #fffdf0, #ffe9a0 30%, #ffc63c 58%, #b87c11 100%);
+  background: radial-gradient(circle at 34% 26%, #fffdf0, var(--gold-soft) 30%, #ffc63c 58%, #b87c11 100%);
   box-shadow: 0 0 18px rgba(255, 214, 90, 0.6), inset 0 -6px 14px rgba(90, 52, 0, 0.45);
   animation: luckyHalo 2.4s ease-in-out infinite;
 }
@@ -412,7 +412,7 @@
 
 .lucky-shop-copy b {
   font-size: 14px;
-  color: #ffe9a8;
+  color: var(--gold-soft);
 }
 
 .lucky-shop-prizes {
@@ -429,15 +429,15 @@
   border-radius: 999px;
   border: 1px solid rgba(255, 214, 90, 0.35);
   background: rgba(255, 214, 90, 0.1);
-  color: #ffe9a8;
+  color: var(--gold-soft);
   font-size: 10.5px;
   font-weight: 800;
 }
 
 .lucky-prize-chip.empty {
-  border-color: rgba(255, 255, 255, 0.16);
-  background: rgba(255, 255, 255, 0.05);
-  color: rgba(255, 255, 255, 0.6);
+  border-color: color-mix(in srgb, var(--surface) 16%, transparent);
+  background: color-mix(in srgb, var(--surface) 5%, transparent);
+  color: color-mix(in srgb, var(--surface) 60%, transparent);
 }
 
 .lucky-btn-mark {

@@ -774,6 +774,30 @@
   current one, the scenes render at the right level/tint (1, 7, 20, 33, 40, 50), the preview sheet opens for
   all 50 levels, `src/tests/royal.ts` 67/67 and `src/tests/e2e.ts` 88/88 still pass.
 
+## «ألوان التطبيق» (admin-controlled app palette)
+- The whole interface is painted from the CSS variables declared once in `web/src/styles.css` `:root`
+  (`--pink…`, `--gold…`, `--violet…`, `--bg…`, `--surface`, `--text`, `--muted…`). The General Admin edits them
+  in `/admin?tab=theme` → «ألوان التطبيق 🎨» (`web/src/components/admin/ThemeTab.tsx`); nothing is hardcoded per
+  screen, so one board recolours headers, cards, fields, buttons, sheets and the room stage.
+- Server: `server/src/theme.ts` holds `THEME_TOKENS` (the only editable keys, with Arabic labels and the code
+  default of each), stores the admin's map in the single `app_settings` row `app_theme`, and refuses anything
+  that is not `#rrggbb`. Routes: public `GET /api/theme` (`routes/theme.ts`, no auth, `no-store` — the welcome
+  and login screens need it) and admin `GET|PUT /api/admin/theme` + `POST /api/admin/theme/reset`
+  (`routes/adminTheme.ts`, mounted on bare `/api/admin` **after** the main admin router so it never intercepts
+  `/api/admin/login`). A save broadcasts the realtime `theme` event.
+- Client: `web/src/lib/theme.tsx` (`ThemeProvider` in `main.tsx`, inside `RealtimeProvider`) fetches the map,
+  writes it onto `document.documentElement` and reloads it on `theme`. `applyThemeColors()` is also used by the
+  admin tab for the live preview and to restore the saved palette when the tab closes unsaved.
+- Derived colours stay derived: `--card`/`--card-2`/`--line`/`--line-strong` are `color-mix()` over `--surface`
+  (so the surface picker moves every glass card and border), `--grad`/`--grad-soft`/`--shadow` are built from
+  `--pink`/`--violet`/`--blue`. Stylesheets must not hardcode the brand families — use the tokens
+  (`var(--gold)`, `var(--gold-soft)`, `color-mix(in srgb, var(--gold) 35%, transparent)`), otherwise that
+  element stops following the board. SVG scene artwork (`RoomPalaceScene`, entry scenes, ludo board) keeps its
+  own painted colours on purpose.
+- Verified in the preview at 400px: saving `--gold = #22d3ee` from the panel recoloured the seat ring, borders
+  and glows of the live room and `/api/theme` served the new value; «الألوان الافتراضية» restored `#ffd75e` in
+  the DOM and the API; the board renders 25 swatches in three groups with no console errors.
+
 ## «غرفة يلا فون الملكية» — the room stage (reference design)
 - The stage is the palace scene `web/src/components/room/RoomPalaceScene.tsx` (pure SVG: violet/rose sky,
   golden gate + Yalla Phone heart, rose bushes, marble floor). `RoomBackdrop` renders it for the `palace`
@@ -792,12 +816,16 @@
   billiards, betting games, room settings, room management, members, upgrade, mic switcher, families, invite,
   gift-ads switch). There is no tools strip under the bar — keep the single list, do not duplicate it.
 - Seats stay the room's real seats (`room_mics`); the reference look is CSS only: purple glass orb, white mic,
-  gold pedestal (`.seat-ring::after`) and the number pill on the orb. Two rows of five fill the same grid:
-  `.room-seats` uses `grid-auto-rows: auto`, a 6px row gap and `align-content: center` inside a `flex: 1 1 auto`
-  block, so the two rows sit tight and centred in the stage height. A free seat also carries the generic
-  `.empty` class, whose empty-state `padding: 36px` used to make every row ~58px taller than its content —
-  `.seat` resets `padding`/`gap` to keep it that way. The palace scene's wordmark sits in the sky above the
-  gate (`RoomPalaceScene`), never between the mic rows.
+  gold pedestal (`.seat-ring::after`) and the number pill on the orb. **Four seats per row, numbered
+  right-to-left** like the reference stage: `.room-seats` is `repeat(4, minmax(0, 1fr))` with
+  `grid-auto-rows: auto`, a 14px row gap and `align-content: start` inside a `flex: 1 1 auto` block, so
+  مايك 1 (the owner) sits top-right under the room name and 2·3·4 follow to its left, then 5·6·7·8 on the
+  next row (`MicLayoutEditor` mirrors the same four columns, so the editor matches the stage). A free seat
+  also carries the generic `.empty` class, whose empty-state `padding: 36px` used to make every row ~58px
+  taller than its content — `.seat` resets `padding`/`gap` to keep it that way. The room name and its ID sit
+  in two dark boxes at the top right (`.rt-name-line` above `.rt-id`) with the room picture as a square
+  beside them. The palace scene's wordmark sits in the sky above the gate (`RoomPalaceScene`), never
+  between the mic rows.
 - «دخل الغرفة» lines: `postRoomJoinMessage()` (`server/src/rooms.ts`) writes one `room_messages` row with
   `type = 'join'` when a member's **first** socket enters a room (`wsHandlers.ts`, same guard as the royal entry)
   and broadcasts it as `room_message`. The line lives **one minute**: `web/src/lib/roomChat.ts`

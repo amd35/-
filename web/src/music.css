@@ -49,11 +49,11 @@
   width: 36px;
   height: 36px;
   border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid color-mix(in srgb, var(--surface) 22%, transparent);
+  background: color-mix(in srgb, var(--surface) 10%, transparent);
   color: #fff;
   cursor: pointer;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--surface) 25%, transparent);
 }
 
 .ms-back:active {
@@ -65,8 +65,8 @@
   font-size: 11px;
   font-weight: 800;
   color: #d8ffe9;
-  background: rgba(255, 255, 255, 0.12);
-  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: color-mix(in srgb, var(--surface) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--surface) 18%, transparent);
   border-radius: 999px;
   padding: 5px 9px;
 }
@@ -98,14 +98,14 @@
   gap: 10px;
   padding: 10px 12px;
   border-radius: 18px;
-  background: rgba(255, 255, 255, 0.09);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  background: color-mix(in srgb, var(--surface) 9%, transparent);
+  border: 1px solid color-mix(in srgb, var(--surface) 16%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--surface) 18%, transparent);
 }
 
 .ms-now.on {
   border-color: rgba(255, 208, 82, 0.55);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 0 18px rgba(255, 190, 60, 0.28);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--surface) 20%, transparent), 0 0 18px rgba(255, 190, 60, 0.28);
 }
 
 .ms-now-icon {
@@ -115,9 +115,9 @@
   height: 38px;
   flex: 0 0 auto;
   border-radius: 50%;
-  color: #ffd75e;
-  background: radial-gradient(circle at 30% 25%, rgba(255, 255, 255, 0.25), rgba(0, 0, 0, 0.25));
-  box-shadow: inset 0 0 0 1px rgba(255, 215, 94, 0.45);
+  color: var(--gold);
+  background: radial-gradient(circle at 30% 25%, color-mix(in srgb, var(--surface) 25%, transparent), rgba(0, 0, 0, 0.25));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gold) 45%, transparent);
 }
 
 .ms-now.on .ms-now-icon {
@@ -153,7 +153,7 @@
   gap: 5px;
   padding: 7px 10px;
   border-radius: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.22);
+  border: 1px solid color-mix(in srgb, var(--surface) 22%, transparent);
   background: rgba(0, 0, 0, 0.18);
   color: #e9fff4;
   font-size: 10.5px;
@@ -170,7 +170,7 @@
   padding: 10px 12px;
   border-radius: 16px;
   background: rgba(3, 30, 20, 0.45);
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  border: 1px solid color-mix(in srgb, var(--surface) 14%, transparent);
   color: rgba(214, 255, 233, 0.8);
   box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.28);
 }
@@ -192,7 +192,7 @@
 
 .ms-search-clear {
   border: 0;
-  background: rgba(255, 255, 255, 0.14);
+  background: color-mix(in srgb, var(--surface) 14%, transparent);
   color: #eafff3;
   width: 22px;
   height: 22px;
@@ -211,19 +211,19 @@
   width: 100%;
   padding: 13px 14px;
   border-radius: 18px;
-  border: 1px solid rgba(255, 255, 255, 0.55);
+  border: 1px solid color-mix(in srgb, var(--surface) 55%, transparent);
   background: linear-gradient(180deg, #f1fcf4 0%, #d9f2e0 100%);
   color: #0d3b26;
   font-family: inherit;
   text-align: right;
   cursor: pointer;
-  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.28), inset 0 1px 0 color-mix(in srgb, var(--surface) 90%, transparent);
 }
 
 .ms-folder:active,
 .ms-song:active {
   transform: translateY(1px);
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25), inset 0 1px 0 color-mix(in srgb, var(--surface) 90%, transparent);
 }
 
 .ms-folder > svg {
@@ -271,9 +271,9 @@
 }
 
 .ms-song.on {
-  border-color: #ffd24a;
+  border-color: var(--gold);
   background: linear-gradient(180deg, #fbffe9 0%, #e9f7cf 100%);
-  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.28), 0 0 0 2px rgba(255, 210, 74, 0.55);
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.28), 0 0 0 2px color-mix(in srgb, var(--gold) 55%, transparent);
 }
 
 .ms-song-note {
@@ -296,15 +296,15 @@
   height: 23px;
   border-radius: 50%;
   border: 2px solid #7cb694;
-  background: rgba(255, 255, 255, 0.75);
-  color: #4a2c00;
+  background: color-mix(in srgb, var(--surface) 75%, transparent);
+  color: var(--gold-ink);
   box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.12);
 }
 
 .ms-check.on {
   border-color: #e0a300;
-  background: linear-gradient(180deg, #ffe98a, #ffc41f);
-  box-shadow: 0 2px 0 #b07800, inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  background: linear-gradient(180deg, var(--gold), #ffc41f);
+  box-shadow: 0 2px 0 #b07800, inset 0 1px 0 color-mix(in srgb, var(--surface) 80%, transparent);
 }
 
 /* ── gold buttons ─────────────────────────────────────── */
@@ -319,16 +319,16 @@
   font-family: inherit;
   font-size: 14.5px;
   font-weight: 900;
-  color: #4a2c00;
-  background: linear-gradient(180deg, #ffe98a 0%, #ffcb2e 45%, #f0a800 100%);
-  box-shadow: 0 4px 0 #b07800, 0 10px 20px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  color: var(--gold-ink);
+  background: linear-gradient(180deg, var(--gold) 0%, #ffcb2e 45%, #f0a800 100%);
+  box-shadow: 0 4px 0 #b07800, 0 10px 20px rgba(0, 0, 0, 0.32), inset 0 1px 0 color-mix(in srgb, var(--surface) 80%, transparent);
   cursor: pointer;
   transition: transform 0.12s ease, box-shadow 0.12s ease;
 }
 
 .ms-gold:active {
   transform: translateY(2px);
-  box-shadow: 0 2px 0 #b07800, 0 6px 12px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  box-shadow: 0 2px 0 #b07800, 0 6px 12px rgba(0, 0, 0, 0.3), inset 0 1px 0 color-mix(in srgb, var(--surface) 70%, transparent);
 }
 
 .ms-gold:disabled {
@@ -338,7 +338,7 @@
 .ms-gold.off {
   color: #55645b;
   background: linear-gradient(180deg, #e3eae5 0%, #bcc9c0 100%);
-  box-shadow: 0 4px 0 #8b9a90, 0 8px 16px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  box-shadow: 0 4px 0 #8b9a90, 0 8px 16px rgba(0, 0, 0, 0.22), inset 0 1px 0 color-mix(in srgb, var(--surface) 70%, transparent);
 }
 
 .ms-ghost {
@@ -348,8 +348,8 @@
   gap: 6px;
   padding: 10px 14px;
   border-radius: 14px;
-  border: 1px solid rgba(255, 255, 255, 0.28);
-  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid color-mix(in srgb, var(--surface) 28%, transparent);
+  background: color-mix(in srgb, var(--surface) 8%, transparent);
   color: #eafff3;
   font-family: inherit;
   font-size: 12px;
@@ -374,7 +374,7 @@
   padding: 8px 12px;
   border: 0;
   border-radius: 14px;
-  background: rgba(255, 255, 255, 0.1);
+  background: color-mix(in srgb, var(--surface) 10%, transparent);
   color: #eafff3;
   font-family: inherit;
   font-size: 12px;
@@ -411,7 +411,7 @@
   margin-top: 2px;
   font-size: 12px;
   font-weight: 900;
-  color: #ffd75e;
+  color: var(--gold);
 }
 
 .ms-subhead-actions {
@@ -431,8 +431,8 @@
   gap: 4px;
   padding: 6px 11px;
   border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid color-mix(in srgb, var(--surface) 20%, transparent);
+  background: color-mix(in srgb, var(--surface) 7%, transparent);
   color: #dcffee;
   font-family: inherit;
   font-size: 11px;
@@ -441,9 +441,9 @@
 }
 
 .ms-chip.on {
-  border-color: #ffd24a;
-  background: rgba(255, 210, 74, 0.18);
-  color: #ffe9a8;
+  border-color: var(--gold);
+  background: color-mix(in srgb, var(--gold) 18%, transparent);
+  color: var(--gold-soft);
 }
 
 .ms-saved {
@@ -458,15 +458,15 @@
   gap: 10px;
   padding: 9px 10px;
   border-radius: 16px;
-  border: 1px solid rgba(255, 255, 255, 0.5);
+  border: 1px solid color-mix(in srgb, var(--surface) 50%, transparent);
   background: linear-gradient(180deg, #eefaf1 0%, #d7f0de 100%);
   box-shadow: 0 6px 14px rgba(0, 0, 0, 0.22);
   color: #0d3b26;
 }
 
 .ms-track.playing {
-  border-color: #ffd24a;
-  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.22), 0 0 0 2px rgba(255, 210, 74, 0.5);
+  border-color: var(--gold);
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.22), 0 0 0 2px color-mix(in srgb, var(--gold) 50%, transparent);
 }
 
 .ms-track-cover {
@@ -528,14 +528,14 @@
 }
 
 .ms-play {
-  color: #4a2c00;
-  background: linear-gradient(180deg, #ffe98a, #ffc41f);
-  box-shadow: 0 2px 0 #b07800, inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  color: var(--gold-ink);
+  background: linear-gradient(180deg, var(--gold), #ffc41f);
+  box-shadow: 0 2px 0 #b07800, inset 0 1px 0 color-mix(in srgb, var(--surface) 80%, transparent);
 }
 
 .ms-remove {
   color: #8a2b1c;
-  background: rgba(255, 255, 255, 0.75);
+  background: color-mix(in srgb, var(--surface) 75%, transparent);
   box-shadow: inset 0 0 0 1px rgba(138, 43, 28, 0.25);
 }
 
@@ -552,7 +552,7 @@
   gap: 6px;
   padding: 7px 11px;
   border-radius: 12px;
-  border: 1px dashed rgba(255, 255, 255, 0.3);
+  border: 1px dashed color-mix(in srgb, var(--surface) 30%, transparent);
   background: transparent;
   color: #d8ffe9;
   font-family: inherit;
@@ -571,7 +571,7 @@
   width: 100%;
   padding: 11px 12px;
   border-radius: 14px;
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  border: 1px solid color-mix(in srgb, var(--surface) 20%, transparent);
   background: rgba(3, 30, 20, 0.5);
   color: #f2fff8;
   font-family: inherit;
@@ -602,9 +602,9 @@
   margin: 0;
   padding: 9px 12px;
   border-radius: 12px;
-  background: rgba(255, 210, 74, 0.16);
-  border: 1px solid rgba(255, 210, 74, 0.45);
-  color: #ffe9a8;
+  background: color-mix(in srgb, var(--gold) 16%, transparent);
+  border: 1px solid color-mix(in srgb, var(--gold) 45%, transparent);
+  color: var(--gold-soft);
   font-size: 11.5px;
   font-weight: 800;
 }
@@ -668,7 +668,7 @@
   border: 1px solid rgba(140, 255, 220, 0.38);
   box-shadow:
     0 26px 60px rgba(0, 0, 0, 0.55),
-    inset 0 1px 0 rgba(255, 255, 255, 0.3),
+    inset 0 1px 0 color-mix(in srgb, var(--surface) 30%, transparent),
     inset 0 -16px 32px rgba(0, 0, 0, 0.28);
   animation: slideUp 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
@@ -681,7 +681,7 @@
   margin: 0 auto 12px;
   border-radius: 50%;
   background: radial-gradient(circle at 32% 26%, rgba(180, 255, 235, 0.55), rgba(6, 60, 46, 0.85));
-  box-shadow: inset 0 2px 6px rgba(255, 255, 255, 0.35), 0 10px 24px rgba(0, 0, 0, 0.4);
+  box-shadow: inset 0 2px 6px color-mix(in srgb, var(--surface) 35%, transparent), 0 10px 24px rgba(0, 0, 0, 0.4);
 }
 
 .ms-perm h3 {

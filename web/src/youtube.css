@@ -42,9 +42,9 @@
   width: 44px;
   height: 44px;
   border-radius: 15px;
-  background: linear-gradient(150deg, rgba(255, 193, 7, 0.22), rgba(139, 92, 246, 0.24));
-  border: 1px solid rgba(255, 193, 7, 0.4);
-  box-shadow: 0 10px 24px -14px rgba(255, 193, 7, 0.9);
+  background: linear-gradient(150deg, color-mix(in srgb, var(--gold-bright) 22%, transparent), color-mix(in srgb, var(--violet) 24%, transparent));
+  border: 1px solid color-mix(in srgb, var(--gold-bright) 40%, transparent);
+  box-shadow: 0 10px 24px -14px color-mix(in srgb, var(--gold-bright) 90%, transparent);
   flex: none;
 }
 
@@ -57,7 +57,7 @@
   margin: 0;
   font-size: 18px;
   letter-spacing: 0.2px;
-  background: linear-gradient(90deg, #ffe6a3, #fff 55%, #d7c4ff);
+  background: linear-gradient(90deg, var(--gold-soft), #fff 55%, #d7c4ff);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -77,7 +77,7 @@
   display: grid;
   place-items: center;
   color: #f3e9ff;
-  background: rgba(255, 255, 255, 0.07);
+  background: color-mix(in srgb, var(--surface) 7%, transparent);
   border: 1px solid var(--line-strong);
 }
 
@@ -88,9 +88,9 @@
   gap: 10px;
   padding: 12px;
   border-radius: 20px;
-  background: linear-gradient(160deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.03));
-  border: 1px solid rgba(255, 193, 7, 0.24);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 18px 34px -26px rgba(139, 92, 246, 0.9);
+  background: linear-gradient(160deg, color-mix(in srgb, var(--surface) 8%, transparent), color-mix(in srgb, var(--surface) 3%, transparent));
+  border: 1px solid color-mix(in srgb, var(--gold-bright) 24%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--surface) 6%, transparent), 0 18px 34px -26px color-mix(in srgb, var(--violet) 90%, transparent);
 }
 
 .yt-link-field {
@@ -105,8 +105,8 @@
 }
 
 .yt-link-field:focus-within {
-  border-color: rgba(255, 193, 7, 0.62);
-  box-shadow: 0 0 0 3px rgba(255, 193, 7, 0.12);
+  border-color: color-mix(in srgb, var(--gold-bright) 62%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--gold-bright) 12%, transparent);
 }
 
 .yt-link-field input {
@@ -140,8 +140,8 @@
   font-size: 14px;
   font-weight: 800;
   font-family: inherit;
-  background: linear-gradient(180deg, #ffe27a 0%, #ffc107 46%, #d99a04 100%);
-  box-shadow: 0 12px 26px -14px rgba(255, 193, 7, 0.95), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+  background: linear-gradient(180deg, var(--gold) 0%, var(--gold-bright) 46%, var(--gold-deep) 100%);
+  box-shadow: 0 12px 26px -14px color-mix(in srgb, var(--gold-bright) 95%, transparent), inset 0 1px 0 color-mix(in srgb, var(--surface) 65%, transparent);
 }
 
 .yt-play-btn:active {
@@ -162,17 +162,17 @@
   font-size: 12.5px;
   line-height: 1.6;
   color: #ffd9de;
-  background: rgba(239, 68, 68, 0.14);
-  border: 1px solid rgba(239, 68, 68, 0.4);
+  background: color-mix(in srgb, var(--red) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--red) 40%, transparent);
 }
 
 /* ── player ─────────────────────────────────────────────── */
 .yt-now {
   border-radius: 22px;
   overflow: hidden;
-  background: linear-gradient(170deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.025));
-  border: 1px solid rgba(139, 92, 246, 0.42);
-  box-shadow: 0 26px 50px -32px rgba(139, 92, 246, 0.95);
+  background: linear-gradient(170deg, color-mix(in srgb, var(--surface) 8%, transparent), color-mix(in srgb, var(--surface) 2.5%, transparent));
+  border: 1px solid color-mix(in srgb, var(--violet) 42%, transparent);
+  box-shadow: 0 26px 50px -32px color-mix(in srgb, var(--violet) 95%, transparent);
 }
 
 .yt-stage {
@@ -232,14 +232,14 @@
   font-size: 11.5px;
   font-weight: 700;
   color: #f1e9ff;
-  background: rgba(255, 255, 255, 0.07);
+  background: color-mix(in srgb, var(--surface) 7%, transparent);
   border: 1px solid var(--line-strong);
   flex: none;
 }
 
 .yt-ctl.off {
   color: #ffb3bf;
-  border-color: rgba(239, 68, 68, 0.45);
+  border-color: color-mix(in srgb, var(--red) 45%, transparent);
 }
 
 .yt-volume {
@@ -251,7 +251,7 @@
 
 .yt-volume input {
   width: 100%;
-  accent-color: #ffc107;
+  accent-color: var(--gold-bright);
 }
 
 .yt-now-bar {
@@ -291,19 +291,19 @@
   place-items: center;
   border-radius: 12px;
   color: #d9cbef;
-  background: rgba(255, 255, 255, 0.06);
+  background: color-mix(in srgb, var(--surface) 6%, transparent);
   border: 1px solid var(--line-strong);
 }
 
 .yt-icon-btn.on {
   color: #2b1600;
-  background: linear-gradient(180deg, #ffe27a, #ffc107 60%, #d99a04);
+  background: linear-gradient(180deg, var(--gold), var(--gold-bright) 60%, var(--gold-deep));
   border-color: rgba(255, 224, 150, 0.7);
 }
 
 .yt-icon-btn.danger {
   color: #ffb3bf;
-  border-color: rgba(239, 68, 68, 0.4);
+  border-color: color-mix(in srgb, var(--red) 40%, transparent);
 }
 
 /* ── empty player ───────────────────────────────────────── */
@@ -315,8 +315,8 @@
   padding: 26px 20px;
   text-align: center;
   border-radius: 22px;
-  background: linear-gradient(160deg, rgba(139, 92, 246, 0.16), rgba(214, 51, 132, 0.1));
-  border: 1px dashed rgba(255, 193, 7, 0.34);
+  background: linear-gradient(160deg, color-mix(in srgb, var(--violet) 16%, transparent), color-mix(in srgb, var(--pink) 10%, transparent));
+  border: 1px dashed color-mix(in srgb, var(--gold-bright) 34%, transparent);
 }
 
 .yt-empty p {
@@ -333,7 +333,7 @@
   gap: 8px;
   padding: 4px;
   border-radius: 16px;
-  background: rgba(255, 255, 255, 0.045);
+  background: color-mix(in srgb, var(--surface) 4.5%, transparent);
   border: 1px solid var(--line);
 }
 
@@ -355,9 +355,9 @@
 
 .yt-tab.active {
   color: #24120a;
-  background: linear-gradient(180deg, #ffe27a, #ffc107 55%, #d99a04);
+  background: linear-gradient(180deg, var(--gold), var(--gold-bright) 55%, var(--gold-deep));
   border-color: rgba(255, 224, 150, 0.65);
-  box-shadow: 0 10px 22px -14px rgba(255, 193, 7, 0.95);
+  box-shadow: 0 10px 22px -14px color-mix(in srgb, var(--gold-bright) 95%, transparent);
 }
 
 .yt-count {
@@ -372,7 +372,7 @@
 }
 
 .yt-tab:not(.active) .yt-count {
-  background: rgba(255, 255, 255, 0.08);
+  background: color-mix(in srgb, var(--surface) 8%, transparent);
 }
 
 .yt-list {
@@ -390,7 +390,7 @@
   gap: 8px;
   padding: 8px;
   border-radius: 16px;
-  background: rgba(255, 255, 255, 0.045);
+  background: color-mix(in srgb, var(--surface) 4.5%, transparent);
   border: 1px solid var(--line);
 }
 
@@ -462,10 +462,10 @@
   border-radius: 18px;
   overflow: hidden;
   background: linear-gradient(165deg, rgba(58, 24, 92, 0.94), rgba(13, 7, 22, 0.96));
-  border: 1px solid rgba(255, 193, 7, 0.46);
+  border: 1px solid color-mix(in srgb, var(--gold-bright) 46%, transparent);
   box-shadow:
-    0 0 0 1px rgba(139, 92, 246, 0.22) inset,
-    0 20px 38px -26px rgba(255, 193, 7, 0.85);
+    0 0 0 1px color-mix(in srgb, var(--violet) 22%, transparent) inset,
+    0 20px 38px -26px color-mix(in srgb, var(--gold-bright) 85%, transparent);
 }
 
 .room-yt-head {
@@ -473,8 +473,8 @@
   align-items: center;
   gap: 7px;
   padding: 6px 8px;
-  background: linear-gradient(90deg, rgba(214, 51, 132, 0.26), rgba(139, 92, 246, 0.2));
-  border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--pink) 26%, transparent), color-mix(in srgb, var(--violet) 20%, transparent));
+  border-bottom: 1px solid color-mix(in srgb, var(--surface) 9%, transparent);
 }
 
 .room-yt-title {
@@ -497,7 +497,7 @@
   font-size: 10.5px;
   font-weight: 800;
   color: #2b1600;
-  background: linear-gradient(180deg, #ffe27a, #ffc107 58%, #d99a04);
+  background: linear-gradient(180deg, var(--gold), var(--gold-bright) 58%, var(--gold-deep));
   border: 1px solid rgba(255, 224, 150, 0.62);
 }
 
@@ -509,7 +509,7 @@
   place-items: center;
   border-radius: 9px;
   color: #f3e9ff;
-  background: rgba(255, 255, 255, 0.08);
+  background: color-mix(in srgb, var(--surface) 8%, transparent);
   border: 1px solid var(--line-strong);
 }
 
@@ -539,7 +539,7 @@
   font-size: 10.5px;
   line-height: 1.5;
   color: #ffd9de;
-  background: rgba(239, 68, 68, 0.18);
+  background: color-mix(in srgb, var(--red) 18%, transparent);
 }
 
 /* The seats normally float 18px upward and centre themselves in the stage. With the

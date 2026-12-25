@@ -19,8 +19,8 @@
   align-items: flex-start;
   padding: 12px 14px;
   border-radius: 16px;
-  border: 1px solid rgba(255, 193, 7, 0.35);
-  background: linear-gradient(135deg, rgba(255, 193, 7, 0.12), rgba(214, 51, 132, 0.1));
+  border: 1px solid color-mix(in srgb, var(--gold-bright) 35%, transparent);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--gold-bright) 12%, transparent), color-mix(in srgb, var(--pink) 10%, transparent));
   color: var(--text);
   font-size: 12.5px;
   line-height: 1.7;
@@ -71,10 +71,10 @@
   gap: 12px;
   padding: 16px;
   border-radius: var(--radius);
-  border: 1px solid rgba(214, 51, 132, 0.28);
+  border: 1px solid color-mix(in srgb, var(--pink) 28%, transparent);
   background:
-    radial-gradient(120% 140% at 100% 0%, rgba(139, 92, 246, 0.28), transparent 60%),
-    linear-gradient(135deg, rgba(214, 51, 132, 0.18), rgba(20, 11, 34, 0.9));
+    radial-gradient(120% 140% at 100% 0%, color-mix(in srgb, var(--violet) 28%, transparent), transparent 60%),
+    linear-gradient(135deg, color-mix(in srgb, var(--pink) 18%, transparent), rgba(20, 11, 34, 0.9));
 }
 
 .ai-hero-copy {
@@ -105,7 +105,7 @@
   gap: 8px;
   padding: 6px;
   border-radius: 16px;
-  background: rgba(255, 255, 255, 0.04);
+  background: color-mix(in srgb, var(--surface) 4%, transparent);
   border: 1px solid var(--line);
 }
 
@@ -172,7 +172,7 @@
   letter-spacing: 0.06em;
   color: #fff;
   background: rgba(10, 6, 16, 0.66);
-  border: 1px solid rgba(255, 255, 255, 0.16);
+  border: 1px solid color-mix(in srgb, var(--surface) 16%, transparent);
   backdrop-filter: blur(6px);
 }
 
@@ -220,7 +220,7 @@
   height: 26px;
   border-radius: 50%;
   border: 1px solid var(--line);
-  background: rgba(255, 255, 255, 0.04);
+  background: color-mix(in srgb, var(--surface) 4%, transparent);
   color: var(--muted);
   cursor: pointer;
   flex: 0 0 auto;
@@ -246,7 +246,7 @@
   height: 34px;
   border-radius: 12px;
   border: 1px solid var(--line);
-  background: rgba(255, 255, 255, 0.05);
+  background: color-mix(in srgb, var(--surface) 5%, transparent);
   color: var(--text);
   cursor: pointer;
 }
@@ -294,7 +294,7 @@
   gap: 10px;
   padding: 14px 14px 18px;
   background:
-    radial-gradient(120% 90% at 50% 0%, rgba(139, 92, 246, 0.24), transparent 62%),
+    radial-gradient(120% 90% at 50% 0%, color-mix(in srgb, var(--violet) 24%, transparent), transparent 62%),
     linear-gradient(180deg, #0d0716 0%, #070410 100%);
   color: var(--text);
 }
@@ -326,7 +326,7 @@
   font-weight: 700;
   padding: 5px 10px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.06);
+  background: color-mix(in srgb, var(--surface) 6%, transparent);
   border: 1px solid var(--line);
 }
 
@@ -343,8 +343,8 @@
   position: relative;
   border-radius: 50%;
   padding: 6px;
-  background: conic-gradient(from 140deg, #d63384, #8b5cf6, #4f46e5, #d63384);
-  box-shadow: 0 24px 60px -28px rgba(214, 51, 132, 0.9);
+  background: conic-gradient(from 140deg, var(--pink), var(--violet), #4f46e5, var(--pink));
+  box-shadow: 0 24px 60px -28px color-mix(in srgb, var(--pink) 90%, transparent);
 }
 
 .ai-call-portrait svg {
@@ -358,10 +358,10 @@
 @keyframes ai-pulse {
   0%,
   100% {
-    box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.5), 0 24px 60px -28px rgba(214, 51, 132, 0.9);
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--green) 50%, transparent), 0 24px 60px -28px color-mix(in srgb, var(--pink) 90%, transparent);
   }
   50% {
-    box-shadow: 0 0 0 12px rgba(34, 197, 94, 0), 0 24px 60px -28px rgba(214, 51, 132, 0.9);
+    box-shadow: 0 0 0 12px color-mix(in srgb, var(--green) 0%, transparent), 0 24px 60px -28px color-mix(in srgb, var(--pink) 90%, transparent);
   }
 }
 
@@ -376,7 +376,7 @@
   font-weight: 800;
   color: #fff;
   background: rgba(10, 6, 16, 0.72);
-  border: 1px solid rgba(255, 255, 255, 0.18);
+  border: 1px solid color-mix(in srgb, var(--surface) 18%, transparent);
   white-space: nowrap;
 }
 
@@ -401,7 +401,7 @@
   font-size: 13px;
   line-height: 1.7;
   text-align: center;
-  background: rgba(255, 255, 255, 0.06);
+  background: color-mix(in srgb, var(--surface) 6%, transparent);
   border: 1px solid var(--line);
 }
 
@@ -426,14 +426,14 @@
 
 .ai-turn.assistant {
   align-self: flex-start;
-  background: rgba(139, 92, 246, 0.18);
-  border: 1px solid rgba(139, 92, 246, 0.32);
+  background: color-mix(in srgb, var(--violet) 18%, transparent);
+  border: 1px solid color-mix(in srgb, var(--violet) 32%, transparent);
 }
 
 .ai-turn.user {
   align-self: flex-end;
-  background: rgba(214, 51, 132, 0.18);
-  border: 1px solid rgba(214, 51, 132, 0.32);
+  background: color-mix(in srgb, var(--pink) 18%, transparent);
+  border: 1px solid color-mix(in srgb, var(--pink) 32%, transparent);
 }
 
 .ai-call-controls {
@@ -450,7 +450,7 @@
   padding: 10px 4px;
   border-radius: 16px;
   border: 1px solid var(--line);
-  background: rgba(255, 255, 255, 0.05);
+  background: color-mix(in srgb, var(--surface) 5%, transparent);
   color: var(--text);
   font: inherit;
   cursor: pointer;
@@ -458,7 +458,7 @@
 
 .ai-ctrl.on {
   border-color: transparent;
-  background: linear-gradient(135deg, rgba(34, 197, 94, 0.32), rgba(34, 197, 94, 0.16));
+  background: linear-gradient(135deg, color-mix(in srgb, var(--green) 32%, transparent), color-mix(in srgb, var(--green) 16%, transparent));
 }
 
 .ai-ctrl.end {
@@ -482,7 +482,7 @@
   padding: 11px 14px;
   border-radius: 14px;
   border: 1px solid var(--line);
-  background: rgba(255, 255, 255, 0.05);
+  background: color-mix(in srgb, var(--surface) 5%, transparent);
   color: var(--text);
   font: inherit;
   font-size: 13px;
@@ -512,7 +512,7 @@
   gap: 12px;
   padding: 13px 15px;
   border-radius: 18px;
-  border: 1px solid rgba(168, 85, 247, 0.35);
+  border: 1px solid color-mix(in srgb, var(--violet-bright) 35%, transparent);
   background:
     radial-gradient(120% 160% at 100% 0%, rgba(236, 72, 153, 0.22), transparent 60%),
     linear-gradient(135deg, rgba(88, 28, 135, 0.55), rgba(17, 10, 30, 0.9));
@@ -539,8 +539,8 @@
   width: 52px;
   height: 30px;
   border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid color-mix(in srgb, var(--surface) 18%, transparent);
+  background: color-mix(in srgb, var(--surface) 8%, transparent);
   padding: 3px;
   cursor: pointer;
   transition: background 0.2s ease;
@@ -556,7 +556,7 @@
 }
 
 .ac-switch.on {
-  background: linear-gradient(135deg, #a855f7, #ec4899);
+  background: linear-gradient(135deg, var(--violet-bright), var(--pink));
 }
 
 .ac-switch.on span {
@@ -584,7 +584,7 @@
   color: #f9d7ff;
   font-weight: 800;
   background:
-    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.06) 0 6px, transparent 6px 12px),
+    repeating-linear-gradient(45deg, color-mix(in srgb, var(--surface) 6%, transparent) 0 6px, transparent 6px 12px),
     linear-gradient(135deg, #3b1d5e, #1b1030);
 }
 
@@ -602,7 +602,7 @@
   padding: 11px 12px;
   border-radius: 18px;
   border: 1px solid var(--line);
-  background: rgba(255, 255, 255, 0.04);
+  background: color-mix(in srgb, var(--surface) 4%, transparent);
   color: var(--text);
   text-align: right;
   cursor: pointer;
@@ -631,7 +631,7 @@
   height: 20px;
   padding: 0 6px;
   border-radius: 999px;
-  background: linear-gradient(135deg, #ec4899, #a855f7);
+  background: linear-gradient(135deg, var(--pink), var(--violet-bright));
   color: #fff;
   font-size: 11px;
   font-weight: 800;
@@ -661,7 +661,7 @@
   border-radius: 999px;
   font-size: 10.5px;
   font-weight: 700;
-  border: 1px solid rgba(168, 85, 247, 0.4);
+  border: 1px solid color-mix(in srgb, var(--violet-bright) 40%, transparent);
   color: #e9d5ff;
   background: rgba(88, 28, 135, 0.35);
 }
@@ -679,7 +679,7 @@
   flex-direction: column;
   min-height: 100dvh;
   background:
-    radial-gradient(120% 80% at 50% 0%, rgba(139, 92, 246, 0.22), transparent 60%),
+    radial-gradient(120% 80% at 50% 0%, color-mix(in srgb, var(--violet) 22%, transparent), transparent 60%),
     linear-gradient(180deg, #0d0716 0%, #070410 100%);
   color: var(--text);
 }
@@ -798,13 +798,13 @@
   max-width: 78%;
   padding: 9px 12px 7px;
   border-radius: 16px 16px 16px 5px;
-  background: rgba(255, 255, 255, 0.07);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: color-mix(in srgb, var(--surface) 7%, transparent);
+  border: 1px solid color-mix(in srgb, var(--surface) 8%, transparent);
 }
 
 .ac-row.mine .ac-bubble {
   border-radius: 16px 16px 5px 16px;
-  background: linear-gradient(135deg, rgba(168, 85, 247, 0.85), rgba(236, 72, 153, 0.8));
+  background: linear-gradient(135deg, color-mix(in srgb, var(--violet-bright) 85%, transparent), rgba(236, 72, 153, 0.8));
   border-color: transparent;
   color: #fff;
 }
@@ -870,7 +870,7 @@
   padding: 12px 15px;
   border-radius: 999px;
   border: 1px solid var(--line);
-  background: rgba(255, 255, 255, 0.06);
+  background: color-mix(in srgb, var(--surface) 6%, transparent);
   color: var(--text);
   font: inherit;
   font-size: 13px;
@@ -890,7 +890,7 @@
   align-items: center;
   justify-content: center;
   color: #fff;
-  background: linear-gradient(135deg, #a855f7, #ec4899);
+  background: linear-gradient(135deg, var(--violet-bright), var(--pink));
   cursor: pointer;
 }
 
@@ -912,7 +912,7 @@
 }
 
 .ai-call-btn.chat {
-  background: linear-gradient(135deg, rgba(168, 85, 247, 0.9), rgba(236, 72, 153, 0.8));
+  background: linear-gradient(135deg, color-mix(in srgb, var(--violet-bright) 90%, transparent), rgba(236, 72, 153, 0.8));
   color: #fff;
 }
 
@@ -922,7 +922,7 @@
   height: 148px;
   border-radius: 0;
   border: 0;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+  border-bottom: 1px solid color-mix(in srgb, var(--surface) 7%, transparent);
   display: flex;
   font-size: 44px;
 }

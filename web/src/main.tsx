@@ -7,6 +7,7 @@ import { AuthProvider } from './lib/auth';
 import { RealtimeProvider } from './lib/realtime';
 import { NotifyProvider } from './lib/notifyCenter';
 import { BackgroundsProvider } from './lib/backgrounds';
+import { ThemeProvider } from './lib/theme';
 import { CallProvider } from './lib/call';
 import { setupNativeShell } from './lib/native';
 import { captureStatusRef } from './lib/statusLink';
@@ -50,9 +51,11 @@ root.render(
           <RealtimeProvider>
             <NotifyProvider>
               <BackgroundsProvider>
-                <CallProvider>
-                  <App />
-                </CallProvider>
+                <ThemeProvider>
+                  <CallProvider>
+                    <App />
+                  </CallProvider>
+                </ThemeProvider>
               </BackgroundsProvider>
             </NotifyProvider>
           </RealtimeProvider>

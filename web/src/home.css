@@ -4,9 +4,9 @@
    ========================================================================== */
 
 .hp {
-  --hp-gold: #ff4fa3;
-  --hp-gold-deep: #8b5cf6;
-  --hp-red: #d63384;
+  --hp-gold: var(--pink-bright);
+  --hp-gold-deep: var(--violet);
+  --hp-red: var(--pink);
   --hp-ink: #f6f2ff;
   --hp-muted: #a99cbd;
   padding: 10px 12px 8px;
@@ -23,11 +23,11 @@
   gap: 10px;
   padding: 9px 11px;
   border-radius: 18px;
-  border: 1px solid rgba(255, 79, 163, 0.28);
+  border: 1px solid color-mix(in srgb, var(--pink-bright) 28%, transparent);
   background:
-    radial-gradient(120% 160% at 100% 0%, rgba(139, 92, 246, 0.22), transparent 62%),
+    radial-gradient(120% 160% at 100% 0%, color-mix(in srgb, var(--violet) 22%, transparent), transparent 62%),
     linear-gradient(180deg, rgba(28, 20, 34, 0.96), rgba(12, 9, 16, 0.96));
-  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45), inset 0 1px 0 color-mix(in srgb, var(--surface) 6%, transparent);
 }
 
 .hp-user {
@@ -81,8 +81,8 @@
   height: 34px;
   padding: 0 9px;
   border-radius: 999px;
-  border: 1px solid rgba(255, 79, 163, 0.45);
-  background: linear-gradient(180deg, rgba(255, 79, 163, 0.18), rgba(255, 79, 163, 0.06));
+  border: 1px solid color-mix(in srgb, var(--pink-bright) 45%, transparent);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--pink-bright) 18%, transparent), color-mix(in srgb, var(--pink-bright) 6%, transparent));
   color: var(--hp-gold);
   font-weight: 800;
   font-size: 12px;
@@ -107,8 +107,8 @@
   width: 34px;
   height: 34px;
   border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid color-mix(in srgb, var(--surface) 14%, transparent);
+  background: color-mix(in srgb, var(--surface) 6%, transparent);
   color: var(--hp-ink);
   cursor: pointer;
 }
@@ -127,8 +127,8 @@
   height: 34px;
   padding: 0 11px;
   border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.13);
-  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid color-mix(in srgb, var(--surface) 13%, transparent);
+  background: color-mix(in srgb, var(--surface) 5%, transparent);
   color: var(--hp-muted);
   font-size: 12.5px;
   font-weight: 700;
@@ -139,8 +139,8 @@
 .hp-chip.is-on {
   color: #1a0618;
   border-color: transparent;
-  background: linear-gradient(135deg, #ff9ecb, var(--hp-gold) 55%, var(--hp-gold-deep));
-  box-shadow: 0 6px 16px rgba(255, 79, 163, 0.3);
+  background: linear-gradient(135deg, var(--pink-soft), var(--hp-gold) 55%, var(--hp-gold-deep));
+  box-shadow: 0 6px 16px color-mix(in srgb, var(--pink-bright) 30%, transparent);
 }
 
 .hp-roomsbar-spacer { flex: 1 1 auto; }
@@ -152,8 +152,8 @@
   width: 34px;
   height: 34px;
   border-radius: 12px;
-  border: 1px solid rgba(255, 79, 163, 0.34);
-  background: linear-gradient(180deg, rgba(255, 79, 163, 0.16), rgba(139, 92, 246, 0.14));
+  border: 1px solid color-mix(in srgb, var(--pink-bright) 34%, transparent);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--pink-bright) 16%, transparent), color-mix(in srgb, var(--violet) 14%, transparent));
   color: var(--hp-gold);
   cursor: pointer;
 }
@@ -169,8 +169,8 @@
   height: 34px;
   padding: 0 10px;
   border-radius: 12px;
-  border: 1px solid rgba(255, 79, 163, 0.5);
-  background: linear-gradient(135deg, #ff9ecb, var(--hp-gold) 55%, var(--hp-gold-deep));
+  border: 1px solid color-mix(in srgb, var(--pink-bright) 50%, transparent);
+  background: linear-gradient(135deg, var(--pink-soft), var(--hp-gold) 55%, var(--hp-gold-deep));
   color: #1a0618;
   font-size: 11.5px;
   font-weight: 800;
@@ -185,7 +185,7 @@
   position: relative;
   border-radius: 20px;
   overflow: hidden;
-  border: 1px solid rgba(255, 79, 163, 0.42);
+  border: 1px solid color-mix(in srgb, var(--pink-bright) 42%, transparent);
   background: #100b16;
   box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(0, 0, 0, 0.4) inset;
   aspect-ratio: 16 / 7;
@@ -246,7 +246,7 @@
   font-size: 10px;
   font-weight: 800;
   color: #1a0618;
-  background: linear-gradient(135deg, #ff7ab8, #a855f7);
+  background: linear-gradient(135deg, #ff7ab8, var(--violet-bright));
 }
 
 .hp-slide-title {
@@ -277,7 +277,7 @@
   border-radius: 999px;
   border: 0;
   padding: 0;
-  background: rgba(255, 255, 255, 0.35);
+  background: color-mix(in srgb, var(--surface) 35%, transparent);
   cursor: pointer;
   transition: width 0.2s ease, background 0.2s ease;
 }
@@ -300,11 +300,11 @@
   gap: 8px;
   padding: 9px 7px 10px;
   border-radius: 16px;
-  border: 1px solid rgba(255, 79, 163, 0.3);
+  border: 1px solid color-mix(in srgb, var(--pink-bright) 30%, transparent);
   background:
-    radial-gradient(120% 90% at 50% -20%, rgba(255, 79, 163, 0.18), transparent 70%),
+    radial-gradient(120% 90% at 50% -20%, color-mix(in srgb, var(--pink-bright) 18%, transparent), transparent 70%),
     linear-gradient(180deg, rgba(26, 18, 32, 0.96), rgba(12, 9, 16, 0.96));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--surface) 5%, transparent);
 }
 
 .hp-rank-head {
@@ -354,9 +354,9 @@
   background: #4a3a63;
 }
 
-.hp-rank-num.is-1 { background: linear-gradient(135deg, #ffd6ea, #ff4fa3); }
+.hp-rank-num.is-1 { background: linear-gradient(135deg, var(--pink-pale), var(--pink-bright)); }
 .hp-rank-num.is-2 { background: linear-gradient(135deg, #f2f2f2, #b9bcc4); }
-.hp-rank-num.is-3 { background: linear-gradient(135deg, #cbb6ff, #7c3aed); }
+.hp-rank-num.is-3 { background: linear-gradient(135deg, #cbb6ff, var(--violet-deep)); }
 
 .hp-rank-name {
   min-width: 0;
@@ -403,8 +403,8 @@
   height: 36px;
   padding: 0 12px;
   border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid color-mix(in srgb, var(--surface) 12%, transparent);
+  background: color-mix(in srgb, var(--surface) 5%, transparent);
   color: var(--hp-muted);
   font-size: 12px;
   font-weight: 700;
@@ -415,14 +415,14 @@
   width: 20px;
   height: 15px;
   border-radius: 3px;
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.25);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--surface) 25%, transparent);
 }
 
 .hp-flag.is-on {
   color: #1a0618;
   border-color: transparent;
-  background: linear-gradient(135deg, #ff9ecb, var(--hp-gold) 60%, var(--hp-gold-deep));
-  box-shadow: 0 6px 16px rgba(255, 79, 163, 0.28);
+  background: linear-gradient(135deg, var(--pink-soft), var(--hp-gold) 60%, var(--hp-gold-deep));
+  box-shadow: 0 6px 16px color-mix(in srgb, var(--pink-bright) 28%, transparent);
 }
 
 /* -------------------------------------------------------------- 6. room cards */
@@ -437,12 +437,12 @@
   display: block;
   width: 100%;
   padding: 0;
-  border: 1px solid rgba(255, 79, 163, 0.55);
+  border: 1px solid color-mix(in srgb, var(--pink-bright) 55%, transparent);
   border-radius: 20px;
   overflow: hidden;
   background: #0e0a13;
   cursor: pointer;
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5), inset 0 0 0 1px rgba(255, 79, 163, 0.12);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5), inset 0 0 0 1px color-mix(in srgb, var(--pink-bright) 12%, transparent);
   text-align: right;
 }
 
@@ -453,7 +453,7 @@
   display: block;
   aspect-ratio: 16 / 8.4;
   background:
-    radial-gradient(90% 120% at 50% 0%, rgba(255, 79, 163, 0.16), transparent 65%),
+    radial-gradient(90% 120% at 50% 0%, color-mix(in srgb, var(--pink-bright) 16%, transparent), transparent 65%),
     linear-gradient(160deg, #241630, #0d0912);
 }
 
@@ -486,7 +486,7 @@
   font-weight: 800;
   color: #fff;
   background: rgba(10, 6, 14, 0.72);
-  border: 1px solid rgba(255, 255, 255, 0.16);
+  border: 1px solid color-mix(in srgb, var(--surface) 16%, transparent);
   backdrop-filter: blur(4px);
 }
 
@@ -512,7 +512,7 @@
   font-size: 10px;
   font-weight: 900;
   color: #1a0618;
-  background: linear-gradient(135deg, #ff9ecb, var(--hp-gold));
+  background: linear-gradient(135deg, var(--pink-soft), var(--hp-gold));
 }
 
 .hp-room-body {
@@ -574,8 +574,8 @@
   font-size: 10.5px;
   font-weight: 800;
   color: #e6d9fb;
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: color-mix(in srgb, var(--surface) 8%, transparent);
+  border: 1px solid color-mix(in srgb, var(--surface) 10%, transparent);
 }
 
 .hp-tag .fi {
@@ -587,8 +587,8 @@
 .hp-empty {
   padding: 26px 16px;
   border-radius: 18px;
-  border: 1px dashed rgba(255, 79, 163, 0.32);
-  background: rgba(255, 255, 255, 0.03);
+  border: 1px dashed color-mix(in srgb, var(--pink-bright) 32%, transparent);
+  background: color-mix(in srgb, var(--surface) 3%, transparent);
   text-align: center;
   display: flex;
   flex-direction: column;
@@ -603,8 +603,8 @@
   gap: 8px;
   padding: 9px 12px;
   border-radius: 14px;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: color-mix(in srgb, var(--surface) 6%, transparent);
+  border: 1px solid color-mix(in srgb, var(--surface) 10%, transparent);
 }
 
 .hp-sheet-search input {
@@ -635,8 +635,8 @@
   width: 100%;
   padding: 11px 12px;
   border-radius: 13px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid color-mix(in srgb, var(--surface) 14%, transparent);
+  background: color-mix(in srgb, var(--surface) 5%, transparent);
   color: var(--ink);
   font: inherit;
   outline: none;

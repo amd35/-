@@ -15,8 +15,8 @@
   border: 1px solid rgba(255, 214, 120, 0.34);
   background:
     radial-gradient(120% 80% at 50% -12%, rgba(255, 196, 84, 0.22), transparent 60%),
-    radial-gradient(90% 70% at 8% 100%, rgba(214, 51, 132, 0.24), transparent 62%),
-    radial-gradient(90% 70% at 96% 92%, rgba(79, 70, 229, 0.28), transparent 62%),
+    radial-gradient(90% 70% at 8% 100%, color-mix(in srgb, var(--pink) 24%, transparent), transparent 62%),
+    radial-gradient(90% 70% at 96% 92%, color-mix(in srgb, var(--blue) 28%, transparent), transparent 62%),
     linear-gradient(180deg, #1b1030 0%, #120a1f 55%, #0c0715 100%);
   box-shadow:
     0 34px 70px -26px rgba(0, 0, 0, 0.85),
@@ -48,7 +48,7 @@
   inset-block-start: 10px;
   inset-inline-end: 10px;
   z-index: 2;
-  color: #ffe6b0;
+  color: var(--gold-soft);
 }
 
 .lr-head {
@@ -70,7 +70,7 @@
   font-size: 19px;
   font-weight: 800;
   letter-spacing: 0.2px;
-  background: linear-gradient(100deg, #ffe9a8, #ffd166 40%, #ff9ad5 75%, #c9b3ff);
+  background: linear-gradient(100deg, var(--gold-soft), var(--gold) 40%, #ff9ad5 75%, #c9b3ff);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -90,7 +90,7 @@
   border-radius: 999px;
   background: rgba(255, 214, 120, 0.16);
   border: 1px solid rgba(255, 214, 120, 0.35);
-  color: #ffd98a;
+  color: var(--gold);
   font-size: 10.5px;
   font-weight: 700;
 }
@@ -115,11 +115,11 @@
   width: 22px;
   height: 6px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.1);
+  background: color-mix(in srgb, var(--surface) 10%, transparent);
 }
 
 .lr-pip.on {
-  background: linear-gradient(90deg, #ffd166, #ff8ac2);
+  background: linear-gradient(90deg, var(--gold), #ff8ac2);
   box-shadow: 0 0 10px rgba(255, 209, 102, 0.55);
 }
 
@@ -151,8 +151,8 @@
   min-height: 96px;
   padding: 8px 7px 9px;
   border-radius: 16px;
-  border: 1px solid rgba(255, 255, 255, 0.09);
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.02));
+  border: 1px solid color-mix(in srgb, var(--surface) 9%, transparent);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--surface) 5.5%, transparent), color-mix(in srgb, var(--surface) 2%, transparent));
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -162,13 +162,13 @@
   border-color: rgba(255, 209, 102, 0.75);
   background:
     radial-gradient(120% 90% at 50% -20%, rgba(255, 196, 84, 0.24), transparent 65%),
-    linear-gradient(180deg, rgba(255, 209, 102, 0.12), rgba(255, 255, 255, 0.03));
+    linear-gradient(180deg, rgba(255, 209, 102, 0.12), color-mix(in srgb, var(--surface) 3%, transparent));
   box-shadow: 0 0 0 1px rgba(255, 209, 102, 0.28), 0 14px 26px -18px rgba(255, 180, 60, 0.9);
 }
 
 .lr-day.is-claimed {
   opacity: 0.62;
-  border-color: rgba(34, 197, 94, 0.3);
+  border-color: color-mix(in srgb, var(--green) 30%, transparent);
 }
 
 .lr-day-num {
@@ -177,7 +177,7 @@
   gap: 4px;
   font-size: 10.5px;
   font-weight: 700;
-  color: #ffe6b0;
+  color: var(--gold-soft);
   letter-spacing: 0.2px;
 }
 
@@ -195,7 +195,7 @@
   font-size: 9.5px;
   font-weight: 800;
   color: #2a1400;
-  background: linear-gradient(100deg, #ffe9a8, #ffc24d);
+  background: linear-gradient(100deg, var(--gold-soft), #ffc24d);
   white-space: nowrap;
   box-shadow: 0 6px 14px -6px rgba(255, 190, 60, 0.9);
 }
@@ -218,13 +218,13 @@
 
 .lr-item b {
   font-size: 12px;
-  color: #ffe9a8;
+  color: var(--gold-soft);
 }
 
 .lr-item em {
   font-style: normal;
   font-size: 10px;
-  color: #ffd166;
+  color: var(--gold);
   font-weight: 700;
 }
 
@@ -240,7 +240,7 @@
 
 .lr-item-gift.rar-legendary,
 .lr-item-gift.rar-vip {
-  color: #ffd166;
+  color: var(--gold);
 }
 
 .lr-item-gift.rar-epic {
@@ -258,8 +258,8 @@
   border: 1px solid rgba(255, 209, 102, 0.5);
   background:
     radial-gradient(100% 120% at 12% -20%, rgba(255, 196, 84, 0.3), transparent 60%),
-    radial-gradient(90% 110% at 100% 120%, rgba(214, 51, 132, 0.28), transparent 62%),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.02));
+    radial-gradient(90% 110% at 100% 120%, color-mix(in srgb, var(--pink) 28%, transparent), transparent 62%),
+    linear-gradient(180deg, color-mix(in srgb, var(--surface) 7%, transparent), color-mix(in srgb, var(--surface) 2%, transparent));
   box-shadow: 0 20px 40px -28px rgba(255, 190, 60, 0.9);
 }
 
@@ -296,7 +296,7 @@
 .lr-grand-title {
   font-size: 13px;
   font-weight: 800;
-  color: #ffe9a8;
+  color: var(--gold-soft);
 }
 
 .lr-grand-day {
@@ -325,7 +325,7 @@
   font-size: 15px;
   font-weight: 800;
   color: #2a1400;
-  background: linear-gradient(100deg, #ffe9a8, #ffc24d 45%, #ff9ad5);
+  background: linear-gradient(100deg, var(--gold-soft), #ffc24d 45%, #ff9ad5);
   border: none;
   box-shadow: 0 16px 30px -16px rgba(255, 190, 60, 0.9);
 }
@@ -333,7 +333,7 @@
 .lr-claim-shine {
   position: absolute;
   inset: 0;
-  background: linear-gradient(100deg, transparent 20%, rgba(255, 255, 255, 0.55) 50%, transparent 80%);
+  background: linear-gradient(100deg, transparent 20%, color-mix(in srgb, var(--surface) 55%, transparent) 50%, transparent 80%);
   transform: translateX(-120%);
   animation: lr-shine 2.8s ease-in-out infinite;
 }
@@ -359,8 +359,8 @@
   padding: 12px;
   border-radius: 18px;
   border: 1px solid rgba(126, 226, 164, 0.4);
-  background: radial-gradient(110% 100% at 50% -20%, rgba(34, 197, 94, 0.22), transparent 65%),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.02));
+  background: radial-gradient(110% 100% at 50% -20%, color-mix(in srgb, var(--green) 22%, transparent), transparent 65%),
+    linear-gradient(180deg, color-mix(in srgb, var(--surface) 6%, transparent), color-mix(in srgb, var(--surface) 2%, transparent));
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -384,5 +384,5 @@
 .lr-note {
   text-align: center;
   font-size: 12px;
-  color: #ffd98a;
+  color: var(--gold);
 }

@@ -28,13 +28,13 @@
 }
 
 .gift-boutique .gift-cats button:not(.active).rarity-vip {
-  color: #ffe4f1;
+  color: var(--pink-pale);
   border-color: rgba(244, 63, 94, 0.5);
 }
 
 .gift-boutique .gift-cats button:not(.active).rarity-epic {
-  color: #d8b4fe;
-  border-color: rgba(168, 85, 247, 0.42);
+  color: var(--violet-soft);
+  border-color: color-mix(in srgb, var(--violet-bright) 42%, transparent);
 }
 
 .gift-boutique .gift-cats button:not(.active).rarity-common {
@@ -64,7 +64,7 @@
   color: #f3f8ff;
   background: linear-gradient(135deg, rgba(125, 211, 252, 0.216), rgba(219, 233, 255, 0.094));
   border-color: rgba(167, 231, 255, 0.533);
-  box-shadow: inset 0 1px rgba(255, 255, 255, 0.149), 0 4px 12px rgba(54, 189, 243, 0.165);
+  box-shadow: inset 0 1px color-mix(in srgb, var(--surface) 14.9%, transparent), 0 4px 12px rgba(54, 189, 243, 0.165);
 }
 
 .gift-boutique .gift-cats button:hover {
@@ -181,12 +181,12 @@
 }
 
 .gift-boutique .gift-section-head.rarity-epic .gift-section-title {
-  color: #d8b4fe;
+  color: var(--violet-soft);
 }
 
 .gift-boutique .gift-section-head.rarity-epic .gift-section-title::before {
-  background: #a855f7;
-  box-shadow: 0 0 10px rgba(168, 85, 247, 0.75);
+  background: var(--violet-bright);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--violet-bright) 75%, transparent);
 }
 
 .gift-boutique .gift-section-head.rarity-rare .gift-section-title {
@@ -290,7 +290,7 @@
 .gift-boutique .gift-card:hover {
   transform: translateY(0);
   border-color: rgba(155, 230, 255, 0.612);
-  box-shadow: 0 6px 18px rgba(81, 199, 240, 0.165), inset 0 1px rgba(255, 255, 255, 0.2);
+  box-shadow: 0 6px 18px rgba(81, 199, 240, 0.165), inset 0 1px color-mix(in srgb, var(--surface) 20%, transparent);
 }
 
 .gift-boutique .gift-card:active {
@@ -373,7 +373,7 @@
   padding: 3px 7px;
   border-radius: 999px;
   color: #07131f;
-  background: linear-gradient(135deg, #ffe9a8, #ffc93c);
+  background: linear-gradient(135deg, var(--gold-soft), #ffc93c);
   box-shadow: 0 3px 10px rgba(255, 201, 60, 0.35);
 }
 
@@ -445,7 +445,7 @@
   gap: 3px;
   font-size: 12px;
   font-weight: 700;
-  color: #ffe6a3;
+  color: var(--gold-soft);
   white-space: nowrap;
 }
 
@@ -470,13 +470,13 @@
 }
 
 .gift-boutique .gift-pack-item.rarity-vip {
-  color: #ffe4f1;
+  color: var(--pink-pale);
   border-color: rgba(244, 63, 94, 0.5);
 }
 
 .gift-boutique .gift-pack-item.rarity-epic {
-  color: #d8b4fe;
-  border-color: rgba(168, 85, 247, 0.42);
+  color: var(--violet-soft);
+  border-color: color-mix(in srgb, var(--violet-bright) 42%, transparent);
 }
 
 .gift-boutique .gift-pack-item.rarity-rare {

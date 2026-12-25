@@ -13,8 +13,8 @@
   border-radius: var(--radius);
   padding: 18px 16px;
   background:
-    radial-gradient(120% 140% at 0% 0%, rgba(214, 51, 132, 0.28), transparent 60%),
-    radial-gradient(120% 140% at 100% 0%, rgba(79, 70, 229, 0.32), transparent 62%),
+    radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--pink) 28%, transparent), transparent 60%),
+    radial-gradient(120% 140% at 100% 0%, color-mix(in srgb, var(--blue) 32%, transparent), transparent 62%),
     linear-gradient(160deg, rgba(24, 14, 38, 0.95), rgba(13, 8, 22, 0.95));
   border: 1px solid var(--line-strong);
   box-shadow: var(--shadow);
@@ -24,7 +24,7 @@
   position: absolute;
   inset: -40% -10% auto -10%;
   height: 140px;
-  background: radial-gradient(closest-side, rgba(214, 51, 132, 0.35), transparent);
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--pink) 35%, transparent), transparent);
   filter: blur(6px);
   pointer-events: none;
 }
@@ -86,7 +86,7 @@
 
 .staff-stat.accent {
   background: var(--grad-soft);
-  border-color: rgba(214, 51, 132, 0.4);
+  border-color: color-mix(in srgb, var(--pink) 40%, transparent);
 }
 
 .staff-stat-value {
@@ -133,7 +133,7 @@
   color: #fff;
   background: var(--grad);
   border-color: transparent;
-  box-shadow: 0 8px 20px -12px rgba(214, 51, 132, 0.9);
+  box-shadow: 0 8px 20px -12px color-mix(in srgb, var(--pink) 90%, transparent);
 }
 
 .staff-card {
@@ -172,7 +172,7 @@
 
 .staff-chip.on {
   color: #1a1024;
-  background: linear-gradient(135deg, #ffd75e, #f0a92b);
+  background: linear-gradient(135deg, var(--gold), #f0a92b);
   border-color: transparent;
 }
 
@@ -205,7 +205,7 @@
   width: 100%;
   padding: 10px;
   border-radius: var(--radius-sm);
-  background: rgba(255, 255, 255, 0.03);
+  background: color-mix(in srgb, var(--surface) 3%, transparent);
   border: 1px solid var(--line);
   color: inherit;
   font-family: inherit;
@@ -284,40 +284,40 @@
   border-radius: 999px;
   font-size: 10.5px;
   font-weight: 700;
-  background: rgba(255, 255, 255, 0.07);
+  background: color-mix(in srgb, var(--surface) 7%, transparent);
   color: var(--muted);
   border: 1px solid var(--line);
 }
 
 .staff-pill.on {
-  background: rgba(34, 197, 94, 0.16);
+  background: color-mix(in srgb, var(--green) 16%, transparent);
   color: #4ade80;
-  border-color: rgba(34, 197, 94, 0.35);
+  border-color: color-mix(in srgb, var(--green) 35%, transparent);
 }
 
 .staff-pill.danger {
-  background: rgba(239, 68, 68, 0.16);
+  background: color-mix(in srgb, var(--red) 16%, transparent);
   color: #f87171;
-  border-color: rgba(239, 68, 68, 0.35);
+  border-color: color-mix(in srgb, var(--red) 35%, transparent);
 }
 
 .staff-pill.status-pending {
-  background: rgba(255, 193, 7, 0.16);
+  background: color-mix(in srgb, var(--gold-bright) 16%, transparent);
   color: #fbbf24;
-  border-color: rgba(255, 193, 7, 0.35);
+  border-color: color-mix(in srgb, var(--gold-bright) 35%, transparent);
 }
 
 .staff-pill.status-paid {
-  background: rgba(34, 197, 94, 0.16);
+  background: color-mix(in srgb, var(--green) 16%, transparent);
   color: #4ade80;
-  border-color: rgba(34, 197, 94, 0.35);
+  border-color: color-mix(in srgb, var(--green) 35%, transparent);
 }
 
 .staff-pill.status-failed,
 .staff-pill.status-cancelled {
-  background: rgba(239, 68, 68, 0.14);
+  background: color-mix(in srgb, var(--red) 14%, transparent);
   color: #f87171;
-  border-color: rgba(239, 68, 68, 0.3);
+  border-color: color-mix(in srgb, var(--red) 30%, transparent);
 }
 
 .staff-dot {
@@ -373,7 +373,7 @@
   align-self: flex-start;
   padding: 8px 11px;
   border-radius: 14px 14px 14px 4px;
-  background: rgba(255, 255, 255, 0.06);
+  background: color-mix(in srgb, var(--surface) 6%, transparent);
   border: 1px solid var(--line);
   display: flex;
   flex-direction: column;
@@ -383,8 +383,8 @@
 .staff-msg.mine {
   align-self: flex-end;
   border-radius: 14px 14px 4px 14px;
-  background: linear-gradient(135deg, rgba(214, 51, 132, 0.28), rgba(79, 70, 229, 0.28));
-  border-color: rgba(214, 51, 132, 0.35);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--pink) 28%, transparent), color-mix(in srgb, var(--blue) 28%, transparent));
+  border-color: color-mix(in srgb, var(--pink) 35%, transparent);
 }
 
 .staff-msg-body {
@@ -468,8 +468,8 @@
   padding: 9px 12px;
   border-radius: var(--radius-sm);
   font-size: 12px;
-  background: rgba(239, 68, 68, 0.12);
-  border: 1px solid rgba(239, 68, 68, 0.32);
+  background: color-mix(in srgb, var(--red) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--red) 32%, transparent);
   color: #fca5a5;
 }
 
@@ -512,7 +512,7 @@
   gap: 10px;
   padding: 12px;
   border-radius: var(--radius-sm);
-  background: rgba(255, 255, 255, 0.03);
+  background: color-mix(in srgb, var(--surface) 3%, transparent);
   border: 1px solid var(--line);
 }
 
@@ -550,7 +550,7 @@
   gap: 8px;
   padding: 12px;
   border-radius: var(--radius-sm);
-  background: rgba(255, 255, 255, 0.03);
+  background: color-mix(in srgb, var(--surface) 3%, transparent);
   border: 1px solid var(--line);
 }
 
@@ -566,7 +566,7 @@
   border-radius: 999px;
   font-size: 11px;
   font-weight: 700;
-  color: #ffe9a8;
+  color: var(--gold-soft);
   background: rgba(120, 60, 190, 0.35);
-  border: 1px solid rgba(255, 215, 94, 0.35);
+  border: 1px solid color-mix(in srgb, var(--gold) 35%, transparent);
 }

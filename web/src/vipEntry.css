@@ -67,7 +67,7 @@
   left: -45%;
   width: 42%;
   height: 150%;
-  background: linear-gradient(105deg, transparent, rgba(255, 255, 255, 0.26), transparent);
+  background: linear-gradient(105deg, transparent, color-mix(in srgb, var(--surface) 26%, transparent), transparent);
   transform: rotate(8deg);
   animation: vipShine 3.4s ease-in-out 0.5s infinite;
   pointer-events: none;
@@ -87,7 +87,7 @@
   max-width: 92%;
   padding: 8px 22px 10px;
   border-radius: 999px;
-  border: 1.5px solid rgba(255, 207, 64, 0.78);
+  border: 1.5px solid color-mix(in srgb, var(--gold) 78%, transparent);
   background: radial-gradient(120% 130% at 50% 0%, rgba(255, 224, 130, 0.24), rgba(10, 4, 12, 0.74) 72%);
   box-shadow:
     0 12px 40px rgba(255, 170, 40, 0.32),
@@ -110,9 +110,9 @@
   text-align: center;
   white-space: nowrap;
   text-overflow: ellipsis;
-  color: #ffe9a3;
+  color: var(--gold-soft);
   text-shadow:
-    0 1px 0 #b8860b,
+    0 1px 0 var(--gold-deep),
     0 2px 0 #8a5a06,
     0 6px 18px rgba(0, 0, 0, 0.85),
     0 0 22px rgba(255, 150, 40, 0.7);
@@ -123,7 +123,7 @@
   gap: 4px;
   font-size: 15px;
   line-height: 1;
-  color: #ffd75e;
+  color: var(--gold);
   text-shadow: 0 0 10px rgba(255, 180, 40, 0.85);
 }
 
@@ -244,7 +244,7 @@
   min-height: 220px;
   overflow: hidden;
   background:
-    radial-gradient(120% 70% at 50% 0%, rgba(255, 255, 255, 0.06), transparent 60%),
+    radial-gradient(120% 70% at 50% 0%, color-mix(in srgb, var(--surface) 6%, transparent), transparent 60%),
     linear-gradient(180deg, #0a0410 0%, #150a1e 46%, #06030a 100%);
 }
 
@@ -323,7 +323,7 @@
   max-width: 90%;
   padding: 8px 20px 10px;
   border-radius: 20px;
-  border: 1.5px solid var(--entry-tint, #ffcf40);
+  border: 1.5px solid var(--entry-tint, var(--gold));
   background: linear-gradient(180deg, rgba(12, 6, 18, 0.86), rgba(6, 3, 10, 0.94));
   box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
   animation: vipPlateIn 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) 0.35s both;
@@ -334,7 +334,7 @@
   font-size: 10px;
   font-weight: 800;
   letter-spacing: 1.4px;
-  color: var(--entry-tint, #ffcf40);
+  color: var(--entry-tint, var(--gold));
   text-transform: uppercase;
 }
 
@@ -346,13 +346,13 @@
 
 .royal-entry-title {
   font-size: 11px;
-  color: rgba(255, 255, 255, 0.72);
+  color: color-mix(in srgb, var(--surface) 72%, transparent);
 }
 
 .royal-entry-level {
   font-size: 11px;
   font-weight: 700;
-  color: #ffd75e;
+  color: var(--gold);
 }
 
 .royal-entry-shine {
@@ -361,7 +361,7 @@
   left: -45%;
   width: 40%;
   height: 150%;
-  background: linear-gradient(105deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+  background: linear-gradient(105deg, transparent, color-mix(in srgb, var(--surface) 20%, transparent), transparent);
   transform: rotate(8deg);
   animation: vipShine 3.8s ease-in-out 0.6s infinite;
   pointer-events: none;

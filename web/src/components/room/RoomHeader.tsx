@@ -103,15 +103,17 @@ export function RoomHeader({
 
       <div className="room-top-right">
         <button type="button" className="rt-pill" onClick={onIdentity} aria-label="معلومات الغرفة">
-          <span className="rt-level">
-            <span>{level ?? 1}</span>
-          </span>
-          <span className="rt-spark" aria-hidden="true">
-            ✦
-          </span>
-          <span className="rt-name">{name}</span>
-          <span className="rt-crown" aria-hidden="true">
-            ♛
+          <span className="rt-head-text">
+            <span className="rt-name-line">
+              <span className="rt-level">
+                <span>{level ?? 1}</span>
+              </span>
+              <span className="rt-name">{name}</span>
+              <span className="rt-crown" aria-hidden="true">
+                ♛
+              </span>
+            </span>
+            <span className="rt-id">ID: {code}</span>
           </span>
           <span className="rt-photo">
             {photo ? (
@@ -120,7 +122,6 @@ export function RoomHeader({
               <span aria-hidden="true">♛</span>
             )}
           </span>
-          <span className="rt-id">ID: {code}</span>
         </button>
         <button
           type="button"
