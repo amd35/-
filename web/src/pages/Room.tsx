@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { flushSync } from 'react-dom';
 import { useNavigate, useParams } from 'react-router-dom';
 import { api, assetUrl } from '../lib/api';
 import { useAuth } from '../lib/auth';
@@ -28,7 +29,7 @@ import { RoomMembersPanel, type PresenceUser } from '../components/room/RoomMemb
 import { RoomInvitePanel } from '../components/room/RoomInvitePanel';
 import { RoomSettingsPanel, type RoomSettingsPatch } from '../components/room/RoomSettingsPanel';
 import { RoomIdentitySheet, type RoomIdentityPatch } from '../components/room/RoomIdentitySheet';
-import { RoomMusicPanel } from '../components/room/RoomMusicPanel';
+import { RoomMusicPanel, type RoomMusicTrack } from '../components/room/RoomMusicPanel';
 import { YouTubeWatch } from '../components/youtube/YouTubeWatch';
 import { YouTubeIcon } from '../components/youtube/YouTubeIcon';
 import { RoomYouTubeStage, type RoomWatch } from '../components/room/RoomYouTubeStage';
@@ -133,6 +134,11 @@ export default function Room() {
   const [busyTier, setBusyTier] = useState<string | null>(null);
   const [forcedMute, setForcedMute] = useState(0);
   const [musicMuted, setMusicMuted] = useState(false);
+  /**
+   * The song a manager just pressed. It starts on this device the moment of the tap, while the
+   * server request that tells the rest of the room is still on its way.
+   */
+  const [pendingMusic, setPendingMusic] = useState<{ url: string; position: number } | null>(null);
   /** Pressing the top back arrow asks first: leave the room or stay in it. */
   const [leaveAsk, setLeaveAsk] = useState(false);
   const announcementRef = useRef<GiftAnnouncement | null>(null);
@@ -343,6 +349,25 @@ export default function Room() {
     setLuckySpin(luckyQueue.current.shift() ?? null);
   }, []);
 
+  // The song change arrives inside the event, so this device starts it at once instead of
+  // waiting for the full room refresh below.
+  useEffect(() => {
+    const off = on('room', (data) => {
+      if (data.roomId !== id) return;
+      const music = (data as { music?: { url?: string | null; playing?: boolean; position?: number } }).music;
+      if (!music) return;
+      const url = String(music.url || '');
+      if (!url || music.playing === false) {
+        setPendingMusic(null);
+        const audio = musicRef.current;
+        if (audio) audio.pause();
+        return;
+      }
+      setPendingMusic({ url, position: Math.max(0, Number(music.position) || 0) });
+    });
+    return off;
+  }, [on, id]);
+
   // Seats, roles, background and music change: refresh the stage.
   useEffect(() => {
     // Seats, roles and level-up events arrive in bursts; one refresh per burst
@@ -525,13 +550,35 @@ export default function Room() {
     audio.volume = 0.7;
     audio.muted = musicMuted;
     // A room whose saved song was stopped stays stopped; a legacy room (no saved track)
-    // keeps playing as before.
-    if (room?.musicPlaying === false && room?.musicTrackId) {
+    // keeps playing as before. A song a manager just pressed is never paused here.
+    if (!pendingMusic && room?.musicPlaying === false && room?.musicTrackId) {
       audio.pause();
       return;
     }
     void audio.play().catch(() => undefined);
-  }, [room?.musicUrl, room?.musicTrackId, room?.musicPlaying, musicMuted]);
+  }, [room?.musicUrl, room?.musicTrackId, room?.musicPlaying, musicMuted, pendingMusic]);
+
+  // Pressing «تشغيل» must be heard at once: the pressed song starts here immediately and the
+  // server roundtrip (which tells the rest of the room) finishes behind it.
+  useEffect(() => {
+    const audio = musicRef.current;
+    if (!audio || !pendingMusic) return;
+    audio.volume = 0.7;
+    audio.muted = false;
+    const start = Math.max(0, pendingMusic.position || 0);
+    if (start > 1) {
+      const seek = () => {
+        try {
+          audio.currentTime = start;
+        } catch {
+          /* the file is not seekable yet */
+        }
+      };
+      if (audio.readyState >= 1) seek();
+      else audio.addEventListener('loadedmetadata', seek, { once: true });
+    }
+    void audio.play().catch(() => undefined);
+  }, [pendingMusic]);
 
   // The room remembers where its song stopped: walking back in — or signing in on another
   // device — resumes the same track at the same spot instead of starting over.
@@ -1013,14 +1060,37 @@ export default function Room() {
     coverUrl?: string;
     durationSeconds?: number;
     position?: number;
-  }) => {
-    const response = await api<{ room: RoomData }>(`/rooms/${id}/music/play`, {
-      method: 'POST',
-      body: input,
-    });
-    setRoom(response.room);
-    setMusicMuted(false);
-    toast.push(input.url ? 'تم تشغيل الأغنية للجميع' : 'تم إيقاف الموسيقى', 'success');
+  }): Promise<RoomMusicTrack[]> => {
+    // Sound first: this device starts the song on the tap itself, so the listener never waits
+    // for the server. The request that tells the rest of the room finishes behind it.
+    if (input.url) {
+      // The new source is committed right here, inside the tap, so the sound starts without
+      // any browser autoplay delay and never waits for the network.
+      flushSync(() => {
+        setMusicMuted(false);
+        setPendingMusic({ url: input.url, position: Math.max(0, Number(input.position) || 0) });
+      });
+      const audio = musicRef.current;
+      if (audio) {
+        audio.muted = false;
+        audio.volume = 0.7;
+        void audio.play().catch(() => undefined);
+      }
+    }
+    try {
+      const response = await api<{ room: RoomData; tracks: RoomMusicTrack[] }>(`/rooms/${id}/music/play`, {
+        method: 'POST',
+        body: input,
+      });
+      setRoom(response.room);
+      setMusicMuted(false);
+      setPendingMusic(null);
+      toast.push(input.url ? 'تم تشغيل الأغنية للجميع' : 'تم إيقاف الموسيقى', 'success');
+      return response.tracks ?? [];
+    } catch (error) {
+      setPendingMusic(null);
+      throw error;
+    }
   };
 
   /** Removes a song from the saved list; the audio file itself stays where it is. */
@@ -1477,9 +1547,15 @@ export default function Room() {
             }}
           />
         ))}
-        {room?.musicUrl ? (
-          <audio ref={musicRef} src={assetUrl(room.musicUrl)} loop playsInline muted={musicMuted} />
-        ) : null}
+        {/* Always mounted with preload, so a pressed song starts without waiting for a mount. */}
+        <audio
+          ref={musicRef}
+          src={assetUrl(pendingMusic?.url || room?.musicUrl)}
+          preload="auto"
+          loop
+          playsInline
+          muted={musicMuted}
+        />
       </div>
 
       {room ? (

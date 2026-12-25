@@ -1344,7 +1344,12 @@ router.post(
                 music_playing = false, music_updated_at = now() WHERE id = $1`,
         [room.id]
       );
-      broadcast('room', { roomId: room.id });
+      // The music state rides along, so every member's stage stops the song at once instead
+      // of waiting for its own full room refresh.
+      broadcast('room', {
+        roomId: room.id,
+        music: { url: null, trackId: null, position: 0, playing: false },
+      });
       const cleared = await one<RoomRow>('SELECT * FROM rooms WHERE id = $1', [room.id]);
       res.json({
         room: await getRoomDetail(room.id, me),
@@ -1371,7 +1376,11 @@ router.post(
               music_playing = true, music_updated_at = now() WHERE id = $1`,
       [room.id, track.url, track.id, position]
     );
-    broadcast('room', { roomId: room.id });
+    // Carrying the song itself in the event lets every member start it immediately.
+    broadcast('room', {
+      roomId: room.id,
+      music: { url: track.url, trackId: track.id, position, playing: true },
+    });
     const fresh = await one<RoomRow>('SELECT * FROM rooms WHERE id = $1', [room.id]);
     res.json({
       room: await getRoomDetail(room.id, me),
@@ -1470,8 +1479,8 @@ router.delete(
        WHERE id = $1 AND music_track_id = $2`,
       [room.id, track.id]
     );
-    broadcast('room', { roomId: room.id });
     const fresh = await one<RoomRow>('SELECT * FROM rooms WHERE id = $1', [room.id]);
+    broadcast('room', { roomId: room.id, music: musicState(fresh!) });
     res.json({ room: await getRoomDetail(room.id, me), tracks: await listRoomMusic(room.id), state: musicState(fresh!) });
   })
 );

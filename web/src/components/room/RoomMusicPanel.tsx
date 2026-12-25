@@ -73,7 +73,7 @@ export function RoomMusicPanel({
   onClose: () => void;
   room: RoomData;
   canManage: boolean;
-  onPlay: (input: RoomMusicPlayInput) => Promise<void>;
+  onPlay: (input: RoomMusicPlayInput) => Promise<RoomMusicTrack[] | void>;
   onDelete: (trackId: string) => Promise<void>;
   localMuted: boolean;
   onToggleLocal: () => void;
@@ -128,8 +128,10 @@ export function RoomMusicPanel({
     setError('');
     setNotice('');
     try {
-      await onPlay(input);
-      await refreshTracks();
+      // The play answer already carries the saved list, so no second request is needed:
+      // the row shows as playing as soon as the server confirms.
+      const next = await onPlay(input);
+      if (Array.isArray(next)) setTracks(next);
     } catch (playError) {
       setError((playError as Error).message);
     } finally {

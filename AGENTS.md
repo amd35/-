@@ -375,6 +375,16 @@
   window `focus`, Capacitor `appStateChange`) plays the room's song again from `musicPosition`, so switching
   apps never leaves the room silent. A browser with a strict autoplay policy refuses that `play()`
   (`NotAllowedError`); the Android WebView allows it (`setMediaPlaybackRequiresUserGesture(false)`).
+- **«تشغيل» بلا انتظار** (music must never feel slow): `Room.tsx` keeps one `<audio>` mounted with
+  `preload="auto"` plus a `pendingMusic` override (`{ url, position }`). Pressing play commits the new
+  source with `flushSync` **inside the tap** and calls `play()` there, so this device sounds at once while
+  `POST /music/play` finishes behind it. Both `POST /music/play` and `DELETE /music/tracks/:trackId`
+  broadcast `music: { url, trackId, position, playing }` inside the `room` event, and the room page
+  applies it from a plain `on('room')` listener (not the 400 ms coalesced one), so every other member
+  starts the same song immediately instead of waiting for their own full room refresh. The play answer
+  already carries `tracks`, so the panel updates without a second request. A preview browser driven by
+  synthetic clicks reports `navigator.userActivation.hasBeenActive === false` and refuses `play()` with
+  `NotAllowedError` — that is the automation, not the app; on a real tap (browser or WebView) it plays.
 - Re-adding the same URL never duplicates a row and never overwrites a title the member typed; the file name
   becomes the title only the first time. Verified against the running API: save → duplicate → title kept →
   position/playing → API restart (still there) → delete (room cleared), plus the panel flow in the preview
