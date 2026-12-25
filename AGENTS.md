@@ -385,6 +385,14 @@
   already carries `tracks`, so the panel updates without a second request. A preview browser driven by
   synthetic clicks reports `navigator.userActivation.hasBeenActive === false` and refuses `play()` with
   `NotAllowedError` — that is the automation, not the app; on a real tap (browser or WebView) it plays.
+- **«الموسيقى تكمل معك»** (leaving a saved room never cuts the song): `SavedRoomBubble` plays the saved room's
+  music outside its stage — it reads `GET /rooms/:id/music`, follows the `music` payload of the `room` event and
+  owns its own `<audio>`. Which room may keep playing is `web/src/lib/savedRoom.ts` (`sessionStorage` key
+  `yalal.saved-room-music`, per device and per session): «احتفاظ» / the header heart store the room id,
+  «خروج» and the bubble's × clear it — so a plain exit really leaves completely and reopening the app never
+  starts music by itself. The bubble carries a volume toggle (`.saved-room-bubble-music`). Entering the room
+  hands the song back to the stage (the bubble renders nothing there) and the stage's player pauses on unmount,
+  so the two never sound at once.
 - Re-adding the same URL never duplicates a row and never overwrites a title the member typed; the file name
   becomes the title only the first time. Verified against the running API: save → duplicate → title kept →
   position/playing → API restart (still there) → delete (room cleared), plus the panel flow in the preview
@@ -847,8 +855,11 @@
 - `RoomToolsSheet` holds **every** room property in one sheet opened from ⋯ (حفظ الغرفة, YouTube, music, games,
   multiplayer, billiards, betting games, room settings, room management, members, upgrade, mic switcher, families,
   invite, gift-ads switch). There is no tools strip under the bar — keep the single list, do not duplicate it.
-  «حفظ الغرفة» is the first tile and the same `toggleSave()` the header heart calls, so the saved room is
-  reachable from the sheet (the saved room then shows as the app-wide `SavedRoomBubble`).
+  «حفظ الغرفة» is the first tile and saves the room **without leaving** (`toggleSave()`). The header heart is
+  «احتفاظ مباشر» (`saveAndLeave()`): it pins the room, walks out and keeps its music playing in the app-wide
+  `SavedRoomBubble` — no leave question. The top back arrow / power opens the leave question with three answers:
+  «خروج» (`leaveRoom()` — out completely, nothing saved, music stops), «احتفاظ» (the heart's behaviour) and
+  «البقاء في الغرفة» (closes the sheet, nothing changes).
 - Seats stay the room's real seats (`room_mics`); the reference look is CSS only: purple glass orb, white mic,
   gold pedestal (`.seat-ring::after`) and the number pill on the orb. **Four seats per row, numbered
   right-to-left** like the reference stage: `.room-seats` is `repeat(4, minmax(0, 1fr))` with

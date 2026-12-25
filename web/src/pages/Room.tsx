@@ -7,6 +7,7 @@ import { useI18n } from '../lib/i18n';
 import { useRealtime } from '../lib/realtime';
 import { Icon, Sheet, Spinner, useToast } from '../lib/ui';
 import { giftBarsHidden, setGiftBarsHidden, useGiftBarsHidden } from '../lib/giftBars';
+import { writeSavedMusicRoom } from '../lib/savedRoom';
 import { isNative } from '../lib/native';
 import {
   RoomGiftSheet,
@@ -643,6 +644,14 @@ export default function Room() {
     };
   }, [id, room?.musicUrl, room?.musicTrackId, room?.canManage]);
 
+  // Walking out stops this stage's player at once; the saved room's bubble takes the song over.
+  useEffect(() => {
+    const audio = musicRef.current;
+    return () => {
+      audio?.pause();
+    };
+  }, []);
+
   // Coming back to the app must not leave a silent room: the phone pauses the <audio>
   // element while another app is on screen, so play the room's song again from its
   // saved second instead of staying quiet until somebody presses play.
@@ -1194,6 +1203,28 @@ export default function Room() {
     }
   };
 
+  /**
+   * The header heart: «احتفاظ» once and out — the room stays pinned and its music keeps
+   * playing in the app-wide saved-room bubble, with no leave question.
+   */
+  const saveAndLeave = async () => {
+    if (saveBusy) return;
+    setSaveBusy(true);
+    try {
+      if (!room?.saved) {
+        const state = await api<{ saved: boolean }>(`/rooms/${id}/save`, { method: 'POST' });
+        setRoom((current) => (current ? { ...current, saved: state.saved } : current));
+        window.dispatchEvent(new Event('rooms:saved'));
+      }
+      toast.push('تم حفظ الغرفة — الموسيقى تكمل معك', 'success');
+      leaveRoom(true);
+    } catch (error) {
+      toast.push((error as Error).message, 'error');
+    } finally {
+      setSaveBusy(false);
+    }
+  };
+
   const toggleLike = async () => {
     try {
       const state = await api<{ liked: boolean; likes: number }>(`/rooms/${id}/like`, { method: 'POST' });
@@ -1245,7 +1276,12 @@ export default function Room() {
     }
   };
 
-  const leaveRoom = () => {
+  /**
+   * Leaving the room. «احتفاظ» keeps the room's song playing in the app-wide saved-room
+   * bubble (`keepMusic`); a plain «خروج» leaves completely and the music stops with it.
+   */
+  const leaveRoom = (keepMusic = false) => {
+    writeSavedMusicRoom(keepMusic ? id : null);
     send('room:leave', { roomId: id });
     navigate('/rooms');
   };
@@ -1385,7 +1421,7 @@ export default function Room() {
               <button
                 type="button"
                 className={`room-back room-head-save${room.saved ? ' on' : ''}`}
-                onClick={() => void toggleSave()}
+                onClick={() => void saveAndLeave()}
                 aria-pressed={room.saved}
                 aria-label={room.saved ? 'الغرفة محفوظة' : 'حفظ الغرفة'}
                 title={room.saved ? 'الغرفة محفوظة' : 'حفظ الغرفة'}
@@ -1845,8 +1881,18 @@ export default function Room() {
       <Sheet open={leaveAsk} onClose={() => setLeaveAsk(false)} title="مغادرة الغرفة" center>
         <p className="room-mic-confirm-text">هل تريد مغادرة الغرفة أم البقاء فيها؟</p>
         <div className="room-mic-confirm-actions">
-          <button type="button" className="btn btn-primary" onClick={leaveRoom}>
-            مغادرة الغرفة
+          <button type="button" className="btn btn-primary" onClick={() => leaveRoom()}>
+            خروج
+          </button>
+          <button
+            type="button"
+            className="btn btn-ghost"
+            onClick={() => {
+              setLeaveAsk(false);
+              void saveAndLeave();
+            }}
+          >
+            احتفاظ
           </button>
           <button type="button" className="btn btn-ghost" onClick={() => setLeaveAsk(false)}>
             البقاء في الغرفة

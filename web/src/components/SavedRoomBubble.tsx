@@ -1,9 +1,11 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { api, assetUrl } from '../lib/api';
 import { useAuth } from '../lib/auth';
-import { useToast } from '../lib/ui';
+import { useRealtime } from '../lib/realtime';
+import { readSavedMusicRoom, writeSavedMusicRoom } from '../lib/savedRoom';
+import { Icon, useToast } from '../lib/ui';
 
 interface SavedRoom {
   id: string;
@@ -22,8 +24,14 @@ export function SavedRoomBubble() {
   const location = useLocation();
   const { me } = useAuth();
   const toast = useToast();
+  const { on } = useRealtime();
   const [room, setRoom] = useState<SavedRoom | null>(null);
   const [busy, setBusy] = useState(false);
+  const [music, setMusic] = useState<{ url: string | null; playing: boolean; position: number } | null>(null);
+  const [musicOn, setMusicOn] = useState(true);
+  /** The room the member left with «احتفاظ»: only its song keeps playing outside. */
+  const [keepMusic, setKeepMusic] = useState<string | null>(() => readSavedMusicRoom());
+  const audioRef = useRef<HTMLAudioElement | null>(null);
 
   const load = useCallback(async () => {
     if (!me) {
@@ -49,7 +57,71 @@ export function SavedRoomBubble() {
     return () => window.removeEventListener('rooms:saved', reload);
   }, [load]);
 
-  if (!room || location.pathname === `/rooms/${room.id}`) return null;
+  const inside = Boolean(room && location.pathname === `/rooms/${room.id}`);
+
+  // «الموسيقى تكمل معك»: while the saved room is off screen its song keeps playing here, so
+  // leaving the room after «احتفاظ» never cuts the music.
+  useEffect(() => {
+    const roomId = room?.id;
+    if (!roomId || inside) return;
+    let alive = true;
+    api<{ state: { url: string | null; playing: boolean; position: number } }>(`/rooms/${roomId}/music`, {
+      fresh: true,
+    })
+      .then((response) => {
+        if (alive) setMusic(response.state);
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [room?.id, inside]);
+
+  // The room broadcasts its music inside the room event, so a song change follows at once.
+  useEffect(() => {
+    const roomId = room?.id;
+    if (!roomId) return;
+    return on('room', (data) => {
+      if (data.roomId !== roomId) return;
+      const next = (data as { music?: { url?: string | null; playing?: boolean; position?: number } }).music;
+      if (!next) return;
+      setMusic({
+        url: next.url ?? null,
+        playing: next.playing !== false,
+        position: Math.max(0, Number(next.position) || 0),
+      });
+    });
+  }, [on, room?.id]);
+
+  // Leaving the stage is what decides it: «احتفاظ» keeps the song, «خروج» stops it.
+  useEffect(() => {
+    if (inside) return;
+    setKeepMusic(readSavedMusicRoom());
+  }, [inside]);
+
+  const playing = Boolean(
+    !inside && musicOn && room?.id && keepMusic === room.id && music?.url && music.playing
+  );
+
+  useEffect(() => {
+    const audio = audioRef.current;
+    if (!audio || !playing) return;
+    const start = Math.max(0, Number(music?.position) || 0);
+    const seek = () => {
+      if (start > 1 && Math.abs(audio.currentTime - start) > 2) {
+        try {
+          audio.currentTime = start;
+        } catch {
+          /* the file is not seekable yet */
+        }
+      }
+    };
+    if (audio.readyState >= 1) seek();
+    else audio.addEventListener('loadedmetadata', seek, { once: true });
+    void audio.play().catch(() => undefined);
+  }, [playing, music?.url, music?.position]);
+
+  if (!room || inside) return null;
 
   const picture = room.avatarUrl ?? room.coverUrl;
 
@@ -59,6 +131,8 @@ export function SavedRoomBubble() {
     try {
       await api(`/rooms/${room.id}/save`, { method: 'POST' });
       setRoom(null);
+      writeSavedMusicRoom(null);
+      setKeepMusic(null);
       toast.push('تم إزالة الغرفة المحفوظة', 'info');
     } catch (error) {
       toast.push((error as Error).message, 'error');
@@ -71,6 +145,17 @@ export function SavedRoomBubble() {
   // animation, which would otherwise pin a fixed bubble to the shell's bottom.
   return createPortal(
     <div className="saved-room-bubble">
+      {playing ? <audio ref={audioRef} src={assetUrl(music?.url)} loop preload="auto" playsInline /> : null}
+      {music?.url ? (
+        <button
+          type="button"
+          className="saved-room-bubble-music"
+          onClick={() => setMusicOn((value) => !value)}
+          aria-label={musicOn ? 'إيقاف موسيقى الغرفة' : 'تشغيل موسيقى الغرفة'}
+        >
+          <Icon name={musicOn ? 'volume' : 'volumeOff'} size={13} />
+        </button>
+      ) : null}
       <button
         type="button"
         className="saved-room-bubble-main"

@@ -13891,6 +13891,24 @@ button.ad-hit {
   cursor: pointer;
 }
 
+/* «الموسيقى تكمل معك»: mutes the saved room's song while the member is outside it. */
+.saved-room-bubble-music {
+  pointer-events: auto;
+  position: absolute;
+  inset-block-start: -4px;
+  inset-inline-end: -4px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--gold) 60%, transparent);
+  background: rgba(4, 8, 12, 0.95);
+  color: #b8dcfb;
+  cursor: pointer;
+}
+
 .saved-room-bubble-name {
   max-width: 64px;
   overflow: hidden;
