@@ -9,9 +9,9 @@
   min-height: 220px;
   overflow: hidden;
   background:
-    radial-gradient(120% 70% at 50% 0%, rgba(255, 205, 90, 0.3), transparent 62%),
-    radial-gradient(90% 60% at 50% 100%, rgba(140, 16, 32, 0.45), transparent 72%),
-    linear-gradient(180deg, #0a0410 0%, #170b17 46%, #07030a 100%);
+    radial-gradient(120% 70% at 50% 0%, rgba(98, 182, 247, 0.3), transparent 62%),
+    radial-gradient(90% 60% at 50% 100%, rgba(16, 84, 140, 0.45), transparent 72%),
+    linear-gradient(180deg, #050a10 0%, #0b1117 46%, #03060a 100%);
 }
 
 /* Inside the full-screen entry overlay the scene fills the viewport. */
@@ -88,10 +88,10 @@
   padding: 8px 22px 10px;
   border-radius: 999px;
   border: 1.5px solid color-mix(in srgb, var(--gold) 78%, transparent);
-  background: radial-gradient(120% 130% at 50% 0%, rgba(255, 224, 130, 0.24), rgba(10, 4, 12, 0.74) 72%);
+  background: radial-gradient(120% 130% at 50% 0%, rgba(136, 200, 249, 0.24), rgba(4, 8, 12, 0.74) 72%);
   box-shadow:
-    0 12px 40px rgba(255, 170, 40, 0.32),
-    inset 0 0 22px rgba(255, 190, 60, 0.22);
+    0 12px 40px rgba(51, 159, 244, 0.32),
+    inset 0 0 22px rgba(70, 169, 245, 0.22);
   animation: vipPlateIn 1s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
@@ -113,9 +113,9 @@
   color: var(--gold-soft);
   text-shadow:
     0 1px 0 var(--gold-deep),
-    0 2px 0 #8a5a06,
+    0 2px 0 #075089,
     0 6px 18px rgba(0, 0, 0, 0.85),
-    0 0 22px rgba(255, 150, 40, 0.7);
+    0 0 22px rgba(51, 159, 244, 0.7);
 }
 
 .vip-entry-stars {
@@ -124,7 +124,7 @@
   font-size: 15px;
   line-height: 1;
   color: var(--gold);
-  text-shadow: 0 0 10px rgba(255, 180, 40, 0.85);
+  text-shadow: 0 0 10px rgba(51, 160, 244, 0.85);
 }
 
 .vip-entry-stars i {
@@ -245,7 +245,7 @@
   overflow: hidden;
   background:
     radial-gradient(120% 70% at 50% 0%, color-mix(in srgb, var(--surface) 6%, transparent), transparent 60%),
-    linear-gradient(180deg, #0a0410 0%, #150a1e 46%, #06030a 100%);
+    linear-gradient(180deg, #050a10 0%, #0a131e 46%, #03060a 100%);
 }
 
 .royal-entry::before {
@@ -324,7 +324,7 @@
   padding: 8px 20px 10px;
   border-radius: 20px;
   border: 1.5px solid var(--entry-tint, var(--gold));
-  background: linear-gradient(180deg, rgba(12, 6, 18, 0.86), rgba(6, 3, 10, 0.94));
+  background: linear-gradient(180deg, rgba(6, 12, 18, 0.86), rgba(3, 6, 10, 0.94));
   box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
   animation: vipPlateIn 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) 0.35s both;
   text-align: center;

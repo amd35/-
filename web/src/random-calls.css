@@ -17,7 +17,7 @@
   padding: 16px 18px;
   border-radius: var(--radius);
   border: 1px solid color-mix(in srgb, var(--surface) 12%, transparent);
-  background: var(--grad-soft), rgba(20, 11, 34, 0.9);
+  background: var(--grad-soft), rgba(11, 22, 34, 0.9);
   color: var(--text);
   text-align: right;
   overflow: hidden;
@@ -71,7 +71,7 @@
   padding: 22px 20px;
   border-radius: var(--radius);
   border: 1px solid color-mix(in srgb, var(--surface) 10%, transparent);
-  background: linear-gradient(160deg, color-mix(in srgb, var(--violet) 28%, transparent), color-mix(in srgb, var(--pink) 16%, transparent) 60%, rgba(10, 6, 16, 0.9));
+  background: linear-gradient(160deg, color-mix(in srgb, var(--violet) 28%, transparent), color-mix(in srgb, var(--pink) 16%, transparent) 60%, rgba(6, 11, 16, 0.9));
 }
 
 .rc-hero h2 {
@@ -111,7 +111,7 @@
   background: rgba(0, 0, 0, 0.28);
   border: 1px solid color-mix(in srgb, var(--surface) 10%, transparent);
   font-size: 11px;
-  color: #eadcff;
+  color: #e3f2f8;
 }
 
 /* Kind picker */
@@ -295,7 +295,7 @@
   padding: 30px 20px;
   border-radius: var(--radius);
   border: 1px solid color-mix(in srgb, var(--surface) 10%, transparent);
-  background: radial-gradient(circle at 50% 0%, color-mix(in srgb, var(--violet) 28%, transparent), rgba(10, 6, 16, 0.6) 65%);
+  background: radial-gradient(circle at 50% 0%, color-mix(in srgb, var(--violet) 28%, transparent), rgba(6, 11, 16, 0.6) 65%);
   text-align: center;
 }
 
@@ -360,7 +360,7 @@
   border-radius: 999px;
   border: 1px solid color-mix(in srgb, var(--surface) 18%, transparent);
   background: rgba(0, 0, 0, 0.35);
-  color: #f3e8ff;
+  color: #edf6fa;
   font-size: 11px;
   cursor: pointer;
 }

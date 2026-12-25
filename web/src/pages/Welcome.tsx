@@ -19,9 +19,9 @@ function HeartPhoneMark() {
     <svg viewBox="0 0 64 64" className="heart-mark" aria-hidden="true">
       <defs>
         <linearGradient id="heart-mark-fill" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#ff5fa2" />
-          <stop offset="55%" stopColor="#b045ff" />
-          <stop offset="100%" stopColor="#6d5cff" />
+          <stop offset="0%" stopColor="#9adcff" />
+          <stop offset="55%" stopColor="#3fa9e8" />
+          <stop offset="100%" stopColor="#2a7fc4" />
         </linearGradient>
       </defs>
       <path
@@ -41,21 +41,21 @@ function CoupleArt() {
     <svg viewBox="0 0 240 150" className="couple-art" aria-hidden="true">
       <defs>
         <radialGradient id="couple-glow" cx="50%" cy="52%" r="52%">
-          <stop offset="0%" stopColor="#ff5fa2" stopOpacity="0.9" />
-          <stop offset="55%" stopColor="#a855f7" stopOpacity="0.4" />
-          <stop offset="100%" stopColor="#a855f7" stopOpacity="0" />
+          <stop offset="0%" stopColor="#9adcff" stopOpacity="0.9" />
+          <stop offset="55%" stopColor="#4fb0e8" stopOpacity="0.4" />
+          <stop offset="100%" stopColor="#4fb0e8" stopOpacity="0" />
         </radialGradient>
         <linearGradient id="couple-body" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#5b3a80" />
-          <stop offset="100%" stopColor="#1b1029" />
+          <stop offset="0%" stopColor="#26485f" />
+          <stop offset="100%" stopColor="#0a1822" />
         </linearGradient>
         <linearGradient id="couple-heart" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#ff8ac2" />
-          <stop offset="100%" stopColor="#ff2f7d" />
+          <stop offset="0%" stopColor="#c9ecff" />
+          <stop offset="100%" stopColor="#38a9e8" />
         </linearGradient>
       </defs>
       <circle cx="120" cy="80" r="72" fill="url(#couple-glow)" />
-      <g fill="url(#couple-body)" stroke="rgba(180,140,255,0.22)" strokeWidth="1">
+      <g fill="url(#couple-body)" stroke="rgba(150,205,255,0.22)" strokeWidth="1">
         <path d="M40 146c0-28 17-48 38-48s38 20 38 48Z" />
         <circle cx="78" cy="66" r="18" />
         <path d="M124 146c0-28 17-48 38-48s38 20 38 48Z" />

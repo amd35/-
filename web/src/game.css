@@ -21,15 +21,15 @@
   overflow: hidden;
   border: 1px solid color-mix(in srgb, var(--gold) 45%, transparent);
   background:
-    radial-gradient(120% 90% at 50% -10%, rgba(255, 199, 92, 0.22), transparent 60%),
-    radial-gradient(90% 70% at 50% 110%, rgba(200, 40, 40, 0.18), transparent 65%),
-    linear-gradient(180deg, #120b04, #060303);
-  box-shadow: 0 0 30px rgba(255, 178, 44, 0.16), inset 0 0 40px rgba(0, 0, 0, 0.6);
+    radial-gradient(120% 90% at 50% -10%, rgba(100, 183, 247, 0.22), transparent 60%),
+    radial-gradient(90% 70% at 50% 110%, rgba(40, 125, 200, 0.18), transparent 65%),
+    linear-gradient(180deg, #050b11, #030406);
+  box-shadow: 0 0 30px rgba(55, 162, 244, 0.16), inset 0 0 40px rgba(0, 0, 0, 0.6);
 }
 
 .game-hero-crown {
   font-size: 30px;
-  filter: drop-shadow(0 0 12px rgba(255, 214, 90, 0.8));
+  filter: drop-shadow(0 0 12px rgba(98, 183, 247, 0.8));
   animation: gameCrownFloat 4s ease-in-out infinite;
 }
 
@@ -42,13 +42,13 @@
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  text-shadow: 0 6px 24px rgba(255, 178, 44, 0.35);
+  text-shadow: 0 6px 24px rgba(55, 162, 244, 0.35);
 }
 
 .game-hero-sub {
   margin: 0;
   font-size: 11.5px;
-  color: rgba(255, 236, 196, 0.75);
+  color: rgba(199, 229, 252, 0.75);
   text-align: center;
 }
 
@@ -64,7 +64,7 @@
   inset: 8px 14px;
   border-radius: 50%;
   border: 1px solid color-mix(in srgb, var(--gold) 40%, transparent);
-  box-shadow: 0 0 26px rgba(255, 178, 44, 0.25), inset 0 0 26px rgba(255, 178, 44, 0.18);
+  box-shadow: 0 0 26px rgba(55, 162, 244, 0.25), inset 0 0 26px rgba(55, 162, 244, 0.18);
 }
 
 .game-hero-stone {
@@ -87,7 +87,7 @@
   width: 52px;
   height: 52px;
   background: radial-gradient(circle at 34% 28%, var(--gold-pale), var(--gold) 50%, var(--gold-deep));
-  box-shadow: 0 0 22px rgba(255, 199, 92, 0.65), 0 8px 16px rgba(0, 0, 0, 0.6);
+  box-shadow: 0 0 22px rgba(100, 183, 247, 0.65), 0 8px 16px rgba(0, 0, 0, 0.6);
 }
 
 .game-hero-stone.s1 {
@@ -129,7 +129,7 @@
   padding: 10px 12px;
   border-radius: 18px;
   border: 1px solid color-mix(in srgb, var(--gold) 28%, transparent);
-  background: linear-gradient(160deg, rgba(30, 18, 6, 0.9), rgba(8, 4, 4, 0.94));
+  background: linear-gradient(160deg, rgba(8, 17, 28, 0.9), rgba(4, 6, 8, 0.94));
 }
 
 .game-player-copy {
@@ -147,7 +147,7 @@
 
 .game-player-level {
   font-size: 10.5px;
-  color: rgba(255, 236, 196, 0.65);
+  color: rgba(199, 229, 252, 0.65);
 }
 
 .game-gold {
@@ -157,7 +157,7 @@
   padding: 6px 10px;
   border-radius: 999px;
   border: 1px solid color-mix(in srgb, var(--gold) 50%, transparent);
-  background: rgba(255, 190, 50, 0.12);
+  background: rgba(60, 165, 245, 0.12);
   font-weight: 900;
   color: var(--gold);
   font-size: 13px;
@@ -170,7 +170,7 @@
   justify-content: center;
   gap: 7px;
   font-size: 11.5px;
-  color: rgba(255, 236, 196, 0.8);
+  color: rgba(199, 229, 252, 0.8);
 }
 
 .game-online-dot {
@@ -188,7 +188,7 @@
   padding: 14px;
   border-radius: 20px;
   border: 1px solid color-mix(in srgb, var(--gold) 22%, transparent);
-  background: linear-gradient(170deg, rgba(24, 14, 6, 0.9), rgba(7, 4, 4, 0.94));
+  background: linear-gradient(170deg, rgba(7, 14, 23, 0.9), rgba(4, 5, 7, 0.94));
   box-shadow: inset 0 0 24px rgba(0, 0, 0, 0.5);
 }
 
@@ -204,7 +204,7 @@
   align-items: center;
   justify-content: space-between;
   font-size: 12px;
-  color: rgba(255, 236, 196, 0.8);
+  color: rgba(199, 229, 252, 0.8);
 }
 
 .game-fee {
@@ -218,7 +218,7 @@
   height: 30px;
   border-radius: 50%;
   border: 1px solid color-mix(in srgb, var(--gold) 45%, transparent);
-  background: rgba(255, 190, 50, 0.12);
+  background: rgba(60, 165, 245, 0.12);
   color: var(--gold);
   font-size: 18px;
   font-weight: 900;
@@ -243,7 +243,7 @@
   align-items: center;
   justify-content: space-between;
   font-size: 11.5px;
-  color: rgba(255, 236, 196, 0.75);
+  color: rgba(199, 229, 252, 0.75);
 }
 
 .game-entry-meta b {
@@ -268,10 +268,10 @@
   border-radius: 999px;
   font-size: 17px;
   font-weight: 900;
-  color: #241502;
+  color: #09121d;
   cursor: pointer;
-  background: linear-gradient(180deg, var(--gold-soft), #ffcf4a 45%, #d99a1f);
-  box-shadow: 0 8px 26px rgba(255, 178, 44, 0.45), inset 0 1px 0 color-mix(in srgb, var(--surface) 70%, transparent);
+  background: linear-gradient(180deg, var(--gold-soft), #53b0f6 45%, #1f88d9);
+  box-shadow: 0 8px 26px rgba(55, 162, 244, 0.45), inset 0 1px 0 color-mix(in srgb, var(--surface) 70%, transparent);
   overflow: hidden;
 }
 
@@ -303,7 +303,7 @@
   padding: 9px 6px;
   border-radius: 12px;
   border: 1px solid color-mix(in srgb, var(--gold) 30%, transparent);
-  background: rgba(255, 190, 50, 0.07);
+  background: rgba(60, 165, 245, 0.07);
   color: var(--gold-soft);
   font-size: 10.5px;
   font-weight: 700;
@@ -326,7 +326,7 @@
   padding: 10px 16px;
   border-radius: 14px;
   border: 1px dashed color-mix(in srgb, var(--gold) 55%, transparent);
-  background: rgba(255, 190, 50, 0.08);
+  background: rgba(60, 165, 245, 0.08);
   color: var(--gold);
   cursor: pointer;
 }
@@ -409,15 +409,15 @@
 }
 
 .game-history-badge.lost {
-  color: #ff9d9d;
-  background: rgba(255, 70, 70, 0.12);
-  border: 1px solid rgba(255, 70, 70, 0.35);
+  color: #a2d1fa;
+  background: rgba(79, 168, 246, 0.12);
+  border: 1px solid rgba(79, 168, 246, 0.35);
 }
 
 .game-history-gold {
   font-size: 11.5px;
   font-weight: 900;
-  color: #ff9d9d;
+  color: #a2d1fa;
   font-variant-numeric: tabular-nums;
 }
 
@@ -452,7 +452,7 @@
   margin: 0;
   text-align: center;
   font-size: 13px;
-  color: #ff9d9d;
+  color: #a2d1fa;
 }
 
 .game-join {
@@ -470,9 +470,9 @@
   border-radius: 18px;
   border: 1px solid color-mix(in srgb, var(--gold) 45%, transparent);
   background:
-    radial-gradient(120% 160% at 0% 50%, rgba(255, 178, 44, 0.22), transparent 60%),
-    linear-gradient(160deg, rgba(34, 20, 4, 0.94), rgba(8, 3, 5, 0.96));
-  box-shadow: 0 0 18px rgba(255, 178, 44, 0.2);
+    radial-gradient(120% 160% at 0% 50%, rgba(55, 162, 244, 0.22), transparent 60%),
+    linear-gradient(160deg, rgba(9, 18, 29, 0.94), rgba(3, 5, 8, 0.96));
+  box-shadow: 0 0 18px rgba(55, 162, 244, 0.2);
   color: #fff;
   text-align: start;
   cursor: pointer;
@@ -485,9 +485,9 @@
   height: 44px;
   border-radius: 14px;
   font-size: 24px;
-  background: radial-gradient(circle at 40% 30%, rgba(255, 214, 90, 0.35), rgba(20, 10, 3, 0.9));
+  background: radial-gradient(circle at 40% 30%, rgba(98, 183, 247, 0.35), rgba(5, 11, 18, 0.9));
   border: 1px solid color-mix(in srgb, var(--gold) 40%, transparent);
-  filter: drop-shadow(0 0 8px rgba(255, 199, 92, 0.5));
+  filter: drop-shadow(0 0 8px rgba(100, 183, 247, 0.5));
 }
 
 /* ---------------------------------------------------------- match screen */
@@ -503,10 +503,10 @@
   overflow: hidden;
   color: #fff;
   background:
-    radial-gradient(120% 70% at 50% -20%, rgba(255, 178, 44, 0.18), transparent 60%),
-    radial-gradient(90% 60% at 50% 120%, rgba(150, 25, 45, 0.22), transparent 70%),
+    radial-gradient(120% 70% at 50% -20%, rgba(55, 162, 244, 0.18), transparent 60%),
+    radial-gradient(90% 60% at 50% 120%, rgba(25, 94, 150, 0.22), transparent 70%),
     repeating-linear-gradient(90deg, color-mix(in srgb, var(--surface) 1.5%, transparent) 0 2px, transparent 2px 7px),
-    linear-gradient(180deg, #0b0509, #050204 55%, #080309);
+    linear-gradient(180deg, #05080b, #020305 55%, #030609);
 }
 
 .gm-top {
@@ -549,7 +549,7 @@
 
 .gm-player.live {
   border-color: color-mix(in srgb, var(--gold) 60%, transparent);
-  box-shadow: 0 0 16px rgba(255, 178, 44, 0.28);
+  box-shadow: 0 0 16px rgba(55, 162, 244, 0.28);
 }
 
 .gm-avatar {
@@ -611,12 +611,12 @@
 .gm-turn {
   font-size: 9px;
   font-weight: 800;
-  color: rgba(255, 236, 196, 0.65);
+  color: rgba(199, 229, 252, 0.65);
 }
 
 .gm-turn.mine {
   color: var(--gold);
-  text-shadow: 0 0 10px rgba(255, 199, 92, 0.8);
+  text-shadow: 0 0 10px rgba(100, 183, 247, 0.8);
 }
 
 .game-board-wrap {
@@ -634,17 +634,17 @@
   box-shadow:
     0 24px 48px rgba(0, 0, 0, 0.75),
     0 0 0 1px color-mix(in srgb, var(--gold) 30%, transparent),
-    0 0 34px rgba(255, 178, 44, 0.18);
+    0 0 34px rgba(55, 162, 244, 0.18);
   transition: box-shadow 0.35s ease;
 }
 
 .game-board.is-live {
-  box-shadow: 0 20px 44px rgba(0, 0, 0, 0.7), 0 0 26px rgba(255, 199, 92, 0.35);
+  box-shadow: 0 20px 44px rgba(0, 0, 0, 0.7), 0 0 26px rgba(100, 183, 247, 0.35);
 }
 
 .gm-hint {
   font-size: 10.5px;
-  color: rgba(255, 236, 196, 0.6);
+  color: rgba(199, 229, 252, 0.6);
   text-align: center;
   padding: 0 12px;
 }
@@ -672,8 +672,8 @@
   padding: 8px 6px;
   border-radius: 14px;
   border: 1px solid color-mix(in srgb, var(--gold) 22%, transparent);
-  background: rgba(255, 190, 50, 0.06);
-  color: rgba(255, 236, 196, 0.8);
+  background: rgba(60, 165, 245, 0.06);
+  color: rgba(199, 229, 252, 0.8);
   font-size: 9px;
   font-weight: 700;
   cursor: pointer;
@@ -690,9 +690,9 @@
 }
 
 .gm-ctrl.danger {
-  border-color: rgba(255, 70, 70, 0.4);
-  color: #ffb3b3;
-  background: rgba(255, 70, 70, 0.1);
+  border-color: rgba(79, 168, 246, 0.4);
+  color: #b7dbfb;
+  background: rgba(79, 168, 246, 0.1);
 }
 
 .gm-ctrl-icon {
@@ -711,7 +711,7 @@
   height: 15px;
   padding: 0 3px;
   border-radius: 999px;
-  background: #ff3d6a;
+  background: #47a8f5;
   color: #fff;
   font-size: 8.5px;
   font-weight: 800;
@@ -728,7 +728,7 @@
   padding: 18px;
   border-radius: 20px;
   border: 1px solid color-mix(in srgb, var(--gold) 28%, transparent);
-  background: rgba(10, 6, 4, 0.8);
+  background: rgba(4, 7, 10, 0.8);
 }
 
 .gm-fee {
@@ -736,7 +736,7 @@
   align-items: center;
   gap: 5px;
   font-size: 9.5px;
-  color: rgba(255, 236, 196, 0.5);
+  color: rgba(199, 229, 252, 0.5);
 }
 
 /* --------------------------------------------------------------- chat */
@@ -787,7 +787,7 @@
 
 .game-chat-row.mine .game-chat-bubble {
   border-radius: 14px 14px 4px 14px;
-  background: linear-gradient(160deg, rgba(255, 190, 50, 0.22), rgba(255, 120, 20, 0.12));
+  background: linear-gradient(160deg, rgba(60, 165, 245, 0.22), rgba(32, 149, 243, 0.12));
   border-color: color-mix(in srgb, var(--gold) 35%, transparent);
 }
 
@@ -825,7 +825,7 @@
   height: 36px;
   border-radius: 12px;
   border: 1px solid color-mix(in srgb, var(--gold) 22%, transparent);
-  background: rgba(255, 190, 50, 0.06);
+  background: rgba(60, 165, 245, 0.06);
   font-size: 19px;
   line-height: 1;
   cursor: pointer;
@@ -859,9 +859,9 @@
   gap: 5px;
   padding: 7px;
   border-radius: 10px;
-  border: 1px solid rgba(255, 70, 70, 0.3);
-  background: rgba(255, 70, 70, 0.08);
-  color: #ffb3b3;
+  border: 1px solid rgba(79, 168, 246, 0.3);
+  background: rgba(79, 168, 246, 0.08);
+  color: #b7dbfb;
   font-size: 10.5px;
   cursor: pointer;
 }
@@ -875,8 +875,8 @@
   place-items: center;
   padding: 18px;
   background:
-    radial-gradient(60% 50% at 50% 30%, rgba(255, 178, 44, 0.2), transparent 70%),
-    rgba(3, 2, 2, 0.82);
+    radial-gradient(60% 50% at 50% 30%, rgba(55, 162, 244, 0.2), transparent 70%),
+    rgba(2, 2, 3, 0.82);
   backdrop-filter: blur(8px);
   animation: gameFade 0.3s ease;
 }
@@ -891,14 +891,14 @@
   border-radius: 26px;
   border: 1px solid color-mix(in srgb, var(--gold) 55%, transparent);
   background:
-    radial-gradient(120% 90% at 50% 0%, rgba(255, 199, 92, 0.22), transparent 60%),
-    linear-gradient(180deg, #170e05, #070304);
-  box-shadow: 0 0 44px rgba(255, 178, 44, 0.28);
+    radial-gradient(120% 90% at 50% 0%, rgba(100, 183, 247, 0.22), transparent 60%),
+    linear-gradient(180deg, #060d16, #030507);
+  box-shadow: 0 0 44px rgba(55, 162, 244, 0.28);
 }
 
 .game-winner-crown {
   font-size: 34px;
-  filter: drop-shadow(0 0 14px rgba(255, 214, 90, 0.85));
+  filter: drop-shadow(0 0 14px rgba(98, 183, 247, 0.85));
 }
 
 .game-winner-title {
@@ -922,7 +922,7 @@
   inset: -14px;
   border-radius: 50%;
   border: 2px solid color-mix(in srgb, var(--gold) 45%, transparent);
-  box-shadow: 0 0 26px rgba(255, 178, 44, 0.5), inset 0 0 22px rgba(255, 178, 44, 0.25);
+  box-shadow: 0 0 26px rgba(55, 162, 244, 0.5), inset 0 0 22px rgba(55, 162, 244, 0.25);
   animation: gameWreath 5s linear infinite;
 }
 
@@ -940,7 +940,7 @@
   display: flex;
   gap: 16px;
   font-size: 11px;
-  color: rgba(255, 236, 196, 0.7);
+  color: rgba(199, 229, 252, 0.7);
 }
 
 .game-winner-scores b {
@@ -962,7 +962,7 @@
 
 .game-winner-prize.won {
   border-color: color-mix(in srgb, var(--gold) 55%, transparent);
-  background: rgba(255, 190, 50, 0.14);
+  background: rgba(60, 165, 245, 0.14);
   color: var(--gold);
 }
 
@@ -1051,7 +1051,7 @@
   padding: 10px 6px;
   border-radius: 16px;
   border: 1px solid color-mix(in srgb, var(--gold) 22%, transparent);
-  background: linear-gradient(180deg, rgba(28, 19, 8, 0.92), rgba(10, 7, 3, 0.92));
+  background: linear-gradient(180deg, rgba(8, 17, 28, 0.92), rgba(3, 6, 10, 0.92));
   text-align: center;
 }
 
@@ -1062,7 +1062,7 @@
 
 .games-stat span {
   font-size: 10px;
-  color: rgba(255, 236, 196, 0.6);
+  color: rgba(199, 229, 252, 0.6);
 }
 
 .games-tile {
@@ -1075,8 +1075,8 @@
   border-radius: 22px;
   border: 1px solid color-mix(in srgb, var(--gold) 35%, transparent);
   background:
-    radial-gradient(120% 100% at 0% 0%, rgba(255, 199, 92, 0.16), transparent 60%),
-    linear-gradient(180deg, #14100a, #070504);
+    radial-gradient(120% 100% at 0% 0%, rgba(100, 183, 247, 0.16), transparent 60%),
+    linear-gradient(180deg, #0a0f14, #040507);
   color: #fff;
   text-align: start;
   font: inherit;
@@ -1095,7 +1095,7 @@
   height: 74px;
   border-radius: 20px;
   border: 1px solid color-mix(in srgb, var(--gold) 30%, transparent);
-  background: radial-gradient(circle at 50% 30%, rgba(255, 199, 92, 0.22), rgba(0, 0, 0, 0.65));
+  background: radial-gradient(circle at 50% 30%, rgba(100, 183, 247, 0.22), rgba(0, 0, 0, 0.65));
   overflow: hidden;
 }
 
@@ -1124,7 +1124,7 @@
   height: 22px;
   inset-block-start: 14px;
   inset-inline-end: 10px;
-  background: radial-gradient(circle at 34% 28%, var(--gold-pale), var(--gold) 55%, #9a6a10);
+  background: radial-gradient(circle at 34% 28%, var(--gold-pale), var(--gold) 55%, #105e9a);
 }
 
 .games-tile-body {
@@ -1154,7 +1154,7 @@
 
 .games-tile-sub {
   font-size: 11px;
-  color: rgba(255, 236, 196, 0.7);
+  color: rgba(199, 229, 252, 0.7);
 }
 
 .games-tile-meta {
@@ -1163,7 +1163,7 @@
   gap: 2px 12px;
   margin-top: 2px;
   font-size: 10.5px;
-  color: rgba(255, 236, 196, 0.65);
+  color: rgba(199, 229, 252, 0.65);
 }
 
 .games-tile-meta b {
@@ -1180,7 +1180,7 @@
   border-radius: 14px;
   font-size: 12.5px;
   font-weight: 800;
-  color: #2a1700;
-  background: linear-gradient(180deg, var(--gold), #ffb524);
-  box-shadow: 0 10px 22px -14px rgba(255, 178, 44, 0.9);
+  color: #091421;
+  background: linear-gradient(180deg, var(--gold), #2f9ef4);
+  box-shadow: 0 10px 22px -14px rgba(55, 162, 244, 0.9);
 }

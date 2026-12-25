@@ -104,8 +104,8 @@
 }
 
 .ms-now.on {
-  border-color: rgba(255, 208, 82, 0.55);
-  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--surface) 20%, transparent), 0 0 18px rgba(255, 190, 60, 0.28);
+  border-color: rgba(91, 179, 246, 0.55);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--surface) 20%, transparent), 0 0 18px rgba(70, 169, 245, 0.28);
 }
 
 .ms-now-icon {
@@ -272,7 +272,7 @@
 
 .ms-song.on {
   border-color: var(--gold);
-  background: linear-gradient(180deg, #fbffe9 0%, #e9f7cf 100%);
+  background: linear-gradient(180deg, #edf5fb 0%, #e9f7cf 100%);
   box-shadow: 0 8px 18px rgba(0, 0, 0, 0.28), 0 0 0 2px color-mix(in srgb, var(--gold) 55%, transparent);
 }
 
@@ -302,9 +302,9 @@
 }
 
 .ms-check.on {
-  border-color: #e0a300;
-  background: linear-gradient(180deg, var(--gold), #ffc41f);
-  box-shadow: 0 2px 0 #b07800, inset 0 1px 0 color-mix(in srgb, var(--surface) 80%, transparent);
+  border-color: #0b7ed5;
+  background: linear-gradient(180deg, var(--gold), #2a9df4);
+  box-shadow: 0 2px 0 #0962a7, inset 0 1px 0 color-mix(in srgb, var(--surface) 80%, transparent);
 }
 
 /* ── gold buttons ─────────────────────────────────────── */
@@ -320,15 +320,15 @@
   font-size: 14.5px;
   font-weight: 900;
   color: var(--gold-ink);
-  background: linear-gradient(180deg, var(--gold) 0%, #ffcb2e 45%, #f0a800 100%);
-  box-shadow: 0 4px 0 #b07800, 0 10px 20px rgba(0, 0, 0, 0.32), inset 0 1px 0 color-mix(in srgb, var(--surface) 80%, transparent);
+  background: linear-gradient(180deg, var(--gold) 0%, #38a3f5 45%, #0c86e4 100%);
+  box-shadow: 0 4px 0 #0962a7, 0 10px 20px rgba(0, 0, 0, 0.32), inset 0 1px 0 color-mix(in srgb, var(--surface) 80%, transparent);
   cursor: pointer;
   transition: transform 0.12s ease, box-shadow 0.12s ease;
 }
 
 .ms-gold:active {
   transform: translateY(2px);
-  box-shadow: 0 2px 0 #b07800, 0 6px 12px rgba(0, 0, 0, 0.3), inset 0 1px 0 color-mix(in srgb, var(--surface) 70%, transparent);
+  box-shadow: 0 2px 0 #0962a7, 0 6px 12px rgba(0, 0, 0, 0.3), inset 0 1px 0 color-mix(in srgb, var(--surface) 70%, transparent);
 }
 
 .ms-gold:disabled {
@@ -529,14 +529,14 @@
 
 .ms-play {
   color: var(--gold-ink);
-  background: linear-gradient(180deg, var(--gold), #ffc41f);
-  box-shadow: 0 2px 0 #b07800, inset 0 1px 0 color-mix(in srgb, var(--surface) 80%, transparent);
+  background: linear-gradient(180deg, var(--gold), #2a9df4);
+  box-shadow: 0 2px 0 #0962a7, inset 0 1px 0 color-mix(in srgb, var(--surface) 80%, transparent);
 }
 
 .ms-remove {
-  color: #8a2b1c;
+  color: #1c578a;
   background: color-mix(in srgb, var(--surface) 75%, transparent);
-  box-shadow: inset 0 0 0 1px rgba(138, 43, 28, 0.25);
+  box-shadow: inset 0 0 0 1px rgba(28, 87, 138, 0.25);
 }
 
 .ms-lock {
@@ -613,9 +613,9 @@
   margin: 0;
   padding: 9px 12px;
   border-radius: 12px;
-  background: rgba(255, 90, 70, 0.16);
-  border: 1px solid rgba(255, 120, 90, 0.45);
-  color: #ffd0c6;
+  background: rgba(79, 169, 246, 0.16);
+  border: 1px solid rgba(98, 179, 247, 0.45);
+  color: #c9e5fc;
   font-size: 11.5px;
   font-weight: 800;
   text-align: center;

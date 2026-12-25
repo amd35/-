@@ -802,6 +802,23 @@
 - Verified in the preview at 400px: saving `--gold = #22d3ee` from the panel recoloured the seat ring, borders
   and glows of the live room and `/api/theme` served the new value; «الألوان الافتراضية» restored `#ffd75e` in
   the DOM and the API; the board renders 25 swatches in three groups with no console errors.
+- **The shipped palette is snow / ice blue.** `THEME_TOKENS` defaults and the `:root` fallbacks map the warm
+  brand families (pink, magenta, violet, gold) to hues 196–215° and the dark backgrounds to navy
+  (`--bg #060b10`, `--bg-2 #0b1622`, `--bg-3 #121c28`); every hardcoded warm colour in `web/src/*.css` was
+  repainted with the same rule, so a screen that still hardcodes a brand hex follows the snow theme too.
+  `ludo.css`/`ludo-fx.css`/`ludo-gold.css` and the danger reds (`--red`, `#ef4444`, `#b91c1c`…) keep their own
+  colours on purpose (board colours and error meaning). A stored `app_settings.app_theme` row still wins over
+  these defaults — delete it (or press «الألوان الافتراضية») to fall back to the snow palette.
+- An admin-uploaded `app_main` background image (`BackgroundsProvider` → `--app-bg-image`) is content, not
+  theme: a purple/gold artwork keeps the app looking purple until it is replaced from the panel.
+
+## «تساقط الثلج» (snow on tap)
+- `web/src/lib/snow.tsx` (+ `web/src/snow.css`, imported by `main.tsx`) mounts `<SnowFall />` app-wide from
+  `App.tsx`. Every `pointerdown` spawns 12 flakes at the finger that drift, rotate and fade in ~1 s; the layer is
+  `pointer-events: none`, keeps at most 140 live flakes and removes each node when its animation ends, so no tap
+  is ever blocked. It respects `prefers-reduced-motion`.
+- Each member switches it in «الإعدادات» → «تساقط الثلج ❄️» (`useSnowSetting()`); the choice is per device
+  (`localStorage` key `yalal.snow`, default **on**) and every open `SnowFall` follows the switch immediately.
 
 ## «غرفة يلا فون الملكية» — the room stage (reference design)
 - The stage is the palace scene `web/src/components/room/RoomPalaceScene.tsx` (pure SVG: violet/rose sky,
@@ -862,6 +879,9 @@
   glow and the **live** count (`people.total` from `GET /rooms/:id/people`, websocket presence only — never a
   stored or fake number) in a translucent violet capsule. No box, border or background; the chip is a row, so
   it stays small and never overlaps the mics.
+- «بطاقة الملف السريع» (`UserProfileCard`, opened by tapping a mic seat) is a **full-width bottom sheet**:
+  `.room-profile-layer` has no side padding and `.room-profile-card` is `max-width: 100%` with a top-only radius
+  and `max-height: calc(100dvh - 24px)`, so it fills the phone with no gaps instead of floating in a corner.
 - Every member picture is a profile tap target: `Avatar` (`lib/ui.tsx`) takes `id` (navigates to `/u/:id`)
   or `onOpen` (the room passes its quick `UserProfileCard` and closes the open panel first). Chat-list
   pictures pass the peer id, room chat/members pass `onOpen`. The agents page (`pages/Agents.tsx`) passes the

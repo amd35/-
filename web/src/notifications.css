@@ -26,10 +26,10 @@
   gap: 8px;
   padding: 11px 13px 13px;
   border-radius: 20px;
-  border: 1px solid rgba(246, 196, 83, 0.55);
+  border: 1px solid rgba(83, 175, 246, 0.55);
   background:
-    radial-gradient(120% 140% at 0% 0%, rgba(255, 62, 165, 0.22), transparent 55%),
-    linear-gradient(155deg, rgba(38, 18, 54, 0.97), rgba(19, 10, 30, 0.97));
+    radial-gradient(120% 140% at 0% 0%, rgba(72, 175, 245, 0.22), transparent 55%),
+    linear-gradient(155deg, rgba(18, 35, 54, 0.97), rgba(10, 19, 30, 0.97));
   box-shadow:
     0 18px 40px rgba(0, 0, 0, 0.55),
     0 0 0 1px color-mix(in srgb, var(--surface) 5%, transparent) inset,
@@ -43,13 +43,13 @@
 }
 
 .lux-note.system {
-  border-color: rgba(246, 196, 83, 0.75);
+  border-color: rgba(83, 175, 246, 0.75);
   background:
-    radial-gradient(120% 150% at 100% 0%, rgba(246, 196, 83, 0.24), transparent 58%),
-    linear-gradient(155deg, rgba(40, 28, 14, 0.97), rgba(20, 13, 9, 0.97));
+    radial-gradient(120% 150% at 100% 0%, rgba(83, 175, 246, 0.24), transparent 58%),
+    linear-gradient(155deg, rgba(14, 26, 40, 0.97), rgba(9, 14, 20, 0.97));
   box-shadow:
     0 18px 40px rgba(0, 0, 0, 0.55),
-    0 0 26px rgba(246, 196, 83, 0.28);
+    0 0 26px rgba(83, 175, 246, 0.28);
 }
 
 .lux-note-sheen {
@@ -57,7 +57,7 @@
   inset-block-start: 0;
   inset-inline: 0;
   height: 1px;
-  background: linear-gradient(90deg, transparent, var(--gold), #ff6fc0, var(--gold), transparent);
+  background: linear-gradient(90deg, transparent, var(--gold), #76c4f8, var(--gold), transparent);
   opacity: 0.9;
 }
 
@@ -71,7 +71,7 @@
   width: 18px;
   height: 18px;
   border-radius: 6px;
-  box-shadow: 0 0 0 1px rgba(246, 196, 83, 0.5);
+  box-shadow: 0 0 0 1px rgba(83, 175, 246, 0.5);
 }
 
 .lux-note-brand {
@@ -116,21 +116,21 @@
 
 .lux-note-avatar {
   box-shadow:
-    0 0 0 1.5px rgba(246, 196, 83, 0.85),
-    0 0 0 4px rgba(255, 62, 165, 0.18);
+    0 0 0 1.5px rgba(83, 175, 246, 0.85),
+    0 0 0 4px rgba(72, 175, 245, 0.18);
 }
 
 .lux-note-seal {
   display: grid;
   place-items: center;
   color: var(--gold);
-  background: radial-gradient(circle at 30% 25%, rgba(255, 216, 132, 0.28), rgba(255, 62, 165, 0.12));
-  box-shadow: 0 0 0 1.5px rgba(246, 196, 83, 0.6) inset;
+  background: radial-gradient(circle at 30% 25%, rgba(138, 201, 249, 0.28), rgba(72, 175, 245, 0.12));
+  box-shadow: 0 0 0 1.5px rgba(83, 175, 246, 0.6) inset;
 }
 
 .lux-note.system .lux-note-seal {
   color: var(--gold-soft);
-  background: radial-gradient(circle at 30% 25%, rgba(255, 216, 132, 0.4), rgba(120, 74, 12, 0.35));
+  background: radial-gradient(circle at 30% 25%, rgba(138, 201, 249, 0.4), rgba(12, 73, 120, 0.35));
 }
 
 .lux-note-copy {
@@ -165,7 +165,7 @@
   height: 2px;
   width: 100%;
   transform-origin: inline-start;
-  background: linear-gradient(90deg, #ff6fc0, var(--gold));
+  background: linear-gradient(90deg, #76c4f8, var(--gold));
   animation: lux-note-timer 5.6s linear forwards;
 }
 

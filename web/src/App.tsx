@@ -8,6 +8,7 @@ import { Spinner } from './lib/ui';
 import { CallOverlay } from './components/CallOverlay';
 import { GiftTicker } from './components/GiftTicker';
 import { BigGiftBanner } from './components/BigGiftBanner';
+import { SnowFall } from './lib/snow';
 import { GenderPrompt } from './components/GenderPrompt';
 import { SessionEndedNotice } from './components/SessionEndedNotice';
 import { DailyBoxModal } from './components/DailyBoxModal';
@@ -94,6 +95,7 @@ export default function App() {
       <SessionEndedNotice />
       <GiftTicker />
       <BigGiftBanner />
+      <SnowFall />
       <Suspense
         fallback={
           <div className="app-shell">

@@ -11,7 +11,7 @@
   background:
     radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--pink) 22%, transparent), transparent 58%),
     radial-gradient(120% 140% at 100% 0%, color-mix(in srgb, var(--blue) 26%, transparent), transparent 62%),
-    linear-gradient(160deg, rgba(24, 14, 38, 0.95), rgba(13, 8, 22, 0.95));
+    linear-gradient(160deg, rgba(14, 25, 38, 0.95), rgba(8, 15, 22, 0.95));
   border: 1px solid var(--line-strong);
   box-shadow: var(--shadow);
 }
@@ -147,6 +147,6 @@
   font-weight: 800;
   padding: 2px 7px;
   border-radius: 999px;
-  color: #120a1e;
-  background: linear-gradient(140deg, var(--gold), #f0a92b);
+  color: #0a131e;
+  background: linear-gradient(140deg, var(--gold), #2b9af0);
 }

@@ -10,6 +10,7 @@ import { AppShell } from '../components/AppShell';
 import { GiftCodeSheet } from '../components/GiftCodeSheet';
 import { LoginMethodsSheet } from '../components/auth/LoginMethodsSheet';
 import { NotificationPrefsSheet } from '../components/NotificationPrefsSheet';
+import { useSnowSetting } from '../lib/snow';
 
 type SheetKind =
   | 'gift'
@@ -53,6 +54,8 @@ export default function Settings() {
   const free = me?.freeCalls;
   const countdown = useCountdown(free?.nextResetAt);
   const notify = useNotify();
+  /** «تساقط الثلج» — each member's own switch, kept on the device. */
+  const [snow, setSnow] = useSnowSetting();
   const [notifState, setNotifState] = useState<'granted' | 'denied' | 'prompt'>('prompt');
 
   useEffect(() => {
@@ -216,6 +219,17 @@ export default function Settings() {
             </div>
             <span className={`pill ${randomCallsOn ? 'pill-green' : ''}`}>
               {randomCallsOn ? 'مفعّل' : 'متوقف'}
+            </span>
+          </div>
+
+          <div className="row" onClick={() => setSnow(!snow)}>
+            <Icon name="sparkle" size={19} />
+            <div className="row-main">
+              <div className="row-title">تساقط الثلج ❄️</div>
+              <div className="row-sub">ثلج يتساقط عند لمس أي مكان في التطبيق</div>
+            </div>
+            <span className={`pill ${snow ? 'pill-green' : ''}`}>
+              {snow ? 'مفعّل' : 'متوقف'}
             </span>
           </div>
 

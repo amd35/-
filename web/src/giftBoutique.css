@@ -23,13 +23,13 @@
 
 /* Each rarity section keeps the accent of its card pill. */
 .gift-boutique .gift-cats button:not(.active).rarity-legendary {
-  color: #fcd34d;
-  border-color: rgba(245, 158, 11, 0.42);
+  color: #53b0f6;
+  border-color: rgba(14, 142, 242, 0.42);
 }
 
 .gift-boutique .gift-cats button:not(.active).rarity-vip {
   color: var(--pink-pale);
-  border-color: rgba(244, 63, 94, 0.5);
+  border-color: rgba(63, 163, 244, 0.5);
 }
 
 .gift-boutique .gift-cats button:not(.active).rarity-epic {
@@ -163,21 +163,21 @@
 }
 
 .gift-boutique .gift-section-head.rarity-legendary .gift-section-title {
-  color: #fcd34d;
+  color: #53b0f6;
 }
 
 .gift-boutique .gift-section-head.rarity-legendary .gift-section-title::before {
-  background: #f59e0b;
-  box-shadow: 0 0 10px rgba(245, 158, 11, 0.75);
+  background: #0e8ef2;
+  box-shadow: 0 0 10px rgba(14, 142, 242, 0.75);
 }
 
 .gift-boutique .gift-section-head.rarity-vip .gift-section-title {
-  color: #ffd9ea;
+  color: #e1eef7;
 }
 
 .gift-boutique .gift-section-head.rarity-vip .gift-section-title::before {
-  background: #f43f5e;
-  box-shadow: 0 0 10px rgba(244, 63, 94, 0.75);
+  background: #3fa3f4;
+  box-shadow: 0 0 10px rgba(63, 163, 244, 0.75);
 }
 
 .gift-boutique .gift-section-head.rarity-epic .gift-section-title {
@@ -373,8 +373,8 @@
   padding: 3px 7px;
   border-radius: 999px;
   color: #07131f;
-  background: linear-gradient(135deg, var(--gold-soft), #ffc93c);
-  box-shadow: 0 3px 10px rgba(255, 201, 60, 0.35);
+  background: linear-gradient(135deg, var(--gold-soft), #46a9f5);
+  box-shadow: 0 3px 10px rgba(70, 169, 245, 0.35);
 }
 
 .gift-boutique .gift-bag-free {
@@ -465,13 +465,13 @@
 }
 
 .gift-boutique .gift-pack-item.rarity-legendary {
-  color: #fcd34d;
-  border-color: rgba(245, 158, 11, 0.42);
+  color: #53b0f6;
+  border-color: rgba(14, 142, 242, 0.42);
 }
 
 .gift-boutique .gift-pack-item.rarity-vip {
   color: var(--pink-pale);
-  border-color: rgba(244, 63, 94, 0.5);
+  border-color: rgba(63, 163, 244, 0.5);
 }
 
 .gift-boutique .gift-pack-item.rarity-epic {
