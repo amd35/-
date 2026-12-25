@@ -13843,6 +13843,62 @@ button.ad-hit {
   pointer-events: none;
 }
 
+/* «احتفاظ» المتحركة: حلقة ذهبية دوّارة وهالة نابضة حول دائرة الغرفة المحفوظة. */
+.saved-room-bubble-halo {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+
+.saved-room-bubble-halo::before {
+  content: '';
+  position: absolute;
+  inset: -5px;
+  border-radius: 50%;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    color-mix(in srgb, var(--gold) 20%, transparent) 45deg,
+    var(--gold) 95deg,
+    #cdf3ff 135deg,
+    transparent 205deg,
+    transparent 360deg
+  );
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2.6px), #000 calc(100% - 2.2px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 2.6px), #000 calc(100% - 2.2px));
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--gold) 55%, transparent));
+  animation: saved-ring-spin 4.5s linear infinite;
+  pointer-events: none;
+}
+
+.saved-room-bubble-halo::after {
+  content: '';
+  position: absolute;
+  inset: -9px;
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--gold) 35%, transparent), transparent 68%);
+  animation: saved-ring-pulse 3.4s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes saved-ring-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes saved-ring-pulse {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(0.94);
+  }
+  50% {
+    opacity: 0.8;
+    transform: scale(1.06);
+  }
+}
+
 .saved-room-bubble-main {
   pointer-events: auto;
   display: grid;
@@ -13891,22 +13947,59 @@ button.ad-hit {
   cursor: pointer;
 }
 
-/* «الموسيقى تكمل معك»: mutes the saved room's song while the member is outside it. */
+/* «الموسيقى تكمل معك»: دائرة «احتفاظ» ذهبية متحركة بدل أيقونة السماعة. */
 .saved-room-bubble-music {
   pointer-events: auto;
   position: absolute;
-  inset-block-start: -4px;
-  inset-inline-end: -4px;
+  inset-block-start: -5px;
+  inset-inline-end: -5px;
   display: grid;
   place-items: center;
-  width: 20px;
-  height: 20px;
+  width: 22px;
+  height: 22px;
   padding: 0;
   border-radius: 50%;
-  border: 1px solid color-mix(in srgb, var(--gold) 60%, transparent);
-  background: rgba(4, 8, 12, 0.95);
-  color: #b8dcfb;
+  border: 1px solid color-mix(in srgb, var(--gold) 70%, transparent);
+  background: radial-gradient(circle at 50% 26%, #1d6ea8, #05121f 78%);
+  color: #ffe6a8;
+  box-shadow: 0 0 10px color-mix(in srgb, var(--gold) 45%, transparent);
   cursor: pointer;
+}
+
+.saved-room-bubble-music-ring {
+  position: absolute;
+  inset: -2.5px;
+  border-radius: 50%;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    var(--gold) 70deg,
+    #cdf3ff 110deg,
+    transparent 165deg,
+    transparent 360deg
+  );
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 1.7px), #000 calc(100% - 1.3px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 1.7px), #000 calc(100% - 1.3px));
+  animation: saved-ring-spin 2.6s linear infinite;
+  pointer-events: none;
+}
+
+.saved-room-bubble-music:not(.on) {
+  color: #7f9cb6;
+  box-shadow: none;
+}
+
+.saved-room-bubble-music:not(.on) .saved-room-bubble-music-ring {
+  opacity: 0.35;
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .saved-room-bubble-halo::before,
+  .saved-room-bubble-halo::after,
+  .saved-room-bubble-music-ring {
+    animation: none;
+  }
 }
 
 .saved-room-bubble-name {

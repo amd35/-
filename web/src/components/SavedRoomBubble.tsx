@@ -149,21 +149,26 @@ export function SavedRoomBubble() {
       {music?.url ? (
         <button
           type="button"
-          className="saved-room-bubble-music"
+          className={`saved-room-bubble-music${musicOn ? ' on' : ''}`}
           onClick={() => setMusicOn((value) => !value)}
           aria-label={musicOn ? 'إيقاف موسيقى الغرفة' : 'تشغيل موسيقى الغرفة'}
+          aria-pressed={musicOn}
         >
-          <Icon name={musicOn ? 'volume' : 'volumeOff'} size={13} />
+          <span className="saved-room-bubble-music-ring" aria-hidden="true" />
+          <Icon name="heart" size={11} fill={musicOn ? 'currentColor' : undefined} />
         </button>
       ) : null}
-      <button
-        type="button"
-        className="saved-room-bubble-main"
-        onClick={() => navigate(`/rooms/${room.id}`)}
-        aria-label={`العودة إلى ${room.name}`}
-      >
-        {picture ? <img src={assetUrl(picture)} alt="" /> : <span aria-hidden="true">♛</span>}
-      </button>
+      {/* «احتفاظ» المتحركة: حلقة ذهبية دوّارة حول دائرة الغرفة المحفوظة بدل أيقونة السماعة. */}
+      <span className="saved-room-bubble-halo" aria-hidden="true">
+        <button
+          type="button"
+          className="saved-room-bubble-main"
+          onClick={() => navigate(`/rooms/${room.id}`)}
+          aria-label={`العودة إلى ${room.name}`}
+        >
+          {picture ? <img src={assetUrl(picture)} alt="" /> : <span aria-hidden="true">♛</span>}
+        </button>
+      </span>
       <button
         type="button"
         className="saved-room-bubble-close"
