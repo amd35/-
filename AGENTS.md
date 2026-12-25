@@ -370,6 +370,11 @@
   «المدة» — `sortedTracks()`); «عشوائي» picks a random saved song (never the one already on) and plays it through
   the same `POST /music/play` route, so shuffle needs `canManage` like every other play. `Room.tsx` restores `musicPosition` on entry, respects `musicPlaying === false`
   (a legacy room without `musicTrackId` keeps autoplaying) and reports the position for managers only.
+  The manager's report **never writes `playing = false` while `document.hidden`** (the phone pauses media when
+  another app opens — that is not the room stopping the song), and returning to the app (`visibilitychange`,
+  window `focus`, Capacitor `appStateChange`) plays the room's song again from `musicPosition`, so switching
+  apps never leaves the room silent. A browser with a strict autoplay policy refuses that `play()`
+  (`NotAllowedError`); the Android WebView allows it (`setMediaPlaybackRequiresUserGesture(false)`).
 - Re-adding the same URL never duplicates a row and never overwrites a title the member typed; the file name
   becomes the title only the first time. Verified against the running API: save → duplicate → title kept →
   position/playing → API restart (still there) → delete (room cleared), plus the panel flow in the preview
@@ -812,9 +817,11 @@
   shadow) — the rank, the level bar and the seat count are not drawn there, they live in the sheet it
   opens. `RoomCup` renders the sheet only (controlled `open` /
   `onOpenChange`, `onSummary` feeds the header total); the open state and the total live in `Room.tsx`.
-- `RoomToolsSheet` holds **every** room property in one sheet opened from ⋯ (YouTube, music, games, multiplayer,
-  billiards, betting games, room settings, room management, members, upgrade, mic switcher, families, invite,
-  gift-ads switch). There is no tools strip under the bar — keep the single list, do not duplicate it.
+- `RoomToolsSheet` holds **every** room property in one sheet opened from ⋯ (حفظ الغرفة, YouTube, music, games,
+  multiplayer, billiards, betting games, room settings, room management, members, upgrade, mic switcher, families,
+  invite, gift-ads switch). There is no tools strip under the bar — keep the single list, do not duplicate it.
+  «حفظ الغرفة» is the first tile and the same `toggleSave()` the header heart calls, so the saved room is
+  reachable from the sheet (the saved room then shows as the app-wide `SavedRoomBubble`).
 - Seats stay the room's real seats (`room_mics`); the reference look is CSS only: purple glass orb, white mic,
   gold pedestal (`.seat-ring::after`) and the number pill on the orb. **Four seats per row, numbered
   right-to-left** like the reference stage: `.room-seats` is `repeat(4, minmax(0, 1fr))` with

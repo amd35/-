@@ -6,6 +6,7 @@ import { useI18n } from '../lib/i18n';
 import { useRealtime } from '../lib/realtime';
 import { Icon, Sheet, Spinner, useToast } from '../lib/ui';
 import { giftBarsHidden, setGiftBarsHidden, useGiftBarsHidden } from '../lib/giftBars';
+import { isNative } from '../lib/native';
 import {
   RoomGiftSheet,
   type RepeatGiftInfo,
@@ -578,6 +579,10 @@ export default function Room() {
     };
     const onPause = () => {
       playing = false;
+      // The phone pauses media when the member opens another app or locks the screen.
+      // That is not the room stopping the song, so the saved state must not flip to
+      // «متوقفة» — otherwise the music never comes back when they return.
+      if (document.hidden) return;
       send(false, true);
     };
     audio.addEventListener('timeupdate', onTime);
@@ -590,6 +595,49 @@ export default function Room() {
       send(playing, true);
     };
   }, [id, room?.musicUrl, room?.musicTrackId, room?.canManage]);
+
+  // Coming back to the app must not leave a silent room: the phone pauses the <audio>
+  // element while another app is on screen, so play the room's song again from its
+  // saved second instead of staying quiet until somebody presses play.
+  useEffect(() => {
+    const audio = musicRef.current;
+    if (!audio || !room?.musicUrl) return;
+    let cancelled = false;
+    let removeNative: (() => void) | undefined;
+    const resume = () => {
+      if (document.hidden || musicMuted) return;
+      if (room.musicPlaying === false && room.musicTrackId) return;
+      const saved = Number(room.musicPosition) || 0;
+      if (saved > 1 && Math.abs(audio.currentTime - saved) > 2) {
+        try {
+          audio.currentTime = saved;
+        } catch {
+          /* the file is not seekable yet */
+        }
+      }
+      if (audio.paused) void audio.play().catch(() => undefined);
+    };
+    const onVisible = () => {
+      if (!document.hidden) resume();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('focus', resume);
+    if (isNative) {
+      void import('@capacitor/app')
+        .then(({ App }) => App.addListener('appStateChange', ({ isActive }) => isActive && resume()))
+        .then((handle) => {
+          if (cancelled) void handle.remove();
+          else removeNative = () => void handle.remove();
+        })
+        .catch(() => undefined);
+    }
+    return () => {
+      cancelled = true;
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('focus', resume);
+      removeNative?.();
+    };
+  }, [room?.musicUrl, room?.musicTrackId, room?.musicPlaying, room?.musicPosition, musicMuted]);
 
   // A different room starts with a clean announcement queue.
   useEffect(() => {
@@ -797,6 +845,13 @@ export default function Room() {
   const tools: RoomTool[] = useMemo(() => {
     const list: RoomTool[] = [
       {
+        key: 'save',
+        label: room?.saved ? 'إزالة الغرفة من المحفوظة' : 'حفظ الغرفة',
+        icon: <Icon name="heart" size={16} fill={room?.saved ? 'currentColor' : undefined} />,
+        onClick: () => void toggleSave(),
+        badge: room?.saved ? 'محفوظة' : undefined,
+      },
+      {
         key: 'youtube',
         label: 'يوتيوب',
         icon: <YouTubeIcon size={17} />,
@@ -893,7 +948,7 @@ export default function Room() {
     }
     return list;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [room?.canManage, room?.canEditMicLayout, giftBarsOff, id]);
+  }, [room?.canManage, room?.canEditMicLayout, room?.saved, giftBarsOff, id]);
 
   const sendMessage = async (body: string, announcement = false): Promise<boolean> => {
     if (sending) return false;
