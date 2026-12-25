@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../../lib/api';
+import { useAuth } from '../../lib/auth';
+import { moneyEntryPath } from '../../lib/moneyEntry';
 import { formatCoins, formatCoinsCompact, Sheet, useToast } from '../../lib/ui';
 import { CurrencyIcon } from '../CurrencyIcon';
 import type { LudoCosmetic } from '../../lib/ludoTypes';
@@ -55,6 +57,7 @@ function CosmeticPreview({ item }: { item: LudoCosmetic }) {
 export function LudoShop({ open, onClose, cosmetics, diamonds, gold, onChanged }: Props) {
   const toast = useToast();
   const navigate = useNavigate();
+  const { me } = useAuth();
   const [busy, setBusy] = useState<string | null>(null);
 
   const act = async (item: LudoCosmetic) => {
@@ -94,7 +97,11 @@ export function LudoShop({ open, onClose, cosmetics, diamonds, gold, onChanged }
           <span>
             <CurrencyIcon code="DIAMOND" size={18} /> {formatCoinsCompact(diamonds)}
           </span>
-          <button type="button" className="btn btn-ghost btn-sm" onClick={() => navigate('/wallet')}>
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm"
+            onClick={() => navigate(moneyEntryPath(me?.user.gender))}
+          >
             شحن المحفظة
           </button>
         </div>

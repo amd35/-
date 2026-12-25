@@ -185,6 +185,9 @@ export default function Agents() {
           <p className="tiny muted" style={{ lineHeight: 1.7 }}>
             {L.intro}
           </p>
+          <button type="button" className="btn btn-ghost btn-sm" onClick={() => navigate('/wallet')}>
+            <Icon name="wallet" size={14} /> {lang === 'ar' ? 'محفظتي وكود الهدية' : 'My wallet & gift code'}
+          </button>
         </section>
 
         {loading ? (

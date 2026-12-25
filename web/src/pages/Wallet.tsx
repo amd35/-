@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { api } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { useI18n } from '../lib/i18n';
+import { moneyEntryPath } from '../lib/moneyEntry';
 import { useRealtime } from '../lib/realtime';
 import {
   EmptyState,
@@ -238,13 +239,25 @@ export default function Wallet() {
             <span className="tiny muted">{lang === 'ar' ? 'الماس والذهب' : 'Diamond & gold'}</span>
           </div>
           <div className="currency-grid">
-            <div className="currency-card diamond">
+            <div
+              className="currency-card diamond"
+              role="button"
+              tabIndex={0}
+              style={{ cursor: 'pointer' }}
+              onClick={() => navigate(moneyEntryPath(me?.user.gender))}
+            >
               <CurrencyIcon code="DIAMOND" size={26} />
               <span>{lang === 'ar' ? 'DIAMOND · الماس' : 'DIAMOND'}</span>
               <b>{formatCoins(diamond.balance)}</b>
               <span className="tiny muted">{lang === 'ar' ? 'هدايا الغرف والدردشة' : 'Room & chat gifts'}</span>
             </div>
-            <div className="currency-card gold">
+            <div
+              className="currency-card gold"
+              role="button"
+              tabIndex={0}
+              style={{ cursor: 'pointer' }}
+              onClick={() => navigate(moneyEntryPath(me?.user.gender))}
+            >
               <CurrencyIcon code="GOLD" size={26} />
               <span>{lang === 'ar' ? 'GOLD · الذهب' : 'GOLD'}</span>
               <b>{formatCoins(gold.balance)}</b>

@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../lib/api';
+import { useAuth } from '../lib/auth';
 import { useI18n } from '../lib/i18n';
+import { moneyEntryPath } from '../lib/moneyEntry';
 import { formatCoins, Icon, Sheet, Spinner, useToast } from '../lib/ui';
 import { GiftCover, type GiftVisual } from './GiftAnimation';
 import { GiftCatalog } from './GiftCatalog';
@@ -87,6 +89,7 @@ export function GiftShop({
   const { t } = useI18n();
   const toast = useToast();
   const navigate = useNavigate();
+  const { me } = useAuth();
   const [gifts, setGifts] = useState<GiftItem[]>([]);
   const [bag, setBag] = useState<BagGiftItem[]>([]);
   const [packages, setPackages] = useState<GiftPackageInfo[]>([]);
@@ -319,7 +322,7 @@ export function GiftShop({
                   className="btn btn-gold btn-block"
                   onClick={() => {
                     onClose();
-                    navigate('/wallet');
+                    navigate(moneyEntryPath(me?.user.gender));
                   }}
                 >
                   <Icon name="plus" size={16} /> {t('buyCoins')}

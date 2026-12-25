@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../lib/auth';
+import { moneyEntryPath } from '../lib/moneyEntry';
 import { formatCoinsCompact, Icon } from '../lib/ui';
 import { CurrencyIcon } from './CurrencyIcon';
 import { SavedRoomBubble } from './SavedRoomBubble';
@@ -87,8 +88,13 @@ export function AppShell({
 
 export function CoinPill({ balance }: { balance: number }) {
   const navigate = useNavigate();
+  const { me } = useAuth();
   return (
-    <button className="pill pill-gold coin-chip" onClick={() => navigate('/wallet')} style={{ border: 'none' }}>
+    <button
+      className="pill pill-gold coin-chip"
+      onClick={() => navigate(moneyEntryPath(me?.user.gender))}
+      style={{ border: 'none' }}
+    >
       <CurrencyIcon code="DIAMOND" size={16} />
       <span>{formatCoinsCompact(balance)}</span>
       <span className="coin-plus" aria-hidden="true">

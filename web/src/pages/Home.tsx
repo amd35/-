@@ -2,6 +2,7 @@ import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'rea
 import { useNavigate } from 'react-router-dom';
 import { api } from '../lib/api';
 import { useAuth } from '../lib/auth';
+import { moneyEntryPath } from '../lib/moneyEntry';
 import { useRealtime } from '../lib/realtime';
 import { Avatar, formatCoinsCompact, Icon, Sheet, useToast } from '../lib/ui';
 import { AppShell, BellButton } from '../components/AppShell';
@@ -228,7 +229,7 @@ export default function Home() {
             </span>
           </button>
           <div className="hp-bar-actions">
-            <button type="button" className="hp-wallet" onClick={() => navigate('/wallet')}>
+            <button type="button" className="hp-wallet" onClick={() => navigate(moneyEntryPath(me?.user.gender))}>
               <CurrencyIcon code="DIAMOND" size={14} />
               <span>{formatCoinsCompact(me?.wallet.balance ?? 0)}</span>
               <i aria-hidden="true">

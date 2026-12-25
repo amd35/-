@@ -4,6 +4,7 @@ import { api } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { useCall } from '../lib/call';
 import { useI18n } from '../lib/i18n';
+import { moneyEntryPath } from '../lib/moneyEntry';
 import { useRealtime } from '../lib/realtime';
 import {
   Avatar,
@@ -249,8 +250,8 @@ export function Profile() {
           onSettings={() => navigate('/settings')}
           onCustomize={() => setCustomizeOpen(true)}
           onEdit={() => setEditOpen(true)}
-          onWallet={() => navigate('/wallet')}
-          onGold={() => navigate('/wallet')}
+          onWallet={() => navigate(moneyEntryPath(me.user.gender))}
+          onGold={() => navigate(moneyEntryPath(me.user.gender))}
           onRooms={() => navigate('/rooms')}
           onConnections={setConnections}
           onInvites={() => setInvitesOpen(true)}
