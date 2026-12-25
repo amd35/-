@@ -146,14 +146,31 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
         } else if (name === 'notification') {
           // Notifications are rendered as the luxury card by NotifyProvider.
           scheduleRefresh();
+        } else if (name === 'session:ended') {
+          // The server ended this device's session: show the notice and stop retrying.
+          closedRef.current = true;
+          window.dispatchEvent(
+            new CustomEvent('connect:session-ended', { detail: { reason: data.reason ?? 'new_login' } })
+          );
         }
 
         dispatch(name, data);
       };
 
-      socket.onclose = () => {
+      socket.onclose = (event) => {
         setConnected(false);
         if (closedRef.current) return;
+        // 4003 = this session was ended; 4001 = the token is no longer accepted.
+        // Reconnecting would only be refused again, so stop and tell the member.
+        if (event.code === 4001 || event.code === 4003) {
+          closedRef.current = true;
+          window.dispatchEvent(
+            new CustomEvent('connect:session-ended', {
+              detail: { reason: event.code === 4003 ? 'new_login' : 'expired' },
+            })
+          );
+          return;
+        }
         retryRef.current = Math.min(retryRef.current + 1, 6);
         const delay = 700 * retryRef.current;
         reconnectTimer = setTimeout(connect, delay);

@@ -1,4 +1,4 @@
-/* «مكافآت الدخول» — the weekly login reward sheet (violet / gold, luxury). */
+/* «مكافآت الدخول» — the weekly login reward sheet (royal violet / fuchsia, luxury). */
 
 .lr-overlay {
   z-index: 90;
@@ -12,15 +12,15 @@
   overflow-y: auto;
   padding: 20px 16px 16px;
   border-radius: 26px;
-  border: 1px solid rgba(255, 214, 120, 0.34);
+  border: 1px solid rgba(255, 46, 147, 0.34);
   background:
-    radial-gradient(120% 80% at 50% -12%, rgba(255, 196, 84, 0.22), transparent 60%),
+    radial-gradient(120% 80% at 50% -12%, rgba(255, 46, 147, 0.22), transparent 60%),
     radial-gradient(90% 70% at 8% 100%, rgba(214, 51, 132, 0.24), transparent 62%),
     radial-gradient(90% 70% at 96% 92%, rgba(79, 70, 229, 0.28), transparent 62%),
     linear-gradient(180deg, #1b1030 0%, #120a1f 55%, #0c0715 100%);
   box-shadow:
     0 34px 70px -26px rgba(0, 0, 0, 0.85),
-    inset 0 1px 0 rgba(255, 233, 180, 0.16);
+    inset 0 1px 0 rgba(255, 176, 213, 0.16);
   animation: lr-in 0.32s cubic-bezier(0.22, 1.2, 0.36, 1) both;
 }
 
@@ -39,7 +39,7 @@
   position: absolute;
   inset: -40% -30% auto;
   height: 220px;
-  background: radial-gradient(50% 60% at 50% 50%, rgba(255, 196, 84, 0.28), transparent 70%);
+  background: radial-gradient(50% 60% at 50% 50%, rgba(255, 46, 147, 0.28), transparent 70%);
   pointer-events: none;
 }
 
@@ -48,7 +48,7 @@
   inset-block-start: 10px;
   inset-inline-end: 10px;
   z-index: 2;
-  color: #ffe6b0;
+  color: #ffd0e6;
 }
 
 .lr-head {
@@ -70,7 +70,7 @@
   font-size: 19px;
   font-weight: 800;
   letter-spacing: 0.2px;
-  background: linear-gradient(100deg, #ffe9a8, #ffd166 40%, #ff9ad5 75%, #c9b3ff);
+  background: linear-gradient(100deg, #ffd0e6, #ff2e93 40%, #c026d3 75%, #a78bfa);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -88,9 +88,9 @@
 .lr-cycle {
   padding: 0 7px;
   border-radius: 999px;
-  background: rgba(255, 214, 120, 0.16);
-  border: 1px solid rgba(255, 214, 120, 0.35);
-  color: #ffd98a;
+  background: rgba(255, 46, 147, 0.16);
+  border: 1px solid rgba(255, 46, 147, 0.35);
+  color: #ffb3e0;
   font-size: 10.5px;
   font-weight: 700;
 }
@@ -119,12 +119,12 @@
 }
 
 .lr-pip.on {
-  background: linear-gradient(90deg, #ffd166, #ff8ac2);
-  box-shadow: 0 0 10px rgba(255, 209, 102, 0.55);
+  background: linear-gradient(90deg, #ff2e93, #a855f7);
+  box-shadow: 0 0 10px rgba(255, 46, 147, 0.55);
 }
 
 .lr-pip.next {
-  background: rgba(255, 209, 102, 0.35);
+  background: rgba(255, 46, 147, 0.35);
   animation: lr-pulse 1.6s ease-in-out infinite;
 }
 
@@ -159,11 +159,11 @@
 }
 
 .lr-day.is-today {
-  border-color: rgba(255, 209, 102, 0.75);
+  border-color: rgba(255, 46, 147, 0.75);
   background:
-    radial-gradient(120% 90% at 50% -20%, rgba(255, 196, 84, 0.24), transparent 65%),
-    linear-gradient(180deg, rgba(255, 209, 102, 0.12), rgba(255, 255, 255, 0.03));
-  box-shadow: 0 0 0 1px rgba(255, 209, 102, 0.28), 0 14px 26px -18px rgba(255, 180, 60, 0.9);
+    radial-gradient(120% 90% at 50% -20%, rgba(255, 46, 147, 0.24), transparent 65%),
+    linear-gradient(180deg, rgba(255, 46, 147, 0.12), rgba(255, 255, 255, 0.03));
+  box-shadow: 0 0 0 1px rgba(255, 46, 147, 0.28), 0 14px 26px -18px rgba(255, 46, 147, 0.9);
 }
 
 .lr-day.is-claimed {
@@ -177,7 +177,7 @@
   gap: 4px;
   font-size: 10.5px;
   font-weight: 700;
-  color: #ffe6b0;
+  color: #ffd0e6;
   letter-spacing: 0.2px;
 }
 
@@ -194,10 +194,10 @@
   border-radius: 999px;
   font-size: 9.5px;
   font-weight: 800;
-  color: #2a1400;
-  background: linear-gradient(100deg, #ffe9a8, #ffc24d);
+  color: #ffffff;
+  background: linear-gradient(100deg, #ff8ac0, #ff2e93);
   white-space: nowrap;
-  box-shadow: 0 6px 14px -6px rgba(255, 190, 60, 0.9);
+  box-shadow: 0 6px 14px -6px rgba(255, 46, 147, 0.9);
 }
 
 .lr-day-items {
@@ -218,13 +218,13 @@
 
 .lr-item b {
   font-size: 12px;
-  color: #ffe9a8;
+  color: #ffd0e6;
 }
 
 .lr-item em {
   font-style: normal;
   font-size: 10px;
-  color: #ffd166;
+  color: #ff8ac0;
   font-weight: 700;
 }
 
@@ -240,7 +240,7 @@
 
 .lr-item-gift.rar-legendary,
 .lr-item-gift.rar-vip {
-  color: #ffd166;
+  color: #ff8ac0;
 }
 
 .lr-item-gift.rar-epic {
@@ -255,16 +255,16 @@
   margin-top: 10px;
   padding: 12px;
   border-radius: 20px;
-  border: 1px solid rgba(255, 209, 102, 0.5);
+  border: 1px solid rgba(255, 46, 147, 0.5);
   background:
-    radial-gradient(100% 120% at 12% -20%, rgba(255, 196, 84, 0.3), transparent 60%),
+    radial-gradient(100% 120% at 12% -20%, rgba(255, 46, 147, 0.3), transparent 60%),
     radial-gradient(90% 110% at 100% 120%, rgba(214, 51, 132, 0.28), transparent 62%),
     linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.02));
-  box-shadow: 0 20px 40px -28px rgba(255, 190, 60, 0.9);
+  box-shadow: 0 20px 40px -28px rgba(255, 46, 147, 0.9);
 }
 
 .lr-grand.is-today {
-  box-shadow: 0 0 0 1px rgba(255, 209, 102, 0.45), 0 24px 46px -26px rgba(255, 180, 60, 0.95);
+  box-shadow: 0 0 0 1px rgba(255, 46, 147, 0.45), 0 24px 46px -26px rgba(255, 46, 147, 0.95);
 }
 
 .lr-grand.is-claimed {
@@ -289,14 +289,14 @@
   width: 38px;
   height: 38px;
   border-radius: 13px;
-  background: rgba(255, 209, 102, 0.14);
-  border: 1px solid rgba(255, 209, 102, 0.4);
+  background: rgba(255, 46, 147, 0.14);
+  border: 1px solid rgba(255, 46, 147, 0.4);
 }
 
 .lr-grand-title {
   font-size: 13px;
   font-weight: 800;
-  color: #ffe9a8;
+  color: #ffd0e6;
 }
 
 .lr-grand-day {
@@ -324,10 +324,10 @@
   height: 48px;
   font-size: 15px;
   font-weight: 800;
-  color: #2a1400;
-  background: linear-gradient(100deg, #ffe9a8, #ffc24d 45%, #ff9ad5);
+  color: #ffffff;
+  background: var(--grad);
   border: none;
-  box-shadow: 0 16px 30px -16px rgba(255, 190, 60, 0.9);
+  box-shadow: 0 16px 30px -16px rgba(255, 46, 147, 0.9);
 }
 
 .lr-claim-shine {
@@ -384,5 +384,5 @@
 .lr-note {
   text-align: center;
   font-size: 12px;
-  color: #ffd98a;
+  color: #ffb3e0;
 }

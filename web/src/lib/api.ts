@@ -144,6 +144,15 @@ async function request<T>(path: string, options: RequestOptions): Promise<T> {
       setAdminToken(null);
       window.dispatchEvent(new Event('connect:admin-session-ended'));
     }
+    // One account, one live session: a replaced or admin-ended session is announced
+    // app-wide (App shows the Arabic notice) and this device drops its token.
+    const code = String(data.code || '');
+    if (!options.admin && response.status === 401 && (code === 'session_replaced' || code === 'session_ended')) {
+      setToken(null);
+      window.dispatchEvent(
+        new CustomEvent('connect:session-ended', { detail: { reason: String(data.code) } })
+      );
+    }
     throw new ApiError(
       response.status,
       String(data.error || 'Request failed'),

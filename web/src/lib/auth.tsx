@@ -184,6 +184,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     void refresh();
   }, [refresh]);
 
+  // The server ended this device's session (another device signed in, or an admin
+  // ended it): drop the local token so the app returns to the sign-in screen.
+  useEffect(() => {
+    const onEnded = () => {
+      setToken(null);
+      setTokenState(null);
+      setMe(null);
+      setLoading(false);
+    };
+    window.addEventListener('connect:session-ended', onEnded);
+    return () => window.removeEventListener('connect:session-ended', onEnded);
+  }, []);
+
   const applyAuth = useCallback((response: AuthResponse) => {
     setToken(response.token);
     setTokenState(response.token);
@@ -216,6 +229,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const logout = useCallback(() => {
+    // Ends the session on the server as well; the device signs out either way.
+    if (getToken()) void api('/auth/logout', { method: 'POST', body: {} }).catch(() => undefined);
     setToken(null);
     setTokenState(null);
     setMe(null);

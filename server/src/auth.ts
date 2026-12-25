@@ -10,12 +10,16 @@ export interface TokenPayload {
   kind: 'user' | 'admin';
   /** Session generation; a mismatch with `users.token_version` means «خروج من كل الأجهزة». */
   ver?: number;
+  /** The one active device session (`user_sessions.id`). One account, one live session. */
+  sid?: string;
 }
 
-export function signUserToken(userId: string, version = 0): string {
-  return jwt.sign({ sub: userId, kind: 'user', ver: version } satisfies TokenPayload, JWT_SECRET, {
-    expiresIn: '30d',
-  });
+export function signUserToken(userId: string, version = 0, sessionId?: string): string {
+  return jwt.sign(
+    { sub: userId, kind: 'user', ver: version, ...(sessionId ? { sid: sessionId } : {}) } satisfies TokenPayload,
+    JWT_SECRET,
+    { expiresIn: '30d' }
+  );
 }
 
 export function signAdminToken(adminId: string): string {
@@ -39,6 +43,7 @@ export function verifyToken(token: string): TokenPayload {
     sub: String(payload.sub),
     kind: payload.kind as 'user' | 'admin',
     ver: typeof payload.ver === 'number' ? payload.ver : undefined,
+    sid: typeof payload.sid === 'string' ? payload.sid : undefined,
   };
 }
 
@@ -67,15 +72,33 @@ export async function currentUser(req: Request) {
     avatar_url: string | null;
     suspended_until: string | null;
     token_version: number;
+    session_id: string | null;
+    session_revoked_at: string | null;
+    session_revoked_reason: string | null;
   }>(
-    `SELECT id, username, display_name, avatar_url, is_banned, ban_reason, suspended_until, token_version
-     FROM users WHERE id = $1`,
-    [payload.sub]
+    `SELECT u.id, u.username, u.display_name, u.avatar_url, u.is_banned, u.ban_reason,
+            u.suspended_until, u.token_version,
+            s.id AS session_id, s.revoked_at AS session_revoked_at,
+            s.revoked_reason AS session_revoked_reason
+     FROM users u
+     LEFT JOIN user_sessions s ON s.id::text = $2 AND s.user_id = u.id
+     WHERE u.id = $1`,
+    [payload.sub, payload.sid ?? null]
   );
   if (!user) throw new HttpError(401, 'Account not found', 'account_missing');
   // «الخروج من جميع الأجهزة» bumps the stored generation, so every older token dies here.
   if (Number(payload.ver ?? 0) !== Number(user.token_version ?? 0)) {
     throw new HttpError(401, 'Session ended, please sign in again', 'session_revoked');
+  }
+  // One account, one live session: the token must carry the session row that is still open.
+  // A token without `sid` predates the session system and is signed out once.
+  if (!payload.sid || !user.session_id) {
+    throw new HttpError(401, 'Session ended, please sign in again', 'session_revoked');
+  }
+  if (user.session_revoked_at) {
+    // `new_login` = another device signed in; anything else was ended on purpose.
+    const code = user.session_revoked_reason === 'new_login' ? 'session_replaced' : 'session_ended';
+    throw new HttpError(401, 'Session ended, please sign in again', code);
   }
   // A banned account can still sign in to read the penalty and file an appeal;
   // every write path calls assertCapability(), which blocks it server-side.
@@ -89,6 +112,8 @@ export interface AuthedUser {
   avatar_url: string | null;
   is_banned: boolean;
   ban_reason: string | null;
+  /** The live session this request arrived on (`user_sessions.id`). */
+  session_id?: string;
 }
 
 export type AdminRole = 'superadmin' | 'moderator' | 'accountant';
@@ -158,6 +183,16 @@ export async function currentAdmin(req: Request) {
     return admin;
   }
   if (payload.kind !== 'user') throw new HttpError(403, 'Admin access required', 'forbidden');
+  // The app session must still be the account's live one: a device signed out by a
+  // newer sign-in can never keep managing the platform with an old token.
+  const live = payload.sid
+    ? await one(
+        `SELECT 1 FROM user_sessions
+         WHERE id::text = $1 AND user_id = $2 AND revoked_at IS NULL`,
+        [payload.sid, payload.sub]
+      )
+    : null;
+  if (!live) throw new HttpError(401, 'Session ended, please sign in again', 'session_ended');
   // An app account flagged as admin (users.is_admin) manages everything from inside
   // the app with its own session, using the general admin account as its identity so
   // every audit column that references admin_users stays valid.

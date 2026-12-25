@@ -1,12 +1,14 @@
 import type { Server } from 'node:http';
 import { WebSocket, WebSocketServer } from 'ws';
 import { verifyToken } from './auth';
-import { q } from './db';
+import { one, q } from './db';
 
 interface Client {
   id: number;
   ws: WebSocket;
   userId: string;
+  /** The live device session this socket belongs to (`user_sessions.id`). */
+  sessionId?: string;
   alive: boolean;
 }
 
@@ -55,6 +57,29 @@ export function emitToUsers(userIds: string[], event: string, data: unknown): vo
   for (const userId of new Set(userIds)) emitToUser(userId, event, data);
 }
 
+/**
+ * Session ids whose device was signed out on purpose. Kept in memory so a socket
+ * cannot slip a message through between the revoke commit and its close.
+ */
+const revokedSessions = new Set<string>();
+
+/** Tells the devices of these sessions why they are leaving, then disconnects them. */
+export function closeSessions(sessionIds: string[], reason: string): void {
+  const targets = new Set(sessionIds);
+  for (const id of targets) revokedSessions.add(id);
+  for (const clients of byUser.values()) {
+    for (const client of clients) {
+      if (!client.sessionId || !targets.has(client.sessionId)) continue;
+      send(client.ws, 'session:ended', { reason });
+      try {
+        client.ws.close(4003, 'session_ended');
+      } catch {
+        /* already closed */
+      }
+    }
+  }
+}
+
 /** Pushes an event to every connected admin panel socket. */
 export function emitToAdmins(event: string, data: unknown): void {
   for (const [id, clients] of byUser) {
@@ -75,6 +100,9 @@ export function attachRealtime(server: Server): void {
   wss.on('connection', (ws, req) => {
     let userId: string;
     let isAdmin = false;
+    let sessionId: string | undefined;
+    /** Resolves once the token — and for a user, its live session — is accepted. */
+    let accepted: Promise<boolean>;
     try {
       const url = new URL(req.url || '/', 'http://localhost');
       const token = url.searchParams.get('token') || '';
@@ -83,8 +111,18 @@ export function attachRealtime(server: Server): void {
         // Admin panels listen for support events; they are not chat participants.
         userId = `admin:${payload.sub}`;
         isAdmin = true;
+        accepted = Promise.resolve(true);
       } else if (payload.kind === 'user') {
+        // One account, one live session: a revoked device can never reconnect.
+        if (!payload.sid) throw new Error('missing session');
         userId = payload.sub;
+        sessionId = payload.sid;
+        const sid = payload.sid;
+        accepted = one(
+          `SELECT 1 FROM user_sessions
+           WHERE id::text = $1 AND user_id = $2 AND revoked_at IS NULL`,
+          [sid, payload.sub]
+        ).then((live) => Boolean(live) && !revokedSessions.has(sid));
       } else {
         throw new Error('unknown token kind');
       }
@@ -93,24 +131,24 @@ export function attachRealtime(server: Server): void {
       return;
     }
 
-    sequence += 1;
-    const client: Client = { id: sequence, ws, userId, alive: true };
-    const firstConnection = !byUser.has(userId);
-    if (!byUser.has(userId)) byUser.set(userId, new Set());
-    byUser.get(userId)!.add(client);
-
-    send(ws, 'ready', { userId, onlineUserIds: isAdmin ? [] : onlineUserIds() });
-    if (!isAdmin && firstConnection) {
-      void q('UPDATE users SET last_seen_at = now() WHERE id = $1', [userId]);
-      broadcast('presence', { userId, online: true });
-    }
+    let client: Client | null = null;
 
     ws.on('pong', () => {
-      client.alive = true;
+      if (client) client.alive = true;
     });
 
-    ws.on('message', (raw) => {
-      if (isAdmin) return;
+    // The listener is attached synchronously, so an event sent right after opening
+    // waits for the session check instead of being lost while it runs.
+    ws.on('message', async (raw) => {
+      if (!(await accepted)) {
+        try {
+          ws.close(4001, 'unauthorized');
+        } catch {
+          /* already closed */
+        }
+        return;
+      }
+      if (isAdmin || !client) return;
       let parsed: { event?: string; data?: Record<string, unknown> };
       try {
         parsed = JSON.parse(String(raw));
@@ -119,6 +157,16 @@ export function attachRealtime(server: Server): void {
       }
       const event = parsed.event;
       if (!event) return;
+      // A device whose session was just ended cannot send anything else.
+      if (client.sessionId && revokedSessions.has(client.sessionId)) {
+        send(ws, 'session:ended', { reason: 'new_login' });
+        try {
+          ws.close(4003, 'session_ended');
+        } catch {
+          /* already closed */
+        }
+        return;
+      }
       const handler = handlers.get(event);
       if (!handler) return;
       Promise.resolve(handler({ userId, data: parsed.data ?? {}, client }))
@@ -128,6 +176,7 @@ export function attachRealtime(server: Server): void {
     });
 
     ws.on('close', () => {
+      if (!client) return;
       for (const handler of closeHandlers) {
         try {
           handler(userId, client.id);
@@ -154,6 +203,37 @@ export function attachRealtime(server: Server): void {
         /* already closed */
       }
     });
+
+    void accepted
+      .then((live) => {
+        if (!live || ws.readyState !== WebSocket.OPEN) {
+          try {
+            ws.close(4001, 'unauthorized');
+          } catch {
+            /* already closed */
+          }
+          return;
+        }
+        sequence += 1;
+        const self: Client = { id: sequence, ws, userId, sessionId, alive: true };
+        client = self;
+        const firstConnection = !byUser.has(userId);
+        if (!byUser.has(userId)) byUser.set(userId, new Set());
+        byUser.get(userId)!.add(self);
+
+        send(ws, 'ready', { userId, onlineUserIds: isAdmin ? [] : onlineUserIds() });
+        if (!isAdmin && firstConnection) {
+          void q('UPDATE users SET last_seen_at = now() WHERE id = $1', [userId]);
+          broadcast('presence', { userId, online: true });
+        }
+      })
+      .catch(() => {
+        try {
+          ws.close(4001, 'unauthorized');
+        } catch {
+          /* already closed */
+        }
+      });
   });
 
   heartbeat = setInterval(() => {
