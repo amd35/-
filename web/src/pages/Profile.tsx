@@ -199,6 +199,17 @@ export function Profile() {
           stats={stats ? { ...stats, invites } : null}
           functions={functions}
           sections={[
+            ...(me.user.gender === 'female'
+              ? [
+                  {
+                    key: 'earnings',
+                    label: lang === 'ar' ? 'سحب الأرباح' : 'Withdraw earnings',
+                    icon: 'wallet',
+                    tone: 'gold',
+                    onClick: () => navigate('/earnings'),
+                  },
+                ]
+              : []),
             {
               key: 'activities',
               label: lang === 'ar' ? 'نشاط الشحن' : 'Recharge activity',
