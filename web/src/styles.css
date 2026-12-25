@@ -9972,9 +9972,9 @@ button.room-panel-row.is-selected {
 
 /* «دخل الغرفة» on the stage: a gold arrival chip instead of a plain message. */
 .room-live-line.is-join {
-  border-color: color-mix(in srgb, var(--gold) 75%, transparent);
-  background: linear-gradient(100deg, rgba(62, 14, 92, 0.92), rgba(18, 2, 30, 0.9));
-  box-shadow: 0 0 12px rgba(186, 84, 255, 0.35);
+  border: none;
+  background: transparent;
+  box-shadow: none;
 }
 
 .room-live-line.is-join b {
@@ -13901,12 +13901,10 @@ button.ad-hit {
 
 /* «هدايا اليوم» floating ad — a small looping gift button above the bottom bar. */
 .daily-fab {
-  position: fixed;
-  /* Bottom-left of the stage in both directions, as the room ad spec asks. */
-  left: 10px;
-  right: auto;
-  bottom: 96px;
-  z-index: 26;
+  /* Its own row on the stage: the ad never floats over the rules, the chat or the dock. */
+  position: relative;
+  align-self: flex-start;
+  margin: 2px 0 4px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -19265,41 +19263,46 @@ button.ad-hit {
   color: #fff;
 }
 
-/* «رسائل الغرفة على المسرح» — a message shows the moment it is sent, not only in the sheet. */
+/* «رسائل الغرفة على المسرح» — a message shows the moment it is sent, in its own
+   place under the seats: transparent glass, never floating over the stage. */
 .room-live-chat {
-  position: fixed;
-  z-index: 29;
-  left: 8px;
-  bottom: calc(78px + env(safe-area-inset-bottom, 0px));
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  max-width: 72%;
-  pointer-events: none;
+  gap: 1px;
+  width: 100%;
+  max-height: 88px;
+  overflow: hidden;
+  padding: 5px 9px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(10, 2, 20, 0.24);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  direction: rtl;
 }
 
 .room-live-line {
   display: flex;
   align-items: baseline;
   gap: 5px;
-  max-width: 100%;
-  padding: 3px 9px;
-  border-radius: 999px;
-  border: 1px solid color-mix(in srgb, var(--gold) 30%, transparent);
-  background: rgba(18, 2, 30, 0.68);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
+  width: 100%;
+  min-width: 0;
+  padding: 1px 2px;
+  border: none;
+  background: transparent;
   color: #fff;
-  font-size: 10.5px;
+  font-size: 11px;
+  line-height: 1.6;
   direction: rtl;
   text-align: start;
-  pointer-events: auto;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.75);
 }
 
 .room-live-line b {
   flex: 0 0 auto;
   color: var(--gold);
-  font-size: 10px;
+  font-size: 10.5px;
   white-space: nowrap;
 }
 
@@ -19311,59 +19314,17 @@ button.ad-hit {
 }
 
 .room-live-line.is-announcement {
-  border-color: color-mix(in srgb, var(--pink-bright) 60%, transparent);
-  background: rgba(96, 10, 66, 0.82);
+  color: var(--pink-pale);
 }
 
-/* ------------------------------------------- رسائل الغرفة على المسرح */
-/* A message typed in the dock is on the stage at once, not only inside the sheet. */
-.room-live-chat {
-  position: fixed;
-  z-index: 29;
-  left: 8px;
-  bottom: calc(78px + env(safe-area-inset-bottom, 0px));
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  max-width: 72%;
-  pointer-events: none;
+.room-live-line.is-announcement b {
+  color: var(--pink-bright);
 }
 
-.room-live-line {
-  display: flex;
-  align-items: baseline;
-  gap: 5px;
-  max-width: 100%;
-  padding: 3px 9px;
-  border-radius: 999px;
-  border: 1px solid color-mix(in srgb, var(--gold) 30%, transparent);
-  background: rgba(18, 2, 30, 0.68);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
-  color: #fff;
-  font-size: 10.5px;
-  direction: rtl;
-  text-align: start;
-  pointer-events: auto;
-}
-
-.room-live-line b {
-  flex: 0 0 auto;
-  color: var(--gold);
-  font-size: 10px;
-  white-space: nowrap;
-}
-
-.room-live-line span {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.room-live-line.is-announcement {
-  border-color: color-mix(in srgb, var(--pink-bright) 60%, transparent);
-  background: rgba(96, 10, 66, 0.82);
+/* «مراقبة السلامة الصوتية» — a stage row while the member is on a mic, not a floating pill. */
+.room-safety-toggle {
+  align-self: flex-start;
+  font-size: 11px;
 }
 
 /* ---------------------------------------------- royal profile (reference v2) */

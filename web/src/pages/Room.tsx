@@ -1290,8 +1290,6 @@ export default function Room() {
             onOpenUser={setProfileUserId}
           />
 
-          <RoomLiveChat messages={messages} onOpen={() => setPanel('chat')} />
-
           {announcement && !giftBarsOff ? (
             <RoomGiftAnnouncement
               key={announcement.id}
@@ -1354,10 +1352,33 @@ export default function Room() {
             ))}
           </section>
 
+          {/* The room chat sits in its own row under the seats, so it never covers the stage. */}
+          <RoomLiveChat messages={messages} onOpen={() => setPanel('chat')} />
+
           <RoomNoticeBoard
             rules={room.rules}
             canManage={room.canManage}
             onEditRules={() => setPanel('settings')}
+          />
+
+          {myMic && voiceModerationSupported() ? (
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm room-safety-toggle"
+              title="بموافقتك يُحوَّل كلامك إلى نص لفحص المخالفات فقط"
+              onClick={() => setSafetyMonitor((value) => !value)}
+            >
+              <Icon name="shield" size={14} /> {safetyMonitor ? 'إيقاف مراقبة السلامة' : 'مراقبة السلامة الصوتية'}
+            </button>
+          ) : null}
+
+          {/* «هدايا اليوم»: its own stage row, so it never covers a control. */}
+          <DailyGiftFab
+            onOpen={() => {
+              setGiftTarget(null);
+              setGiftTab('daily');
+              setGiftOpen(true);
+            }}
           />
 
           <RoomGiftMarquee initial={room.lastGift ?? null} />
@@ -1387,18 +1408,6 @@ export default function Room() {
           muted={myMuted}
           sending={sending}
         />
-      ) : null}
-
-      {myMic && voiceModerationSupported() ? (
-        <button
-          type="button"
-          className="btn btn-ghost btn-sm"
-          title="بموافقتك يُحوَّل كلامك إلى نص لفحص المخالفات فقط"
-          style={{ position: 'fixed', insetInlineEnd: 12, bottom: 92, zIndex: 40, fontSize: 11 }}
-          onClick={() => setSafetyMonitor((value) => !value)}
-        >
-          <Icon name="shield" size={14} /> {safetyMonitor ? 'إيقاف مراقبة السلامة' : 'مراقبة السلامة الصوتية'}
-        </button>
       ) : null}
 
       {/* Remote voice streams (peer-to-peer, audio only). */}
@@ -1590,15 +1599,6 @@ export default function Room() {
             onSent={(message, repeat) => {
               append(message);
               if (repeat) setRepeatGift(repeat);
-            }}
-          />
-
-          {/* «هدايا اليوم»: a small looping ad in the corner, it never covers a control. */}
-          <DailyGiftFab
-            onOpen={() => {
-              setGiftTarget(null);
-              setGiftTab('daily');
-              setGiftOpen(true);
             }}
           />
 

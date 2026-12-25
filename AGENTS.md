@@ -843,6 +843,11 @@
   so the order on screen is the order the rules were written in.
 - The room picture changed in «هوية الغرفة» is `rooms.avatar_url`; every room card shows `avatarUrl ?? coverUrl`
   (`Rooms.tsx`, `SavedRoomBubble`, leaderboards, staff panel). `rooms.cover_url` stays the stage/admin cover.
+- The stage is **one column with no floating boxes**: seats → «رسائل الغرفة» (`RoomLiveChat`, a transparent
+  glass row: `position: relative`, `rgba(10, 2, 20, 0.24)` + blur, one nowrap line per message, RTL) →
+  «إشعار الغرفة» → «هدايا اليوم» (`DailyGiftFab`, also a normal row) → the gift marquee. Only the dock is
+  `position: fixed`; every other stage block is in flow, so no row can cover another. Do not put the live chat
+  back on `position: fixed` over the stage — it used to hide the rules card.
 - The dock (`RoomBottomBar`) is الهدايا · الألعاب · صندوق الرسائل · إرسال · المايك · الصوت, also `direction: ltr`.
   The mic moved here from the top bar (same `micButton` handler: take/leave a seat, mute while seated); the
   message box posts to the room thread through the same `sendMessage` the chat panel uses.
