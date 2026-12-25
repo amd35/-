@@ -23,6 +23,8 @@ export interface UserCardData {
   gender?: string | null;
   country?: string | null;
   verified?: boolean;
+  /** Approved female identity verification — gold badge by the name. */
+  identityVerified?: boolean;
   createdAt?: string | null;
   online?: boolean;
   isFavorite?: boolean;

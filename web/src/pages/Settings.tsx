@@ -260,6 +260,15 @@ export default function Settings() {
             <Icon name="arrowLeft" size={17} />
           </div>
 
+          <div className="row" onClick={() => navigate('/earnings')}>
+            <Icon name="crown" size={19} />
+            <div className="row-main">
+              <div className="row-title">توثيق الحساب وأرباح الإناث</div>
+              <div className="row-sub">توثيق الهوية • أرباح الرسائل والهدايا • السحب بالدولار</div>
+            </div>
+            <Icon name="arrowLeft" size={17} />
+          </div>
+
           <div className="row" onClick={() => setSheet('login')}>
             <Icon name="shield" size={19} />
             <div className="row-main">

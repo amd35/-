@@ -33,6 +33,7 @@ import {
   supportUserId,
 } from '../support';
 import { onChatMessage } from '../love';
+import { creditMessageRewardSafe } from '../femaleEarnings';
 import { HttpError, asyncHandler, intParam, isUuid } from '../utils';
 import {
   assertCapability,
@@ -366,6 +367,15 @@ router.post(
         console.error('[love] message hearts failed', (error as Error).message);
       }
     }
+
+    // أرباح الإناث: a verified female earns once for answering a real incoming
+    // private message. Receiving alone pays nothing, and a failure never blocks
+    // the message itself.
+    await creditMessageRewardSafe({
+      conversationId,
+      senderId: me,
+      messageId: message.id,
+    });
 
     // The recipient is online, so the message is delivered the moment it is sent.
     let deliveredAt: string | null = null;

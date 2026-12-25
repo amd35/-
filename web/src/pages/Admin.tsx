@@ -51,6 +51,7 @@ import { ADMIN_HUB_GROUPS, ADMIN_QUICK_TOOLS, groupKeyOf } from '../components/a
 import RoyalTab from '../components/admin/RoyalTab';
 import LoveTab from '../components/admin/LoveTab';
 import PermissionsTab from '../components/admin/PermissionsTab';
+import FemaleEarningsTab from '../components/admin/FemaleEarningsTab';
 
 const TABS = [
   { id: 'hub', label: 'اللوحة المركزية', icon: 'shield' },
@@ -96,6 +97,7 @@ const TABS = [
   { id: 'orders', label: 'طلبات الشحن', icon: 'card' },
   { id: 'finance', label: 'العملات والسحب', icon: 'coins' },
   { id: 'financial', label: 'الأرباح والسحوبات', icon: 'coins' },
+  { id: 'female-earnings', label: 'إدارة أرباح الإناث 💎', icon: 'wallet' },
   { id: 'reports', label: 'البلاغات', icon: 'alert' },
   { id: 'broadcast', label: 'إشعار عام', icon: 'bell' },
   { id: 'push', label: 'إدارة إشعارات الهاتف 📲', icon: 'bell' },
@@ -417,6 +419,7 @@ export default function Admin() {
         {tab === 'orders' ? <OrdersTab /> : null}
         {tab === 'finance' ? <FinanceTab /> : null}
         {tab === 'financial' ? <FinancialTab /> : null}
+        {tab === 'female-earnings' ? <FemaleEarningsTab /> : null}
         {tab === 'reports' ? <ReportsTab /> : null}
         {tab === 'broadcast' ? <BroadcastTab /> : null}
         {tab === 'push' ? <PushNotificationsTab /> : null}

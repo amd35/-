@@ -1174,6 +1174,51 @@ Administrators rearrange a room's mic seats permanently, without touching the pe
   both accounts deleted and the leftover conversation/messages removed afterwards. Preview at 400px:
   the «الدعم الفني» row with the «رسمي» badge sits first in the chat list.
 
+## «أرباح الإناث الموثّقات» (verified female earnings)
+- **A separate money system**, never the diamond wallet (`wallets`) and never the beans wallet
+  (`profit_wallets`). Tables: `female_verifications`, `female_earning_settings` (one row, id = 1),
+  `female_earning_wallets`, `female_earning_transactions` (append-only, unique `(user_id, kind, ref_id)`),
+  `female_gift_credits` (one row per gift send), `female_withdrawals`, `female_earning_audit`.
+- Logic lives in `server/src/femaleEarnings.ts`; routes `server/src/routes/femaleEarnings.ts`
+  (`/api/female-earnings`) and `server/src/routes/adminFemaleEarnings.ts`
+  (`/api/admin/female-earnings`, `requireAdmin()`; money writes also `requireRole('superadmin','accountant')`,
+  verification review `superadmin`/`moderator`).
+- **Verification is the gate.** A clip is submitted with `POST /api/female-earnings/verification`
+  (multipart `video`, `ageConfirmed` must be true, `users.gender` must be `female`); statuses
+  `pending → verified | rejected | recheck`. Only `verified` earns: `isVerifiedFemale()` re-reads the row
+  on every credit, so revoking a status stops the earnings immediately. The clip is stored in
+  `UPLOAD_DIR/private/verification` and streamed only by the owner (`GET /verification/video`) or an
+  administrator (`GET /admin/female-earnings/verifications/:userId/video`, which writes an audit row);
+  `/uploads/private` is answered with 404 before the static handler, so the volume path is never public.
+  `purgeExpiredVerificationVideos()` runs at boot and deletes a clip once `retention_until`
+  (`video_retention_days`, default 90) has passed — the review row itself stays.
+- **Message reward**: `creditMessageReward()` is called from `POST /chat/conversations/:id/messages`
+  (`creditMessageRewardSafe`, never blocks the message). It pays once for answering the newest real
+  incoming message of a male member in a 2-member `direct` conversation; the incoming message id is the
+  ledger `ref_id`, so a second reply to the same message pays nothing, and a deleted message no longer
+  exists to pay. `daily_message_limit` counts today's `message` rows by Baghdad date.
+- **Gift reward**: `creditGiftReward()` is called after a committed diamond gift in both gift routes
+  (`POST /gifts/send` and `POST /rooms/:id/gifts`) with the gift's `coins`. It counts
+  `gift_diamond_step` (1,000) diamonds per `gift_reward` (50) and carries the remainder on
+  `female_earning_wallets.gift_progress`, so no fraction is lost. A failed/refused send never reaches
+  the hook, and `female_gift_credits` makes a replay a no-op.
+- **Withdrawal**: `POST /api/female-earnings/withdrawals` freezes the rate, refuses more than
+  `max_withdrawal_usd` (100) or less than `min_withdrawal_usd`, and moves the diamonds from `available`
+  to `pending` in the same transaction. Admin review: `pending → approved → paid`, or `rejected`
+  (which releases the hold). Only `paid` adds to `withdrawn_usd`, so approval alone never counts as
+  money paid. A suspended wallet (`paused`) earns and withdraws nothing.
+- Client: `/earnings` (`web/src/pages/FemaleEarnings.tsx` + `web/src/femaleEarnings.css`, royal purple /
+  gold on dark cards), reached from «الإعدادات» → «توثيق الحساب وأرباح الإناث». The verified account shows
+  a gold crown badge by its name (`identityVerified` on `/auth/me` and on `PublicUser`).
+- Admin: `/admin?tab=female-earnings` («إدارة أرباح الإناث 💎», also in the hub's economy group) —
+  verification review with the private clip, wallets with suspension, message/gift reward monitoring,
+  withdrawal review and payment confirmation, the reward/rate/limit settings and the audit log.
+- Verified: `docker compose exec -T api npx tsx src/tests/femaleEarnings.ts` — 49 real checks (gender and
+  18+ gate, pending/approve, 5-diamond reply paid once, unverified earns nothing, 1,000 gift diamonds = 50
+  with the remainder carried, failed and replayed gifts credit nothing, daily limit, suspension, the
+  >100$ refusal, hold/approve/paid/reject and the audit log). It restores the settings it changes and
+  deletes its accounts. `src/tests/e2e.ts` still passes 89/89.
+
 ## «الصفحة الرئيسية» (home screen) and its admin controls
 - `web/src/pages/Home.tsx` renders the reference order in one pass: top bar · rooms bar · banner rail ·
   three ranking cards · country flags · room cards. The bottom navigation comes from `AppShell`

@@ -308,6 +308,15 @@ export function ProfileHero({
                 <Icon name="check" size={11} />
               </span>
             ) : null}
+            {me.user.identityVerified ? (
+              <span
+                className="rpv2-verified is-gold"
+                title="حساب موثّق — توثيق الهوية معتمد"
+                aria-label="حساب موثّق"
+              >
+                <Icon name="crown" size={11} />
+              </span>
+            ) : null}
           </span>
           <button type="button" className="rpv2-idcode" onClick={() => void copyId()}>
             <span>{t('id')}</span>

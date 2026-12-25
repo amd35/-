@@ -44,6 +44,8 @@ export interface PublicUser {
   vip: VipInfo | null;
   /** Royal title earned from an activity chest (shown in voice rooms). */
   title: string | null;
+  /** Approved female identity verification — shows the gold badge by the name. */
+  identityVerified: boolean;
   /** The official support account — shows the verified support badge. */
   isSupport: boolean;
   /** Approved recharge agency — shows the official agent badge. */
@@ -99,7 +101,15 @@ interface UserLike extends FrameColumns, RankColumns, VipColumns {
   is_support?: boolean | null;
   agent_status?: string | null;
   title?: string | null;
+  /** Female identity verification approved by the general administration. */
+  identity_verified?: boolean | null;
 }
+
+/** Selected alongside a users row: the gold identity-verification badge. */
+export const IDENTITY_FIELD = `EXISTS(
+    SELECT 1 FROM female_verifications fv
+    WHERE fv.user_id = u.id AND fv.status = 'verified'
+  ) AS identity_verified`;
 
 /** Resolves the live agency status so the badge disappears the moment it is revoked. */
 export function agentJoins(userAlias: string): string {
@@ -240,6 +250,7 @@ export function toPublicUser(row: UserLike): PublicUser {
     level: Number(row.level ?? 1) || 1,
     vip: vipFromRow(row),
     isSupport: Boolean(row.is_support),
+    identityVerified: Boolean(row.identity_verified),
     isAgent: row.agent_status === 'active',
     title: row.title ?? null,
   };
@@ -249,7 +260,7 @@ export async function getPublicUser(userId: string): Promise<PublicUser | null> 
   const row = await one<UserLike>(
     `SELECT u.id, u.username, u.level, u.display_name, u.avatar_url, u.bio, u.gender, u.country, u.age,
             u.last_seen_at, u.created_at, u.phone_verified, u.email_verified, u.is_support, u.title,
-            ${FRAME_FIELDS}, ${RANK_FIELDS}, ${VIP_FIELDS}, ${AGENT_FIELD}
+            ${FRAME_FIELDS}, ${RANK_FIELDS}, ${VIP_FIELDS}, ${AGENT_FIELD}, ${IDENTITY_FIELD}
      FROM users u ${frameJoins('u')} ${rankJoins('u')} ${vipJoins('u')} ${agentJoins('u')}
      WHERE u.id = $1`,
     [userId]

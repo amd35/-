@@ -259,8 +259,18 @@ export async function buildMe(userId: string) {
   const level = await getLevelState(userId);
   const vip = await activeVip(userId);
   const agent = await agentFor(userId);
+  // «توثيق الحساب»: the member's own verification state drives the gold badge
+  // and the earnings screen, so it travels with every /auth/me.
+  const identity = await one<{ status: string }>(
+    'SELECT status FROM female_verifications WHERE user_id = $1',
+    [userId]
+  );
   return {
-    user: serializeSelf(row, await equippedFrameInfo(userId)),
+    user: {
+      ...serializeSelf(row, await equippedFrameInfo(userId)),
+      identityVerified: identity?.status === 'verified',
+      identityStatus: identity?.status ?? 'none',
+    },
     rank: rank ? serializeRankInfo(rank) : null,
     staffPermissions,
     level,

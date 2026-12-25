@@ -33,6 +33,9 @@ export interface SelfUser {
   provider: string;
   createdAt: string;
   verified?: boolean;
+  /** Approved female identity verification — shows the gold badge by the name. */
+  identityVerified?: boolean;
+  identityStatus?: 'none' | 'pending' | 'verified' | 'rejected' | 'recheck';
   /** Email confirmation state (drives the «تأكيد بريدك» row in Settings). */
   emailVerified?: boolean;
   phoneVerified?: boolean;

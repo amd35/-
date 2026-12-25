@@ -17,6 +17,7 @@ import { awardXpSafe, getXpSettings, xpForCoins } from '../progression';
 import { getSettings } from '../settings';
 import { createWithdrawal, enabledMethods, serializeWithdrawal } from '../payouts';
 import { moveCoins, moveGold } from '../wallet';
+import { creditGiftRewardSafe } from '../femaleEarnings';
 import { onChatGift } from '../love';
 import { HttpError, asyncHandler, iraqDateStr, isUuid, nextIraqMidnight } from '../utils';
 import { assertCapability } from '../security/service';
@@ -507,6 +508,16 @@ router.post(
       } catch (error) {
         console.error('[love] gift hearts failed', (error as Error).message);
       }
+    }
+
+    // أرباح الإناث: a paid diamond gift pays the verified recipient's earnings
+    // wallet (every 1,000 gift diamonds = 50), decided by the server.
+    if (!outcome.duplicate && String(outcome.send.currency) === 'diamond') {
+      await creditGiftRewardSafe({
+        recipientId: String(outcome.send.recipient_id),
+        giftSendId: outcome.send.id,
+        diamonds: Number(outcome.send.coins) || 0,
+      });
     }
 
     const giftInfo: GiftMessageInfo = {

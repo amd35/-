@@ -20,6 +20,7 @@ import { notify } from '../notify';
 import { markRoomInvitesJoined, shareRoomInvite, type InviteRoomRow } from '../roomInvites';
 import { GiftRow, assertGiftLevel } from '../gifts';
 import { bagQuantity, takeFromBag } from '../giftBag';
+import { creditGiftRewardSafe } from '../femaleEarnings';
 import { cupSnapshot, ensureCompetition, recordCupGift } from '../roomCup';
 import { ROOM_FRAME_DURATION_SECONDS, listRoomFrames, type RoomFrameRow } from '../roomFrames';
 import { awardRoomChatXp, micSlotsForLevel } from '../roomLevels';
@@ -615,6 +616,16 @@ router.post(
       refId: outcome.sendId,
       xp: xpForCoins('gift', Number(outcome.coins), xpSettings),
     });
+
+    // أرباح الإناث: a paid diamond room gift pays the verified recipient's
+    // earnings wallet (every 1,000 gift diamonds = 50).
+    if (outcome.currency === 'diamond') {
+      await creditGiftRewardSafe({
+        recipientId,
+        giftSendId: outcome.sendId,
+        diamonds: Number(outcome.coins) || 0,
+      });
+    }
 
     const message = await roomMessageById(outcome.messageId);
     broadcast('room_message', { roomId, message });

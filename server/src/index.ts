@@ -70,6 +70,9 @@ import royalRoutes from './routes/royal';
 import adminRoyalRoutes from './routes/adminRoyal';
 import loveRoutes from './routes/love';
 import adminLoveRoutes from './routes/adminLove';
+import femaleEarningsRoutes from './routes/femaleEarnings';
+import adminFemaleEarningsRoutes from './routes/adminFemaleEarnings';
+import { purgeExpiredVerificationVideos } from './femaleEarnings';
 import referralRoutes from './routes/referrals';
 import friendInviteRoutes from './routes/friendInvites';
 import youtubeRoutes from './routes/youtube';
@@ -190,7 +193,15 @@ app.use('/api/love', loveRoutes);
 app.use('/api/admin', adminLoveRoutes);
 app.use('/api/profile', profileRoutes);
 app.use('/api/admin', adminPermissionRoutes);
+app.use('/api/female-earnings', femaleEarningsRoutes);
+app.use('/api/admin/female-earnings', adminFemaleEarningsRoutes);
 
+// Verification clips live under the uploads volume but must never be reachable
+// through the public `/uploads` path: only the owner and an administrator can
+// stream them through the female-earnings routes.
+app.use('/uploads/private', (_req, res) => {
+  res.status(404).json({ error: 'Not found', code: 'not_found' });
+});
 app.use('/uploads', express.static(UPLOAD_DIR, { maxAge: '7d', fallthrough: true }));
 // Gift artwork shipped inside the web app (web/public/gifts) — same paths work in the Android shell.
 app.use(
@@ -253,6 +264,11 @@ async function bootstrap(): Promise<void> {
   );
   await ensureAiPersonas().catch((error) =>
     console.error('[ai] persona seed failed', (error as Error).message)
+  );
+  // Verification videos follow the retention policy: anything past its window is
+  // deleted on boot, the review row itself stays.
+  await purgeExpiredVerificationVideos().catch((error) =>
+    console.error('[female-earnings] verification retention purge failed', (error as Error).message)
   );
   await ensureLudoCosmetics().catch((error) =>
     console.error('[ludo] cosmetic seed failed', (error as Error).message)

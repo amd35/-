@@ -3981,3 +3981,128 @@ WHERE NOT EXISTS (SELECT 1 FROM home_banners);
 -- Empty object = every section visible in the default order.
 INSERT INTO app_settings (key, value) VALUES ('home_layout', '{}'::jsonb)
 ON CONFLICT (key) DO NOTHING;
+
+-- ==========================================================================
+-- YALLA PHONE — verified female earnings (نظام أرباح الإناث الموثّقات)
+-- A self-contained money system: identity verification, a separate earnings
+-- wallet, message/gift rewards decided by the server, and USD withdrawals.
+-- Nothing here writes the normal diamond wallet or the beans (profit) wallet.
+-- ==========================================================================
+
+-- One verification per account. The video lives OUTSIDE the public uploads path
+-- and is only streamed by the owner or an administrator, and only until
+-- `retention_until` (the boot purge deletes it afterwards).
+CREATE TABLE IF NOT EXISTS female_verifications (
+  user_id uuid PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  status text NOT NULL DEFAULT 'pending',
+  video_path text,
+  video_mime text,
+  age_confirmed boolean NOT NULL DEFAULT false,
+  full_name text NOT NULL DEFAULT '',
+  note text NOT NULL DEFAULT '',
+  admin_note text NOT NULL DEFAULT '',
+  reviewed_by uuid,
+  reviewed_at timestamptz,
+  submitted_at timestamptz NOT NULL DEFAULT now(),
+  retention_until timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT female_verifications_status_check
+    CHECK (status IN ('pending', 'verified', 'rejected', 'recheck'))
+);
+CREATE INDEX IF NOT EXISTS female_verifications_status_idx ON female_verifications (status, submitted_at DESC);
+
+-- The administration's single settings row: rewards, daily limit, rate, limits.
+CREATE TABLE IF NOT EXISTS female_earning_settings (
+  id integer PRIMARY KEY DEFAULT 1 CHECK (id = 1),
+  enabled boolean NOT NULL DEFAULT true,
+  message_reward bigint NOT NULL DEFAULT 5,
+  gift_reward bigint NOT NULL DEFAULT 50,
+  gift_diamond_step bigint NOT NULL DEFAULT 1000,
+  daily_message_limit integer NOT NULL DEFAULT 200,
+  diamonds_per_usd numeric NOT NULL DEFAULT 1000,
+  min_withdrawal_usd numeric NOT NULL DEFAULT 10,
+  max_withdrawal_usd numeric NOT NULL DEFAULT 100,
+  video_retention_days integer NOT NULL DEFAULT 90,
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+INSERT INTO female_earning_settings (id) VALUES (1) ON CONFLICT (id) DO NOTHING;
+
+-- The earnings wallet: separate from wallets (diamonds) and profit_wallets (beans).
+CREATE TABLE IF NOT EXISTS female_earning_wallets (
+  user_id uuid PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  available bigint NOT NULL DEFAULT 0 CHECK (available >= 0),
+  pending bigint NOT NULL DEFAULT 0 CHECK (pending >= 0),
+  total_earned bigint NOT NULL DEFAULT 0,
+  message_earned bigint NOT NULL DEFAULT 0,
+  gift_earned bigint NOT NULL DEFAULT 0,
+  gift_progress bigint NOT NULL DEFAULT 0,
+  withdrawn_usd numeric(12, 2) NOT NULL DEFAULT 0,
+  paused boolean NOT NULL DEFAULT false,
+  paused_reason text,
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+-- Append-only ledger. The unique reference makes a retried credit a no-op, so a
+-- message or a gift can never pay twice.
+CREATE TABLE IF NOT EXISTS female_earning_transactions (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  kind text NOT NULL,
+  amount bigint NOT NULL,
+  available_before bigint NOT NULL DEFAULT 0,
+  available_after bigint NOT NULL DEFAULT 0,
+  ref_type text,
+  ref_id uuid,
+  meta jsonb NOT NULL DEFAULT '{}'::jsonb,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT female_earning_tx_kind_check
+    CHECK (kind IN ('message', 'gift', 'withdrawal_hold', 'withdrawal_release', 'withdrawal_paid', 'adjustment'))
+);
+CREATE UNIQUE INDEX IF NOT EXISTS female_earning_tx_ref_idx
+  ON female_earning_transactions (user_id, kind, ref_id) WHERE ref_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS female_earning_tx_user_idx
+  ON female_earning_transactions (user_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS female_earning_tx_kind_idx
+  ON female_earning_transactions (kind, created_at DESC);
+
+-- Every gift send counted once, so the remainder carry-over can never be replayed.
+CREATE TABLE IF NOT EXISTS female_gift_credits (
+  gift_send_id uuid PRIMARY KEY REFERENCES gift_sends(id) ON DELETE CASCADE,
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  diamonds bigint NOT NULL,
+  awarded bigint NOT NULL DEFAULT 0,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS female_gift_credits_user_idx ON female_gift_credits (user_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS female_withdrawals (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  diamonds bigint NOT NULL CHECK (diamonds > 0),
+  usd_amount numeric(12, 2) NOT NULL CHECK (usd_amount > 0),
+  rate numeric NOT NULL,
+  method text NOT NULL,
+  details text NOT NULL,
+  status text NOT NULL DEFAULT 'pending',
+  admin_note text NOT NULL DEFAULT '',
+  transfer_ref text NOT NULL DEFAULT '',
+  reviewed_by uuid,
+  reviewed_at timestamptz,
+  paid_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT female_withdrawals_status_check
+    CHECK (status IN ('pending', 'approved', 'rejected', 'paid'))
+);
+CREATE INDEX IF NOT EXISTS female_withdrawals_status_idx ON female_withdrawals (status, created_at DESC);
+CREATE INDEX IF NOT EXISTS female_withdrawals_user_idx ON female_withdrawals (user_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS female_earning_audit (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  actor text NOT NULL,
+  action text NOT NULL,
+  target_user uuid,
+  meta jsonb NOT NULL DEFAULT '{}'::jsonb,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS female_earning_audit_idx ON female_earning_audit (created_at DESC);

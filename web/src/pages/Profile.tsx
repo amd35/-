@@ -604,6 +604,11 @@ export function UserProfile() {
                 <Icon name="check" size={12} /> {t('verified')}
               </span>
             ) : null}
+            {user.identityVerified ? (
+              <span className="royal-verified is-gold">
+                <Icon name="crown" size={12} /> {lang === 'ar' ? 'توثيق الهوية' : 'Verified identity'}
+              </span>
+            ) : null}
             {user.isAgent ? (
               <span className="agent-badge">
                 <Icon name="shield" size={11} />

@@ -62,6 +62,7 @@ export const ADMIN_HUB_GROUPS: AdminHubGroup[] = [
       { tab: 'agents', label: 'وكلاء الشحن', hint: 'الوكلاء والعمولات والأرصدة', icon: 'users', permission: 'manage_agents' },
       { tab: 'finance', label: 'المحفظة والماس', hint: 'الأرصدة والمعاملات', icon: 'wallet', permission: 'manage_balances' },
       { tab: 'financial', label: 'الأرباح والسحوبات', hint: 'التسويات والمدفوعات', icon: 'percent', permission: 'manage_balances' },
+      { tab: 'female-earnings', label: 'أرباح الإناث الموثّقات', hint: 'توثيق • مكافآت • سحوبات', icon: 'wallet', permission: 'manage_balances' },
       { tab: 'pricing', label: 'الأسعار ونسب الأرباح', hint: 'أسعار المكالمات والعمولات', icon: 'phone', permission: 'manage_balances' },
       { tab: 'room-ads', label: 'المتجر اليومي', hint: 'إعلانات الغرفة والمنتجات', icon: 'shoppingBag', permission: 'manage_store' },
     ],

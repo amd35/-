@@ -2159,6 +2159,13 @@ p {
   border: 1px solid rgba(52, 211, 153, 0.45);
 }
 
+/* «توثيق الهوية» — gold variant of the same verified pill. */
+.royal-verified.is-gold {
+  color: #2a1405;
+  background: linear-gradient(160deg, #ffe9ae, #e2b45a 60%, #a97c22);
+  border-color: rgba(255, 236, 190, 0.9);
+}
+
 .royal-card {
   width: 100%;
   display: flex;
@@ -19633,6 +19640,13 @@ button.ad-hit {
   border-radius: 50%;
   color: #10121a;
   background: linear-gradient(160deg, #7dd3fc, #2563eb);
+}
+
+/* «توثيق الهوية» — the gold badge of an approved verified female account. */
+.rpv2-verified.is-gold {
+  color: #2a1405;
+  background: linear-gradient(160deg, #ffe9ae, #e2b45a 60%, #a97c22);
+  box-shadow: 0 0 10px rgba(255, 214, 122, 0.6);
 }
 .rpv2-idcode {
   display: inline-flex;
