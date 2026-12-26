@@ -1309,3 +1309,41 @@ Administrators rearrange a room's mic seats permanently, without touching the pe
 - Verified in the preview at 400px: 10 seats in two rows of five, the sheet's 4-column grid (221 real gifts),
   search + chips, and three real gift sends — the ledger shows `gift_send` −24,000 for 3 × 8,000 and
   `gift_host_earning` +2,400, with the mic button still live during the gift banner. Test room/account removed.
+
+## «ألعاب الرهان» (betting games: jackpot · roulette · rocket)
+- Standalone section at **`/bet-games`** (`web/src/pages/BetGames.tsx`, styles `web/src/betGames.css` imported by
+  `main.tsx`, all classes prefixed `.bg-`). It is reached from the «ألعاب الرهان» tile on `/games`; the room's own
+  `roomGames` betting rounds are a **different** system and were not touched.
+- **Currency is gold** (`wallets.gold`): the stake leaves the wallet when the round is created
+  (`gold_transactions.type = 'bet_stake'`) and the prize is credited with the same round id
+  (`'bet_payout'`), so the unique `(user_id, type, ref_id)` index makes a retried request physically unable to
+  charge or pay twice. Never move these to diamonds — the user's rule is gold only, no real-money gambling.
+- Tables: `bet_game_settings` (one row per game: `is_enabled`, `min_bet`, `max_bet`, `config` jsonb),
+  `bet_rounds` (history **and** idempotency ledger: `UNIQUE (user_id, request_id)`, `secret` numeric, `pick`,
+  `result`), `bet_game_events` (refused/cheat attempts). Logic: `server/src/bettingGames.ts`.
+- Results are drawn with `crypto.randomInt` on the server. The client only sends `bet` (+ `betType`/`number`
+  for roulette) and a `requestId`; repeating a `requestId` returns the stored round instead of charging again.
+- **Rocket**: the crash point is drawn at start and stored in `bet_rounds.secret`, never sent while the round is
+  `playing`. `rocketMultiplierAt(t) = min(max, exp(growth·t))` is the same function on both sides, but the cashout
+  is validated against **server** time (`created_at`), so the client cannot extend a flight. `GET
+  /api/bet-games/rocket/:id` is the poll that closes a round whose explosion passed; `settleStaleRockets()` also
+  runs at boot and on every hub read, and one open rocket per member is enforced (`409 round_open`).
+- Routes (`server/src/routes/betGames.ts`, user token): `GET /api/bet-games` (limits + published odds + gold +
+  history + stats + `openRound`), `POST /jackpot/spin`, `POST /roulette/spin`, `POST /rocket/start`,
+  `GET /rocket/:id`, `POST /rocket/:id/cashout`, `GET /history`.
+- Admin (`server/src/routes/adminBetGames.ts`, `/api/admin/bet-games`, `requireAdmin()`): `GET /overview`
+  (settings, per-game totals, the 100 newest rounds, the refused-attempt log) and `PATCH /settings/:game`.
+  **There is deliberately no route that edits a round** — the administration can only change the switch, the
+  limits and the odds, which apply to new rounds. UI: `/admin?tab=bet-games` (`components/admin/BetGamesTab.tsx`).
+- Defaults (seeded `ON CONFLICT DO NOTHING`, so an admin edit survives a boot): 50–5000 gold; jackpot symbols
+  `7️⃣×300/💎×120/👑×70/🔔×40/🍇×26/🍒×18/🍋×14` (pairs only for 7️⃣/💎/👑) ≈ 93% RTP; European roulette
+  (number ×36, colour/even/odd/low/high ×2, dozen ×3) ≈ 97.3%; rocket `houseEdge 0.05`, `growth 0.14`,
+  `maxMultiplier 100` (crash = `(1-edge)/U`, 5% instant at 1.00x → 95% RTP).
+- Verified with two throwaway accounts against the running API (28/28): registration, independent wallets, the
+  exact `gold_before − bet + payout` arithmetic on every spin, repeated `requestId` charging once, a repeated
+  cashout paying once, a forced low crash refusing the late cashout, `409` for a second open rocket, balance and
+  history surviving `logout-all` + login, and `gold_transactions` reconciling with `bet_rounds`; accounts deleted.
+  In the preview at 400px all three screens were driven (jackpot reels + result, roulette wheel landing on the
+  server's number, rocket flying → cashout +65) and the hub, the cards and the `/games` tile render with no
+  console errors. The admin tab itself was not opened automatically (it needs the admin password); its route
+  answers `401` without an admin token and both type-checks pass.

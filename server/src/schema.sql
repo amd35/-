@@ -4129,3 +4129,48 @@ CREATE INDEX IF NOT EXISTS users_is_guest_idx ON users (is_guest);
 -- «كلمة مرور مؤقتة»: set by the administration; the member must replace it on the
 -- first sign-in before any write is accepted (enforced in currentUser()).
 ALTER TABLE users ADD COLUMN IF NOT EXISTS must_change_password boolean NOT NULL DEFAULT false;
+
+-- «ألعاب الرهان»: مكينة الحظ · روليت الحظ · الصاروخ. Every round is drawn on the
+-- server (crypto) and settled in the GOLD wallet through `gold_transactions`, so
+-- the unique (user_id, type, ref_id) index makes a retried request unable to
+-- charge or pay twice. `secret` holds the rocket crash point and is never sent
+-- to the client before the round is over.
+CREATE TABLE IF NOT EXISTS bet_game_settings (
+  game_key text PRIMARY KEY CHECK (game_key IN ('jackpot', 'roulette', 'rocket')),
+  is_enabled boolean NOT NULL DEFAULT true,
+  min_bet bigint NOT NULL DEFAULT 50 CHECK (min_bet >= 1),
+  max_bet bigint NOT NULL DEFAULT 5000 CHECK (max_bet >= 1),
+  config jsonb NOT NULL DEFAULT '{}'::jsonb,
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS bet_rounds (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  game_key text NOT NULL CHECK (game_key IN ('jackpot', 'roulette', 'rocket')),
+  bet bigint NOT NULL CHECK (bet > 0),
+  pick jsonb NOT NULL DEFAULT '{}'::jsonb,
+  result jsonb NOT NULL DEFAULT '{}'::jsonb,
+  secret numeric,
+  multiplier numeric(12, 2) NOT NULL DEFAULT 0,
+  payout bigint NOT NULL DEFAULT 0,
+  status text NOT NULL DEFAULT 'settled' CHECK (status IN ('playing', 'settled', 'lost')),
+  request_id text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  settled_at timestamptz,
+  UNIQUE (user_id, request_id)
+);
+CREATE INDEX IF NOT EXISTS bet_rounds_user_idx ON bet_rounds (user_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS bet_rounds_game_idx ON bet_rounds (game_key, created_at DESC);
+CREATE INDEX IF NOT EXISTS bet_rounds_open_idx ON bet_rounds (status) WHERE status = 'playing';
+
+CREATE TABLE IF NOT EXISTS bet_game_events (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid REFERENCES users(id) ON DELETE SET NULL,
+  game_key text,
+  kind text NOT NULL,
+  detail text NOT NULL DEFAULT '',
+  meta jsonb NOT NULL DEFAULT '{}'::jsonb,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS bet_game_events_idx ON bet_game_events (created_at DESC);

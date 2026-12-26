@@ -75,6 +75,17 @@ export default function Games() {
               </div>
             </section>
 
+            <button type="button" className="bg-entry-tile" onClick={() => navigate('/bet-games')}>
+              <span className="bg-entry-art" aria-hidden="true">
+                🎰🎡🚀
+              </span>
+              <span>
+                <b>ألعاب الرهان</b>
+                <span className="sub">مكينة الحظ · روليت الحظ · الصاروخ — رهان بذهب يلا فون</span>
+              </span>
+              <span className="bg-entry-cta">ادخل الآن</span>
+            </button>
+
             <button type="button" className="games-tile" onClick={() => navigate('/game')}>
               <span className="games-tile-art" aria-hidden="true">
                 <span className="games-tile-stone white" />

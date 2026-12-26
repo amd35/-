@@ -85,6 +85,9 @@ import { startRoyalCycleLoop } from './royalLevels';
 import { registerGameSocket, startGameLoop } from './game';
 import ludoRoutes from './routes/ludo';
 import adminLudoRoutes from './routes/adminLudo';
+import betGameRoutes from './routes/betGames';
+import adminBetGameRoutes from './routes/adminBetGames';
+import { ensureBetGameSettings, settleStaleRockets } from './bettingGames';
 import { ensureLudoBots, ensureLudoCosmetics, startLudoBotLoop, startLudoLoop } from './ludo';
 import { startRoomGameLoop } from './roomGames';
 import { startLudoMatchmakingLoop } from './ludoMatchmaking';
@@ -175,6 +178,8 @@ app.use('/api/game', gameRoutes);
 app.use('/api/ludo', ludoRoutes);
 app.use('/api/admin/game', adminGameRoutes);
 app.use('/api/admin/ludo', adminLudoRoutes);
+app.use('/api/bet-games', betGameRoutes);
+app.use('/api/admin/bet-games', adminBetGameRoutes);
 app.use('/api/security', securityRoutes);
 app.use('/api/admin', adminSecurityRoutes);
 app.use('/api/leaderboards', leaderboardRoutes);
@@ -275,6 +280,13 @@ async function bootstrap(): Promise<void> {
   );
   await ensureLudoBots().catch((error) =>
     console.error('[ludo] bot seed failed', (error as Error).message)
+  );
+  await ensureBetGameSettings().catch((error) =>
+    console.error('[bet-games] settings seed failed', (error as Error).message)
+  );
+  // A rocket left open by a restart is closed (and its crash revealed) at boot.
+  await settleStaleRockets().catch((error) =>
+    console.error('[bet-games] stale rocket settle failed', (error as Error).message)
   );
   await recoverStaleCalls();
   await syncAllRoomMics();

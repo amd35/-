@@ -42,6 +42,7 @@ import AgentsTab from '../components/admin/AgentsTab';
 import AiSecurityTab from '../components/admin/AiSecurityTab';
 import AiGirlsTab from '../components/admin/AiGirlsTab';
 import GameTab from '../components/admin/GameTab';
+import BetGamesTab from '../components/admin/BetGamesTab';
 import LudoTab from '../components/admin/LudoTab';
 import ActivitiesTab from '../components/admin/ActivitiesTab';
 import SessionsTab from '../components/admin/SessionsTab';
@@ -91,6 +92,7 @@ const TABS = [
   { id: 'music', label: 'إدارة الموسيقى 🎵', icon: 'music' },
   { id: 'room-upgrades', label: 'متجر ترقيات الغرف', icon: 'package' },
   { id: 'game', label: 'لعبة أم الحجار', icon: 'play' },
+  { id: 'bet-games', label: 'ألعاب الرهان 🎰', icon: 'game' },
   { id: 'ludo', label: 'لعبة لودو 🎲', icon: 'game' },
   { id: 'room-cup', label: 'إدارة كأس الغرف والأرباح', icon: 'star' },
   { id: 'room-frames', label: 'إدارة الإطارات', icon: 'frame' },
@@ -413,6 +415,7 @@ export default function Admin() {
         {tab === 'music' ? <MusicTab /> : null}
         {tab === 'room-upgrades' ? <RoomUpgradesTab /> : null}
         {tab === 'game' ? <GameTab /> : null}
+        {tab === 'bet-games' ? <BetGamesTab /> : null}
         {tab === 'ludo' ? <LudoTab /> : null}
         {tab === 'room-cup' ? <RoomCupTab /> : null}
         {tab === 'room-frames' ? <RoomFramesTab /> : null}
