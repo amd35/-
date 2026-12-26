@@ -58,6 +58,15 @@ interface RequestOptions {
 }
 
 /**
+ * Every request has a deadline. Without one, a half-open connection (a phone
+ * that slept for a day, a restarted server, a database whose pooled socket went
+ * stale) left `fetch` pending forever — the screen then stayed on a spinner and
+ * never recovered. Uploads get a longer budget.
+ */
+const REQUEST_TIMEOUT_MS = 15_000;
+const UPLOAD_TIMEOUT_MS = 90_000;
+
+/**
  * Two screens mounting at once (or a burst of realtime events) used to fire the
  * same GET twice. Identical in-flight GETs now share one promise, and a GET
  * answered milliseconds ago is served from a very short cache — so a tab switch
@@ -118,25 +127,47 @@ async function request<T>(path: string, options: RequestOptions): Promise<T> {
   }
 
   const method = options.method || (body ? 'POST' : 'GET');
-  // A GET is safe to repeat: on a weak connection a dropped request is retried
-  // once before the screen shows an error. Writes are never repeated here.
+  // A GET is safe to repeat: on a weak connection a dropped or timed-out request
+  // is retried once before the screen shows an error. Writes are never repeated.
   const attempts = method === 'GET' ? 2 : 1;
+  const timeout = options.form ? UPLOAD_TIMEOUT_MS : REQUEST_TIMEOUT_MS;
   let response: Response | null = null;
   for (let attempt = 0; attempt < attempts; attempt += 1) {
+    const controller = new AbortController();
+    const deadline = setTimeout(() => controller.abort(), timeout);
     try {
-      response = await fetch(`${API_BASE}/api${path}`, { method, headers, body });
+      response = await fetch(`${API_BASE}/api${path}`, {
+        method,
+        headers,
+        body,
+        signal: controller.signal,
+      });
       break;
-    } catch {
+    } catch (error) {
       if (attempt + 1 >= attempts) {
-        throw new ApiError(0, 'Network error — check your connection', 'network_error');
+        const timedOut = (error as { name?: string }).name === 'AbortError';
+        throw timedOut
+          ? new ApiError(0, 'Request timed out', 'timeout')
+          : new ApiError(0, 'Network error — check your connection', 'network_error');
       }
       await new Promise((resolve) => setTimeout(resolve, 450));
+    } finally {
+      clearTimeout(deadline);
     }
   }
   if (!response) throw new ApiError(0, 'Network error — check your connection', 'network_error');
 
   const text = await response.text();
-  const data = text ? (JSON.parse(text) as Record<string, unknown>) : {};
+  let data: Record<string, unknown> = {};
+  if (text) {
+    try {
+      data = JSON.parse(text) as Record<string, unknown>;
+    } catch {
+      // A proxy/HTML error page is not JSON: report it as a transient server
+      // failure instead of letting a raw SyntaxError escape the request layer.
+      throw new ApiError(response.status, 'Unexpected server response', 'bad_response');
+    }
+  }
   if (!response.ok) {
     if (options.admin && response.status === 401) {
       // The admin token expired or was rejected: drop it so the panel shows its login form

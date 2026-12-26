@@ -377,5 +377,9 @@ export function registerSocketHandlers(): void {
     }
   });
 
-  onSocketEvent('ping', () => undefined);
+  // Answers the client heartbeat: a phone returning from a long sleep uses it to
+  // tell a live socket from one the network dropped silently.
+  onSocketEvent('ping', ({ userId }) => {
+    emitToUser(userId, 'pong', { at: Date.now() });
+  });
 }

@@ -11,6 +11,7 @@ import { ThemeProvider } from './lib/theme';
 import { CallProvider } from './lib/call';
 import { setupNativeShell } from './lib/native';
 import { captureStatusRef } from './lib/statusLink';
+import { AppErrorBoundary } from './components/AppErrorBoundary';
 import './styles.css';
 import './game.css';
 import './ludo.css';
@@ -43,9 +44,16 @@ captureStatusRef();
 
 void setupNativeShell();
 
+// The boot shell from index.html stays on screen until React paints, so the page
+// is never blank while the bundle loads; the watchdog in index.html shows a retry
+// card if this file never runs at all.
+(window as unknown as { __yalalBooted?: boolean }).__yalalBooted = true;
+document.getElementById('boot-shell')?.remove();
+
 const root = createRoot(document.getElementById('root') as HTMLElement);
 
 root.render(
+  <AppErrorBoundary>
   <BrowserRouter>
     <I18nProvider>
       <ToastProvider>
@@ -65,4 +73,5 @@ root.render(
       </ToastProvider>
     </I18nProvider>
   </BrowserRouter>
+  </AppErrorBoundary>
 );

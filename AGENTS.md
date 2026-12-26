@@ -1262,3 +1262,30 @@ Administrators rearrange a room's mic seats permanently, without touching the pe
   only reveals the door, it never grants access.
 - Admin panel: «الرئيسية والبانرات 🖼️» → `web/src/components/admin/HomeTab.tsx` (banner CRUD, artwork
   upload, show/hide, order, and the four section switches).
+
+## Boot, timeouts and the white-screen guards (لا تُزل هذه الطبقات)
+- `web/index.html` carries a static boot shell inside `#root` plus a plain-JS watchdog. It renders before any
+  app code, so a slow or failed bundle shows «جارٍ تشغيل التطبيق…» and, after 12 s (or on a script `error`),
+  a card with «إعادة المحاولة» / «العودة إلى تسجيل الدخول». `main.tsx` sets `window.__yalalBooted` and removes
+  `#boot-shell` right before `createRoot`. Keep both: they are the only guard when the JS never arrives.
+- `web/src/components/AppErrorBoundary.tsx` holds `AppErrorBoundary` (root boundary in `main.tsx`, plus a
+  per-route boundary keyed on `location.pathname` in `App.tsx`), `BootScreen`, `BootErrorScreen` and `BootGate`.
+  A lazy chunk that 404s after a new release (the classic “returns after a day to a blank page”) triggers one
+  guarded `location.reload()` via the `yalal.chunk-reload` sessionStorage stamp. The screens use inline styles on
+  purpose — they must paint when a stylesheet or a lazy chunk failed.
+- `Protected` never renders a signed-in screen without `me`: it shows `BootGate` (loading → error card with retry)
+  instead. `AuthProvider` retries a cold start 3 times, only signs out on 401/403, and re-reads the profile on
+  `visibilitychange`/`focus`/`online` after 5 minutes of idleness — a dropped connection must never look like a
+  logout. `bootError` (`network` | `timeout` | `server`) drives the Arabic message.
+- `api()` (`web/src/lib/api.ts`) aborts every request after 15 s (90 s for uploads) and answers `code: 'timeout'`;
+  a non-JSON body (a proxy error page) becomes `bad_response` instead of a raw `SyntaxError`. GETs retry once.
+- Realtime: the client sends `{event:'ping'}` every 25 s and the server answers `pong` (`wsHandlers.ts`); no answer
+  within 15 s closes the socket so the normal reconnect runs, and `visibilitychange`/`online` reconnect at once.
+  A reconnect refreshes the profile. Keep the server's `pong` reply — without it the client cannot tell a live
+  socket from one the network dropped during a long sleep.
+- `server/src/db.ts` sets `connectionTimeoutMillis`, `query_timeout`, `keepAlive` on the pool: after a long idle a
+  half-open socket fails fast instead of hanging a request (and the screen waiting for it) forever.
+- Verify the guards by stopping the API (`docker stop yalla-api-1`) and loading the app: it must show a real screen
+  (welcome for a visitor, the error card with «إعادة المحاولة» for a signed-in cold start), never a blank page.
+  The preview browser replaces its stored session on every fresh load, so a signed-in cold start cannot be produced
+  there automatically.

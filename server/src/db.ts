@@ -14,6 +14,15 @@ export const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
   max: 12,
   idleTimeoutMillis: 30_000,
+  // After a long idle period (a phone that slept for a day, a suspended
+  // database, a restarted host) a pooled socket can be half-open: without these
+  // deadlines `pool.query` waits forever and the request — and the screen that
+  // is waiting for it — never finishes. keepAlive drops such a socket instead.
+  connectionTimeoutMillis: 8_000,
+  query_timeout: 60_000,
+  keepAlive: true,
+  keepAliveInitialDelayMillis: 10_000,
+  application_name: 'yalla-phone',
 });
 
 pool.on('error', (err) => {

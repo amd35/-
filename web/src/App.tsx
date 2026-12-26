@@ -1,8 +1,8 @@
 import { lazy, Suspense, useEffect, type ReactNode } from 'react';
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from './lib/auth';
+import { AppErrorBoundary, BootGate } from './components/AppErrorBoundary';
 import { captureStatusRef } from './lib/statusLink';
-import { useI18n } from './lib/i18n';
 import { BackgroundLayer } from './lib/backgrounds';
 import { Spinner } from './lib/ui';
 import { CallOverlay } from './components/CallOverlay';
@@ -66,16 +66,12 @@ const AiChat = lazy(() => import('./pages/AiChat'));
 const YouTube = lazy(() => import('./pages/YouTube'));
 
 function Protected({ children }: { children: ReactNode }) {
-  const { token, loading, me } = useAuth();
-  const { t } = useI18n();
+  const { token, me, bootError, retry } = useAuth();
   if (!token) return <Navigate to="/welcome" replace />;
-  if (loading && !me) {
-    return (
-      <div className="app-shell">
-        <Spinner label={t('loading')} />
-      </div>
-    );
-  }
+  // Never render a signed-in screen without the profile: it used to open with
+  // `me = null` after a failed request, which left the page half-empty or crashed.
+  // The gate shows a real loading screen, then an Arabic error card with retry.
+  if (!me) return <BootGate bootError={bootError} onRetry={retry} />;
   return <>{children}</>;
 }
 
@@ -104,6 +100,9 @@ export default function App() {
           </div>
         }
       >
+        {/* A crash inside one screen shows its own card and leaves the shell alive;
+            navigating away resets it. */}
+        <AppErrorBoundary key={location.pathname} scope="route">
         <Routes>
         <Route path="/welcome" element={<Welcome />} />
         <Route path="/login" element={<Login />} />
@@ -438,6 +437,7 @@ export default function App() {
           }
         />
         </Routes>
+        </AppErrorBoundary>
       </Suspense>
       <CallOverlay />
       <DailyBoxModal />

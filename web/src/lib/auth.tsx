@@ -4,10 +4,14 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
 import { api, getToken, setToken } from './api';
+
+/** Why the first profile load failed — drives the Arabic error screen. */
+export type BootErrorKind = 'network' | 'timeout' | 'server';
 
 export interface SelfUser {
   frame: { id: string; design: string | null; kind: string; imageUrl: string | null; rarity: string } | null;
@@ -149,6 +153,10 @@ interface AuthValue {
   token: string | null;
   me: Me | null;
   loading: boolean;
+  /** A transient failure while loading the profile (never a real sign-out). */
+  bootError: BootErrorKind | null;
+  /** Retries the profile load — the «إعادة المحاولة» button. */
+  retry: () => Promise<void>;
   refresh: () => Promise<void>;
   login: (identifier: string, password: string) => Promise<void>;
   register: (payload: Record<string, unknown>) => Promise<{ devLink?: string }>;
@@ -162,40 +170,107 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [token, setTokenState] = useState<string | null>(() => getToken());
   const [me, setMe] = useState<Me | null>(null);
   const [loading, setLoading] = useState(Boolean(getToken()));
+  const [bootError, setBootError] = useState<BootErrorKind | null>(null);
+  const meRef = useRef<Me | null>(null);
+  const bootErrorRef = useRef<BootErrorKind | null>(null);
+  const lastOkRef = useRef(Date.now());
 
+  const setMeSafe = useCallback((value: Me | null) => {
+    meRef.current = value;
+    setMe(value);
+  }, []);
+
+  const setBootErrorSafe = useCallback((value: BootErrorKind | null) => {
+    bootErrorRef.current = value;
+    setBootError(value);
+  }, []);
+
+  /**
+   * Loads the profile. A cold start retries a few times (the API may still be
+   * waking up); only a real 401/403 signs the device out, so a dropped
+   * connection never throws a signed-in member back to the welcome screen.
+   */
   const refresh = useCallback(async () => {
     if (!getToken()) {
-      setMe(null);
+      setMeSafe(null);
+      setBootErrorSafe(null);
       setLoading(false);
       return;
     }
-    try {
-      const data = await api<Me>('/auth/me');
-      setMe(data);
-      setTokenState(getToken());
-    } catch (error) {
-      const status = (error as { status?: number }).status;
-      if (status === 401 || status === 403) {
-        setToken(null);
-        setTokenState(null);
-        setMe(null);
+    const isBoot = !meRef.current;
+    setLoading(true);
+    if (isBoot) setBootErrorSafe(null);
+    const attempts = isBoot ? 3 : 1;
+    let kind: BootErrorKind = 'network';
+    for (let attempt = 0; attempt < attempts; attempt += 1) {
+      try {
+        const data = await api<Me>('/auth/me', { fresh: true });
+        setMeSafe(data);
+        setTokenState(getToken());
+        lastOkRef.current = Date.now();
+        setBootErrorSafe(null);
+        setLoading(false);
+        return;
+      } catch (error) {
+        const status = (error as { status?: number }).status ?? 0;
+        if (status === 401 || status === 403) {
+          setToken(null);
+          setTokenState(null);
+          setMeSafe(null);
+          setBootErrorSafe(null);
+          setLoading(false);
+          return;
+        }
+        const code = (error as { code?: string }).code;
+        kind = code === 'timeout' ? 'timeout' : status >= 500 || code === 'bad_response' ? 'server' : 'network';
+        if (attempt + 1 < attempts) {
+          await new Promise((resolve) => setTimeout(resolve, 600 * (attempt + 1)));
+        }
       }
-    } finally {
-      setLoading(false);
     }
-  }, []);
+    setLoading(false);
+    // A failed background refresh keeps the last known state on screen; only a
+    // cold start with no profile yet surfaces the error screen.
+    if (!meRef.current) setBootErrorSafe(kind);
+  }, [setBootErrorSafe, setMeSafe]);
 
   useEffect(() => {
     void refresh();
   }, [refresh]);
 
-  const applyAuth = useCallback((response: AuthResponse) => {
-    setToken(response.token);
-    setTokenState(response.token);
-    const { token: _token, ...rest } = response;
-    setMe(rest as Me);
-    setLoading(false);
-  }, []);
+  // Back from the background / a dropped network: re-read the profile instead of
+  // keeping a stale shell (and retry at once if the boot screen is showing).
+  useEffect(() => {
+    const maybeRefresh = () => {
+      if (!getToken()) return;
+      const idleMs = Date.now() - lastOkRef.current;
+      if (!meRef.current || bootErrorRef.current || idleMs > 5 * 60_000) void refresh();
+    };
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') maybeRefresh();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('focus', onVisible);
+    window.addEventListener('online', maybeRefresh);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('focus', onVisible);
+      window.removeEventListener('online', maybeRefresh);
+    };
+  }, [refresh]);
+
+  const applyAuth = useCallback(
+    (response: AuthResponse) => {
+      setToken(response.token);
+      setTokenState(response.token);
+      const { token: _token, ...rest } = response;
+      setMeSafe(rest as Me);
+      lastOkRef.current = Date.now();
+      setBootErrorSafe(null);
+      setLoading(false);
+    },
+    [setBootErrorSafe, setMeSafe]
+  );
 
   const login = useCallback(
     async (identifier: string, password: string) => {
@@ -223,12 +298,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const logout = useCallback(() => {
     setToken(null);
     setTokenState(null);
-    setMe(null);
-  }, []);
+    setMeSafe(null);
+    setBootErrorSafe(null);
+  }, [setBootErrorSafe, setMeSafe]);
 
   const value = useMemo<AuthValue>(
-    () => ({ token, me, loading, refresh, login, register, applyAuth, logout }),
-    [token, me, loading, refresh, login, register, applyAuth, logout]
+    () => ({
+      token,
+      me,
+      loading,
+      bootError,
+      retry: refresh,
+      refresh,
+      login,
+      register,
+      applyAuth,
+      logout,
+    }),
+    [token, me, loading, bootError, refresh, login, register, applyAuth, logout]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

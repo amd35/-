@@ -37,6 +37,8 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
   const retryRef = useRef(0);
   const closedRef = useRef(false);
   const refreshTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  /** Set while a ping is waiting for its answer (dead-socket detection). */
+  const pongRef = useRef({ awaiting: false, deadline: 0 });
 
   /** Coalesces bursts of server events into one profile refresh. */
   const scheduleRefresh = useCallback(() => {
@@ -113,11 +115,16 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
       socketRef.current = socket;
 
       socket.onopen = () => {
+        const resumed = retryRef.current > 0;
         retryRef.current = 0;
+        pongRef.current = { awaiting: false, deadline: 0 };
         setConnected(true);
+        // Back after a drop or a long sleep: re-read the profile and the lists.
+        if (resumed) scheduleRefresh();
       };
 
       socket.onmessage = (event) => {
+        pongRef.current.awaiting = false;
         let parsed: { event?: string; data?: Record<string, unknown> };
         try {
           parsed = JSON.parse(String(event.data));
@@ -166,8 +173,45 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
 
     connect();
 
+    // A phone that slept for hours comes back with a socket the network already
+    // dropped while the browser still reports OPEN. Ping, and force a reconnect
+    // when no answer arrives within 15 s.
+    const heartbeat = setInterval(() => {
+      const socket = socketRef.current;
+      if (!socket || socket.readyState !== WebSocket.OPEN) return;
+      const now = Date.now();
+      if (pongRef.current.awaiting && now > pongRef.current.deadline) {
+        pongRef.current = { awaiting: false, deadline: 0 };
+        socket.close();
+        return;
+      }
+      pongRef.current = { awaiting: true, deadline: now + 15_000 };
+      socket.send(JSON.stringify({ event: 'ping', data: {} }));
+    }, 25_000);
+
+    // Returning to the app or regaining the network reconnects immediately
+    // instead of waiting for the backoff timer.
+    const wake = () => {
+      if (closedRef.current) return;
+      const socket = socketRef.current;
+      if (socket && (socket.readyState === WebSocket.OPEN || socket.readyState === WebSocket.CONNECTING)) {
+        return;
+      }
+      if (reconnectTimer) clearTimeout(reconnectTimer);
+      retryRef.current = 0;
+      connect();
+    };
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') wake();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('online', wake);
+
     return () => {
       closedRef.current = true;
+      clearInterval(heartbeat);
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('online', wake);
       if (reconnectTimer) clearTimeout(reconnectTimer);
       if (refreshTimer.current) {
         clearTimeout(refreshTimer.current);
