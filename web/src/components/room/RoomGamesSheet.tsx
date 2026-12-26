@@ -15,6 +15,7 @@ export function RoomGamesSheet({
   onBilliards,
   onLudo,
   onBetting,
+  onBetGames,
   onGames,
 }: {
   open: boolean;
@@ -23,6 +24,7 @@ export function RoomGamesSheet({
   onBilliards: () => void;
   onLudo: () => void;
   onBetting: (game: string) => void;
+  onBetGames: () => void;
   onGames: () => void;
 }) {
   const [bettingGames, setBettingGames] = useState<GameSetting[]>([]);
@@ -50,6 +52,13 @@ export function RoomGamesSheet({
   return (
     <Sheet open={open} onClose={onClose} title="ألعاب الغرفة">
       <div className="room-games-grid">
+        <button type="button" className="room-game-tile betting" onClick={pick(onBetGames)}>
+          <span className="room-game-art" aria-hidden="true">
+            🎰
+          </span>
+          <b>ألعاب الرهان</b>
+          <small>مكينة · روليت · صاروخ — ذهب</small>
+        </button>
         <button type="button" className="room-game-tile billiards" onClick={pick(onBilliards)}>
           <span className="room-game-art" aria-hidden="true">
             🎱

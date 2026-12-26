@@ -42,6 +42,7 @@ import { RoomMuteDialog } from '../components/room/RoomMuteDialog';
 import { RoomNoticeBoard } from '../components/room/RoomNoticeBoard';
 import { RoomGamesSheet } from '../components/room/RoomGamesSheet';
 import { RoomBilliards } from '../components/room/RoomBilliards';
+import { RoomBetGames } from '../components/room/RoomBetGames';
 import { RoomChatPanel } from '../components/room/RoomChatPanel';
 import { RoomCup, type CupSummary } from '../components/room/RoomCup';
 import { RoomFramesSheet, type WornFrame } from '../components/room/RoomFramesSheet';
@@ -114,6 +115,8 @@ export default function Room() {
   const [cupDiamonds, setCupDiamonds] = useState<number | null>(null);
   const [gamesOpen, setGamesOpen] = useState(false);
   const [billiardsOpen, setBilliardsOpen] = useState(false);
+  /** «ألعاب الرهان» بالذهب — مكينة الحظ · روليت الحظ · الصاروخ، تُلعب داخل الغرفة. */
+  const [betGamesOpen, setBetGamesOpen] = useState(false);
   const [presence, setPresence] = useState<PresenceUser[]>([]);
   // «الأعضاء الخمسة + قائمة العين»: the real entry order from the server.
   const [people, setPeople] = useState<RoomPeopleData | null>(null);
@@ -930,6 +933,13 @@ export default function Room() {
         badge: 'جديد',
       },
       {
+        key: 'bet-games',
+        label: 'ألعاب الرهان',
+        icon: <span className="room-tool-emoji">🎰</span>,
+        onClick: () => setBetGamesOpen(true),
+        badge: 'ذهب',
+      },
+      {
         key: 'betting',
         label: 'ألعاب الرهن',
         icon: <span className="room-tool-emoji">🏆</span>,
@@ -1675,8 +1685,10 @@ export default function Room() {
               setBettingGame(game);
               setBettingOpen(true);
             }}
+            onBetGames={() => setBetGamesOpen(true)}
             onGames={() => navigate('/games')}
           />
+          <RoomBetGames open={betGamesOpen} onClose={() => setBetGamesOpen(false)} />
           <RoomToolsSheet open={toolsOpen} tools={tools} onClose={() => setToolsOpen(false)} />
 
           {room?.canEditMicLayout ? (

@@ -40,6 +40,21 @@
   pointer-events: none;
 }
 
+/* The same stage opened inside a room (portal over the room screen). */
+.bg-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 3100;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: #0b0416;
+}
+
+.bg-layer .bg-page {
+  min-height: 100dvh;
+  border-radius: 0;
+}
+
 /* ------------------------------- top bar ------------------------------- */
 
 .bg-top {

@@ -1311,9 +1311,12 @@ Administrators rearrange a room's mic seats permanently, without touching the pe
   `gift_host_earning` +2,400, with the mic button still live during the gift banner. Test room/account removed.
 
 ## «ألعاب الرهان» (betting games: jackpot · roulette · rocket)
-- Standalone section at **`/bet-games`** (`web/src/pages/BetGames.tsx`, styles `web/src/betGames.css` imported by
-  `main.tsx`, all classes prefixed `.bg-`). It is reached from the «ألعاب الرهان» tile on `/games`; the room's own
-  `roomGames` betting rounds are a **different** system and were not touched.
+- The stage itself is `web/src/components/betgames/BetGamesSurface.tsx` (styles `web/src/betGames.css` imported by
+  `main.tsx`, all classes prefixed `.bg-`). **It is played inside the room**, not in the games section: room tools →
+  «ألعاب الرهان» and the room games sheet both open `web/src/components/room/RoomBetGames.tsx`, which portals the
+  surface over the room (`.bg-layer`, z-index above `.room-screen`) with `onExit` closing it. `/bet-games` still
+  renders the same surface on its own route, but no page links to it any more. The room's own `roomGames`
+  betting rounds (diamonds) are a **different** system and were not touched.
 - **Currency is gold** (`wallets.gold`): the stake leaves the wallet when the round is created
   (`gold_transactions.type = 'bet_stake'`) and the prize is credited with the same round id
   (`'bet_payout'`), so the unique `(user_id, type, ref_id)` index makes a retried request physically unable to
@@ -1344,6 +1347,6 @@ Administrators rearrange a room's mic seats permanently, without touching the pe
   cashout paying once, a forced low crash refusing the late cashout, `409` for a second open rocket, balance and
   history surviving `logout-all` + login, and `gold_transactions` reconciling with `bet_rounds`; accounts deleted.
   In the preview at 400px all three screens were driven (jackpot reels + result, roulette wheel landing on the
-  server's number, rocket flying → cashout +65) and the hub, the cards and the `/games` tile render with no
+  server's number, rocket flying → cashout +65) and the hub and the cards render with no
   console errors. The admin tab itself was not opened automatically (it needs the admin password); its route
   answers `401` without an admin token and both type-checks pass.
