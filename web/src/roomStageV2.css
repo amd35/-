@@ -1,0 +1,618 @@
+/* ==========================================================================
+   YALLA PHONE — المسرح الذهبي ومتجر الهدايا (تصميم المرجع)
+   كل القواعد هنا تُبطل الشكل القديم فقط، ولا تلمس أي منطق أو صلاحيات.
+   ========================================================================== */
+
+/* ---------------------------------------------------------------- المسرح */
+/* عشرة مقاعد: صفّان، خمسة في كل صف، دوائر شفافة تظهر خلفيتها. */
+.room-seats {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 14px 2px;
+  justify-items: center;
+  align-items: start;
+}
+
+.room-seats .seat {
+  align-items: center;
+}
+
+.room-seats .seat-ring {
+  width: clamp(46px, 13.4vw, 58px);
+  height: clamp(46px, 13.4vw, 58px);
+  border: 1px solid rgba(255, 236, 190, 0.42);
+  background: radial-gradient(
+    circle at 50% 42%,
+    rgba(255, 255, 255, 0.09),
+    rgba(20, 12, 4, 0.12) 68%,
+    rgba(0, 0, 0, 0.18)
+  );
+  box-shadow:
+    0 2px 10px rgba(0, 0, 0, 0.4),
+    inset 0 0 16px rgba(255, 255, 255, 0.05);
+  backdrop-filter: blur(3px) saturate(1.1);
+  -webkit-backdrop-filter: blur(3px) saturate(1.1);
+}
+
+/* بلا قاعدة ذهبية: المقعد دائرة شفافة فوق صورة الغرفة. */
+.room-seats .seat-ring::after {
+  content: none;
+}
+
+.room-seats .seat.empty .seat-ring {
+  box-shadow:
+    0 2px 10px rgba(0, 0, 0, 0.35),
+    inset 0 0 16px rgba(255, 255, 255, 0.05);
+}
+
+.room-seats .seat.taken .seat-ring {
+  border-color: rgba(255, 226, 160, 0.75);
+  box-shadow:
+    0 0 12px rgba(255, 196, 92, 0.35),
+    inset 0 0 14px rgba(255, 214, 122, 0.12);
+}
+
+.room-seats .seat.speaking .seat-ring {
+  border-color: #ffd67a;
+  box-shadow:
+    0 0 0 2px rgba(255, 214, 122, 0.65),
+    0 0 22px rgba(255, 186, 64, 0.55);
+}
+
+.room-seats .seat.mine .seat-ring {
+  border-color: #ffd67a;
+  box-shadow:
+    0 0 0 2px rgba(255, 214, 122, 0.7),
+    0 0 18px rgba(255, 186, 64, 0.45);
+}
+
+/* الرقم أسفل الدائرة كما في المرجع. */
+.room-seats .seat-num {
+  inset-inline-end: 2px;
+  bottom: -2px;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  box-shadow: none;
+  color: rgba(255, 255, 255, 0.55);
+  font-size: 11px;
+  font-weight: 600;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+}
+
+.room-seats .seat-empty {
+  color: rgba(255, 255, 255, 0.55);
+  filter: none;
+}
+
+.room-seats .seat-name {
+  max-width: 100%;
+  color: rgba(255, 255, 255, 0.86);
+  font-size: 10px;
+}
+
+.room-seats .seat-title {
+  color: #ffd67a;
+  font-size: 9px;
+}
+
+/* ------------------------------------------------------- متجر الهدايا */
+.gift-store {
+  --gs-gold: #ffd67a;
+  --gs-gold-deep: #e09b2d;
+  --gs-purple: #a855f7;
+  --gs-purple-deep: #5b21b6;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: -4px -2px 0;
+  padding: 4px 2px 0;
+  color: #f7eefb;
+}
+
+.gift-store .gs-hero {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 2px 0 6px;
+  position: relative;
+}
+
+.gift-store .gs-hero::before {
+  content: '';
+  position: absolute;
+  inset: -10px 10% auto;
+  height: 64px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(168, 85, 247, 0.35), transparent 70%);
+  pointer-events: none;
+}
+
+.gift-store .gs-hero-icon {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 40px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 214, 122, 0.6);
+  background: linear-gradient(160deg, rgba(168, 85, 247, 0.5), rgba(24, 10, 40, 0.9));
+  box-shadow: 0 0 18px rgba(168, 85, 247, 0.45);
+  color: var(--gs-gold);
+  position: relative;
+  z-index: 1;
+}
+
+.gift-store .gs-hero-title {
+  font-size: 19px;
+  font-weight: 800;
+  background: linear-gradient(180deg, #fff3cf, #ffd67a 45%, #d98d1e);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.6));
+}
+
+.gift-store .gs-hero-sub {
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.gift-store .gs-hero-sub b {
+  color: var(--gs-gold);
+  font-weight: 700;
+}
+
+/* التبويبات */
+.gift-store .gs-tabs {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 2px 0;
+  scrollbar-width: none;
+}
+
+.gift-store .gs-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.gift-store .gs-tab {
+  flex: 0 0 auto;
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 214, 122, 0.28);
+  background: rgba(18, 10, 26, 0.7);
+  color: rgba(255, 255, 255, 0.75);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.gift-store .gs-tab.active {
+  border-color: rgba(255, 214, 122, 0.9);
+  background: linear-gradient(180deg, rgba(255, 214, 122, 0.24), rgba(168, 85, 247, 0.28));
+  color: #fff6dd;
+  box-shadow: 0 0 14px rgba(255, 196, 92, 0.28);
+}
+
+/* البحث */
+.gift-store .gs-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  height: 38px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 214, 122, 0.35);
+  background: rgba(12, 7, 18, 0.72);
+  color: rgba(255, 255, 255, 0.65);
+}
+
+.gift-store .gs-search input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: none;
+  background: transparent;
+  color: #fff;
+  font-size: 13px;
+  outline: none;
+}
+
+.gift-store .gs-search input::placeholder {
+  color: rgba(255, 255, 255, 0.45);
+}
+
+/* التصنيفات */
+.gift-store .gs-cats {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+  scrollbar-width: none;
+}
+
+.gift-store .gs-cats::-webkit-scrollbar {
+  display: none;
+}
+
+.gift-store .gs-cat {
+  flex: 0 0 auto;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(168, 85, 247, 0.45);
+  background: rgba(24, 12, 36, 0.7);
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.gift-store .gs-cat.active {
+  border-color: rgba(255, 214, 122, 0.85);
+  color: #fff3cf;
+  background: rgba(88, 40, 120, 0.8);
+}
+
+/* الشخص المستلم */
+.gift-store .room-gift-people {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+}
+
+.gift-store .room-gift-person {
+  flex: 0 0 auto;
+  border: 1px solid rgba(255, 214, 122, 0.25);
+  background: rgba(16, 9, 24, 0.7);
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.gift-store .room-gift-person.active {
+  border-color: var(--gs-gold);
+  background: linear-gradient(180deg, rgba(255, 214, 122, 0.2), rgba(168, 85, 247, 0.25));
+  color: #fff;
+}
+
+/* الشبكة: أربعة أعمدة */
+.gift-store .gift-boutique {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.gift-store .gift-boutique .gift-grid,
+.gift-store .gift-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px 6px;
+}
+
+.gift-store .gift-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 3px 7px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 214, 122, 0.22);
+  background: linear-gradient(180deg, rgba(30, 16, 44, 0.85), rgba(10, 6, 16, 0.9));
+  color: #fff;
+  position: relative;
+  overflow: hidden;
+}
+
+.gift-store .gift-card.selected {
+  border-color: var(--gs-gold);
+  box-shadow:
+    0 0 0 1px rgba(255, 214, 122, 0.7),
+    0 0 16px rgba(168, 85, 247, 0.45);
+}
+
+.gift-store .gift-card.locked {
+  opacity: 0.6;
+}
+
+.gift-store .gift-card-art,
+.gift-store .gift-card .gift-card-art {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1 / 1;
+  object-fit: contain;
+  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.55));
+}
+
+.gift-store .gift-card-name {
+  font-size: 10px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.9);
+  text-align: center;
+  line-height: 1.25;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gift-store .gift-card-price {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 10px;
+  font-weight: 700;
+  color: #8fd8ff;
+}
+
+.gift-store .gift-rarity-pill {
+  position: absolute;
+  top: 4px;
+  inset-inline-start: 4px;
+  padding: 1px 5px;
+  border-radius: 6px;
+  font-size: 8px;
+  font-weight: 700;
+  background: rgba(168, 85, 247, 0.8);
+  color: #fff;
+}
+
+.gift-store .gift-section-head {
+  display: none;
+}
+
+/* شريط الإرسال */
+.gift-store .gs-dock {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 0 4px;
+  margin-top: 4px;
+  background: linear-gradient(180deg, rgba(8, 4, 12, 0), rgba(8, 4, 12, 0.92) 40%);
+}
+
+.gift-store .gs-qty {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+}
+
+.gift-store .gs-qty-label {
+  font-size: 10px;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.gift-store .gs-qty-row {
+  display: flex;
+  gap: 5px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.gift-store .gs-qty-row::-webkit-scrollbar {
+  display: none;
+}
+
+.gift-store .gs-qty-chip {
+  flex: 0 0 auto;
+  min-width: 34px;
+  padding: 5px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 214, 122, 0.3);
+  background: rgba(20, 11, 30, 0.85);
+  color: rgba(255, 255, 255, 0.78);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.gift-store .gs-qty-chip.active {
+  border-color: var(--gs-gold);
+  background: rgba(255, 214, 122, 0.22);
+  color: #fff6dd;
+}
+
+.gift-store .gs-qty-input {
+  width: 64px;
+  height: 34px;
+  padding: 0 8px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 214, 122, 0.45);
+  background: rgba(10, 6, 16, 0.9);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: center;
+  outline: none;
+}
+
+.gift-store .gs-speed {
+  flex: 0 0 auto;
+  height: 40px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 214, 122, 0.5);
+  background: rgba(20, 11, 30, 0.9);
+  color: var(--gs-gold);
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.gift-store .gs-send {
+  flex: 1 1 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 44px;
+  border-radius: 999px;
+  border: 1px solid #ffe6a8;
+  background: linear-gradient(180deg, #ffcf6b, #f0a72c 55%, #c47a13);
+  color: #3a1d00;
+  font-size: 15px;
+  font-weight: 800;
+  box-shadow:
+    0 6px 18px rgba(240, 167, 44, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.65);
+}
+
+.gift-store .gs-send:disabled {
+  filter: grayscale(0.5) brightness(0.8);
+  box-shadow: none;
+}
+
+.gift-store .gs-stop {
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: rgba(10, 6, 16, 0.9);
+  color: #fff;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+/* ---------------------------------------------- قسم الحظ الذهبي */
+.gift-store .gs-lucky {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 214, 122, 0.35);
+  background:
+    radial-gradient(circle at 50% 0%, rgba(168, 85, 247, 0.3), transparent 62%),
+    linear-gradient(180deg, rgba(24, 12, 34, 0.92), rgba(8, 4, 12, 0.95));
+  position: relative;
+  overflow: hidden;
+}
+
+.gift-store .gs-balloons {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  height: 74px;
+  align-items: flex-end;
+}
+
+.gift-store .gs-balloon {
+  width: 34px;
+  height: 42px;
+  border-radius: 50% 50% 48% 48%;
+  background: radial-gradient(circle at 32% 28%, #fff3c4, #ffd67a 38%, #d98d1e 78%);
+  box-shadow: 0 6px 14px rgba(255, 186, 64, 0.35);
+  position: relative;
+  animation: gs-float 3.2s ease-in-out infinite;
+}
+
+.gift-store .gs-balloon::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  width: 1px;
+  height: 22px;
+  background: rgba(255, 214, 122, 0.6);
+}
+
+.gift-store .gs-balloon:nth-child(2) {
+  animation-delay: 0.5s;
+  transform: scale(1.12);
+}
+
+.gift-store .gs-balloon:nth-child(3) {
+  animation-delay: 1s;
+}
+
+@keyframes gs-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-9px);
+  }
+}
+
+.gift-store .gs-lucky-title {
+  text-align: center;
+  font-size: 16px;
+  font-weight: 800;
+  color: #ffd67a;
+}
+
+.gift-store .gs-lucky-note {
+  text-align: center;
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.65);
+}
+
+.gift-store .gs-lucky-prizes {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+
+.gift-store .gs-lucky-prize {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 214, 122, 0.4);
+  background: rgba(255, 214, 122, 0.12);
+  color: #fff3cf;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.gift-store .gs-lucky-prize.empty {
+  border-color: rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.06);
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.gift-store .gs-lucky-spin {
+  height: 46px;
+  border-radius: 999px;
+  border: 1px solid #ffe6a8;
+  background: linear-gradient(180deg, #ffcf6b, #f0a72c 55%, #c47a13);
+  color: #3a1d00;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.gift-store .gs-lucky-spin:disabled {
+  filter: grayscale(0.5) brightness(0.8);
+}
+
+.gift-store .gs-history {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.gift-store .gs-history-head {
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.65);
+}
+
+.gift-store .gs-history-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 6px 9px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.05);
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.gift-store .gs-history-win {
+  color: #ffd67a;
+  font-weight: 700;
+}
+
+.gift-store .gs-history-lose {
+  color: rgba(255, 255, 255, 0.5);
+}

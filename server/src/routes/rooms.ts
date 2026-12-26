@@ -742,6 +742,35 @@ router.post(
 );
 
 /**
+ * «سجل أرباحك» في قسم الحظ: the caller's own spins in this room, newest first.
+ * Read-only — the ledger stays the only source of truth.
+ */
+router.get(
+  '/:id/lucky-gifts',
+  requireAuth(),
+  asyncHandler(async (req, res) => {
+    const me = reqUser(req).id;
+    const roomId = req.params.id;
+    const rows = await q<{ id: string; cost: string; prize: string; created_at: string }>(
+      `SELECT id, cost, prize, created_at
+         FROM lucky_gift_spins
+        WHERE room_id = $1 AND user_id = $2
+        ORDER BY created_at DESC
+        LIMIT 20`,
+      [roomId, me]
+    );
+    res.json({
+      spins: rows.map((row) => ({
+        id: row.id,
+        cost: Number(row.cost),
+        prize: Number(row.prize),
+        createdAt: row.created_at,
+      })),
+    });
+  })
+);
+
+/**
  * «هدايا الحظ»: one paid try per spin. The server charges the diamonds, draws the
  * prize with the admin's weights, credits it and announces the result to the room.
  * `requestId` keeps a retried request from charging (or paying) twice.

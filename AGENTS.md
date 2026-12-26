@@ -875,12 +875,14 @@
   `SavedRoomBubble` — no leave question. The top back arrow / power opens the leave question with three answers:
   «خروج» (`leaveRoom()` — out completely, nothing saved, music stops), «احتفاظ» (the heart's behaviour) and
   «البقاء في الغرفة» (closes the sheet, nothing changes).
-- Seats stay the room's real seats (`room_mics`); the reference look is CSS only: purple glass orb, white mic,
-  gold pedestal (`.seat-ring::after`) and the number pill on the orb. **Four seats per row, numbered
-  right-to-left** like the reference stage: `.room-seats` is `repeat(4, minmax(0, 1fr))` with
-  `grid-auto-rows: auto`, a 14px row gap and `align-content: start` inside a `flex: 1 1 auto` block, so
-  مايك 1 (the owner) sits top-right under the room name and 2·3·4 follow to its left, then 5·6·7·8 on the
-  next row (`MicLayoutEditor` mirrors the same four columns, so the editor matches the stage). A free seat
+- Seats stay the room's real seats (`room_mics`); the reference look is CSS only, in
+  `web/src/roomStageV2.css` (imported last by `main.tsx`): transparent rings over the room photo, no gold
+  pedestal (`.seat-ring::after` is cancelled), a dim seat number at the ring's edge, then the name and the
+  royal title under it. **Five seats per row, numbered right-to-left**: `.room-seats` is
+  `repeat(5, minmax(0, 1fr))` with a 14px row gap and `align-content: start` inside a `flex: 1 1 auto` block,
+  so a level-10 room (10 seats) draws the reference's two rows of five, مايك 1 (the owner) top-right under
+  the room name and 6·7·8·9·10 on the next row (`MicLayoutEditor` mirrors the same five columns, so the
+  editor matches the stage). The seat count itself is untouched — it still follows the room level. A free seat
   also carries the generic `.empty` class, whose empty-state `padding: 36px` used to make every row ~58px
   taller than its content — `.seat` resets `padding`/`gap` to keep it that way. The room name and its ID sit
   in two dark boxes at the top right (`.rt-name-line` above `.rt-id`) with the room picture as a square
@@ -1289,3 +1291,21 @@ Administrators rearrange a room's mic seats permanently, without touching the pe
   (welcome for a visitor, the error card with «إعادة المحاولة» for a signed-in cold start), never a blank page.
   The preview browser replaces its stored session on every fresh load, so a signed-in cold start cannot be produced
   there automatically.
+
+## «متجر الهدايا الذهبي» (the gift store sheet, reference design)
+- Look only: `web/src/roomStageV2.css` under `.gift-store` (black translucent cards, gold + violet, four-column
+  grid, `gs-*` classes). `RoomGiftSheet` keeps every existing tab and every money rule — gifts / bag / daily /
+  lucky, `POST /rooms/:id/gifts`, `fromBag`, `requestId` idempotency, the admin daily toggles.
+- Search + rarity chips live in `GiftCatalog` (الكل · أسطوري · VIP · ملحمي · نادر · عادي · أعلام); the chips only
+  filter the list it already receives, so no new request and no change to the catalog the admin curates.
+- Quantity: the quick chips plus a manual number field (1–9999) write the same `quantity` the server prices.
+- «الإرسال المتكرر»: the `1×/2×/3×` button sets the delay (900/500/280 ms), `▶` repeats the selected gift until
+  `✕` or an empty wallet, and every repetition is its own request with its own `requestId` — so it can never
+  double-charge, and the balance is re-checked on each pass. `send(closeSheet=false)` keeps the sheet open while
+  the loop runs; a single «إرسال الهدية» still closes it as before.
+- «الحظ الذهبي» tab: golden balloons + the admin's real prize ladder from `GET /api/gifts`, the same
+  `POST /rooms/:id/lucky-gifts` spin, and «سجل أرباحك» read from the new read-only
+  `GET /api/rooms/:id/lucky-gifts` (the caller's own last 20 spins in that room).
+- Verified in the preview at 400px: 10 seats in two rows of five, the sheet's 4-column grid (221 real gifts),
+  search + chips, and three real gift sends — the ledger shows `gift_send` −24,000 for 3 × 8,000 and
+  `gift_host_earning` +2,400, with the mic button still live during the gift banner. Test room/account removed.

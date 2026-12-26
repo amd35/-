@@ -123,6 +123,12 @@ export function RoomGiftSheet({
   const [quantity, setQuantity] = useState(1);
   const [sending, setSending] = useState(false);
   const [sendingLucky, setSendingLucky] = useState(false);
+  /** سرعة الإرسال المتكرر (1× · 2× · 3×) وحالة التشغيل. */
+  const [speed, setSpeed] = useState(1);
+  const [combo, setCombo] = useState(false);
+  const [history, setHistory] = useState<
+    { id: string; cost: number; prize: number; createdAt: string }[]
+  >([]);
   const requestRef = useRef('');
   // `speakers` is a fresh array on every render of the room, so depend on the id
   // string instead — otherwise the effect re-fetches the gift list in a loop.
@@ -193,17 +199,17 @@ export function RoomGiftSheet({
   const selectedBagLeft =
     selected && fromBag ? bag.find((item) => item.id === selected.id)?.quantity ?? 0 : 0;
 
-  const send = useCallback(async () => {
-    if (!selected || !recipientId || sending) return;
+  const send = useCallback(async (closeSheet = true): Promise<boolean> => {
+    if (!selected || !recipientId || sending) return false;
     const bagLeft = fromBag ? bag.find((item) => item.id === selected.id)?.quantity ?? 0 : 0;
     if (fromBag) {
       if (bagLeft < quantity) {
         toast.push(t('giftBagEmpty'), 'error');
-        return;
+        return false;
       }
     } else if (activeBalance < selected.price * quantity) {
       toast.push(t('insufficientCoins'), 'error');
-      return;
+      return false;
     }
     if (!requestRef.current) requestRef.current = newRequestId();
     setSending(true);
@@ -251,10 +257,14 @@ export function RoomGiftSheet({
           ? undefined
           : { gift: selected, recipient, quantity, currency: payCurrency, balance: nextBalance }
       );
-      setSelected(null);
-      onClose();
+      if (closeSheet) {
+        setSelected(null);
+        onClose();
+      }
+      return true;
     } catch (error) {
       toast.push((error as Error).message, 'error');
+      return false;
     } finally {
       setSending(false);
     }
@@ -274,6 +284,55 @@ export function RoomGiftSheet({
     t,
     toast,
   ]);
+
+  // «الإرسال المتكرر»: يكرّر نفس الهدية بنفس المسار المحاسبي حتى الإيقاف أو
+  // نفاد الرصيد. كل إرسال يمرّ على الخادم بطلب مستقل (requestId جديد).
+  const comboRef = useRef(false);
+  const sendRef = useRef(send);
+  useEffect(() => {
+    sendRef.current = send;
+  }, [send]);
+
+  const stopCombo = useCallback(() => {
+    comboRef.current = false;
+    setCombo(false);
+  }, []);
+
+  const startCombo = useCallback(async () => {
+    if (comboRef.current) {
+      stopCombo();
+      return;
+    }
+    comboRef.current = true;
+    setCombo(true);
+    const delay = speed === 1 ? 900 : speed === 2 ? 500 : 280;
+    while (comboRef.current) {
+      const ok = await sendRef.current(false);
+      if (!ok) break;
+      await new Promise((resolve) => setTimeout(resolve, delay));
+    }
+    comboRef.current = false;
+    setCombo(false);
+  }, [speed, stopCombo]);
+
+  // سجل أرباح الحظ: قراءة فقط من سجل الخادم عند فتح القسم.
+  useEffect(() => {
+    if (!open || tab !== 'lucky') return;
+    let cancelled = false;
+    void (async () => {
+      try {
+        const response = await api<{
+          spins: { id: string; cost: number; prize: number; createdAt: string }[];
+        }>(`/rooms/${roomId}/lucky-gifts`);
+        if (!cancelled) setHistory(response.spins);
+      } catch {
+        // السجل لا يمنع اللعب — يكفي أن القسم يعمل.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [open, tab, roomId]);
 
   // One lucky try: the server charges, draws and credits; the room gets the overlay.
   const sendLucky = useCallback(async () => {
@@ -372,30 +431,29 @@ export function RoomGiftSheet({
   );
 
   return (
-    <Sheet open={open} onClose={onClose} title={t('giftShop')}>
-      <div className="gift-shop">
-        <div className="gift-shop-head">
-          <span className="tiny muted">{tab === 'lucky' ? 'هدايا الحظ' : t('roomGiftTo')}</span>
-          <span className="spacer" />
-          <span className="pill pill-gold">
-            <CurrencyIcon code={payCurrency === 'gold' ? 'GOLD' : 'DIAMOND'} size={13} />{' '}
-            {formatCoins(activeBalance)}
+    <Sheet
+      open={open}
+      onClose={() => {
+        stopCombo();
+        onClose();
+      }}
+      title={t('giftShop')}
+    >
+      <div className="gift-store">
+        <div className="gs-hero">
+          <span className="gs-hero-icon">
+            <Icon name="gift" size={22} />
+          </span>
+          <span className="gs-hero-title">متجر الهدايا</span>
+          <span className="gs-hero-sub">
+            أرسل هديتك الآن · رصيدك <b>{formatCoins(activeBalance)}</b>{' '}
+            {payCurrency === 'gold' ? 'ذهب' : 'ماس'}
           </span>
         </div>
 
-        <div className="seg" style={{ marginBottom: 10 }}>
+        <div className="gs-tabs">
           <button
-            className={tab === 'daily' ? 'active' : ''}
-            onClick={() => {
-              setTab('daily');
-              setSelected(null);
-              setFromBag(false);
-            }}
-          >
-            هدايا اليوم
-          </button>
-          <button
-            className={tab === 'gifts' ? 'active' : ''}
+            className={`gs-tab${tab === 'gifts' ? ' active' : ''}`}
             onClick={() => {
               setTab('gifts');
               setSelected(null);
@@ -405,7 +463,7 @@ export function RoomGiftSheet({
             الهدايا
           </button>
           <button
-            className={tab === 'bag' ? 'active' : ''}
+            className={`gs-tab${tab === 'bag' ? ' active' : ''}`}
             onClick={() => {
               setTab('bag');
               setSelected(null);
@@ -415,53 +473,79 @@ export function RoomGiftSheet({
             {t('giftTabBag')}
             {bagTotal > 0 ? ` · ${bagTotal}` : ''}
           </button>
+          <button
+            className={`gs-tab${tab === 'daily' ? ' active' : ''}`}
+            onClick={() => {
+              setTab('daily');
+              setSelected(null);
+              setFromBag(false);
+            }}
+          >
+            هدايا اليوم
+          </button>
           {lucky?.enabled ? (
-            <button className={tab === 'lucky' ? 'active' : ''} onClick={() => setTab('lucky')}>
-              🍀 هدايا الحظ
+            <button
+              className={`gs-tab${tab === 'lucky' ? ' active' : ''}`}
+              onClick={() => {
+                stopCombo();
+                setTab('lucky');
+              }}
+            >
+              🎈 الحظ الذهبي
             </button>
           ) : null}
         </div>
 
         {tab === 'lucky' && lucky ? (
-          <div className="lucky-shop">
-            <div className="lucky-shop-hero">
-              <span className="lucky-shop-orb">
-                <LuckyClover size={58} />
-              </span>
-              <div className="lucky-shop-copy">
-                <b>هدايا الحظ</b>
-                <span className="tiny muted">
-                  فقاعة ذهبية تنفجر بجائزة فورية تُضاف إلى رصيدك، ويشاهدها كل من في الغرفة
-                </span>
-              </div>
+          <div className="gs-lucky">
+            <div className="gs-balloons" aria-hidden="true">
+              <span className="gs-balloon" />
+              <span className="gs-balloon" />
+              <span className="gs-balloon" />
             </div>
 
-            <div className="lucky-shop-prizes">
+            <div className="gs-lucky-title">
+              <LuckyClover size={18} /> الحظ الذهبي
+            </div>
+            <p className="gs-lucky-note">
+              بالون ذهبي ينفجر بجائزة ماس فورية تُضاف إلى رصيدك، ويشاهدها كل من في الغرفة
+            </p>
+
+            <div className="gs-lucky-prizes">
               {lucky.prizes.map((amount) => (
-                <span key={amount} className={`lucky-prize-chip${amount === 0 ? ' empty' : ''}`}>
+                <span key={amount} className={`gs-lucky-prize${amount === 0 ? ' empty' : ''}`}>
                   {amount === 0 ? 'لا شيء' : `+${formatCoins(amount)}`}
                   {amount > 0 ? <CurrencyIcon code="DIAMOND" size={11} /> : null}
                 </span>
               ))}
             </div>
 
-            <p className="tiny muted center">الجوائز تُسحب على الخادم حسب احتمالات لوحة الإدارة</p>
+            <p className="gs-lucky-note">الجوائز تُسحب على الخادم حسب احتمالات لوحة الإدارة</p>
 
             <button
-              className="btn btn-gold btn-block"
+              type="button"
+              className="gs-lucky-spin"
               onClick={() => void sendLucky()}
               disabled={sendingLucky || balance < lucky.price}
             >
-              {sendingLucky ? (
-                <span className="spinner" />
-              ) : (
-                <span className="lucky-btn-mark">
-                  <LuckyClover size={18} />
-                </span>
-              )}
-              جرّب حظك · {formatCoins(lucky.price)}
-              <CurrencyIcon code="DIAMOND" size={13} />
+              {sendingLucky ? 'جارٍ السحب…' : `جرّب حظك · ${formatCoins(lucky.price)} 💎`}
             </button>
+
+            <div className="gs-history">
+              <span className="gs-history-head">سجل أرباحك في هذه الغرفة</span>
+              {history.length === 0 ? (
+                <span className="gs-history-head">لا محاولات بعد — أول بالون قد يكون ربحك</span>
+              ) : (
+                history.map((spin) => (
+                  <div key={spin.id} className="gs-history-row">
+                    <span>{new Date(spin.createdAt).toLocaleDateString('ar-IQ')}</span>
+                    <span className={spin.prize > 0 ? 'gs-history-win' : 'gs-history-lose'}>
+                      {spin.prize > 0 ? `+${formatCoins(spin.prize)} 💎` : 'لا شيء'}
+                    </span>
+                  </div>
+                ))
+              )}
+            </div>
           </div>
         ) : (
           <>
@@ -610,36 +694,88 @@ export function RoomGiftSheet({
               />
             )}
 
-            <div className="gift-send-dock">
-            <div className="gift-qty">
-              <span className="gift-qty-label">
-                عدد الهدايا
-                {fromBag && selected ? ` · ${t('giftBagLeft', { count: selectedBagLeft })}` : ''}
-              </span>
-              <div className="gift-qty-row">
-                {QUANTITIES.map((count) => (
-                  <button
-                    key={count}
-                    type="button"
-                    className={`gift-qty-chip${quantity === count ? ' active' : ''}`}
-                    onClick={() => setQuantity(count)}
-                    disabled={fromBag && count > selectedBagLeft}
-                  >
-                    {count}
-                  </button>
-                ))}
+            <div className="gs-dock">
+              <div className="gs-qty">
+                <span className="gs-qty-label">
+                  الكمية
+                  {fromBag && selected ? ` · ${t('giftBagLeft', { count: selectedBagLeft })}` : ''}
+                </span>
+                <div className="gs-qty-row">
+                  {QUANTITIES.map((count) => (
+                    <button
+                      key={count}
+                      type="button"
+                      className={`gs-qty-chip${quantity === count ? ' active' : ''}`}
+                      onClick={() => setQuantity(count)}
+                      disabled={fromBag && count > selectedBagLeft}
+                    >
+                      {count}
+                    </button>
+                  ))}
+                  <input
+                    className="gs-qty-input"
+                    type="number"
+                    min={1}
+                    max={9999}
+                    inputMode="numeric"
+                    value={quantity}
+                    onChange={(event) => {
+                      const next = Math.trunc(Number(event.target.value) || 1);
+                      setQuantity(Math.max(1, Math.min(9999, next)));
+                    }}
+                    aria-label="كمية الهدايا"
+                  />
+                </div>
               </div>
-            </div>
 
-            <button
-              className="btn btn-primary btn-block"
-              onClick={() => void send()}
-              disabled={!selected || !recipientId || sending}
-            >
-              {sending ? <span className="spinner" /> : <Icon name="gift" size={18} />}
-              {fromBag ? t('giftBagSend') : t('sendGift')}
-              {selected && !fromBag ? ` · ${formatCoins(selected.price * quantity)}` : ''}
-            </button>
+              <button
+                type="button"
+                className="gs-speed"
+                onClick={() => setSpeed((current) => (current >= 3 ? 1 : current + 1))}
+                title="سرعة الإرسال المتكرر"
+              >
+                {speed}×
+              </button>
+
+              <button
+                type="button"
+                className="gs-speed"
+                onClick={() => void startCombo()}
+                disabled={!selected || !recipientId}
+                title="إرسال متكرر"
+                aria-label="إرسال متكرر"
+              >
+                {combo ? '⏸' : '▶'}
+              </button>
+
+              <button
+                type="button"
+                className="gs-send"
+                onClick={() => void send()}
+                disabled={!selected || !recipientId || sending}
+              >
+                {sending ? (
+                  <span className="spinner" />
+                ) : (
+                  <>
+                    <Icon name="gift" size={17} />
+                    {fromBag ? t('giftBagSend') : 'إرسال الهدية'}
+                    {selected && !fromBag ? ` · ${formatCoins(selected.price * quantity)}` : ''}
+                  </>
+                )}
+              </button>
+
+              <button
+                type="button"
+                className="gs-stop"
+                onClick={() => {
+                  stopCombo();
+                  onClose();
+                }}
+                aria-label="إيقاف وإغلاق"
+              >
+                ✕
+              </button>
             </div>
           </>
         )}
