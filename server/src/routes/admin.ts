@@ -429,6 +429,40 @@ router.post(
   })
 );
 
+/**
+ * «كلمة مرور مؤقتة» — the administration hands a member a one-shot password.
+ * Only its bcrypt hash is stored (never listed or re-shown), the member must change
+ * it on the first sign-in (must_change_password → currentUser blocks every write),
+ * and the plain value is returned exactly once, here, to the admin who created it.
+ */
+router.post(
+  '/users/:id/temp-password',
+  requireRole('superadmin'),
+  asyncHandler(async (req, res) => {
+    const user = await one<{ id: string; username: string; display_name: string }>(
+      'SELECT id, username, display_name FROM users WHERE id = $1 AND is_bot = false AND is_guest = false',
+      [req.params.id]
+    );
+    if (!user) throw new HttpError(404, 'User not found', 'user_not_found');
+    const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789@#$%&*';
+    const password = Array.from(crypto.randomBytes(14))
+      .map((byte) => alphabet[byte % alphabet.length])
+      .join('');
+    await q('UPDATE users SET password_hash = $2, must_change_password = true WHERE id = $1', [
+      user.id,
+      await bcrypt.hash(password, 10),
+    ]);
+    await notify(
+      user.id,
+      'password',
+      'كلمة مرور مؤقتة',
+      'أنشأت الإدارة كلمة مرور مؤقتة لحسابك — ستُطلب منك كلمة مرور جديدة عند أول دخول',
+      {}
+    );
+    res.json({ password, username: user.username });
+  })
+);
+
 // Admin sets any account ID manually.
 router.post(
   '/users/:id/set-id',

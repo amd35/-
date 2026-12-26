@@ -92,6 +92,11 @@ interface UserRow {
   phone_verified?: boolean;
   email_verified?: boolean;
   random_calls_allowed?: boolean;
+  /** «دخول زائر»: a temporary read-only account (never a real member). */
+  is_guest?: boolean;
+  guest_expires_at?: string | null;
+  /** The administration handed out a temporary password; it must be replaced first. */
+  must_change_password?: boolean;
 }
 
 function serializeSelf(row: UserRow, frame: Awaited<ReturnType<typeof equippedFrameInfo>>) {
@@ -124,8 +129,43 @@ function serializeSelf(row: UserRow, frame: Awaited<ReturnType<typeof equippedFr
     googleLinked: Boolean(row.google_sub),
     randomCallsAllowed: row.random_calls_allowed !== false,
     lastLoginAt: row.last_login_at ?? null,
+    // «دخول زائر» + «كلمة مرور مؤقتة»: the client renders the guest banner (with the
+    // upgrade button) and the forced password screen from these two flags.
+    isGuest: Boolean(row.is_guest),
+    guestExpiresAt: row.guest_expires_at ?? null,
+    mustChangePassword: Boolean(row.must_change_password),
   };
 }
+
+/**
+ * «دخول زائر» — a temporary read-only account, created on the spot. It is a real
+ * users row (so the interface, realtime and profile load normally) with no password,
+ * no wallet credit and no permissions: currentUser() refuses every write and the room
+ * stage for it, and it expires by itself.
+ */
+const GUEST_TTL_HOURS = 12;
+
+router.post(
+  '/guest',
+  asyncHandler(async (req, res) => {
+    const created = await tx(async (c) => {
+      const { rows } = await c.query<UserRow>(
+        `INSERT INTO users (display_name, provider, is_guest, guest_expires_at)
+         VALUES ('زائر', 'guest', true, now() + ($1 || ' hours')::interval)
+         RETURNING *`,
+        [GUEST_TTL_HOURS]
+      );
+      await c.query('INSERT INTO wallets (user_id) VALUES ($1)', [rows[0].id]);
+      return rows[0];
+    });
+    await recordLogin(created.id, 'guest', req);
+    const session = await createSession(created.id, req);
+    res.status(201).json({
+      token: signUserToken(created.id, session.version, session.sessionId),
+      ...(await buildMe(created.id)),
+    });
+  })
+);
 
 /** When set, an unverified email blocks password login. */
 const REQUIRE_EMAIL_VERIFICATION = process.env.REQUIRE_EMAIL_VERIFICATION === '1';
@@ -926,11 +966,50 @@ router.post(
     if (!row?.password_hash || !(await bcrypt.compare(current, row.password_hash))) {
       throw new HttpError(401, 'Current password is wrong', 'invalid_credentials');
     }
-    await q('UPDATE users SET password_hash = $2 WHERE id = $1', [
+    // A temporary password stops being temporary the moment the member replaces it.
+    await q('UPDATE users SET password_hash = $2, must_change_password = false WHERE id = $1', [
       user.id,
       await bcrypt.hash(next, 10),
     ]);
     res.json({ ok: true });
+  })
+);
+
+/** A readable, high-entropy password (no look-alike characters). */
+function generatePassword(): string {
+  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789@#$%&*';
+  return Array.from(crypto.randomBytes(14))
+    .map((byte) => alphabet[byte % alphabet.length])
+    .join('');
+}
+
+/**
+ * «توليد كلمة مرور» from inside the account, after proving identity with the current
+ * password. The new password is shown to its owner exactly once and only its bcrypt
+ * hash is stored.
+ */
+router.post(
+  '/generate-password',
+  requireAuth(),
+  asyncHandler(async (req, res) => {
+    const user = reqUser(req);
+    const current = String(req.body?.currentPassword || '');
+    const row = await one<{ password_hash: string | null }>(
+      'SELECT password_hash FROM users WHERE id = $1',
+      [user.id]
+    );
+    if (!row?.password_hash) {
+      throw new HttpError(400, 'هذا الحساب بلا كلمة مرور — استخدم «نسيت كلمة المرور»', 'no_password');
+    }
+    if (!(await bcrypt.compare(current, row.password_hash))) {
+      throw new HttpError(401, 'Current password is wrong', 'invalid_credentials');
+    }
+    const password = generatePassword();
+    await q('UPDATE users SET password_hash = $2, must_change_password = false WHERE id = $1', [
+      user.id,
+      await bcrypt.hash(password, 10),
+    ]);
+    res.json({ password });
   })
 );
 

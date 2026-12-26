@@ -4119,3 +4119,13 @@ CREATE TABLE IF NOT EXISTS female_earning_audit (
   created_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS female_earning_audit_idx ON female_earning_audit (created_at DESC);
+
+-- «دخول زائر»: a temporary read-only account created by POST /auth/guest. It has
+-- no password, no balance and no write access (the server blocks every write), and
+-- it expires on its own so no guest row becomes a permanent account.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS is_guest boolean NOT NULL DEFAULT false;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS guest_expires_at timestamptz;
+CREATE INDEX IF NOT EXISTS users_is_guest_idx ON users (is_guest);
+-- «كلمة مرور مؤقتة»: set by the administration; the member must replace it on the
+-- first sign-in before any write is accepted (enforced in currentUser()).
+ALTER TABLE users ADD COLUMN IF NOT EXISTS must_change_password boolean NOT NULL DEFAULT false;

@@ -249,8 +249,12 @@ export function registerSocketHandlers(): void {
   onSocketEvent('room:join', async ({ userId, data, client }) => {
     const roomId = String(data.roomId || '');
     if (!roomId) return;
-    const room = await one('SELECT 1 FROM rooms WHERE id = $1 AND is_active = true', [roomId]);
-    if (!room) return;
+    // A guest account may browse the app but never walks into a room stage.
+    const room = await one<{ is_guest: boolean }>(
+      'SELECT u.is_guest FROM rooms r, users u WHERE r.id = $1 AND r.is_active = true AND u.id = $2',
+      [roomId, userId]
+    );
+    if (!room || room.is_guest) return;
     if (!roomPresence.has(roomId)) roomPresence.set(roomId, new Map());
     const members = roomPresence.get(roomId)!;
     // A socket that switches rooms leaves the previous one first.

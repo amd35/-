@@ -73,8 +73,12 @@ export async function currentUser(req: Request) {
     avatar_url: string | null;
     suspended_until: string | null;
     token_version: number;
+    is_guest: boolean;
+    guest_expires_at: string | null;
+    must_change_password: boolean;
   }>(
-    `SELECT id, username, display_name, avatar_url, is_banned, ban_reason, suspended_until, token_version
+    `SELECT id, username, display_name, avatar_url, is_banned, ban_reason, suspended_until, token_version,
+            is_guest, guest_expires_at, must_change_password
      FROM users WHERE id = $1`,
     [payload.sub]
   );
@@ -100,6 +104,41 @@ export async function currentUser(req: Request) {
   // «الخروج من جميع الأجهزة» bumps the stored generation, so every older token dies here.
   if (Number(payload.ver ?? 0) !== Number(user.token_version ?? 0)) {
     throw new HttpError(401, 'Session ended, please sign in again', 'session_revoked');
+  }
+  // «دخول زائر»: a temporary read-only account. The token is real (so the interface
+  // renders), but every write and the room stage are refused here — the client cannot
+  // grant itself anything by skipping a button.
+  if (user.is_guest) {
+    if (user.guest_expires_at && new Date(user.guest_expires_at).getTime() < Date.now()) {
+      throw new HttpError(401, 'انتهت جلسة الزائر — أنشئ حساباً للمتابعة', 'guest_expired');
+    }
+    const path = req.originalUrl.split('?')[0];
+    const method = req.method.toUpperCase();
+    const readOnly = method === 'GET' || method === 'HEAD';
+    // Entering a room stage (detail, music, notes, watch, games…) is members-only.
+    const roomStage = /^\/api\/rooms\/[^/]+/.test(path) || /^\/api\/room-games\/[^/]+/.test(path);
+    const guestWriteAllowed = path === '/api/auth/logout';
+    if (roomStage || (!readOnly && !guestWriteAllowed)) {
+      throw new HttpError(
+        403,
+        'وضع الزائر: يمكنك التصفح فقط — أنشئ حساباً للدردشة والهدايا والغرف الصوتية',
+        'guest_read_only'
+      );
+    }
+  }
+  // «كلمة مرور مؤقتة»: until the member replaces it, the account is read-only, so
+  // a temporary password handed out by the administration cannot be used to act.
+  if (user.must_change_password) {
+    const path = req.originalUrl.split('?')[0];
+    const method = req.method.toUpperCase();
+    const allowed = path === '/api/auth/change-password' || path === '/api/auth/logout';
+    if (method !== 'GET' && method !== 'HEAD' && !allowed) {
+      throw new HttpError(
+        403,
+        'غيّر كلمة المرور المؤقتة أولاً',
+        'password_change_required'
+      );
+    }
   }
   // A banned account can still sign in to read the penalty and file an appeal;
   // every write path calls assertCapability(), which blocks it server-side.
