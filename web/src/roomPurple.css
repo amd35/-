@@ -88,7 +88,9 @@
   flex-direction: row;
   align-items: center;
   justify-content: flex-end;
-  max-width: 70%;
+  /* Wide enough for the room's real name under the owner picture, so the name is
+     never shortened into «…» on a phone. */
+  max-width: 78%;
   gap: 0;
 }
 
@@ -96,9 +98,11 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  height: 48px;
+  /* The name sits under the owner's picture inside this pill, so it grows a little
+     instead of clipping the name away. */
+  min-height: 48px;
   max-width: 100%;
-  padding: 0 5px;
+  padding: 2px 6px;
   border: 1px solid var(--rq-line);
   border-radius: 999px;
   background: linear-gradient(180deg, rgba(58, 22, 110, 0.92), rgba(22, 8, 46, 0.94));
@@ -123,10 +127,58 @@
   -webkit-backdrop-filter: none;
 }
 
-.room-screen .rt-name,
 .room-screen .rt-crown,
 .room-screen .rt-spark {
   display: none;
+}
+
+/* صورة المالك والاسم تحتها في وسطها تماماً. */
+.room-screen .rt-photo-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  /* A long name can never push the pill past the header or off the screen:
+     it stays inside this column and ends with «…». */
+  max-width: min(46vw, 168px);
+}
+
+/* اسم الغرفة الحقيقي (rooms.name): خلفية زجاجية شفافة، حواف ذهبية ناعمة،
+   خط أبيض واضح بإضاءة ذهبية خفيفة، في منتصف صورة المالك وتحتها.
+   لا overflow ولا z-index يخفيه، والاسم لا يعتمد على وجود الصورة. */
+.room-screen .rt-name {
+  display: block;
+  max-width: 100%;
+  padding: 0 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 226, 150, 0.5);
+  background: rgba(24, 10, 44, 0.42);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  box-shadow:
+    0 0 10px rgba(245, 195, 59, 0.22),
+    inset 0 0 8px rgba(255, 255, 255, 0.07);
+  color: #fff;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 800;
+  line-height: 1.5;
+  text-align: center;
+  text-shadow:
+    0 0 8px rgba(245, 195, 59, 0.6),
+    0 1px 2px rgba(0, 0, 0, 0.65);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* الشاشات الضيقة جداً (أندرويد صغير): خط أصغر ليبقى الاسم كاملاً بلا قص. */
+@media (max-width: 379px) {
+  .room-screen .rt-name {
+    font-size: 10.5px;
+    padding: 0 7px;
+  }
 }
 
 /* شعار الغرفة: ميدالية ذهبية تحمل مستوى الغرفة الحقيقي. */

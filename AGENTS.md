@@ -1287,7 +1287,12 @@
   also carries the generic `.empty` class, whose empty-state `padding: 36px` used to make every row ~58px
   taller than its content — `.seat` resets `padding`/`gap` to keep it that way. The room name and its ID sit
   in two dark boxes at the top right (`.rt-name-line` above `.rt-id`) with the room picture as a square
-  beside them. The palace scene's wordmark sits in the sky above the gate (`RoomPalaceScene`), never
+  beside them; the room's **real** name (`rooms.name`) is drawn under that picture, centred, in a
+  transparent glass chip with a soft gold rim and a faint gold glow (`.rt-photo-col` → `.rt-name` in
+  `roomPurple.css`). `RoomHeader` hides the chip only when the name is empty **and** the viewer cannot
+  manage the room; an owner of an unnamed room sees «غرفة بدون اسم» and tapping the pill opens
+  «هوية الغرفة» to name it. `.room-top-right` is 78% wide so a normal Arabic name is never shortened
+  into «…» on a phone (the chip falls back to a smaller font under 380px). The palace scene's wordmark sits in the sky above the gate (`RoomPalaceScene`), never
   between the mic rows.
 - «دخل الغرفة» lines: `postRoomJoinMessage()` (`server/src/rooms.ts`) writes one `room_messages` row with
   `type = 'join'` when a member's **first** socket enters a room (`wsHandlers.ts`, same guard as the royal entry)

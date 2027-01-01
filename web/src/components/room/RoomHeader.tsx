@@ -14,6 +14,7 @@ export function RoomHeader({
   name,
   code,
   avatar,
+  canManage,
   level,
   onBack,
   onIdentity,
@@ -28,6 +29,8 @@ export function RoomHeader({
   name: string;
   code: string;
   avatar?: string | null;
+  /** The viewer owns or manages the room: an unnamed room asks them to name it. */
+  canManage?: boolean;
   level?: number;
   levelXp?: number;
   levelXpFloor?: number;
@@ -57,6 +60,10 @@ export function RoomHeader({
   onOpenCup?: () => void;
 }) {
   const photo = avatar && /^(https?:|\/uploads\/)/.test(avatar) ? assetUrl(avatar) : null;
+  // The name always comes from the room's own row (`rooms.name`); an unnamed room
+  // asks its owner to name it instead of showing a made-up title.
+  const roomName = (name ?? '').trim();
+  const nameLabel = roomName || (canManage ? 'غرفة بدون اسم' : '');
 
   return (
     <header className="room-top">
@@ -108,19 +115,22 @@ export function RoomHeader({
               <span className="rt-level">
                 <span>{level ?? 1}</span>
               </span>
-              <span className="rt-name">{name}</span>
-              <span className="rt-crown" aria-hidden="true">
-                ♛
-              </span>
             </span>
             <span className="rt-id">ID: {code}</span>
           </span>
-          <span className="rt-photo">
-            {photo ? (
-              <img src={photo} alt="" />
-            ) : (
-              <span aria-hidden="true">♛</span>
-            )}
+          <span className="rt-photo-col">
+            <span className="rt-photo">
+              {photo ? (
+                <img src={photo} alt="" />
+              ) : (
+                <span aria-hidden="true">♛</span>
+              )}
+            </span>
+            {nameLabel ? (
+              <span className="rt-name" dir="rtl" title={nameLabel}>
+                {nameLabel}
+              </span>
+            ) : null}
           </span>
         </button>
         <button

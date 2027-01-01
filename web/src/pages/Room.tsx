@@ -1421,6 +1421,7 @@ export default function Room() {
             name={room.name}
             code={room.code}
             avatar={room.owner?.avatarUrl ?? room.avatarUrl}
+            canManage={room.canManage}
             level={room.level}
             levelXp={room.levelXp}
             levelXpFloor={room.levelXpFloor}
