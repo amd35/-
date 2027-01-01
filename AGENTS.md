@@ -420,6 +420,12 @@
   keying the band `y 7.5%–24.5%`, `x 20%–80%` of the card — never redraw or recolour the crown.
   `web/src/royalTiers.css` then only needs `background-size: contain` + `background-position: 50% 100%`
   (no mask, no 300% zoom).
+- **`crown-1.webp` is additionally cleaned and trimmed** (the member's rule «كبّر التاج واخفِ الخطوط»): the
+  card's leftover golden arc line (with its two end circles) and the grey/green streaks above the crown were
+  cut out, and the file is cropped to the crown's own bounds +10px glow (414×261 → 175×141), so the crown now
+  fills its CSS box instead of 37% of it — that is the "bigger crown", no layout value changed. Regenerate it
+  by keeping the largest alpha component and dropping every component whose bbox is not inside that one's box
+  (+22px): never redraw or recolour the crown.
 - Admin tab: `/admin?tab=royal-tiers` → «مستويات الرويال 👑» (`components/admin/RoyalTiersTab.tsx`) —
   name, level, privileges (one per line) and the show switch per tier; there is no artwork upload on purpose.
 - Verified in the preview at 400px: `/profile` renders the bare crown on the avatar's lower edge (no chip, no
