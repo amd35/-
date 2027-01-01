@@ -460,7 +460,7 @@
 }
 
 .is-minus {
-  color: #e38693;
+  color: var(--red);
 }
 
 .ix-games {

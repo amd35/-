@@ -464,7 +464,7 @@ export default function Room() {
         'error'
       );
       send('room:leave', { roomId: id });
-      navigate('/rooms');
+      navigate('/');
     });
     return () => {
       offPresence();
@@ -489,7 +489,7 @@ export default function Room() {
       if (data.roomId !== id) return;
       toast.push('تمت إزالتك من الغرفة', 'info');
       send('room:leave', { roomId: id });
-      navigate('/rooms');
+      navigate('/');
     });
     // «هدية المليون»: the crowd that walked into this room.
     const offBigGift = on('room_big_gift', (data) => {
@@ -1293,7 +1293,7 @@ export default function Room() {
   const leaveRoom = (keepMusic = false) => {
     writeSavedMusicRoom(keepMusic ? id : null);
     send('room:leave', { roomId: id });
-    navigate('/rooms');
+    navigate('/');
   };
 
   // My own entry in the strip carries the room-level mute state.
@@ -1556,7 +1556,7 @@ export default function Room() {
         </div>
       ) : (
         <div className="room-loading">
-          <button type="button" className="btn btn-ghost" onClick={() => navigate('/rooms')}>
+          <button type="button" className="btn btn-ghost" onClick={() => navigate('/')}>
             <Icon name="arrowLeft" size={15} /> {t('roomsTitle')}
           </button>
         </div>

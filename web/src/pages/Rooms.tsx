@@ -1,28 +1,21 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { api, assetUrl } from '../lib/api';
+import { api } from '../lib/api';
 import { useI18n } from '../lib/i18n';
 import { EmptyState, Icon, Sheet, Spinner, useToast } from '../lib/ui';
 import { AppShell } from '../components/AppShell';
 import { SectionShortcuts, SectionTabs } from '../components/SectionTabs';
+import { HomeRoomCard } from '../components/home/HomeRoomCard';
+import type { HomeRoom } from '../components/home/types';
 import '../sections.css';
+import '../home.css';
 
-export interface RoomItem {
-  id: string;
-  name: string;
-  description: string;
-  coverUrl: string | null;
-  avatarUrl: string | null;
-  micCount: number;
-  occupied: number;
-  /** Room level 1..100 (from real activity inside the room). */
-  level: number;
-  mine?: boolean;
-  /** Already walked into this room — the «غرفي» tab. */
-  member?: boolean;
-  members?: number;
-  createdAt?: string;
-}
+/**
+ * One row of `GET /api/rooms`. It is exactly the shape the home screen's room
+ * board draws, so this page renders the same `HomeRoomCard` — one room list in
+ * the whole app, never a second (older) design.
+ */
+export type RoomItem = HomeRoom & { createdAt?: string };
 
 type RoomTab = 'popular' | 'new' | 'mine' | 'all';
 
@@ -123,15 +116,12 @@ export default function Rooms() {
               ]}
             />
             {!mine ? (
-              <button type="button" className="room-card room-create" onClick={() => setFormOpen(true)}>
-                <span className="room-cover">
-                  <Icon name="plus" size={24} />
-                </span>
-                <span className="room-main">
-                  <span className="room-name">إنشاء غرفتي</span>
-                  <span className="tiny muted room-desc">غرفة واحدة لكل مستخدم — 15 مايك</span>
-                </span>
-                <Icon name="arrowLeft" size={18} />
+              <button
+                type="button"
+                className="btn btn-primary btn-block"
+                onClick={() => setFormOpen(true)}
+              >
+                <Icon name="plus" size={16} /> إنشاء غرفتي
               </button>
             ) : null}
 
@@ -142,40 +132,11 @@ export default function Rooms() {
                 hint={tab === 'mine' ? 'ادخل أي غرفة من «كل الغرف» وستظهر هنا' : t('roomsEmptyHint')}
               />
             ) : (
-              <section className="stack">
-                {visibleRooms.map((room) => {
-                  const picture = room.avatarUrl ?? room.coverUrl;
-                  return (
-                  <button
-                    key={room.id}
-                    type="button"
-                    className="room-card"
-                    onClick={() => navigate(`/rooms/${room.id}`)}
-                  >
-                    <span
-                      className="room-cover"
-                      style={picture ? { backgroundImage: `url(${assetUrl(picture)})` } : undefined}
-                    >
-                      {picture ? null : <Icon name="mic" size={24} />}
-                    </span>
-                    <span className="room-main">
-                      <span className="room-name">
-                        {room.name}
-                        {room.mine ? <span className="pill pill-pink room-mine-pill">غرفتي</span> : null}
-                      </span>
-                      <span className="tiny muted room-desc">{room.description}</span>
-                      <span className="room-meta">
-                        <span className="pill pill-pink room-level-pill">LV {room.level ?? 1}</span>
-                        <span className="pill pill-pink">
-                          <Icon name="mic" size={12} /> {room.occupied} / {room.micCount}
-                        </span>
-                      </span>
-                    </span>
-                    <Icon name="arrowLeft" size={18} />
-                  </button>
-                  );
-                })}
-              </section>
+              <div className="hp-rooms">
+                {visibleRooms.map((room) => (
+                  <HomeRoomCard key={room.id} room={room} />
+                ))}
+              </div>
             )}
           </>
         )}

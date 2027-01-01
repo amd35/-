@@ -177,7 +177,7 @@
 
 .rc-off {
   font-size: 10px;
-  color: #edb4bb;
+  color: var(--red);
   font-style: normal;
 }
 
