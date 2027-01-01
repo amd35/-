@@ -119,6 +119,29 @@
   height: 100% !important;
 }
 
+/* صورة العضو تظهر كاملة (لا تُقص): تُصغَّر لتدخل الدائرة كاملة،
+   والخلفية خلفها داكنة وشفافة حتى تبقى واضحة. */
+.room-screen .room-seats .seat .seat-ring .avatar {
+  border: 0;
+  background: rgba(6, 12, 20, 0.4);
+}
+
+.room-screen .room-seats .seat .seat-ring .avatar img {
+  object-fit: contain;
+  object-position: center;
+}
+
+/* صور المشاهدين في الشريط العلوي: كاملة أيضاً، وإطارها زجاجي شفاف. */
+.room-screen .room-people .rp-avatar .avatar {
+  border: 0;
+  background: rgba(6, 12, 20, 0.4);
+}
+
+.room-screen .room-people .rp-avatar .avatar img {
+  object-fit: contain;
+  object-position: center;
+}
+
 /* الأسماء ثابتة: ارتفاع محجوز لسطرين، والـ ID سطر واحد تحتها دائماً. */
 .room-screen .room-seats .seat-name {
   min-height: calc(var(--rs-name) * 2.35);
