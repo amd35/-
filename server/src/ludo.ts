@@ -1768,7 +1768,7 @@ export async function postLudoMessage(userId: string, matchId: string, kind: 'te
  * the first legal move so the others are not stuck. It never acts for a match whose
  * players are all offline — that game simply waits for them to come back.
  */
-async function autoPlay(matchId: string) {
+export async function autoPlay(matchId: string) {
   const settings = await getLudoSettings();
   const outcome = await tx(async (c) => {
     const found = await c.query<MatchRow>('SELECT * FROM ludo_matches WHERE id = $1 FOR UPDATE', [matchId]);
@@ -1865,8 +1865,13 @@ export function startLudoLoop(): ReturnType<typeof setInterval> {
             WHERE status = 'waiting' AND created_at < now() - interval '20 minutes'`
         );
         const due = await q<MatchRow>(
-          `SELECT * FROM ludo_matches
+          `SELECT * FROM ludo_matches m
             WHERE status = 'playing' AND turn_deadline IS NOT NULL AND turn_deadline < now()
+              -- «اللعب الآلي الذكي» owns its own match: one driver only, never two moves at once.
+              AND NOT EXISTS (
+                SELECT 1 FROM game_auto_play a
+                 WHERE a.match_id = m.id AND a.user_id = m.turn_user_id AND a.enabled
+              )
             LIMIT 40`
         );
         if (!due.length) return;

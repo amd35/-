@@ -26,6 +26,7 @@ import {
   STONES_PER_SIDE,
   STONE_POINTS,
   baselineFor,
+  clampStrikerX,
   freeSpot,
   initialState,
   normalizeState,
@@ -932,6 +933,41 @@ export async function adminResolveReport(reportId: string, status: 'resolved' | 
 /* ------------------------------------------------------------------- loops */
 
 /** Cancels abandoned lobbies and forfeits games whose player vanished. */
+/**
+ * «اللعب الآلي الذكي» — one shot for the member whose turn it is when they left the table.
+ * It aims at their nearest own coin from the striker's own base line and goes through the
+ * same `shoot()` path a real tap uses, so the physics, the score, the turn and the
+ * realtime events are exactly the member's own.
+ */
+export async function autoShoot(matchId: string): Promise<boolean> {
+  const match = await one<MatchRow>('SELECT * FROM game_matches WHERE id = $1', [matchId]);
+  if (!match || match.status !== 'playing' || !match.turn_user_id) return false;
+  const players = await matchPlayers(matchId);
+  const me = players.find((player) => player.user_id === match.turn_user_id);
+  if (!me) return false;
+
+  const state = normalizeState(match.state as MatchState);
+  const strikerY = baselineFor(me.color);
+  const own = state.stones.filter((stone) => stone.color === me.color);
+  const pool = own.length ? own : state.stones;
+  const target = pool
+    .slice()
+    .sort(
+      (a, b) =>
+        Math.hypot(a.x - 500, a.y - strikerY) - Math.hypot(b.x - 500, b.y - strikerY)
+    )[0];
+
+  const x = clampStrikerX(target ? target.x : 500);
+  const angle = target
+    ? Math.atan2(target.y - strikerY, target.x - x)
+    : me.color === 'white'
+      ? -Math.PI / 2
+      : Math.PI / 2;
+  const power = 0.62 + Math.random() * 0.18;
+  await shoot(me.user_id, matchId, { x, power, angle });
+  return true;
+}
+
 export function startGameLoop(): ReturnType<typeof setInterval> {
   return setInterval(() => {
     void (async () => {

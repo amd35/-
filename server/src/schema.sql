@@ -4589,3 +4589,19 @@ CREATE TABLE IF NOT EXISTS game_mission_claims (
   created_at timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (user_id, game, mission_key, period_key)
 );
+
+-- «اللعب الآلي الذكي» (Smart Auto Player). One row per member and match: when the
+-- member leaves the table (5 s without a touch, a hidden page or another app) their
+-- client sets `enabled = true` and the server plays their own turn until they come
+-- back and touch the screen. Only the member themselves can write it (the route checks
+-- that they are a player of that match), and the game loops join on `turn_user_id`, so
+-- the bot can never move for an opponent or twice at once.
+CREATE TABLE IF NOT EXISTS game_auto_play (
+  match_id uuid NOT NULL,
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  game text NOT NULL,
+  enabled boolean NOT NULL DEFAULT true,
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (match_id, user_id)
+);
+CREATE INDEX IF NOT EXISTS game_auto_play_turn_idx ON game_auto_play (game, enabled) WHERE enabled;

@@ -12,6 +12,8 @@ import { LudoWinEffects } from '../components/ludo/LudoWinEffects';
 import type { LudoFxEvent } from '../components/ludo/LudoFxLayer';
 import { LudoReactionLayer, LUDO_REACTIONS, type LudoReaction } from '../components/ludo/LudoReactions';
 import { useLudoEffects } from '../lib/ludoFx';
+import { useSmartAutoPlay } from '../lib/smartAutoPlay';
+import { AutoPlayBadge } from '../components/game/AutoPlayBadge';
 import { appLink, copyInvite } from '../lib/invite';
 import { useLudoVoice } from '../lib/ludoVoice';
 import { playCapture, playDiceLand, playDiceRoll, playHome, playMove, playWin } from '../lib/ludoSound';
@@ -371,6 +373,9 @@ export default function LudoMatch() {
   const rerollLeft = Math.max(0, Math.round((rerollCap - rerollSpent) / Math.max(1, rerollCost)));
   const rerollLocked = rerollLeft === 0;
 
+  // «اللعب الآلي الذكي»: the server plays my turns while I am away from the table.
+  const autoPlay = useSmartAutoPlay({ game: 'ludo', matchId: id, active: Boolean(isPlaying && myPlayer) });
+
   const voice = useLudoVoice({
     matchId: id,
     meId: me?.user.id ?? null,
@@ -720,6 +725,8 @@ export default function LudoMatch() {
         />
       ) : (
         <>
+          <AutoPlayBadge auto={autoPlay.auto} restored={autoPlay.restored} />
+
           {/* the opponents sit above the table; the die appears beside whoever plays */}
           <div className="lt-rivals" data-count={rivals.length}>
             {rivals.map((player) => rivalCard(player))}

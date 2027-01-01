@@ -7,6 +7,8 @@ import { visibleInterval } from '../lib/timers';
 import { Avatar, Icon, Sheet, Spinner, useToast } from '../lib/ui';
 import { JackarooBoard } from '../components/jackaroo/JackarooBoard';
 import { CardBack, PlayingCard } from '../components/jackaroo/PlayingCard';
+import { AutoPlayBadge } from '../components/game/AutoPlayBadge';
+import { useSmartAutoPlay } from '../lib/smartAutoPlay';
 import { playCapture, playMove, playWin } from '../lib/ludoSound';
 import { appLink, copyInvite } from '../lib/invite';
 import {
@@ -103,6 +105,13 @@ export default function JackarooMatch() {
   const myPlayer = players.find((player) => player.color === myColor) ?? null;
   const opponents = players.filter((player) => player.color !== myColor);
   const myTurn = Boolean(detail?.match.status === 'playing' && state && myColor && state.turn === myColor);
+
+  // «اللعب الآلي الذكي»: the server plays my turns while I am away from the table.
+  const autoPlay = useSmartAutoPlay({
+    game: 'jackaroo',
+    matchId: id,
+    active: Boolean(detail?.match.status === 'playing' && myPlayer),
+  });
   const pendingCard = state?.pending && state.pending.color === myColor ? state.pending.card : null;
   const legal = useMemo(
     () => (pendingCard && state && myColor ? legalMarbles(state.marbles, myColor, pendingCard) : []),
@@ -236,6 +245,8 @@ export default function JackarooMatch() {
 
   return (
     <div className="jkr-screen">
+      <AutoPlayBadge auto={autoPlay.auto} restored={autoPlay.restored} />
+
       <header className="jkr-top">
         <button type="button" className="jkr-icon-btn" onClick={() => navigate('/jackaroo')} aria-label="رجوع">
           <Icon name="arrowRight" size={18} />

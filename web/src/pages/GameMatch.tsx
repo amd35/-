@@ -14,6 +14,8 @@ import {
   type MatchState,
   type StoneColor,
 } from '../lib/gameTypes';
+import { AutoPlayBadge } from '../components/game/AutoPlayBadge';
+import { useSmartAutoPlay } from '../lib/smartAutoPlay';
 import { GameBoard, type BoardAnimation } from '../components/game/GameBoard';
 import { GameChat } from '../components/game/GameChat';
 import { GameWinner } from '../components/game/GameWinner';
@@ -151,6 +153,13 @@ export default function GameMatch() {
   const myColor = detail?.myColor ?? null;
   const myTurn = Boolean(state && myColor && state.turn === myColor && !ended);
 
+  // «اللعب الآلي الذكي»: the server shoots my shots while I am away from the table.
+  const autoPlay = useSmartAutoPlay({
+    game: 'carrom',
+    matchId: id,
+    active: Boolean(detail?.match.status === 'playing' && myPlayer),
+  });
+
   const voice = useGameVoice({ matchId: id, opponentId: opponent?.userId ?? null, on, send });
 
   useEffect(() => {
@@ -255,6 +264,8 @@ export default function GameMatch() {
   return (
     <div className="cr-screen" dir="rtl">
       <span className="cr-glow" aria-hidden="true" />
+
+      <AutoPlayBadge auto={autoPlay.auto} restored={autoPlay.restored} />
 
       <button type="button" className="cr-back" onClick={() => void leave()} aria-label="رجوع">
         <Icon name="arrowLeft" size={18} />

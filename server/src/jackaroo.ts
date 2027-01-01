@@ -677,7 +677,7 @@ export async function leaveJackarooMatch(userId: string, matchId: string) {
 /* -------------------------------------------------------------------- loop */
 
 /** One automatic turn: the first playable card, the first marble it may move. */
-async function autoPlay(matchId: string) {
+export async function autoPlay(matchId: string) {
   const outcome = await tx(async (c) => {
     const found = await c.query<MatchRow>('SELECT * FROM jackaroo_matches WHERE id = $1 FOR UPDATE', [matchId]);
     const match = found.rows[0];
@@ -773,6 +773,11 @@ export function startJackarooLoop(): ReturnType<typeof setInterval> {
              JOIN users u ON u.id = m.turn_user_id
             WHERE m.status = 'playing'
               AND (u.is_bot = true OR (m.turn_deadline IS NOT NULL AND m.turn_deadline < now()))
+              -- «اللعب الآلي الذكي» owns its own match: one driver only, never two moves at once.
+              AND NOT EXISTS (
+                SELECT 1 FROM game_auto_play a
+                 WHERE a.match_id = m.id AND a.user_id = m.turn_user_id AND a.enabled
+              )
             ORDER BY m.turn_deadline NULLS LAST
             LIMIT 20`
         );

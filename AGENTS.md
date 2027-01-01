@@ -1614,3 +1614,40 @@ Administrators rearrange a room's mic seats permanently, without touching the pe
   seat is played for.
 - A King leaving the base really walks its 13 steps (`applyMove`), as the rules sheet says, and a marble that
   reached home (65) is drawn in the innermost home cell instead of jumping back into its base tray.
+
+## «اللعب الآلي الذكي» — Smart Auto Player (every game)
+- **One switch, three games.** `server/src/smartAuto.ts` owns the whole feature: table
+  `game_auto_play (match_id, user_id, game, enabled)` (PK `(match_id, user_id)`), the shared
+  `startSmartAutoLoop()` (1.5 s) and the only writer of the flag. The bot never has a second
+  engine — it calls the game's own `autoPlay()` (ludo, jackaroo) or `autoShoot()` (carrom), so the
+  dice, the rules, the money and the realtime events are exactly a real turn's.
+- **Who may be played for.** The loop joins `game_auto_play` on the match's **`turn_user_id`**, so the
+  bot only ever plays the absent member's own turn — never an opponent's, never two moves at once.
+  The match row is locked inside each game's `autoPlay`, which is the real duplicate guard.
+- **One driver per match.** `startLudoLoop()` and `startJackarooLoop()` now skip a match whose on-turn
+  player has auto play on (`NOT EXISTS` on `game_auto_play`), so the old «expired turn / offline seat»
+  path can never race the smart loop into two moves.
+- API: `POST /api/auto-play/:game/:matchId { enabled }` → `{ enabled }`, `GET` the same path reads the
+  stored flag (a reconnect adopts it instead of guessing). `:game` is `ludo` | `jackaroo` | `carrom`
+  (`AUTO_PLAY_GAMES`); anything else is `404 unknown_game`, a non-player `403 not_a_player`, and a
+  waiting/finished table answers `{ enabled: false }` without storing anything.
+- Client: `web/src/lib/smartAutoPlay.ts` (`useSmartAutoPlay({ game, matchId, active })` →
+  `{ auto, restored }`). Five seconds without a touch/key press, a hidden page or a window `blur`
+  turns the bot on; the first `pointerdown`/`keydown`/`touchstart` (or coming back to the page) turns
+  it off at once and shows «تم استعادة التحكم» for 2.5 s. Unmount sends `{enabled:true}` — leaving the
+  table keeps the bot playing, which is the point. `wheel`/`scroll` only restart the idle clock.
+  `active` is `status === 'playing'` **and** I am a player, so a waiting room or a finished table
+  never enables anything.
+- Indicator: `web/src/components/game/AutoPlayBadge.tsx` + `web/src/autoPlay.css` (`sap-*`, tokens
+  only, `pointer-events: none`, fixed out of flow). «🤖 اللعب الآلي نشط» while on,
+  «تم استعادة التحكم» for the 2.5 s after a return. Mounted in `LudoMatch.tsx`, `JackarooMatch.tsx`
+  and `GameMatch.tsx` (**not** `Game.tsx`, which is the carrom lobby).
+- Carrom had no bot before: `autoShoot(matchId)` (`server/src/game.ts`) aims at the shooter's nearest
+  own coin from its own base line (`atan2` to the stone, power 0.62–0.80) and goes through the same
+  `shoot()` path, so `last_action_at` stays fresh and the 3-minute carrom forfeit never fires while
+  the member is away.
+- Verified against the running API with throwaway accounts (deleted afterwards): ludo board `v` 1 → 10
+  in 7 s with the flag on, then **frozen** (14 → 14) on the member's own turn once it was off; jackaroo
+  turn left the member's seat while on and stayed theirs while off; carrom `shots.white` 0 → 3 in 7 s,
+  turn then passing to black. Refusals: `401` anonymous, `404 unknown_game`, `404 match_not_found`.
+  `npx tsc --noEmit` clean in `server/` and `web/`.
