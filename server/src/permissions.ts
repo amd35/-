@@ -1,48 +1,87 @@
 import { one, q } from './db';
-import { activeRankFor, isOfficialAdmin, RANK_PERMISSION_LABELS } from './ranks';
+import { activeRankFor, isOfficialAdmin } from './ranks';
+import {
+  ADMIN_PATH_PERMISSIONS,
+  GRANTABLE_KEYS,
+  GRANTABLE_PERMISSIONS,
+  MEMBER_PERMISSIONS,
+  PERMISSION_CATALOG,
+  PERMISSION_GROUPS,
+  PERMISSION_LABELS,
+  PERMISSION_PRESETS,
+  presetByKey,
+  type PermissionDef,
+} from './permissionCatalog';
+
+export {
+  MEMBER_PERMISSIONS,
+  PERMISSION_CATALOG,
+  PERMISSION_GROUPS,
+  PERMISSION_LABELS,
+  PERMISSION_PRESETS,
+  presetByKey,
+};
+export type { PermissionDef };
 
 /**
  * Administrative permissions that can be granted to a single account from the
- * admin panel (independently of a rank). The catalog drives both the grant form
- * and the profile tiles: a tile that requires a permission is only returned to
- * a member who really holds it.
+ * admin panel (independently of a rank). The catalog drives the grant form, the
+ * profile tiles, the admin hub and the staff panel: a section that requires a
+ * permission is only returned to a member who really holds it.
  *
  * Nothing here changes money, VIP rules or balances — it only decides which
  * administrative sections a member may open. Every route re-checks it server-side.
  */
-export const PROFILE_PERMISSION_CATALOG: { key: string; label: string; section: string }[] = [
-  { key: 'manage_rooms', label: 'إدارة الغرف', section: 'rooms' },
-  { key: 'manage_mic_layout', label: 'تحرير ترتيب المايكات', section: 'rooms' },
-  { key: 'manage_users', label: 'إدارة المستخدمين', section: 'users' },
-  { key: 'manage_staff', label: 'إدارة المشرفين', section: 'staff' },
-  { key: 'manage_agents', label: 'إدارة الوكالات', section: 'agents' },
-  { key: 'manage_gifts', label: 'إدارة الهدايا', section: 'gifts' },
-  { key: 'manage_store', label: 'إدارة المتجر', section: 'store' },
-  { key: 'manage_cards', label: 'إدارة الكروت والإطارات', section: 'cards' },
-  { key: 'manage_vip', label: 'إدارة VIP', section: 'vip' },
-  { key: 'manage_events', label: 'إدارة الفعاليات', section: 'events' },
-  { key: 'manage_recharge', label: 'إدارة الشحن', section: 'recharge' },
-  { key: 'manage_music', label: 'إدارة الموسيقى', section: 'music' },
-  { key: 'manage_games', label: 'إدارة الألعاب', section: 'games' },
-  { key: 'manage_calls', label: 'إدارة المكالمات', section: 'calls' },
-  { key: 'manage_chat', label: 'إدارة الدردشة', section: 'chat' },
-  { key: 'manage_security', label: 'الحماية والاعتراضات', section: 'security' },
-  { key: 'view_reports', label: 'الإحصائيات والتقارير', section: 'reports' },
-  // Rank permissions that already existed keep their Arabic labels.
-  { key: 'manage_ranks', label: RANK_PERMISSION_LABELS.manage_ranks, section: 'ranks' },
-  { key: 'manage_boxes', label: RANK_PERMISSION_LABELS.manage_boxes, section: 'boxes' },
-  { key: 'manage_balances', label: RANK_PERMISSION_LABELS.manage_balances, section: 'balances' },
-  { key: 'system_settings', label: RANK_PERMISSION_LABELS.system_settings, section: 'settings' },
-  { key: 'support_tickets', label: RANK_PERMISSION_LABELS.support_tickets, section: 'support' },
-  { key: 'view_users', label: RANK_PERMISSION_LABELS.view_users, section: 'users' },
-  { key: 'view_recharge_orders', label: RANK_PERMISSION_LABELS.view_recharge_orders, section: 'orders' },
-  { key: 'agent_panel', label: RANK_PERMISSION_LABELS.agent_panel, section: 'agent' },
-];
+export const PROFILE_PERMISSION_CATALOG: PermissionDef[] = GRANTABLE_PERMISSIONS;
 
 export const PERMISSION_KEYS = PROFILE_PERMISSION_CATALOG.map((item) => item.key);
 
+/** Arabic label of any key, including `*`. */
+export function permissionLabel(key: string): string {
+  return PERMISSION_LABELS[key] ?? key;
+}
+
 export function isValidPermission(key: string): boolean {
-  return key === '*' || PERMISSION_KEYS.includes(key);
+  return key === '*' || GRANTABLE_KEYS.includes(key);
+}
+
+/** A general-tier permission is active for every member and never granted. */
+export function isMemberPermission(key: string): boolean {
+  return MEMBER_PERMISSIONS.some((item) => item.key === key);
+}
+
+/**
+ * A permission plus everything it covers: holding `manage_gifts` also covers
+ * `manage_gift_codes`, `manage_gift_packages`… so an older broad grant never
+ * loses a screen when the catalog is split into finer permissions.
+ */
+const PARENT_OF = new Map<string, string | undefined>(
+  PERMISSION_CATALOG.map((item) => [item.key, item.parent])
+);
+
+export function expandPermissions(held: string[]): string[] {
+  const set = new Set<string>(held.filter(Boolean));
+  if (set.has('*')) return ['*'];
+  let changed = true;
+  while (changed) {
+    changed = false;
+    for (const item of PERMISSION_CATALOG) {
+      if (set.has(item.key)) continue;
+      const parent = PARENT_OF.get(item.key);
+      if (parent && set.has(parent)) {
+        set.add(item.key);
+        changed = true;
+      }
+    }
+  }
+  return [...set];
+}
+
+/** True when one of the held keys is the required one (directly or through a parent). */
+export function satisfies(held: string[], required: string): boolean {
+  if (!required) return true;
+  if (held.includes('*') || held.includes(required)) return true;
+  return expandPermissions(held).includes(required);
 }
 
 /** Permissions granted to this account directly (no rank involved). */
@@ -61,10 +100,33 @@ export async function effectivePermissions(userId: string): Promise<string[]> {
   if (user?.is_admin || isOfficialAdmin(rank)) return ['*'];
   const set = new Set<string>(Array.isArray(rank?.permissions) ? rank.permissions : []);
   for (const key of await directPermissions(userId)) set.add(key);
-  return [...set];
+  return expandPermissions([...set]);
 }
 
 export async function hasPermission(userId: string, key: string): Promise<boolean> {
   const permissions = await effectivePermissions(userId);
   return permissions.includes('*') || permissions.includes(key);
+}
+
+/**
+ * Which permissions may open an admin API path. Longest prefix wins; an
+ * unlisted path is reserved for the official administration (`*`), so a new
+ * admin route is never accidentally opened by a granted member.
+ */
+export function permissionsForAdminPath(path: string): string[] | null {
+  const clean = path.split('?')[0];
+  let best: { prefix: string; permissions: string[] } | null = null;
+  for (const entry of ADMIN_PATH_PERMISSIONS) {
+    const matches = clean === entry.prefix || clean.startsWith(`${entry.prefix}/`);
+    if (!matches) continue;
+    if (!best || entry.prefix.length > best.prefix.length) best = entry;
+  }
+  return best ? best.permissions : null;
+}
+
+/** One of the listed permissions is enough. */
+export function satisfiesAny(held: string[], required: string[]): boolean {
+  if (!required.length) return true;
+  const expanded = held.includes('*') ? ['*'] : expandPermissions(held);
+  return required.some((key) => expanded.includes(key));
 }

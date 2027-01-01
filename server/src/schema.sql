@@ -1187,7 +1187,21 @@ SELECT * FROM (VALUES
    'صلاحيات كاملة على النظام', 500000, 0, '#3b82f6', '["*"]'::jsonb, 90),
   ('official_admin', 'إداري رسمي', 'Official Admin', 'position', 5, 85,
    'إدارة النظام والمحتوى والرتب', 350000, 0, '#f4b942',
-   '["manage_ranks","manage_boxes","manage_users","manage_rooms","manage_events","support_tickets","view_users","view_recharge_orders"]'::jsonb, 100)
+   '["manage_ranks","manage_boxes","manage_users","manage_rooms","manage_events","support_tickets","view_users","view_recharge_orders"]'::jsonb, 100),
+  -- The four roles of the permission tiers (see `server/src/permissionCatalog.ts`).
+  -- Their bundles are the same ones the admin panel's «preset» buttons grant.
+  ('official_staff', 'موظف رسمي', 'Official Staff', 'rank', 3, 35,
+   'الدعم والمستخدمون والغرف والتقارير', 150000, 0, '#38bdf8',
+   '["support_tickets","view_users","manage_reports","manage_rooms","manage_music","view_reports"]'::jsonb, 45),
+  ('agency_staff', 'موظف وكالة', 'Agency Staff', 'rank', 4, 38,
+   'موظف يعمل داخل وكالة شحن أو وكالة مضيفين', 120000, 2, '#14b8a6',
+   '["agent_panel","view_recharge_orders"]'::jsonb, 46),
+  ('host_agent', 'وكيل المضيفين', 'Official Host Agent', 'rank', 4, 42,
+   'وكالة مضيفين: إدارة المضيفين وأرباحهم', 200000, 5, '#f472b6',
+   '["agent_panel","manage_host_agents","manage_host_earnings","view_users"]'::jsonb, 47),
+  ('admin_staff', 'أدمن رسمي', 'Official Admin Staff', 'position', 5, 88,
+   'المال والهدايا والمستويات والألعاب', 350000, 0, '#a855f7',
+   '["manage_balances","manage_withdrawals","manage_gifts","manage_gift_packages","manage_gift_announcements","manage_lucky_gifts","manage_vip","manage_user_levels","manage_royal","manage_love","manage_games","manage_families","view_reports","manage_users"]'::jsonb, 105)
 ) AS seed(key, name_ar, name_en, kind, tier, power, description, daily_coins, commission_percent, color, permissions, sort_order)
 ON CONFLICT (key) DO NOTHING;
 

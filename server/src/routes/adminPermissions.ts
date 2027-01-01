@@ -2,10 +2,16 @@ import { Router } from 'express';
 import { one, q } from '../db';
 import { reqAdmin, requireAdmin, requireRole } from '../auth';
 import {
+  MEMBER_PERMISSIONS,
+  PERMISSION_GROUPS,
+  PERMISSION_PRESETS,
   PROFILE_PERMISSION_CATALOG,
   directPermissions,
   effectivePermissions,
+  expandPermissions,
   isValidPermission,
+  permissionLabel,
+  presetByKey,
 } from '../permissions';
 import { activeRankFor, serializeRankInfo } from '../ranks';
 import { HttpError, asyncHandler } from '../utils';
@@ -44,7 +50,12 @@ async function logGrant(
 router.get(
   '/permissions/catalog',
   asyncHandler(async (_req, res) => {
-    res.json({ permissions: PROFILE_PERMISSION_CATALOG });
+    res.json({
+      permissions: PROFILE_PERMISSION_CATALOG,
+      groups: PERMISSION_GROUPS,
+      memberPermissions: MEMBER_PERMISSIONS,
+      presets: PERMISSION_PRESETS,
+    });
   })
 );
 
@@ -61,6 +72,7 @@ router.get(
       user,
       direct,
       effective,
+      expanded: expandPermissions(effective),
       rank: rank ? serializeRankInfo(rank) : null,
     });
   })
@@ -87,6 +99,38 @@ router.post(
       if (inserted) await logGrant('grant', user.id, key, admin.display_name || admin.username, admin.id);
     }
     res.json({ direct: await directPermissions(user.id), effective: await effectivePermissions(user.id) });
+  })
+);
+
+/** One tap: the whole bundle a job needs (وكيل شحن، وكيل مضيفين، موظف رسمي…). */
+router.post(
+  '/users/:id/permissions/preset/:preset',
+  requireRole('superadmin'),
+  asyncHandler(async (req, res) => {
+    const user = await targetUser(req.params.id);
+    const preset = presetByKey(String(req.params.preset));
+    if (!preset) throw new HttpError(404, 'Unknown preset', 'unknown_preset');
+    const keys = preset.permissions.filter((key) => isValidPermission(key));
+    if (!keys.length) throw new HttpError(400, 'This preset has no permissions', 'invalid_permission');
+    const admin = reqAdmin(req);
+    const actorName = admin.display_name || admin.username;
+    for (const key of keys) {
+      const inserted = await one<{ permission: string }>(
+        `INSERT INTO user_permissions (user_id, permission, granted_by)
+         VALUES ($1, $2, $3)
+         ON CONFLICT (user_id, permission) DO NOTHING
+         RETURNING permission`,
+        [user.id, key, admin.id]
+      );
+      if (inserted) await logGrant('grant', user.id, key, actorName, admin.id);
+    }
+    res.json({
+      preset: preset.key,
+      label: preset.label,
+      granted: keys,
+      direct: await directPermissions(user.id),
+      effective: await effectivePermissions(user.id),
+    });
   })
 );
 

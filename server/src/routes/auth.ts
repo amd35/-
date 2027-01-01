@@ -23,7 +23,7 @@ import { findReferrer, grantReferralBonus } from '../referrals';
 import { acceptFriendInvite } from '../friendInvites';
 import { activeVip, awardDailyActivity, getLevelState } from '../progression';
 import { activeRankFor, isOfficialAdmin, serializeRankInfo } from '../ranks';
-import { directPermissions } from '../permissions';
+import { directPermissions, expandPermissions } from '../permissions';
 import { getPublicUser } from '../serializers';
 import { createSession } from '../sessions';
 import { closeUserSessions } from '../realtime';
@@ -299,9 +299,12 @@ export async function buildMe(userId: string) {
   // rank. `*` means the official administration. The server re-checks every
   // request, so this list only drives which tabs the client renders.
   const granted = await directPermissions(userId);
+  // `expandPermissions` also returns the finer permissions a broad grant covers
+  // (holding `manage_gifts` covers `manage_gift_codes`…), so the panel never
+  // hides a section the server would allow.
   const staffPermissions: string[] = row.is_admin || isOfficialAdmin(rank)
     ? ['*']
-    : [...new Set([...(Array.isArray(rank?.permissions) ? rank.permissions : []), ...granted])];
+    : expandPermissions([...(Array.isArray(rank?.permissions) ? rank.permissions : []), ...granted]);
   // Daily activity XP is awarded once per Baghdad day, on the first app load.
   await awardDailyActivity(userId);
   const level = await getLevelState(userId);

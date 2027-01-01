@@ -1,6 +1,7 @@
 import type { NextFunction, Request, Response } from 'express';
 import jwt from 'jsonwebtoken';
 import { one, q } from './db';
+import { effectivePermissions, permissionsForAdminPath, satisfiesAny } from './permissions';
 import { sessionState, touchSession } from './sessions';
 import { HttpError } from './utils';
 
@@ -220,18 +221,23 @@ export async function currentAdmin(req: Request) {
     ]);
     if (!admin) throw new HttpError(401, 'Admin account not found', 'account_missing');
     if (!admin.is_active) throw new HttpError(403, 'This staff account is disabled', 'admin_disabled');
-    return admin;
+    return { ...admin, fullAccess: true, memberId: null as string | null };
   }
   if (payload.kind !== 'user') throw new HttpError(403, 'Admin access required', 'forbidden');
   // An app account flagged as admin (users.is_admin) manages everything from inside
   // the app with its own session, using the general admin account as its identity so
   // every audit column that references admin_users stays valid. `currentUser()` also
   // re-checks the session, so a replaced device loses the panel too.
+  //
+  // An app account holding granted permissions (موظفون رسميون / وكلاء / أدمن) opens
+  // only the sections its own permissions cover: `requireAdmin()` re-checks the
+  // requested path against them, and an unlisted path stays administration-only.
   const member = await currentUser(req);
   const flagged = await one<{ is_admin: boolean }>('SELECT is_admin FROM users WHERE id = $1', [
     member.id,
   ]);
-  if (!flagged?.is_admin) throw new HttpError(403, 'Admin access required', 'forbidden');
+  const granted = flagged?.is_admin ? ['*'] : await effectivePermissions(member.id);
+  if (!granted.length) throw new HttpError(403, 'Admin access required', 'forbidden');
   const general = await one<{
     id: string;
     username: string;
@@ -239,14 +245,37 @@ export async function currentAdmin(req: Request) {
     role: AdminRole;
   }>('SELECT id, username, display_name, role FROM admin_users ORDER BY created_at LIMIT 1');
   if (!general) throw new HttpError(403, 'Admin access required', 'forbidden');
-  return general;
+  return { ...general, fullAccess: granted.includes('*'), memberId: member.id as string | null };
 }
 
+/**
+ * `requireAdmin()` accepts the official administration (admin session or an
+ * `is_admin` account) and, for everything else, an app member whose granted
+ * permissions cover the requested section — the map lives in
+ * `permissionCatalog.ts` (`ADMIN_PATH_PERMISSIONS`). A path that is not in the
+ * map stays reserved for the official administration.
+ */
 export function requireAdmin() {
   return async (req: Request, _res: Response, next: NextFunction) => {
     try {
-      (req as Request & { admin: Awaited<ReturnType<typeof currentAdmin>> }).admin =
-        await currentAdmin(req);
+      const admin = await currentAdmin(req);
+      (req as Request & { admin: Awaited<ReturnType<typeof currentAdmin>> }).admin = admin;
+      if (!admin.fullAccess) {
+        const required = permissionsForAdminPath(req.originalUrl);
+        if (!required || !admin.memberId) {
+          throw new HttpError(
+            403,
+            'This section is reserved for the official administration',
+            'forbidden_section'
+          );
+        }
+        const held = await effectivePermissions(admin.memberId);
+        if (!satisfiesAny(held, required)) {
+          throw new HttpError(403, 'Your permissions do not include this section', 'forbidden_permission', {
+            permission: required.join(','),
+          });
+        }
+      }
       next();
     } catch (error) {
       next(error);

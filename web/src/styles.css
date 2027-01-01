@@ -20014,6 +20014,35 @@ button.ad-hit {
   color: var(--gold-soft);
 }
 .admin-perm-item input { accent-color: var(--violet-bright); }
+/* الحزم الجاهزة وفئات الصلاحيات الخمس */
+.admin-perm-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.admin-perm-groups {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.admin-perm-groups .chip.is-on {
+  border-color: rgba(102, 184, 247, 0.65);
+  background: rgba(28, 103, 135, 0.6);
+  color: var(--gold-soft);
+}
+.admin-perm-tier {
+  display: grid;
+  gap: 6px;
+  padding: 8px 0 4px;
+  border-top: 1px solid rgba(140, 220, 249, 0.16);
+}
+.admin-perm-tier-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+}
 
 /* ---------------------------------------------- «جلسة واحدة لكل حساب» notice */
 .session-ended {

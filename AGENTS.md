@@ -1495,3 +1495,37 @@ Administrators rearrange a room's mic seats permanently, without touching the pe
   server's number, rocket flying → cashout +65) and the hub and the cards render with no
   console errors. The admin tab itself was not opened automatically (it needs the admin password); its route
   answers `401` without an admin token and both type-checks pass.
+
+## «الصلاحيات» — 50 صلاحية في خمس فئات (permissions)
+- **One catalog, one source of truth**: `server/src/permissionCatalog.ts` is pure data (no imports) and is read by
+  `permissions.ts`, `ranks.ts`, the admin hub, the ranks screen and the permissions screen. Never add a permission
+  key anywhere else — the ranks picker (`RANK_PERMISSIONS`) is now the same list.
+- **Five tiers** (`PERMISSION_GROUPS`): `general` (7 صلاحيات عامة, `MEMBER_PERMISSIONS`, active for every member and
+  never granted/revoked — shown read-only in the panel), then the **50 grantable** keys in
+  `GRANTABLE_PERMISSIONS`: `official` 18 · `agency` 12 · `admin` 12 · `super` 8. Each key carries the panel
+  `section` it opens.
+- **Backward compatible parents.** A key may name a broad `parent` (`manage_gift_codes` → `manage_gifts`,
+  `manage_royal` → `manage_vip`, `manage_home` → `system_settings`…). `expandPermissions()` adds every covered key,
+  so an older rank holding only the broad permission keeps all its screens. `/auth/me` `staffPermissions` and
+  `resolveStaff()` return the **expanded** list; the client only ever does `includes`.
+- **A granted member really opens the admin panel.** `currentAdmin()` now accepts an app member whose effective
+  permissions are non-empty (it still returns the general admin identity, so audit columns stay valid) and
+  `requireAdmin()` re-checks the request path against `ADMIN_PATH_PERMISSIONS` (longest prefix wins). A path that is
+  not listed — `/api/admin/me`, `/api/admin/password`, `/api/admin/login` — stays reserved for the official
+  administration, so a new admin route is never accidentally opened. Admin-token sessions and `users.is_admin` are
+  `*` and unaffected.
+- **Presets** (`PERMISSION_PRESETS`, one tap in the panel): موظف رسمي · موظف وكالة · **وكيل شحن** · **وكيل مضيفين** ·
+  أدمن · سوبر أدمن (`['*']`). `POST /api/admin/users/:id/permissions/preset/:preset`; grants/revokes stay
+  `requireRole('superadmin')` and every change is logged in `permission_grants_log`.
+- **Ranks seeded with the tier bundles** (`ON CONFLICT (key) DO NOTHING`): `official_staff` موظف رسمي,
+  `agency_staff` موظف وكالة, `host_agent` وكيل المضيفين (`agent_panel`, `manage_host_agents`,
+  `manage_host_earnings`, `view_users`), `admin_staff` أدمن رسمي. The existing `recharge_agent` rank keeps its row.
+- **وكيل الشحن ووكيل المضيفين** are two permissions over the same `agents` table (`manage_agents` /
+  `manage_host_agents`): the agency row itself is still created from `/admin` → «وكلاء الشحن والمضيفين», and the
+  host side is completed by `manage_host_earnings` (أرباح الإناث الموثّقات = المضيفون).
+- **Verified** against the running API with throwaway accounts (18/18): a member without grants gets `403`; a
+  `manage_gifts` grant expands to the four gift screens and opens `/api/admin/gifts` while `/api/admin/agents`,
+  `/api/admin/me` and `/api/admin/password` stay `403`; the catalog returns exactly 50 grantable keys with the
+  18/12/12/8 split, 5 tiers, 7 general keys and 6 presets; granting a preset is superadmin-only; `manage_host_agents`
+  opens `/api/admin/agents/overview` while `female-earnings` stays closed without `manage_host_earnings`; the four
+  new ranks exist with their bundles. Accounts and grants were deleted afterwards.
