@@ -292,12 +292,32 @@ async function backfillDiscoveryCards(): Promise<void> {
   );
 }
 
+/**
+ * A batch insert can be cut short (a boot restart, a concurrent top-up), which left
+ * a few seeded accounts without their wallet row. Every read that does not create a
+ * wallet on demand (the reward center, the profile card) showed them an empty
+ * balance, so the boot tops the rows up — `ON CONFLICT DO NOTHING`, so it is free.
+ */
+async function backfillSeedWallets(): Promise<void> {
+  await q(
+    `INSERT INTO wallets (user_id)
+     SELECT u.id FROM users u
+      WHERE u.email LIKE $1
+        AND NOT EXISTS (SELECT 1 FROM wallets w WHERE w.user_id = u.id)
+     ON CONFLICT DO NOTHING`,
+    [SEED_MARK]
+  );
+}
+
 export async function ensureSeedMembers(): Promise<void> {
   if (process.env.SEED_MEMBERS === 'off') return;
   const perGender = Number(process.env.SEED_MEMBERS_PER_GENDER || 10_000);
   if (!Number.isFinite(perGender) || perGender <= 0) return;
   await backfillDiscoveryCards().catch((error) => {
     console.warn('[seed] discovery backfill skipped', (error as Error).message);
+  });
+  await backfillSeedWallets().catch((error) => {
+    console.warn('[seed] wallet backfill skipped', (error as Error).message);
   });
   const existing = await q<{ count: string }>(
     `SELECT count(*)::text AS count FROM users WHERE email LIKE $1 AND gender = 'female'`,

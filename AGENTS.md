@@ -59,6 +59,9 @@
   (`recentlySeen`), so `sweepPresence()` stamps every seeded account once a minute (`SEED_PRESENCE_MS`,
   default 45 s) — they stay online in the directory and its «متصل الآن» tab round the clock, even when the
   app has been closed for days. That is the only writer of `users.last_seen_at` for these accounts.
+- Every seeded account owns a `wallets` row: an interrupted batch insert once left 200 of them without one
+  (the reward center and the profile card read `wallets` directly, so they showed an empty balance), and the
+  boot now tops any missing row up (`backfillSeedWallets()`, `ON CONFLICT DO NOTHING`).
 - They never send gifts, start calls or write a ledger row: a seeded account earns nothing and moves no money.
 
 ## Owner account (حساب صاحب التطبيق)
@@ -96,6 +99,12 @@
   `GET /admin/settings` (and `/auth/me`), never hardcoded — a config change must not fail the suite.
   A confirmed recharge can also pay a level reward, so it asserts the `recharge` ledger row equals
   the package and that the balance grew by at least that much.
+- `docker compose exec -T api npx tsx src/tests/rewards.ts` — 112 real checks (reward center overview,
+  welcome gift once per account, every task claim with its duplicate guard, the attendance calendar with the
+  admin coin override, friend-invite codes/links/refusals, the first-recharge bonus through a confirmed
+  order, the admin rewards tab's settings/grant/logs, and the seeded members' data: presence sweep,
+  discovery cards, wallet rows, zero ledger rows, paging stability). It restores the settings it changes
+  and deletes the accounts it creates.
 - Type checks: `npx tsc --noEmit` in both `server/` and `web/`.
 
 ## Notifications (إشعارات يلا فون)
