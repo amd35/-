@@ -117,7 +117,9 @@ export async function currentUser(req: Request) {
     const readOnly = method === 'GET' || method === 'HEAD';
     // Entering a room stage (detail, music, notes, watch, games…) is members-only.
     const roomStage = /^\/api\/rooms\/[^/]+/.test(path) || /^\/api\/room-games\/[^/]+/.test(path);
-    const guestWriteAllowed = path === '/api/auth/logout';
+    // A guest may also turn itself into a permanent account («ترقية الحساب»).
+    const guestWriteAllowed =
+      path === '/api/auth/logout' || path === '/api/auth/guest/upgrade';
     if (roomStage || (!readOnly && !guestWriteAllowed)) {
       throw new HttpError(
         403,

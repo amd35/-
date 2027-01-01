@@ -14,6 +14,7 @@ import { ensureFlagGifts } from './flagGifts';
 import { UPLOAD_DIR } from './routes/uploads';
 import { HttpError } from './utils';
 import authRoutes from './routes/auth';
+import authLoginRoutes from './routes/authLogin';
 import userRoutes from './routes/users';
 import callRoutes from './routes/calls';
 import randomCallRoutes from './routes/randomCalls';
@@ -143,6 +144,9 @@ app.get('/api/health', async (_req, res) => {
 });
 
 app.use('/api/auth', authRoutes);
+// «شاشة تسجيل الدخول»: email lookup, guest upgrade, support contact and the
+// fingerprint (WebAuthn) ceremonies — same prefix, no route collision.
+app.use('/api/auth', authLoginRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/calls', callRoutes);
 app.use('/api/random-calls', randomCallRoutes);

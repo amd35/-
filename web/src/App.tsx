@@ -9,6 +9,7 @@ import { CallOverlay } from './components/CallOverlay';
 import { GiftTicker } from './components/GiftTicker';
 import { BigGiftBanner } from './components/BigGiftBanner';
 import { SnowFall } from './lib/snow';
+import { GuestBanner } from './components/GuestBanner';
 import { GenderPrompt } from './components/GenderPrompt';
 import { SessionEndedNotice } from './components/SessionEndedNotice';
 import { DailyBoxModal } from './components/DailyBoxModal';
@@ -20,7 +21,9 @@ import Chats from './pages/Chats';
 // Only the two first screens stay in the initial bundle; every other route is
 // fetched when it is opened, so the app starts fast on low-end phones.
 const Welcome = lazy(() => import('./pages/Welcome'));
-const Login = lazy(() => import('./pages/Auth').then((m) => ({ default: m.Login })));
+// «شاشة تسجيل الدخول الرئيسية» — the reference design, wired to the real API.
+const LoginGate = lazy(() => import('./pages/LoginGate'));
+const GuestUpgrade = lazy(() => import('./pages/GuestUpgrade'));
 const Register = lazy(() => import('./pages/Auth').then((m) => ({ default: m.Register })));
 const ForgotPassword = lazy(() => import('./pages/Auth').then((m) => ({ default: m.ForgotPassword })));
 const VerifyEmail = lazy(() => import('./pages/VerifyEmail'));
@@ -70,7 +73,7 @@ const YouTube = lazy(() => import('./pages/YouTube'));
 
 function Protected({ children }: { children: ReactNode }) {
   const { token, me, bootError, retry } = useAuth();
-  if (!token) return <Navigate to="/welcome" replace />;
+  if (!token) return <Navigate to="/login" replace />;
   // Never render a signed-in screen without the profile: it used to open with
   // `me = null` after a failed request, which left the page half-empty or crashed.
   // The gate shows a real loading screen, then an Arabic error card with retry.
@@ -96,6 +99,8 @@ export default function App() {
       <GiftTicker />
       <BigGiftBanner />
       <SnowFall />
+      {/* «دخول زائر»: a temporary read-only account is always told how to keep it. */}
+      <GuestBanner />
       <Suspense
         fallback={
           <div className="app-shell">
@@ -108,9 +113,11 @@ export default function App() {
         <AppErrorBoundary key={location.pathname} scope="route">
         <Routes>
         <Route path="/welcome" element={<Welcome />} />
-        <Route path="/login" element={<Login />} />
+        <Route path="/login" element={<LoginGate />} />
         <Route path="/register" element={<Register />} />
         <Route path="/forgot" element={<ForgotPassword />} />
+        {/* «ترقية حساب الزائر»: the guest keeps its history and becomes permanent. */}
+        <Route path="/upgrade" element={<GuestUpgrade />} />
         <Route path="/verify-email" element={<VerifyEmail />} />
         <Route
           path="/"

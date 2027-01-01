@@ -129,7 +129,7 @@ export function BootErrorScreen({
 }) {
   const backToLogin = () => {
     setToken(null);
-    window.location.replace('/welcome');
+    window.location.replace('/login');
   };
   return (
     <div style={wrap}>

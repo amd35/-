@@ -51,6 +51,11 @@ export interface SelfUser {
   /** الخصوصية: يستقبل مكالمات عشوائية (default true). */
   randomCallsAllowed?: boolean;
   lastLoginAt?: string | null;
+  /** «دخول زائر»: a temporary read-only account that can be upgraded. */
+  isGuest?: boolean;
+  guestExpiresAt?: string | null;
+  /** An admin-issued temporary password that must be replaced first. */
+  mustChangePassword?: boolean;
 }
 
 export interface WalletInfo {

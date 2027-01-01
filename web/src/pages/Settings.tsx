@@ -114,7 +114,7 @@ export default function Settings() {
     try {
       await api('/auth/me', { method: 'DELETE', body: { password: deletePassword } });
       logout();
-      navigate('/welcome', { replace: true });
+      navigate('/login', { replace: true });
     } catch (error) {
       toast.push((error as Error).message, 'error');
     } finally {
@@ -477,7 +477,7 @@ export default function Settings() {
             className="btn btn-block logout-btn"
             onClick={() => {
               logout();
-              navigate('/welcome', { replace: true });
+              navigate('/login', { replace: true });
             }}
           >
             <Icon name="logout" size={17} /> {t('logout')}

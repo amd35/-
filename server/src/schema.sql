@@ -4479,3 +4479,18 @@ ON CONFLICT (id) DO NOTHING;
 
 -- «جوائز الحضور»: 7 أرقام يعدّلها الأدمن لتمنح أيام تسجيل الحضور عدداً مختلفاً من الماسات.
 ALTER TABLE reward_center_settings ADD COLUMN IF NOT EXISTS checkin jsonb NOT NULL DEFAULT '[]'::jsonb;
+
+-- «الدخول ببصمة الإصبع»: one row per enrolled device credential. Only the PUBLIC key
+-- is stored — the fingerprint itself never leaves the phone's secure authenticator.
+CREATE TABLE IF NOT EXISTS webauthn_credentials (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  credential_id text NOT NULL UNIQUE,
+  public_key text NOT NULL,
+  counter bigint NOT NULL DEFAULT 0,
+  rp_id text,
+  label text,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  last_used_at timestamptz
+);
+CREATE INDEX IF NOT EXISTS webauthn_credentials_user_idx ON webauthn_credentials (user_id);
