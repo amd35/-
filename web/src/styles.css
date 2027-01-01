@@ -19706,6 +19706,44 @@ button.ad-hit {
 .rpv2-idcode b { font-weight: 800; letter-spacing: 0.6px; color: var(--gold-soft); }
 .rpv2-idcode span { opacity: 0.7; }
 
+/* اسم العضو ورقم الآيدي بذهبي متحرك — الاسم بنفس لون الآيدي كما في المرجع.
+   الذهبي مقصود هنا (ليس لون الثيم): طلب العضو صراحةً. الأنماط المشتراة
+   (`name-style-*`) تبقى كما هي، ورقم الآيدي نفسه لا يتغير. */
+.rpv2-name:not([class*='name-style-']),
+.rpv2-idcode b {
+  background-image: linear-gradient(
+    100deg,
+    #f9d45d 0%,
+    #fff6cf 16%,
+    #f2bd42 34%,
+    #d88a1e 52%,
+    #ffe9a3 70%,
+    #f9d45d 100%
+  );
+  background-size: 240% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: #f9d45d;
+  filter: drop-shadow(0 2px 7px rgba(216, 138, 30, 0.5));
+  animation: rpv2GoldFlow 5s linear infinite;
+}
+.rpv2-name:not([class*='name-style-']) {
+  text-shadow: none;
+}
+
+@keyframes rpv2GoldFlow {
+  from { background-position: 0% 50%; }
+  to { background-position: 240% 50%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rpv2-name:not([class*='name-style-']),
+  .rpv2-idcode b {
+    animation: none;
+  }
+}
+
 .rpv2-tags { display: flex; flex-wrap: wrap; gap: 4px; }
 .rpv2-tag {
   display: inline-flex;
