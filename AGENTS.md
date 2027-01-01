@@ -45,14 +45,20 @@
   appear everywhere a member does: the directory (`GET /api/users`), profile pages (`/u/:id`), rooms, the chat
   list and the admin user list. Portraits are downloaded once into `uploads/seed/` and served from there.
   CLI: `npx tsx src/seedUsers.ts` (2500 per gender, `--clean` removes them). The boot calls `ensureSeedMembers()`,
-  which tops the table up to `SEED_MEMBERS_PER_GENDER` (default 300, **female only**) when it is thin;
+  which tops the table up to `SEED_MEMBERS_PER_GENDER` (default **10,000**, female only) when it is thin — the
+  insert runs in the background in batches of 200, so a boot is never blocked by it;
   `SEED_MEMBERS=off` leaves it untouched. Their password is `SEED_USER_PASSWORD` (default `Yalla1234`).
 - `server/src/memberActivity.ts` (`startMemberActivityLoop()`, 15 s tick) makes them interact through the same
   tables and realtime events a real client uses: it answers the newest unanswered message of every direct thread
   (`chat:typing` → `message:new`, and marks the member's own lines read), opens a conversation with an active
   member who has had no seeded message in 24 h (it follows them first — the app requires a follow to start a
   thread), and walks 2–3 of them into a random active room to post one chat line (`room_message`).
-  Openers run 08:00–01:00 Baghdad time, `SEED_OPENERS_PER_HOUR` (default 24), `SEED_ACTIVITY=off` disables the loop.
+  It runs **24/7** — no quiet hours: `SEED_OPENERS_PER_HOUR` (default 24) caps the greetings and
+  `SEED_ACTIVITY=off` disables the whole loop.
+- **Always online (متصل الآن).** `toPublicUser()` counts a member online for 90 s after `last_seen_at`
+  (`recentlySeen`), so `sweepPresence()` stamps every seeded account once a minute (`SEED_PRESENCE_MS`,
+  default 45 s) — they stay online in the directory and its «متصل الآن» tab round the clock, even when the
+  app has been closed for days. That is the only writer of `users.last_seen_at` for these accounts.
 - They never send gifts, start calls or write a ledger row: a seeded account earns nothing and moves no money.
 
 ## Owner account (حساب صاحب التطبيق)

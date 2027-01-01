@@ -19,6 +19,7 @@ import { roomMessageById } from './rooms';
 
 const SEED_LIKE = 'seed.%@yalaphone.app';
 const TICK_MS = Number(process.env.SEED_ACTIVITY_TICK_MS || 15_000);
+const PRESENCE_MS = Number(process.env.SEED_PRESENCE_MS || 45_000);
 const OPENERS_PER_HOUR = Number(process.env.SEED_OPENERS_PER_HOUR || 24);
 
 const pick = <T,>(items: T[]): T => items[crypto.randomInt(0, items.length)];
@@ -266,27 +267,20 @@ async function roomActivity(): Promise<boolean> {
   return true;
 }
 
-/** Keeps a slice of the seeded accounts looking recently active. */
-async function touchPresence(count = 12): Promise<void> {
+/**
+ * Keeps every seeded member «متصل الآن» around the clock: the API reports a member
+ * online for 90 s after `last_seen_at` (`recentlySeen` in serializers.ts), so one
+ * stamp a minute covers the whole community — day and night, with no quiet hours.
+ */
+async function sweepPresence(): Promise<void> {
   await q(
-    `UPDATE users SET last_seen_at = now()
-      WHERE id IN (SELECT id FROM users WHERE email LIKE $1 ORDER BY random() LIMIT $2)`,
-    [SEED_LIKE, count]
-  );
-}
-
-/** Baghdad hour (0..23) — openers stay out of the small hours. */
-function baghdadHour(now = new Date()): number {
-  return Number(
-    new Intl.DateTimeFormat('en-GB', {
-      timeZone: 'Asia/Baghdad',
-      hour: '2-digit',
-      hourCycle: 'h23',
-    }).format(now)
+    `UPDATE users SET last_seen_at = now() WHERE email LIKE $1 AND is_banned = false`,
+    [SEED_LIKE]
   );
 }
 
 let timer: NodeJS.Timeout | null = null;
+let presenceTimer: NodeJS.Timeout | null = null;
 let ticks = 0;
 let openerHour = '';
 let openersThisHour = 0;
@@ -296,28 +290,30 @@ async function tick(): Promise<void> {
   try {
     await replyToPendingDms(4);
 
-    const hour = `${new Date().toISOString().slice(0, 13)}:${baghdadHour()}`;
+    const hour = new Date().toISOString().slice(0, 13);
     if (hour !== openerHour) {
       openerHour = hour;
       openersThisHour = 0;
     }
-    const hourNow = baghdadHour();
-    // Active hours only: 08:00 until 01:00 Baghdad time.
-    if ((hourNow >= 8 || hourNow < 1) && openersThisHour < OPENERS_PER_HOUR && ticks % 4 === 0) {
+    if (openersThisHour < OPENERS_PER_HOUR && ticks % 4 === 0) {
       if (await sendOpener()) openersThisHour += 1;
     }
     if (ticks % 4 === 2) await roomActivity();
-    if (ticks % 2 === 0) await touchPresence();
   } catch (error) {
     console.error('[members] activity tick failed', (error as Error).message);
   }
 }
 
-/** Starts the loop once. `SEED_ACTIVITY=off` disables it without touching the accounts. */
+/** Starts the loops once. `SEED_ACTIVITY=off` disables them without touching the accounts. */
 export function startMemberActivityLoop(): void {
   if (process.env.SEED_ACTIVITY === 'off') return;
   if (timer) return;
   timer = setInterval(() => void tick(), TICK_MS);
   timer.unref?.();
-  console.log('[members] seeded member activity loop started');
+  presenceTimer = setInterval(() => void sweepPresence(), PRESENCE_MS);
+  presenceTimer.unref?.();
+  void sweepPresence().catch((error) =>
+    console.error('[members] presence sweep failed', (error as Error).message)
+  );
+  console.log('[members] seeded member activity loop started (24/7)');
 }

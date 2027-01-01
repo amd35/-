@@ -253,13 +253,13 @@ export async function seedMembers(
 }
 
 /**
- * Boot hook: tops the community up to SEED_MEMBERS_PER_GENDER (default 300) female
+ * Boot hook: tops the community up to SEED_MEMBERS_PER_GENDER (default 10,000) female
  * member accounts when the table is thin, so a fresh database is never a ghost town.
  * Set `SEED_MEMBERS=off` to keep the table exactly as it is.
  */
 export async function ensureSeedMembers(): Promise<void> {
   if (process.env.SEED_MEMBERS === 'off') return;
-  const perGender = Number(process.env.SEED_MEMBERS_PER_GENDER || 300);
+  const perGender = Number(process.env.SEED_MEMBERS_PER_GENDER || 10_000);
   if (!Number.isFinite(perGender) || perGender <= 0) return;
   const existing = await q<{ count: string }>(
     `SELECT count(*)::text AS count FROM users WHERE email LIKE $1 AND gender = 'female'`,
@@ -267,7 +267,8 @@ export async function ensureSeedMembers(): Promise<void> {
   );
   const have = Number(existing[0]?.count ?? 0);
   if (have >= perGender) return;
-  const inserted = await seedMembers(perGender - have, ['female']);
+  // `seedMembers` subtracts the accounts already in the table itself.
+  const inserted = await seedMembers(perGender, ['female']);
   console.log(`[seed] boot top-up inserted ${inserted} member accounts`);
 }
 
