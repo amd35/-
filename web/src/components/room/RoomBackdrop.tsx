@@ -1,7 +1,7 @@
 import { useId } from 'react';
 import { assetUrl } from '../../lib/api';
 import { coverUrlFor } from './roomCovers';
-import { RoomPalaceScene } from './RoomPalaceScene';
+import { RoomSpaceCityScene } from './RoomSpaceCityScene';
 
 /**
  * Animated stage behind a voice room. Pure CSS/SVG so it costs no image or
@@ -98,7 +98,7 @@ export function RoomBackdrop({ background, effects = true }: { background: strin
         <img className="room-bg-media" src={mediaSrc} alt="" />
       ) : null}
 
-      {!media && design === 'palace' ? <RoomPalaceScene className="room-bg-palace-scene" /> : null}
+      {!media ? <RoomSpaceCityScene className="room-bg-palace-scene" /> : null}
 
       <span className="room-bg-fire" />
       <span className="room-bg-smoke" />

@@ -36,6 +36,7 @@ import { YouTubeIcon } from '../components/youtube/YouTubeIcon';
 import { RoomYouTubeStage, type RoomWatch } from '../components/room/RoomYouTubeStage';
 import { RoomToolsSheet, type RoomTool } from '../components/room/RoomTopTools';
 import { RoomPeopleStrip } from '../components/room/RoomPeopleStrip';
+import { RoomSideRail } from '../components/room/RoomSideRail';
 import { RoomLiveChat } from '../components/room/RoomLiveChat';
 import { RoomPeopleSheet } from '../components/room/RoomPeopleSheet';
 import { RoomMuteDialog } from '../components/room/RoomMuteDialog';
@@ -1419,7 +1420,7 @@ export default function Room() {
           <RoomHeader
             name={room.name}
             code={room.code}
-            avatar={room.avatarUrl}
+            avatar={room.owner?.avatarUrl ?? room.avatarUrl}
             level={room.level}
             levelXp={room.levelXp}
             levelXpFloor={room.levelXpFloor}
@@ -1536,13 +1537,18 @@ export default function Room() {
             ))}
           </section>
 
-          {/* The room chat sits in its own row under the seats, so it never covers the stage. */}
-          <RoomLiveChat messages={messages} onOpen={() => setPanel('chat')} />
-
+          {/* إشعار الغرفة (الصندوق الأسود) ثم رسائل الغرفة تحته، كما في المرجع. */}
           <RoomNoticeBoard
             rules={room.rules}
             canManage={room.canManage}
             onEditRules={() => setPanel('settings')}
+          />
+
+          {/* The room chat sits in its own row, so it never covers the stage. */}
+          <RoomLiveChat
+            messages={messages}
+            ownerId={room.ownerId}
+            onOpen={() => setPanel('chat')}
           />
 
           {myMic && voiceModerationSupported() ? (
@@ -1591,6 +1597,19 @@ export default function Room() {
           micMuted={Boolean(myMic?.muted)}
           muted={myMuted}
           sending={sending}
+        />
+      ) : null}
+
+      {/* القائمة الجانبية: اليوم الذهبي · الرخصة PASS · الموسيقى. */}
+      {room && !loading ? (
+        <RoomSideRail
+          onDaily={() => {
+            setGiftTarget(null);
+            setGiftTab('daily');
+            setGiftOpen(true);
+          }}
+          onPass={() => setPanel('identity')}
+          onMusic={() => setPanel('music')}
         />
       ) : null}
 
