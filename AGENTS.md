@@ -8,6 +8,24 @@
   so edits hot-reload (`tsx watch` / `vite`). Do not add a `Dockerfile` that copies source — it would freeze the edit loop.
 - `web` proxies `/api`, `/ws` (websocket) and `/uploads` to `api`, so everything is same-origin.
 
+## Production deploy (السيرفر الخاص)
+- `deploy/` holds the app's **own** server deployment: `docker-compose.prod.yml` (db + api + web),
+  `Dockerfile.api`, `Dockerfile.web`, `nginx.conf` and `.env.example`; steps in `docs/DEPLOY.md`.
+  These images copy the source on purpose (that is what a release is) — the "never bake source"
+  rule above is about the Base44 sandbox compose only, which stays environment-owned.
+- The browser talks to `web` (nginx) only: it serves `web/dist` and proxies `/api`, `/uploads` and
+  `/ws` to `api`, so sessions, cookies and the socket stay same-origin (no CORS, no VITE_API_URL).
+- **nginx must not use `try_files $uri $uri/ …`**: several routes share a name with a real asset
+  folder (`/games`, `/frames`, `/levels` live in `web/public`), and `$uri/` answers a 301 to
+  `/games/` instead of letting React Router render. `try_files $uri /index.html` is the correct rule.
+- The API image runs the TypeScript sources through `tsx` (`npm start`), so its `npm ci` keeps
+  devDependencies; uploads live in the `uploads` volume at `/data/uploads`.
+- Production must set `SEED_MEMBERS=off` and `SEED_ACTIVITY=off`, otherwise a fresh database gets
+  10,000 synthetic accounts and their 24/7 activity loop.
+- Verified by building and running the stack in the sandbox on a spare port: all three services
+  healthy, SPA + assets + `/api/health` + `/api/theme` 200, `/ws` upgrade 101, a real signup (201,
+  token, `/auth/me`) and `/api/admin/login` (200) against the fresh Postgres, then `down -v`.
+
 ## Database
 - Schema is applied automatically at API boot from `server/src/schema.sql` (all `CREATE ... IF NOT EXISTS`,
   idempotent). There is no separate migration service.
