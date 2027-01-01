@@ -30,6 +30,7 @@ import frameRoutes from './routes/frames';
 import giftRoutes from './routes/gifts';
 import paymentRoutes from './routes/payments';
 import roomRoutes from './routes/rooms';
+import roomProRoutes from './routes/roomPro';
 import adminRoomRoutes from './routes/adminRooms';
 import adminRoomCupRoutes from './routes/adminRoomCup';
 import adminMusicRoutes from './routes/adminMusic';
@@ -172,6 +173,9 @@ app.use('/api/uploads', uploadRoutes);
 app.use('/api/frames', frameRoutes);
 app.use('/api/gifts', giftRoutes);
 app.use('/api/payments', paymentRoutes);
+// «YALLA PREMIUM ROOM» — mounted first so `/discovery` and the new sub-paths
+// are matched before the generic `/:id` of the main room router.
+app.use('/api/rooms', roomProRoutes);
 app.use('/api/rooms', roomRoutes);
 app.use('/api/ranks', rankRoutes);
 app.use('/api/levels', levelRoutes);

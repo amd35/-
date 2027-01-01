@@ -71,6 +71,12 @@ export async function migrate(): Promise<void> {
   const schema = fs.readFileSync(path.join(here, 'schema.sql'), 'utf8');
   await pool.query(schema);
 
+  // «نظام الغرف الصوتية الاحترافي» — additive, idempotent, applied right after
+  // the base schema so every room feature finds its columns on a fresh database
+  // and on an existing one.
+  const roomPro = fs.readFileSync(path.join(here, 'schemaRoomPro.sql'), 'utf8');
+  await pool.query(roomPro);
+
   // Admin credentials come from the platform secret store, never from source.
   // Once the password is changed in the admin panel (password_source = 'custom'),
   // the stored hash wins and a boot no longer overwrites it.

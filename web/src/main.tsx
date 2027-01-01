@@ -45,6 +45,8 @@ import './supportCenter.css';
 // الأوسمة والموظفون — CRIMSON RED LUXURY CRYSTAL.
 import './badges.css';
 import './staffCenter.css';
+// «YALLA PREMIUM ROOM» — the room's professional control centre.
+import './roomPro.css';
 
 // Opening the app always lands on the main screen. The browser (and the Android
 // WebView) restores the last URL of the previous session, which could be a bottom-nav

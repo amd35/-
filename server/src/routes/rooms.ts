@@ -33,6 +33,7 @@ import {
   toggleRoomLike,
 } from '../roomMembers';
 import { purchaseRoomUpgrade, roomStoreSnapshot } from '../roomStore';
+import { assertRoomEntry } from '../roomPro';
 import { getSettings } from '../settings';
 import { isPlayableMusicUrl, listRoomMusic, musicState, saveRoomTrack } from '../roomMusic';
 import { pickLuckyPrize } from '../luckyGifts';
@@ -134,6 +135,9 @@ router.get(
   requireAuth(),
   asyncHandler(async (req, res) => {
     const me = reqUser(req).id;
+    // «الخصوصية»: a private / friends / invite-only room opens only for a member
+    // who passed the gate (or holds the invitation / the password / a friendship).
+    await assertRoomEntry(req.params.id, me);
     const room = await getRoomDetail(req.params.id, me);
     // Walking into the invited room is what marks the share «دخل الغرفة».
     await markRoomInvitesJoined(req.params.id, me);
@@ -1201,6 +1205,7 @@ router.post(
   asyncHandler(async (req, res) => {
     const me = reqUser(req).id;
     const roomId = req.params.id;
+    await assertRoomEntry(roomId, me, req.body?.password === undefined ? undefined : String(req.body.password));
     await joinRoomMember(roomId, me);
     broadcast('room_members', { roomId });
     broadcast('room', { roomId });

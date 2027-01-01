@@ -46,6 +46,7 @@ import { RoomBetGames } from '../components/room/RoomBetGames';
 import { RoomChatPanel } from '../components/room/RoomChatPanel';
 import { RoomCup, type CupSummary } from '../components/room/RoomCup';
 import { RoomFramesSheet, type WornFrame } from '../components/room/RoomFramesSheet';
+import { RoomProPanel } from '../components/room/RoomProPanel';
 import { RoomStoreSheet } from '../components/room/RoomStoreSheet';
 import { MicSlotsSheet } from '../components/room/MicSlotsSheet';
 import { MicLayoutEditor } from '../components/room/MicLayoutEditor';
@@ -110,6 +111,8 @@ export default function Room() {
   // «غرفة المشاهدة»: the one video the whole room watches together.
   const [watch, setWatch] = useState<RoomWatch | null>(null);
   const [toolsOpen, setToolsOpen] = useState(false);
+  // «الغرفة الاحترافية»: المقاعد والطلبات والتصويت والفعاليات والصلاحيات والإحصائيات.
+  const [proOpen, setProOpen] = useState(false);
   // «كأس الغرفة» lives in the header; its sheet and diamond total are shared here.
   const [cupOpen, setCupOpen] = useState(false);
   const [cupDiamonds, setCupDiamonds] = useState<number | null>(null);
@@ -911,6 +914,13 @@ export default function Room() {
         badge: room?.saved ? 'محفوظة' : undefined,
       },
       {
+        key: 'pro',
+        label: 'الغرفة الاحترافية',
+        icon: <Icon name="crown" size={16} />,
+        onClick: () => setProOpen(true),
+        badge: 'جديد',
+      },
+      {
         key: 'youtube',
         label: 'يوتيوب',
         icon: <YouTubeIcon size={17} />,
@@ -1690,6 +1700,13 @@ export default function Room() {
           />
           <RoomBetGames open={betGamesOpen} onClose={() => setBetGamesOpen(false)} />
           <RoomToolsSheet open={toolsOpen} tools={tools} onClose={() => setToolsOpen(false)} />
+          <RoomProPanel
+            open={proOpen}
+            onClose={() => setProOpen(false)}
+            roomId={id ?? ''}
+            meId={me?.user?.id ?? ''}
+            canManage={Boolean(room?.canManage)}
+          />
 
           {room?.canEditMicLayout ? (
             <MicLayoutEditor

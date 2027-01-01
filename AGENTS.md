@@ -1873,3 +1873,58 @@ Administrators rearrange a room's mic seats permanently, without touching the pe
   turn left the member's seat while on and stayed theirs while off; carrom `shots.white` 0 → 3 in 7 s,
   turn then passing to black. Refusals: `401` anonymous, `404 unknown_game`, `404 match_not_found`.
   `npx tsc --noEmit` clean in `server/` and `web/`.
+
+## «YALLA PREMIUM ROOM» — نظام الغرف الصوتية الاحترافي
+- **Additive only.** `server/src/schemaRoomPro.sql` (loaded by `db.ts` right after `schema.sql`) adds
+  columns to `rooms` and the new tables; it never redefines an existing one, so every room, member,
+  message, gift and ledger row survives a boot. Existing tables are reused, not duplicated:
+  `rooms` · `room_mics` · `room_members` · `room_presence` · `room_roles` · `room_mutes` · `room_bans` ·
+  `room_invites` · `room_messages` · `room_likes` · `saved_rooms`.
+- **New tables**: `room_mic_requests` (partial unique index = one live request per member/room),
+  `room_seat_reservations` (unique per seat), `room_mod_permissions` (one row per override),
+  `room_activity_logs` (append-only), `room_polls` + `room_poll_votes` (PK = one vote per member),
+  `room_events`, `room_follows`, `room_reports`, `room_designs`.
+- **New room columns**: `room_type` (public/private/friends/official/event/gaming/podcast), `privacy`
+  (public/private/friends/invite), `password_hash` (bcrypt only), `max_seats` (≤ `MAX_SEAT_CAP` 20; the
+  room level still decides the real seats), `mode`, `status`, `allow_invites`, `allow_comments`,
+  `allow_gifts`, `show_members`, `entry_sound`, `mic_template`, `last_active_at`, `design`.
+- **Logic**: `server/src/roomPro.ts` (permissions, seats, requests, reservations, the privacy gate,
+  analytics, activity log), routes `server/src/routes/roomPro.ts` mounted on `/api/rooms` **before** the
+  main room router (so `/discovery` is not swallowed by `/:id`).
+- **The 12 moderator permissions** are the spec's own list (`ROOM_PERMISSIONS`, Arabic labels in
+  `ROOM_PERMISSION_LABELS`). Owner / vice owner / official administration hold all of them; a supervisor
+  starts from `SUPERVISOR_DEFAULT_PERMISSIONS` (least privilege) and the owner adds or removes single keys
+  through `room_mod_permissions`. A moderator can never change their own set, a vice owner cannot be
+  edited, and every change is logged.
+- **Seat states** are computed, never stored twice: `occupied | muted | locked | reserved | requested |
+  available` from `room_mics` + the live reservation + the pending request of that position.
+  `seatMember()` locks the seat row and refuses a reserved seat for anyone but its holder.
+- **The privacy gate is server-side.** `assertRoomEntry()` runs in `GET /api/rooms/:id` and
+  `POST /api/rooms/:id/members/join`: a banned member is refused, staff always passes, `friends` needs a
+  real friendship with the owner, `invite` needs a `room_invites` row, `private` needs the bcrypt password
+  (a member who already joined keeps access). A passed gate leaves a **5-minute** grant, and only for a
+  gated room — a public room never leaves one behind, so turning a room private really closes it.
+- **Analytics are read, never stored**: visits / unique visitors / present now / average session /
+  messages / gifts / speakers / events / followers / busiest hour come from `room_presence`,
+  `room_messages`, `gift_sends`, `room_xp_events`, `room_events`, `room_follows` — no counter can be
+  inflated from the client.
+- **Client**: `web/src/components/room/RoomProPanel.tsx` (`web/src/roomPro.css`, imported by `main.tsx`)
+  is the «الغرفة الاحترافية» sheet opened from the room's ⋯ list. Tabs: المقاعد (request / cancel /
+  unseat / reserve / release / move / lock-all), الطلبات (approve / reject), التصويت, الفعاليات,
+  الصلاحيات (the 12 keys per supervisor, owner only) and الإحصائيات + سجل النشاط. Every action calls the
+  API and re-reads the server's answer; a button the member may not use is disabled from the server's
+  `can` flags, and the server refuses it again anyway.
+- **Verified**: `docker compose exec -T api npx tsx src/tests/roomPro.ts` — **62 real checks** with four
+  throwaway accounts and a real room (deleted at the end): settings ownership, the mic queue
+  (request → duplicate → approve → seated → double-approve 409 → reject), lock-all refusing new requests,
+  reservations, seat moves and unseating, the 12-key catalog, the least-privilege supervisor default, the
+  owner's revoke really blocking the action (403 `room_permission_denied`) while the kept permission still
+  works, self-grant refusals, polls (create / vote / duplicate 409 / close / closed-vote 409), events
+  (create / live / unknown kind → community / short title 400), the invite-only and password gates
+  (403 `invite_only`, `room_password_required`, `room_password_wrong`, then allowed), follows, analytics,
+  the append-only log and reports, and the discovery filters. `src/tests/e2e.ts` still passes **89/89** and
+  both type checks are clean.
+- **Not verified**: the panel's own screens were not opened in the preview — the room stage needs a
+  signed-in session and the preview's session had been replaced («تم تسجيل الدخول من جهاز آخر»), so the
+  sheet is covered by the API suite and the type check only. Sign in to the preview and open a room → ⋯ →
+  «الغرفة الاحترافية» to see it.
