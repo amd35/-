@@ -79,6 +79,30 @@ keytool -genkey -v -keystore connectplus-release.jks -alias connectplus \
 ثم أضف `web/android/key.properties` (خارج git) و`signingConfigs` في
 `web/android/app/build.gradle` كما في توثيق Android الرسمي.
 
+### توقيع حزمة AAB للنشر على Google Play
+
+`./gradlew bundleRelease` في هذا المستودع ينتج `app-release.aab` **غير موقّعة** (لا يوجد `signingConfigs`
+في `build.gradle`). وقّعها بمفتاحك قبل الرفع:
+
+```bash
+# مرة واحدة: إنشاء مفتاح الرفع (upload key) — احفظ كلمة السر، لا يمكن استعادتها
+scripts/sign-aab.sh --create --keystore ~/keys/upload.jks --alias upload
+
+# في كل إصدار
+scripts/sign-aab.sh --keystore ~/keys/upload.jks --alias upload
+# الناتج: web/android/app/build/outputs/bundle/release/app-release-signed.aab
+```
+
+- السكربت يطلب كلمة السر بلا ظهور على الشاشة (أو يقرأها من `KEYSTORE_PASSWORD` / `KEY_PASSWORD`)، يوقّع بـ
+  `jarsigner` (SHA-256 + RSA) ثم يتحقق من التوقيع ويطبعه.
+- **لا ترفع** ملف `.jks` ولا كلمة السر إلى git ولا ترسله لأي خدمة. فقدان مفتاح الرفع يعطّل تحديث التطبيق
+  على Play (إلا إذا كان Play App Signing يحفظ مفتاح التوقيع النهائي).
+- Play App Signing مفعّل افتراضيًا للتطبيقات الجديدة: ترفع AAB موقّعة بـ **upload key**، وGoogle تحتفظ
+  بمفتاح التوقيع النهائي. لتطبيق قائم استخدم المفتاح نفسه الذي بنيت به النسخ السابقة، وإلا رُفض الرفع.
+- تحقق قبل الرفع: `java -jar bundletool.jar validate --bundle=app-release-signed.aab`
+  (bundletool من `github.com/google/bundletool/releases`).
+- نسخة debug الموقّعة بمفتاح debug لا تُقبل على Play؛ هي للتثبيت المباشر على الأجهزة فقط.
+
 ## بناء APK داخل بيئة المعاينة (Docker)
 
 بيئة المعاينة لا تحتوي JDK/Android SDK على المضيف، لذا يُبنى الـ APK داخل حاوية مؤقتة (SDK محفوظ في
