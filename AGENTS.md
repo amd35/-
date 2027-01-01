@@ -569,9 +569,10 @@
   `/ludo/:id` (waiting room + board). The tile lives on `/games` and reads the same lobby payload.
 - Board geometry is `server/src/ludoBoard.ts` and is sent to the client as `board`, so piece positions can
   never drift from the rules: 52-cell `RING`, 5-cell `HOME_COLUMN` per colour, step 0..50 ring, 51..55 home
-  column, 56 = home. Bases are green TL, red TR, blue BR, yellow BL; start ring indexes 0/13/26/39, safe
-  squares = the four starts + index+8. Reference artwork `web/public/games/ludo-board.jpg` is the tile cover;
-  the playable board is an SVG replica of the same arrangement (exact piece coordinates).
+  column, 56 = home. Bases follow the reference screenshot: green TL, **yellow TR, blue BR, red BL**; start
+  ring indexes 0/13/26/39 (green/yellow/blue/red), safe squares = the four starts + index+8 (the star cells
+  `RING[8/21/34/47]` were read off the same artwork). Reference artwork `web/public/games/ludo-board.jpg` is
+  the tile cover; the playable board is an SVG replica of the same arrangement (exact piece coordinates).
 - **The server owns the game**: `POST /matches/:id/roll` picks the dice (`crypto.randomInt`),
   `POST /matches/:id/move` validates it against `legalMoves`. Six = extra turn, capture = extra turn, piece
   home = extra turn, three sixes in a row pass the turn, exact roll needed to finish.

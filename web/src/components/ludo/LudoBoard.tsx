@@ -35,21 +35,15 @@ interface Props {
 const COLORS: LudoColor[] = ['green', 'red', 'blue', 'yellow'];
 
 /** Radius of a piece token in board units — sized to sit inside a base pad. */
-const PIECE_R = 0.36;
+const PIECE_R = 0.34;
 /** Half-size of the square a piece sprite is drawn into. */
 const SPRITE_HALF = 0.44;
 /** How far apart pieces sharing one path square are fanned out (index = pieces on it). */
 const STACK_SPREAD = [0, 0, 0.27, 0.32, 0.36];
 /** A stacked piece is drawn smaller, so every token on the square stays visible. */
 const STACK_SCALE = [1, 1, 0.76, 0.7, 0.64];
-
-/** The arm of the cross each colour's home column runs through. */
-const ARM: Record<LudoColor, [number, number, number, number]> = {
-  red: [6, 0, 3, 6],
-  blue: [9, 6, 6, 3],
-  yellow: [6, 9, 3, 6],
-  green: [0, 6, 6, 3],
-};
+/** The gold crown stamped on every coin. */
+const CROWN = 'M-0.17 0.10 L-0.17 -0.06 L-0.085 0.01 L0 -0.12 L0.085 0.01 L0.17 -0.06 L0.17 0.10 Z';
 
 function starPath(cx: number, cy: number, r: number): string {
   const points: string[] = [];
@@ -83,8 +77,7 @@ function lighten(hex: string, amount: number): string {
   return `#${((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1)}`;
 }
 
-/** Crystal / gold / rare treatment of a piece, tinted by its colour when classic. */
-/** The piece artwork of one colour: the admin's per-colour upload wins over the shared sprite. */
+/** The piece artwork of one colour: the admin's per-colour upload wins over the drawn coin. */
 function pieceSprite(skin: LudoArt, color: LudoColor): string | null {
   const perColor =
     color === 'green'
@@ -98,24 +91,7 @@ function pieceSprite(skin: LudoArt, color: LudoColor): string | null {
   return raw ? (assetUrl(raw.replace('{color}', color)) ?? null) : null;
 }
 
-function pieceStops(style: string | undefined, color: LudoColor, fallbackDark?: string): [string, string, string] {
-  switch (style) {
-    case 'gold':
-      return ['#fff9dc', '#f0c24b', '#7d4f0c'];
-    case 'crystal':
-      return ['#ffffff', '#d7f4ff', '#3f86b6'];
-    case 'rare':
-      return ['#ffe9ff', '#c96bff', '#3f0f63'];
-    case 'royal':
-      return ['#f3e9ff', '#9b5bff', '#3d1470'];
-    case 'flame':
-      return ['#fff1d6', '#ff8a2b', '#8f2b00'];
-    default:
-      return ['#ffffff', LUDO_COLOR_HEX[color], fallbackDark ?? darken(LUDO_COLOR_HEX[color], 0.5)];
-  }
-}
-
-/** The reference board: four 6×6 bases, the 52-cell ring, home columns, centre. */
+/** The reference table: four flat 6×6 bases, the 52-cell ring, home columns, centre. */
 export function LudoBoard({
   board,
   state,
@@ -228,16 +204,6 @@ export function LudoBoard({
 
   const { pieceRef, shadowRef } = usePieceMotion(board, state, targetOf, rotate, scaleOf);
 
-  /** One gemstone of the royal frame. */
-  const gem = (key: string, cx: number, cy: number, r: number, tint: string) => (
-    <g key={key}>
-      <circle cx={cx} cy={cy} r={r * 1.55} fill={tint} opacity={0.32} />
-      <circle cx={cx} cy={cy} r={r} fill={`url(#gem${uid})`} stroke="#5d3a06" strokeWidth={0.035} />
-      <circle cx={cx} cy={cy} r={r} fill={tint} opacity={0.55} />
-      <circle cx={cx - r * 0.28} cy={cy - r * 0.3} r={r * 0.34} fill="#ffffff" opacity={0.75} />
-    </g>
-  );
-
   return (
     <div
       className={`ludo-board-stage ${preview ? 'preview' : ''}`}
@@ -245,335 +211,206 @@ export function LudoBoard({
     >
       <svg
         className={`ludo-board-svg ${preview ? 'preview' : ''}`}
-        viewBox="-1.05 -1.05 17.1 17.1"
+        viewBox="-1.15 -1.15 17.3 17.3"
         role="img"
-        aria-label="لوحة TON LUDO GOLD"
+        aria-label="لوحة لودو"
       >
         <defs>
-          <linearGradient id={`frame${uid}`} x1="0" y1="0" x2="0.7" y2="1">
-            <stop offset="0%" stopColor="#fff3c4" />
-            <stop offset="16%" stopColor="#f3cf6d" />
-            <stop offset="38%" stopColor="#c9962f" />
-            <stop offset="55%" stopColor="#ffe9a8" />
-            <stop offset="74%" stopColor="#a9741f" />
-            <stop offset="100%" stopColor="#6b4308" />
+          {/* the wooden table frame */}
+          <linearGradient id={`wood${uid}`} x1="0" y1="0" x2="0.55" y2="1">
+            <stop offset="0%" stopColor="#9c6538" />
+            <stop offset="35%" stopColor="#7d4a28" />
+            <stop offset="70%" stopColor="#6a3c1e" />
+            <stop offset="100%" stopColor="#54301a" />
           </linearGradient>
-          <linearGradient id={`frameBand${uid}`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#2a1b52" />
-            <stop offset="45%" stopColor="#141033" />
-            <stop offset="100%" stopColor="#251546" />
+          <linearGradient id={`woodSheen${uid}`} x1="0" y1="0" x2="0.4" y2="1">
+            <stop offset="0%" stopColor="#ffffff" stopOpacity="0.26" />
+            <stop offset="45%" stopColor="#ffffff" stopOpacity="0.03" />
+            <stop offset="100%" stopColor="#000000" stopOpacity="0.22" />
           </linearGradient>
-          <linearGradient id={`frameSheen${uid}`} x1="0" y1="0" x2="0.6" y2="1">
-            <stop offset="0%" stopColor="#ffffff" stopOpacity="0.5" />
-            <stop offset="42%" stopColor="#ffffff" stopOpacity="0.04" />
-            <stop offset="100%" stopColor="#000000" stopOpacity="0.18" />
-          </linearGradient>
-          <radialGradient id={`gem${uid}`} cx="34%" cy="28%" r="78%">
+          <linearGradient id={`surface${uid}`} x1="0" y1="0" x2="0.2" y2="1">
             <stop offset="0%" stopColor="#ffffff" />
-            <stop offset="42%" stopColor="#dff3ff" />
-            <stop offset="100%" stopColor="#1d2b52" />
-          </radialGradient>
-          <radialGradient id={`surface${uid}`} cx="50%" cy="42%" r="72%">
-            <stop offset="0%" stopColor="#fffdf4" />
-            <stop offset="62%" stopColor="#faf0d9" />
-            <stop offset="100%" stopColor="#efdfbf" />
-          </radialGradient>
-          <radialGradient id={`surfaceShade${uid}`} cx="50%" cy="120%" r="90%">
-            <stop offset="0%" stopColor="#000000" stopOpacity="0.16" />
-            <stop offset="100%" stopColor="#000000" stopOpacity="0" />
-          </radialGradient>
-          <linearGradient id={`cellWhite${uid}`} x1="0" y1="0" x2="0.3" y2="1">
-            <stop offset="0%" stopColor="#ffffff" />
-            <stop offset="100%" stopColor="#f2e6cc" />
+            <stop offset="100%" stopColor="#eef1f4" />
           </linearGradient>
           {COLORS.map((color) => (
-            <linearGradient key={`cell-${color}`} id={`cell${uid}-${color}`} x1="0" y1="0" x2="0.25" y2="1">
-              <stop offset="0%" stopColor={lighten(colorHex(color), 0.32)} />
-              <stop offset="55%" stopColor={colorHex(color)} />
-              <stop offset="100%" stopColor={darken(colorHex(color), 0.32)} />
+            <linearGradient key={`base-${color}`} id={`base${uid}-${color}`} x1="0" y1="0" x2="0.35" y2="1">
+              <stop offset="0%" stopColor={lighten(colorHex(color), 0.12)} />
+              <stop offset="60%" stopColor={colorHex(color)} />
+              <stop offset="100%" stopColor={darken(colorHex(color), 0.08)} />
             </linearGradient>
           ))}
           {COLORS.map((color) => (
-            <radialGradient key={`base-${color}`} id={`base${uid}-${color}`} cx="42%" cy="26%" r="82%">
-              <stop offset="0%" stopColor={lighten(colorHex(color), 0.16)} />
-              <stop offset="58%" stopColor={colorHex(color)} />
-              <stop offset="100%" stopColor={darken(colorHex(color), 0.34)} />
+            <radialGradient key={`circle-${color}`} id={`circle${uid}-${color}`} cx="46%" cy="34%" r="72%">
+              <stop offset="0%" stopColor={darken(colorHex(color), 0.05)} />
+              <stop offset="100%" stopColor={darken(colorHex(color), 0.2)} />
             </radialGradient>
           ))}
-          {COLORS.map((color) => (
-            <linearGradient key={`arm-${color}`} id={`arm${uid}-${color}`} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor={lighten(colorHex(color), 0.72)} />
-              <stop offset="100%" stopColor={lighten(colorHex(color), 0.42)} />
-            </linearGradient>
-          ))}
-          {COLORS.map((color) => {
-            const skin = skinOf(color);
-            const [light, mid, dark] = pieceStops(skin.style, color, skin.dark);
-            return (
-              <radialGradient key={`p-${color}`} id={`piece${uid}-${color}`} cx="34%" cy="26%" r="82%">
-                <stop offset="0%" stopColor={light} />
-                <stop offset="38%" stopColor={skin.light ?? light} stopOpacity={0.95} />
-                <stop offset="62%" stopColor={mid} />
-                <stop offset="100%" stopColor={dark} />
-              </radialGradient>
-            );
-          })}
-          <linearGradient id={`gloss${uid}`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#ffffff" stopOpacity="0.9" />
-            <stop offset="55%" stopColor="#ffffff" stopOpacity="0.08" />
-            <stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
-          </linearGradient>
-          <radialGradient id={`pad${uid}`} cx="40%" cy="32%" r="80%">
-            <stop offset="0%" stopColor="#ffffff" />
-            <stop offset="70%" stopColor="#f6ecd6" />
-            <stop offset="100%" stopColor="#dcc9a2" />
+          <radialGradient id={`coin${uid}`} cx="34%" cy="26%" r="82%">
+            <stop offset="0%" stopColor="#fff8d8" />
+            <stop offset="42%" stopColor="#f2c249" />
+            <stop offset="100%" stopColor="#a3701a" />
           </radialGradient>
-          <filter id={`boardShadow${uid}`} x="-20%" y="-20%" width="140%" height="140%">
-            <feDropShadow dx="0" dy="0.32" stdDeviation="0.28" floodColor="#1a0a24" floodOpacity="0.7" />
+          <radialGradient id={`coinFace${uid}`} cx="38%" cy="30%" r="76%">
+            <stop offset="0%" stopColor="#ffe9a6" />
+            <stop offset="100%" stopColor="#d9a22c" />
+          </radialGradient>
+          <filter id={`boardShadow${uid}`} x="-25%" y="-25%" width="150%" height="150%">
+            <feDropShadow dx="0" dy="0.34" stdDeviation="0.3" floodColor="#160a20" floodOpacity="0.65" />
           </filter>
           <clipPath id={`frameClip${uid}`}>
-            <rect x={-1.05} y={-1.05} width={17.1} height={17.1} rx={1.35} />
+            <rect x={-1} y={-1} width={17} height={17} rx={1.1} />
           </clipPath>
           <clipPath id={`surfaceClip${uid}`}>
-            <rect x={0} y={0} width={15} height={15} rx={0.4} />
-          </clipPath>
-          <clipPath id={`bandClip${uid}`}>
-            <rect x={-0.36} y={-0.36} width={15.72} height={15.72} rx={0.8} />
+            <rect x={0} y={0} width={15} height={15} rx={0.22} />
           </clipPath>
         </defs>
 
-        {/* the royal frame: a gold body, its violet inset band, then the gems */}
+        {/* the wooden frame around the table */}
         <g filter={`url(#boardShadow${uid})`}>
-          <rect x={-1.05} y={-1.05} width={17.1} height={17.1} rx={1.35} fill={`url(#frame${uid})`} />
+          <rect x={-1} y={-1} width={17} height={17} rx={1.1} fill={`url(#wood${uid})`} />
         </g>
         <g clipPath={`url(#frameClip${uid})`}>
-          <rect x={-1.05} y={-1.05} width={17.1} height={17.1} fill={`url(#frameSheen${uid})`} />
+          <rect x={-1} y={-1} width={17} height={17} fill={`url(#woodSheen${uid})`} />
+          {/* an equipped board cover textures the frame, so the wood stays a frame */}
+          {cover?.image ? (
+            <image
+              href={cover.image}
+              x={-1}
+              y={-1}
+              width={17}
+              height={17}
+              preserveAspectRatio="xMidYMid slice"
+              opacity={0.4}
+              clipPath={`url(#frameClip${uid})`}
+            />
+          ) : null}
         </g>
-        <rect x={-0.98} y={-0.98} width={16.96} height={16.96} rx={1.3} fill="none" stroke="#fff6d4" strokeOpacity={0.55} strokeWidth={0.07} />
-        <rect x={-0.5} y={-0.5} width={16} height={16} rx={0.95} fill="none" stroke="#6b4308" strokeOpacity={0.65} strokeWidth={0.07} />
-        {/* inner violet band, like the reference frame's blue inset */}
-        <rect x={-0.36} y={-0.36} width={15.72} height={15.72} rx={0.8} fill={`url(#frameBand${uid})`} />
-        {/* an equipped board cover textures that band only, so the gold stays gold */}
-        {cover?.image ? (
-          <image
-            href={cover.image}
-            x={-0.36}
-            y={-0.36}
-            width={15.72}
-            height={15.72}
-            preserveAspectRatio="xMidYMid slice"
-            opacity={0.45}
-            clipPath={`url(#bandClip${uid})`}
-          />
-        ) : null}
-        <rect x={-0.2} y={-0.2} width={15.4} height={15.4} rx={0.68} fill="none" stroke="#ffe9a8" strokeOpacity={0.45} strokeWidth={0.06} />
-
-        {/* gems: four corners + four mid-edges */}
-        {gem('g1', -0.62, -0.62, 0.24, '#63d5ff')}
-        {gem('g2', 15.62, -0.62, 0.24, '#63d5ff')}
-        {gem('g3', 15.62, 15.62, 0.24, '#63d5ff')}
-        {gem('g4', -0.62, 15.62, 0.24, '#63d5ff')}
-        {gem('g5', 7.5, -0.62, 0.19, '#7dffb0')}
-        {gem('g6', 7.5, 15.62, 0.19, '#ff9ecb')}
-        {gem('g7', -0.62, 7.5, 0.19, '#ffd166')}
-        {gem('g8', 15.62, 7.5, 0.19, '#ffd166')}
+        <rect
+          x={-0.9}
+          y={-0.9}
+          width={16.8}
+          height={16.8}
+          rx={1.02}
+          fill="none"
+          stroke="#e6b981"
+          strokeOpacity={0.4}
+          strokeWidth={0.06}
+        />
+        <rect
+          x={-0.24}
+          y={-0.24}
+          width={15.48}
+          height={15.48}
+          rx={0.4}
+          fill="none"
+          stroke="#3d2110"
+          strokeOpacity={0.7}
+          strokeWidth={0.1}
+        />
 
         {/* play surface */}
         <g clipPath={`url(#surfaceClip${uid})`}>
           <rect x={0} y={0} width={15} height={15} fill={`url(#surface${uid})`} />
 
-          {/* the four arms of the cross, tinted with their own colour */}
-          {COLORS.map((color) => {
-            const [ax, ay, aw, ah] = ARM[color];
-            return (
-              <g key={`arm-${color}`}>
-                <rect x={ax} y={ay} width={aw} height={ah} fill={`url(#arm${uid}-${color})`} opacity={0.62} />
-                <rect
-                  x={ax}
-                  y={ay}
-                  width={aw}
-                  height={ah}
-                  fill="none"
-                  stroke={darken(colorHex(color), 0.25)}
-                  strokeOpacity={0.35}
-                  strokeWidth={0.04}
-                />
-              </g>
-            );
-          })}
-
-          {/* bases — an empty colour is dimmed instead of showing pieces nobody owns */}
+          {/* the four bases: a flat colour block with one big circle and four pads */}
           {COLORS.map((color) => {
             const [bx, by] = LUDO_BASE_ORIGIN[color];
             const active = seated.has(color);
             const cx = bx + 3;
             const cy = by + 3;
+            // an unseated base keeps its colour but loses its pads, so the table
+            // still reads like the reference without showing a piece nobody owns
             return (
-              <g key={`base-${color}`} opacity={active ? 1 : 0.34}>
-                <rect x={bx + 0.1} y={by + 0.1} width={5.8} height={5.8} rx={0.7} fill={`url(#base${uid}-${color})`} />
-                <rect
-                  x={bx + 0.1}
-                  y={by + 0.1}
-                  width={5.8}
-                  height={5.8}
-                  rx={0.7}
-                  fill="none"
-                  stroke="#ffe9a8"
-                  strokeOpacity={0.55}
-                  strokeWidth={0.07}
-                />
-                <rect
-                  x={bx + 0.32}
-                  y={by + 0.32}
-                  width={5.36}
-                  height={5.36}
-                  rx={0.55}
-                  fill="none"
-                  stroke="#000000"
-                  strokeOpacity={0.22}
-                  strokeWidth={0.05}
-                />
-                {/* mandala medallion */}
-                <circle cx={cx} cy={cy} r={2.28} fill="#fff8e6" opacity={0.14} />
-                <circle cx={cx} cy={cy} r={2.28} fill="none" stroke="#ffe9a8" strokeOpacity={0.5} strokeWidth={0.055} />
-                <circle cx={cx} cy={cy} r={1.95} fill="none" stroke="#ffffff" strokeOpacity={0.35} strokeWidth={0.03} />
-                <circle cx={cx} cy={cy} r={1.3} fill="none" stroke="#ffffff" strokeOpacity={0.3} strokeWidth={0.03} />
-                {Array.from({ length: 16 }, (_, index) => (
-                  <ellipse
-                    key={`petal-${index}`}
-                    cx={cx}
-                    cy={cy - 1.62}
-                    rx={0.26}
-                    ry={0.52}
-                    fill="#ffffff"
-                    opacity={0.2}
-                    transform={`rotate(${(360 / 16) * index} ${cx} ${cy})`}
-                  />
-                ))}
-                {Array.from({ length: 8 }, (_, index) => {
-                  const angle = (Math.PI * 2 * index) / 8;
-                  return (
-                    <circle
-                      key={`dot-${index}`}
-                      cx={cx + Math.cos(angle) * 1.1}
-                      cy={cy + Math.sin(angle) * 1.1}
-                      r={0.07}
-                      fill="#ffe9a8"
-                      opacity={0.55}
-                    />
-                  );
-                })}
-                <circle cx={cx} cy={cy} r={0.42} fill="#ffffff" opacity={0.16} />
+              <g key={`base-${color}`} opacity={active ? 1 : 0.72}>
+                <rect x={bx} y={by} width={6} height={6} fill={`url(#base${uid}-${color})`} />
+                <circle cx={cx} cy={cy} r={2.42} fill={`url(#circle${uid}-${color})`} />
+                <circle cx={cx} cy={cy} r={2.42} fill="none" stroke="#000000" strokeOpacity={0.12} strokeWidth={0.05} />
                 {/* an empty spot reads as a slot, never as a white piece */}
                 {(active ? board.bases[color] : []).map((slot, index) => (
                   <g key={`pad-${color}-${index}`}>
-                    <circle cx={slot[0]} cy={slot[1]} r={0.66} fill="#000000" opacity={0.22} />
-                    <circle cx={slot[0]} cy={slot[1]} r={0.62} fill={`url(#pad${uid})`} />
-                    <circle
-                      cx={slot[0]}
-                      cy={slot[1]}
-                      r={0.62}
-                      fill="none"
-                      stroke={darken(colorHex(color), 0.15)}
-                      strokeOpacity={0.6}
-                      strokeWidth={0.06}
-                    />
-                    <circle cx={slot[0]} cy={slot[1]} r={0.46} fill="none" stroke="#ffffff" strokeOpacity={0.7} strokeWidth={0.04} />
+                    <circle cx={slot[0]} cy={slot[1]} r={0.62} fill={darken(colorHex(color), 0.26)} />
+                    <circle cx={slot[0]} cy={slot[1]} r={0.62} fill="none" stroke="#000000" strokeOpacity={0.16} strokeWidth={0.04} />
+                    <circle cx={slot[0]} cy={slot[1] - 0.06} r={0.42} fill="#000000" opacity={0.12} />
                   </g>
                 ))}
               </g>
             );
           })}
 
-          {/* path cells: a bevelled square per ring cell */}
+          {/* the ring: white squares, the four starts in their own colour */}
           {board.ring.map((cell, index) => {
             const owner = COLORS.find((color) => board.start[color] === index) ?? null;
             return (
-              <g key={`ring-${index}`}>
-                <rect
-                  x={cell[0] + 0.055}
-                  y={cell[1] + 0.055}
-                  width={0.89}
-                  height={0.89}
-                  rx={0.13}
-                  fill={owner ? `url(#cell${uid}-${owner})` : `url(#cellWhite${uid})`}
-                  stroke={owner ? darken(colorHex(owner), 0.34) : '#c6ae82'}
-                  strokeOpacity={0.85}
-                  strokeWidth={0.035}
-                />
-                <rect x={cell[0] + 0.11} y={cell[1] + 0.11} width={0.78} height={0.36} rx={0.1} fill="#ffffff" opacity={0.28} />
-              </g>
+              <rect
+                key={`ring-${index}`}
+                x={cell[0]}
+                y={cell[1]}
+                width={1}
+                height={1}
+                fill={owner ? colorHex(owner) : '#ffffff'}
+                stroke={owner ? darken(colorHex(owner), 0.22) : '#c8cfd6'}
+                strokeWidth={0.035}
+              />
             );
           })}
 
           {/* home columns */}
           {COLORS.map((color) =>
             board.home[color].map((cell, index) => (
-              <g key={`${color}-home-${index}`}>
-                <rect
-                  x={cell[0] + 0.055}
-                  y={cell[1] + 0.055}
-                  width={0.89}
-                  height={0.89}
-                  rx={0.13}
-                  fill={`url(#cell${uid}-${color})`}
-                  stroke={darken(colorHex(color), 0.34)}
-                  strokeOpacity={0.85}
-                  strokeWidth={0.035}
-                />
-                <rect x={cell[0] + 0.11} y={cell[1] + 0.11} width={0.78} height={0.36} rx={0.1} fill="#ffffff" opacity={0.3} />
-              </g>
+              <rect
+                key={`${color}-home-${index}`}
+                x={cell[0]}
+                y={cell[1]}
+                width={1}
+                height={1}
+                fill={colorHex(color)}
+                stroke={darken(colorHex(color), 0.22)}
+                strokeWidth={0.035}
+              />
             ))
           )}
 
-          {/* safe stars */}
+          {/* safe squares: a grey star on the white cell */}
           {board.stars.map((cell, index) => (
-            <g key={`star-${index}`}>
-              <circle cx={cell[0] + 0.5} cy={cell[1] + 0.5} r={0.36} fill="#ffd166" opacity={0.22} />
-              <path d={starPath(cell[0] + 0.5, cell[1] + 0.5, 0.31)} fill="#ffcf5c" stroke="#a9741f" strokeWidth={0.025} />
-              <path d={starPath(cell[0] + 0.5, cell[1] + 0.46, 0.2)} fill="#fff6d4" opacity={0.75} />
-            </g>
+            <path
+              key={`star-${index}`}
+              d={starPath(cell[0] + 0.5, cell[1] + 0.5, 0.34)}
+              fill="#9aa4ad"
+              stroke="#7d8790"
+              strokeWidth={0.02}
+              strokeLinejoin="round"
+            />
           ))}
 
-          {/* start arrows */}
+          {/* the white «اخرج» arrow on each start square */}
           {COLORS.map((color) => {
-            const startIndex = board.start[color];
-            const from = board.ring[startIndex];
-            const to = board.ring[(startIndex + 1) % board.ring.length];
-            const cx = from[0] + 0.5;
-            const cy = from[1] + 0.5;
-            const angle = (Math.atan2(to[1] - from[1], to[0] - from[0]) * 180) / Math.PI;
+            const cell = board.ring[board.start[color]];
+            if (!cell) return null;
             return (
-              <path
-                key={`arrow-${color}`}
-                d="M0,-0.26 L0.32,0 L0,0.26 Z"
-                fill="#ffffff"
-                fillOpacity={0.95}
-                stroke="#00000033"
-                strokeWidth={0.02}
-                transform={`translate(${cx} ${cy}) rotate(${angle})`}
-              />
+              <g key={`arrow-${color}`} transform={`translate(${cell[0] + 0.5} ${cell[1] + 0.5})`}>
+                <path
+                  d="M-0.2 0.14 A 0.21 0.21 0 1 1 0.05 -0.21"
+                  fill="none"
+                  stroke="#ffffff"
+                  strokeWidth={0.09}
+                  strokeLinecap="round"
+                />
+                <path d="M0.03 -0.33 L0.21 -0.19 L0.02 -0.08 Z" fill="#ffffff" />
+              </g>
             );
           })}
 
-          {/* centre home: four jewels and a gold rosette */}
-          <rect x={6} y={6} width={3} height={3} fill="#fff8e6" opacity={0.55} />
-          <polygon points="6,6 9,6 7.5,7.5" fill={`url(#cell${uid}-red)`} stroke="#a9741f" strokeWidth={0.04} />
-          <polygon points="9,6 9,9 7.5,7.5" fill={`url(#cell${uid}-blue)`} stroke="#a9741f" strokeWidth={0.04} />
-          <polygon points="9,9 6,9 7.5,7.5" fill={`url(#cell${uid}-yellow)`} stroke="#a9741f" strokeWidth={0.04} />
-          <polygon points="6,9 6,6 7.5,7.5" fill={`url(#cell${uid}-green)`} stroke="#a9741f" strokeWidth={0.04} />
-          <circle cx={7.5} cy={7.5} r={0.72} fill="#1a0d24" opacity={0.35} />
-          <circle cx={7.5} cy={7.5} r={0.62} fill={`url(#frame${uid})`} />
-          <path d={starPath(7.5, 7.5, 0.44)} fill="#fff6d4" opacity={0.9} />
-          <circle cx={7.5} cy={7.5} r={0.14} fill="#a9741f" opacity={0.8} />
-
-          <rect x={0} y={0} width={15} height={15} fill={`url(#surfaceShade${uid})`} />
+          {/* centre: the four winning triangles */}
+          <rect x={6} y={6} width={3} height={3} fill="#ffffff" />
+          <polygon points="6,6 6,9 7.5,7.5" fill={colorHex('green')} stroke="#ffffff" strokeWidth={0.04} />
+          <polygon points="6,6 9,6 7.5,7.5" fill={colorHex('yellow')} stroke="#ffffff" strokeWidth={0.04} />
+          <polygon points="9,6 9,9 7.5,7.5" fill={colorHex('blue')} stroke="#ffffff" strokeWidth={0.04} />
+          <polygon points="6,9 9,9 7.5,7.5" fill={colorHex('red')} stroke="#ffffff" strokeWidth={0.04} />
         </g>
 
-        {/* pieces — a real 3D token sprite per colour, with its own ground shadow */}
+        {/* pieces — a gold coin with a crown, ringed in the player's colour */}
         {layout.map((item) => {
           const skin = skinOf(item.color);
-          const [light, mid, dark] = pieceStops(skin.style, item.color, skin.dark);
           const canMove = item.movable;
           const sprite = pieceSprite(skin, item.color);
           return (
@@ -586,7 +423,7 @@ export function LudoBoard({
                 cy={0.24}
                 rx={0.32 * item.scale}
                 ry={0.15 * item.scale}
-                opacity={0.34}
+                opacity={0.3}
                 transform={`translate(${item.x} ${item.y}) rotate(${-rotate})`}
               />
               <g
@@ -597,7 +434,7 @@ export function LudoBoard({
                 role={canMove ? 'button' : undefined}
                 aria-label={canMove ? `تحريك الحجر ${item.piece + 1}` : undefined}
               >
-                {/* the token artwork keeps its own light and never turns with the board */}
+                {/* the coin keeps its own light and never turns with the board */}
                 <g transform={`rotate(${-rotate})${item.scale === 1 ? '' : ` scale(${item.scale})`}`}>
                   {canMove ? <circle r={0.52} className="ludo-piece-halo" /> : null}
                   {sprite ? (
@@ -614,19 +451,18 @@ export function LudoBoard({
                     </>
                   ) : (
                     <>
-                      <circle r={PIECE_R} fill={`url(#piece${uid}-${item.color})`} stroke={light} strokeWidth={0.045} />
-                      <circle r={PIECE_R} fill="none" stroke={dark} strokeOpacity={0.65} strokeWidth={0.035} />
-                      <circle r={PIECE_R * 0.73} fill={`url(#gloss${uid})`} opacity={0.42} />
-                      <ellipse
-                        cx={-0.09}
-                        cy={-0.13}
-                        rx={0.11}
-                        ry={0.068}
-                        fill="#ffffff"
-                        opacity={0.85}
-                        transform="rotate(-28 -0.09 -0.13)"
+                      <circle r={PIECE_R + 0.02} fill="#000000" opacity={0.22} cy={0.05} />
+                      {/* a coloured rim keeps every player's coin readable, the face stays gold */}
+                      <circle r={PIECE_R} fill={colorHex(item.color)} />
+                      <circle
+                        r={PIECE_R * 0.86}
+                        fill={`url(#coin${uid})`}
+                        stroke={darken(colorHex(item.color), 0.4)}
+                        strokeWidth={0.025}
                       />
-                      <circle r={PIECE_R} fill="none" stroke={mid} strokeOpacity={0.35} strokeWidth={0.02} />
+                      <circle r={PIECE_R * 0.68} fill={`url(#coinFace${uid})`} />
+                      <path d={CROWN} fill="#8a5a10" opacity={0.9} transform="scale(0.92)" />
+                      <ellipse cx={-0.1} cy={-0.16} rx={0.09} ry={0.055} fill="#ffffff" opacity={0.75} transform="rotate(-28 -0.1 -0.16)" />
                     </>
                   )}
                 </g>

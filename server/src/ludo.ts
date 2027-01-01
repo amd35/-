@@ -250,10 +250,12 @@ function seatsOf(players: PlayerRow[]): LudoColor[] {
 }
 
 /**
- * Corner each seat takes: 0 = top-left, 1 = bottom-right, 2 = top-right, 3 = bottom-left.
- * A two-player table therefore sits on **opposite** corners instead of side by side.
+ * Corner each seat takes on the fixed reference board (green TL, yellow TR, blue BR,
+ * red BL): 0 = bottom-left, 1 = top-right, 2 = top-left, 3 = bottom-right.
+ * Seat 0 is the host, so their own base sits at the bottom-left next to their card and
+ * a two-player table always takes **opposite** corners, exactly like the reference.
  */
-const SEAT_COLORS: LudoColor[] = ['green', 'blue', 'red', 'yellow'];
+const SEAT_COLORS: LudoColor[] = ['red', 'yellow', 'green', 'blue'];
 
 function colorForSeat(seat: number): LudoColor {
   return SEAT_COLORS[seat % SEAT_COLORS.length];
@@ -326,8 +328,8 @@ const LUDO_BOT_SEEDS = [
   { username: '000903', displayName: 'لاعب آلي ٣' },
 ];
 
-/** Bots take the yellow base first, so a two-seat table puts the bot on yellow. */
-const BOT_SEAT_ORDER = [3, 2, 1, 0];
+/** Bots take the seat opposite the host first, so a two-seat table is diagonal. */
+const BOT_SEAT_ORDER = [1, 2, 3, 0];
 
 export async function ensureLudoBots(): Promise<string[]> {
   const ids: string[] = [];
@@ -396,9 +398,10 @@ export async function quickBotMatch(userId: string, input: { maxPlayers?: unknow
       `INSERT INTO ludo_matches (mode, host_id, max_players, entry_fee) VALUES ('public', $1, $2, 0) RETURNING *`,
       [userId, maxPlayers]
     );
-    await c.query(`INSERT INTO ludo_players (match_id, user_id, color, seat) VALUES ($1, $2, 'green', 0)`, [
+    await c.query(`INSERT INTO ludo_players (match_id, user_id, color, seat) VALUES ($1, $2, $3, 0)`, [
       match.rows[0].id,
       userId,
+      colorForSeat(0),
     ]);
     await c.query('DELETE FROM ludo_queue WHERE user_id = $1', [userId]);
     return match.rows[0];
@@ -459,8 +462,9 @@ const STARTER_COSMETICS: {
   sort_order: number;
 }[] = [
   // ---- قطع اللعب (أحجار اللودو) -------------------------------------------
-  { slug: 'piece-classic', name: 'أحجار كلاسيكية', kind: 'piece', price: 0, currency: 'diamond', sort_order: 1,
-    art: { light: '#ffffff', dark: '#2a1440', glow: '#ffd166', style: 'classic', sprite: pieceSprite('classic') } },
+  // The free starter piece is the reference table's gold crown coin, drawn by the client.
+  { slug: 'piece-classic', name: 'عملات ذهبية', kind: 'piece', price: 0, currency: 'diamond', sort_order: 1,
+    art: { light: '#fff6cf', dark: '#9a6512', glow: '#ffd166', style: 'classic' } },
   { slug: 'piece-gold', name: 'قطع ذهبية', kind: 'piece', price: 5000, currency: 'gold', sort_order: 2,
     art: { light: '#fff6cf', dark: '#9a6512', glow: '#ffcf40', style: 'gold', sprite: pieceSprite('gold') } },
   { slug: 'piece-crystal', name: 'قطع كريستالية', kind: 'piece', price: 15000, currency: 'diamond', sort_order: 3,
@@ -554,6 +558,16 @@ export async function ensureLudoCosmetics(): Promise<void> {
             SET art = art || jsonb_build_object('sprite', $2::text)
           WHERE slug = $1 AND NOT (art ? 'sprite')`,
         [item.slug, item.art.sprite]
+      );
+    }
+    // The free starter piece became the reference's gold coin: drop its old coloured
+    // sprite, but only while it is still the seeded path (an admin upload stays).
+    if (item.slug === 'piece-classic') {
+      await q(
+        `UPDATE ludo_cosmetics
+            SET art = art - 'sprite'
+          WHERE slug = 'piece-classic' AND art->>'sprite' = $1`,
+        [pieceSprite('classic')]
       );
     }
   }
@@ -1021,8 +1035,8 @@ export async function createLudoRoom(
       [mode, userId, maxPlayers, fee, mode === 'private' ? code : null]
     );
     await c.query(
-      `INSERT INTO ludo_players (match_id, user_id, color, seat) VALUES ($1, $2, 'green', 0)`,
-      [match.rows[0].id, userId]
+      `INSERT INTO ludo_players (match_id, user_id, color, seat) VALUES ($1, $2, $3, 0)`,
+      [match.rows[0].id, userId, colorForSeat(0)]
     );
     await c.query('DELETE FROM ludo_queue WHERE user_id = $1', [userId]);
     return match.rows[0];
@@ -1063,9 +1077,10 @@ export async function quickLudoMatch(userId: string, input: { maxPlayers?: unkno
       `INSERT INTO ludo_matches (mode, host_id, max_players, entry_fee) VALUES ('public', $1, $2, $3) RETURNING *`,
       [userId, maxPlayers, fee]
     );
-    await c.query(`INSERT INTO ludo_players (match_id, user_id, color, seat) VALUES ($1, $2, 'green', 0)`, [
+    await c.query(`INSERT INTO ludo_players (match_id, user_id, color, seat) VALUES ($1, $2, $3, 0)`, [
       created.rows[0].id,
       userId,
+      colorForSeat(0),
     ]);
     return { matchId: created.rows[0].id, status: 'waiting' as const, mode: 'public', code: null, players: [userId] };
   });

@@ -65,20 +65,20 @@ export interface LudoSkin {
   entry?: LudoArt;
 }
 
-/** Piece colours sit at the four corners of the board (green TL, red TR, blue BR, yellow BL). */
+/** Piece colours sit at the four corners of the board (green TL, yellow TR, blue BR, red BL). */
 export const LUDO_BASE_ORIGIN: Record<LudoColor, Cell> = {
   green: [0, 0],
-  red: [9, 0],
+  yellow: [9, 0],
   blue: [9, 9],
-  yellow: [0, 9],
+  red: [0, 9],
 };
 
 /** Where a piece sits inside its colour's centre triangle once it reached home. */
 export const LUDO_HOME_SPOT: Record<LudoColor, Cell> = {
   green: [6.55, 7.5],
-  red: [7.5, 6.55],
+  yellow: [7.5, 6.55],
   blue: [8.45, 7.5],
-  yellow: [7.5, 8.45],
+  red: [7.5, 8.45],
 };
 
 export interface LudoPlayer {
@@ -217,11 +217,12 @@ export interface LudoLobby {
   matchmaking?: { waiting: Record<string, number>; total: number };
 }
 
+/** The four base colours, read from the reference table artwork. */
 export const LUDO_COLOR_HEX: Record<LudoColor, string> = {
-  green: '#22b14c',
-  red: '#ed1c24',
-  blue: '#00a2e8',
-  yellow: '#f5c518',
+  green: '#0dbb4b',
+  red: '#ef3b2a',
+  blue: '#1a8df5',
+  yellow: '#f5bd09',
 };
 
 export const LUDO_COLOR_NAME: Record<LudoColor, string> = {
