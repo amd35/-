@@ -1980,12 +1980,16 @@ Administrators rearrange a room's mic seats permanently, without touching the pe
   slow light sweep, sized to their content (`flex: 0 1 auto`, `max-width: min(84%, 420px)`), and every
   animation stops on `prefers-reduced-motion`. Never put them on `position: fixed`: they live inside
   the chat sheet's scroll list, so they can neither cover the mics nor block the dock or the input.
-- **Inside the room stage a message has no box at all** (the member's rule: «بدون مربع إطار»):
-  `.rcs-list .cb-bubble` in `chatBubbles.css` removes the skin fill, the border, the glow and the
-  padding, and hides the bubble's decorations (`::before` glow, `::after` crystal/sparkle,
-  `.cb-sheen`, `.cb-hearts`), so the picture, the name and the text sit straight on the room. Only
-  `.rcs-list .cb-name/.cb-text/.cb-time` carry a dark text shadow so the line stays readable over the
-  palace's light marble, and `.room-chat-stage` itself is `background: none` (no glass column either).
+- **Inside the room stage a message is a floating glass bubble** (the member's rule: «فقاعات زجاجية
+  عائمة بإطار مضيء بلون كل عضو»): `.rcs-list .cb-bubble` in `chatBubbles.css` paints a cool frosted
+  panel (`backdrop-filter: blur(9px)`, a translucent deep-ice gradient) with a soft 1px frame from the
+  sender's own `--cb-border`, a gentle `--cb-glow` halo and a light inner top edge, so the bubble
+  floats over the room background while the picture, the name, the rank/VIP badges, the text and the
+  time stay readable. The bubble's decorations (`::before` pulsing ring, `::after` crystal/sparkle,
+  `.cb-sheen`, `.cb-hearts`) stay hidden inside the stage to keep it calm, and `.room-chat-stage`
+  itself is `background: none` (no glass column either). The stage's header row (`.rcs-head`:
+  «دردشة الغرفة» + «الكل») is `display: none` there — the member asked for the messages alone on the
+  room; the full history still opens from the dock's chat button.
   The chat panel keeps the filled skins. The override must stay **after** the skin rules (equal
   specificity, source order wins).
 - Which bubble a message wears is decided in `bubbleKeyFor()` (`web/src/lib/chatBubbles.tsx`): a VIP

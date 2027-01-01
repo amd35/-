@@ -1,0 +1,9 @@
+{
+  "roles": {
+    "member": {
+      "label": "عضو المعاينة",
+      "email": "preview.member@yalaphone.app",
+      "password": "YallaPreview123"
+    }
+  }
+}

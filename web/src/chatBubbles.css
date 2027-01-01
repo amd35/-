@@ -433,16 +433,16 @@
   align-items: center;
   gap: 5px;
   font-weight: 800;
-  color: #f2e6ff;
+  color: var(--pink-soft, #ddf4ff);
   text-shadow: 0 1px 6px rgba(0, 0, 0, 0.55);
 }
 
 .rcs-all {
   padding: 2px 9px;
   border-radius: 999px;
-  border: 1px solid rgba(200, 170, 255, 0.45);
+  border: 1px solid color-mix(in srgb, var(--pink, #79bde0) 55%, transparent);
   background: rgba(255, 255, 255, 0.08);
-  color: #efe2ff;
+  color: var(--pink-soft, #ddf4ff);
   font-size: 10px;
   font-weight: 700;
 }
@@ -458,15 +458,33 @@
   overscroll-behavior: contain;
 }
 
-/* «بلا إطار»: داخل الغرفة الرسالة نص على خلفية الغرفة — لا مربّع، لا حدود،
-   لا توهّج. الصورة والاسم يبقيان، والنص يبقى مقروءاً بظل خفيف. */
+/* «بلا عنوان»: سطر «دردشة الغرفة · الكل» مخفي داخل المسرح، فتبقى الرسائل وحدها على
+   خلفية الغرفة. الدردشة الكاملة تُفتح من زر الدردشة في الدوك. */
+.room-chat-stage .rcs-head {
+  display: none;
+}
+
+/* «فقاعات زجاجية عائمة» داخل الغرفة: زجاج ثلجي شبه شفاف تظهر منه خلفية الغرفة،
+   مع إطار ناعم مضيء بلون كل عضو (--cb-border) وتوهّج خفيف من لونه (--cb-glow). */
 .rcs-list .cb-bubble,
 .rcs-list .cb-row.is-announce .cb-bubble {
-  max-width: min(86%, 420px);
-  padding: 0;
-  border: 0;
-  background: none;
-  box-shadow: none;
+  max-width: min(84%, 400px);
+  padding: 7px 11px 8px;
+  border-radius: 16px;
+  border: 1px solid color-mix(in srgb, var(--cb-border) 58%, transparent);
+  background:
+    radial-gradient(
+      130% 150% at 100% 0%,
+      color-mix(in srgb, var(--cb-glow) 18%, transparent),
+      transparent 64%
+    ),
+    linear-gradient(158deg, rgba(11, 34, 50, 0.46), rgba(6, 22, 34, 0.26));
+  box-shadow:
+    0 0 14px color-mix(in srgb, var(--cb-glow) 30%, transparent),
+    0 8px 18px -14px rgba(2, 10, 18, 0.8),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(9px) saturate(1.12);
+  -webkit-backdrop-filter: blur(9px) saturate(1.12);
 }
 
 /* زخارف الفقاعة (لمعة الزجاج، البلور، النجمة، القلوب) لا معنى لها بلا صندوق. */
