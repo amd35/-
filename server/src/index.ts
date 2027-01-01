@@ -108,6 +108,11 @@ import { startLudoMatchmakingLoop } from './ludoMatchmaking';
 import { ensureSeedMembers } from './seedUsers';
 import { startMemberActivityLoop } from './memberActivity';
 import { ensureOwnerAccount } from './ownerAdmin';
+import badgeRoutes from './routes/badges';
+import staffCenterRoutes from './routes/staffCenter';
+import adminStaffRoutes from './routes/adminStaff';
+import adminBadgesRoutes from './routes/adminBadges';
+import { ensureStaffSystem } from './staffSystem';
 
 const PORT = Number(process.env.PORT || 4000);
 const app = express();
@@ -176,6 +181,13 @@ app.use('/api/admin/music', adminMusicRoutes);
 // «ICE TOPUP»: mounted on its own prefix before the main admin router, so its
 // requireAdmin() never intercepts /api/admin/login.
 app.use('/api/admin/topup', adminTopupRoutes);
+// الأوسمة والموظفون: mounted on their own prefixes **before** the main admin
+// router, exactly like /api/admin/push and /api/admin/topup, so `requireAdmin()`
+// never intercepts another admin path.
+app.use('/api/badges', badgeRoutes);
+app.use('/api/staff-center', staffCenterRoutes);
+app.use('/api/admin/staff', adminStaffRoutes);
+app.use('/api/admin/badges', adminBadgesRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/admin', adminHomeRoutes);
 app.use('/api/admin', adminProgressionRoutes);
@@ -310,6 +322,10 @@ async function bootstrap(): Promise<void> {
   );
   await ensureOwnerAccount().catch((error) =>
     console.error('[owner] account seed failed', (error as Error).message)
+  );
+  // الأوسمة والموظفون: 30 منصباً · 360 صلاحية · 1060 وساماً (ON CONFLICT DO NOTHING).
+  await ensureStaffSystem().catch((error) =>
+    console.error('[staff] catalog seed failed', (error as Error).message)
   );
   // Seeded member accounts: top the community up in the background, then let them talk.
   void ensureSeedMembers().catch((error) =>

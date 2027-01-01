@@ -18,6 +18,7 @@ import { LookMedia, NameCard } from '../Cosmetics';
 import { rankName } from '../RankBadge';
 import { LevelBadge, formatXp } from '../ProgressionBadges';
 import { GenderBadge } from '../GenderPicker';
+import { PrimaryBadgeChip } from '../badges/PrimaryBadgeChip';
 import { countryFlag, countryName } from '../../lib/countries';
 import { ProfileFunctions, type ProfileFunction } from './ProfileFunctions';
 import {
@@ -303,6 +304,7 @@ export function ProfileHero({
               {me.user.displayName}
             </b>
             <GenderBadge gender={me.user.gender} size={13} />
+            <PrimaryBadgeChip userId={me.user.id} size={19} />
             {me.user.verified ? (
               <span className="rpv2-verified" title={t('verified')} aria-label={t('verified')}>
                 <Icon name="check" size={11} />

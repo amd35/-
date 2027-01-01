@@ -1,0 +1,975 @@
+/* ------------------------------------------------------------------------
+   «مركز الأوسمة» (BADGE CENTER) — CRIMSON RED LUXURY CRYSTAL.
+
+   Deep royal crimson glass, transparent crystal facets, silver/chrome metal
+   edges and a red glow. Every class is prefixed `bc-` and scoped to
+   `.bc-page`, so the app's own theme tokens keep painting the rest of the app.
+
+   Like the games hub (`.gh-page`) and the task center (`.tc-page`) this screen
+   keeps its own board on purpose: the crimson family below is the badge
+   center's identity, while every neutral (text, muted text, chrome metal,
+   borders) still comes from the theme tokens, so the sheet bodies rendered
+   outside the stage follow the admin palette.
+   ------------------------------------------------------------------------ */
+
+.bc-page {
+  /* local identity — the crimson crystal family */
+  --bc-crimson: #c2183b;
+  --bc-crimson-deep: #7a0e24;
+  --bc-crimson-bright: #ff3d63;
+  --bc-crimson-ink: #2a0410;
+
+  /* neutrals + chrome stay on the theme tokens */
+  --bc-silver: var(--gold);
+  --bc-edge: color-mix(in srgb, var(--text) 18%, transparent);
+  --bc-edge-hot: color-mix(in srgb, var(--bc-crimson-bright) 62%, transparent);
+  --bc-soft: color-mix(in srgb, var(--text) 60%, transparent);
+  --bc-chrome: linear-gradient(160deg, #ffffff, var(--gold-soft, var(--gold)) 24%, #74818d 52%, var(--gold) 76%, #ffffff);
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: calc(100dvh - 92px);
+  padding: 10px 12px 22px;
+  direction: rtl;
+  color: var(--text);
+  font-family: inherit;
+  overflow-x: hidden;
+  isolation: isolate;
+  background:
+    radial-gradient(118% 50% at 50% -8%, #7d0e26 0%, #4a0718 24%, #2a0410 50%, #16020a 76%, #0a0106 100%);
+}
+
+.bc-page::before {
+  content: '';
+  position: absolute;
+  inset-block-start: -4%;
+  inset-inline: -30%;
+  height: 46%;
+  background: radial-gradient(closest-side, rgba(255, 61, 99, 0.3), rgba(194, 24, 59, 0.12) 56%, transparent 78%);
+  pointer-events: none;
+  z-index: -1;
+}
+
+/* ------------------------------------------------------------- top header */
+.bc-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.bc-back {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid var(--bc-edge);
+  border-radius: 11px;
+  color: var(--text);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.04) 60%, rgba(194, 24, 59, 0.28));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 4px 12px -8px #000;
+  cursor: pointer;
+}
+
+.bc-back:active {
+  transform: translateY(1px);
+}
+
+.bc-title {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-width: 0;
+  line-height: 1.25;
+}
+
+.bc-title b {
+  font-size: 15px;
+  font-weight: 900;
+  letter-spacing: 0.4px;
+  color: #fff;
+  text-shadow: 0 0 14px rgba(255, 61, 99, 0.55);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bc-title span {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--bc-soft);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bc-refresh {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: 0 0 auto;
+  padding: 7px 10px;
+  border: 1px solid var(--bc-edge-hot);
+  border-radius: 12px;
+  color: #fff;
+  font-size: 10.5px;
+  font-weight: 800;
+  font-family: inherit;
+  background: linear-gradient(180deg, #d51d43, #7a0e24);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.42), 0 6px 16px -10px var(--bc-crimson-bright);
+  cursor: pointer;
+}
+
+.bc-refresh:disabled {
+  opacity: 0.62;
+  cursor: progress;
+}
+
+.bc-refresh:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+/* ------------------------------------------------------- primary badge card */
+.bc-hero {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 18px;
+  border: 1px solid var(--bc-edge-hot);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.03) 44%, rgba(194, 24, 59, 0.22)),
+    radial-gradient(120% 100% at 50% -30%, rgba(255, 255, 255, 0.26), transparent 62%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.42),
+    inset 0 -22px 34px -26px rgba(255, 61, 99, 0.95),
+    0 16px 30px -24px #000;
+  backdrop-filter: blur(10px);
+  overflow: hidden;
+}
+
+.bc-hero::after {
+  content: '';
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 18%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #fff, transparent);
+  opacity: 0.75;
+}
+
+.bc-hero-art {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  color: var(--bc-soft);
+  background: radial-gradient(circle at 50% 30%, rgba(255, 61, 99, 0.35), rgba(20, 2, 8, 0.6) 70%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22), 0 0 26px -10px var(--bc-crimson-bright);
+}
+
+.bc-hero-art > svg,
+.bc-hero-art > img {
+  width: 84px;
+  height: 84px;
+  max-width: 100%;
+  display: block;
+}
+
+.bc-hero-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.bc-hero-label {
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  color: color-mix(in srgb, var(--text) 72%, var(--bc-crimson-bright));
+}
+
+.bc-hero-name {
+  font-size: 14px;
+  font-weight: 900;
+  color: #fff;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.bc-hero-note {
+  font-size: 10px;
+  line-height: 1.45;
+  color: var(--bc-soft);
+}
+
+.bc-hero-btn {
+  flex: 0 0 auto;
+  padding: 7px 12px;
+  border: 1px solid color-mix(in srgb, var(--gold) 60%, transparent);
+  border-radius: 11px;
+  font-size: 11px;
+  font-weight: 900;
+  font-family: inherit;
+  color: var(--gold-ink, #2a0410);
+  background: var(--bc-chrome);
+  box-shadow: inset 0 1px 0 #fff, 0 6px 14px -10px #000;
+  cursor: pointer;
+}
+
+.bc-hero-btn:active {
+  transform: translateY(1px);
+}
+
+/* ------------------------------------------------------------ rarity label */
+.bc-rarity {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  max-width: 100%;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 9.5px;
+  font-weight: 800;
+  line-height: 1.5;
+  color: var(--bc-rarity, var(--bc-silver));
+  border: 1px solid color-mix(in srgb, var(--bc-rarity, var(--bc-silver)) 45%, transparent);
+  background: color-mix(in srgb, var(--bc-rarity-glow, var(--bc-crimson)) 12%, rgba(10, 1, 6, 0.55));
+  text-shadow: 0 0 10px color-mix(in srgb, var(--bc-rarity-glow, var(--bc-crimson)) 65%, transparent);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ------------------------------------------------------------- filter block */
+.bc-filters {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 16px;
+  border: 1px solid var(--bc-edge);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.015));
+  backdrop-filter: blur(8px);
+}
+
+.bc-filters-label {
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.8px;
+  color: var(--bc-soft);
+}
+
+.bc-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+
+.bc-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  padding: 5px 9px;
+  border: 1px solid var(--bc-edge);
+  border-radius: 999px;
+  color: var(--text);
+  font-size: 10.5px;
+  font-weight: 700;
+  font-family: inherit;
+  line-height: 1.35;
+  text-align: start;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.13), rgba(255, 255, 255, 0.03));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24);
+  cursor: pointer;
+}
+
+.bc-chip.is-on {
+  border-color: var(--bc-edge-hot);
+  color: #fff;
+  background: linear-gradient(180deg, #cf1b40, #7a0e24);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    0 0 16px -6px var(--bc-crimson-bright);
+}
+
+.bc-chip-count {
+  font-size: 9px;
+  font-weight: 800;
+  opacity: 0.82;
+}
+
+.bc-chip-rarity {
+  border-color: color-mix(in srgb, var(--bc-rarity, var(--bc-silver)) 50%, transparent);
+  color: var(--bc-rarity, var(--bc-silver));
+  background: color-mix(in srgb, var(--bc-rarity-glow, var(--bc-crimson)) 10%, rgba(10, 1, 6, 0.5));
+}
+
+.bc-chip-rarity.is-on {
+  color: var(--bc-crimson-ink);
+  background: var(--bc-rarity, var(--bc-silver));
+  border-color: #fff;
+  box-shadow: 0 0 16px -4px var(--bc-rarity-glow, var(--bc-crimson));
+}
+
+/* ------------------------------------------------------------- search field */
+.bc-search {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 11px;
+  border-radius: 13px;
+  border: 1px solid var(--bc-edge);
+  background: rgba(8, 1, 5, 0.45);
+  color: var(--bc-soft);
+}
+
+.bc-search input {
+  flex: 1 1 auto;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--text);
+  font-size: 12px;
+  font-family: inherit;
+}
+
+.bc-search input::placeholder {
+  color: color-mix(in srgb, var(--text) 42%, transparent);
+}
+
+.bc-search-clear {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  color: var(--text);
+  background: color-mix(in srgb, var(--text) 16%, transparent);
+  cursor: pointer;
+}
+
+/* ---------------------------------------------------------------- segmented */
+.bc-segment {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  border-radius: 13px;
+  border: 1px solid var(--bc-edge);
+  background: rgba(8, 1, 5, 0.4);
+}
+
+.bc-seg {
+  padding: 7px 4px;
+  border: none;
+  border-radius: 10px;
+  color: var(--bc-soft);
+  font-size: 11px;
+  font-weight: 800;
+  font-family: inherit;
+  background: transparent;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bc-seg.is-on {
+  color: #fff;
+  background: linear-gradient(180deg, #cf1b40, #7a0e24);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.42), 0 0 14px -6px var(--bc-crimson-bright);
+}
+
+/* --------------------------------------------------------------- badge grid */
+.bc-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  min-width: 0;
+}
+
+.bc-grid.is-busy {
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+.bc-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  padding: 9px 6px 8px;
+  border: 1px solid var(--bc-edge);
+  border-radius: 15px;
+  color: inherit;
+  font-family: inherit;
+  text-align: center;
+  overflow: hidden;
+  cursor: pointer;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.02) 46%, rgba(194, 24, 59, 0.16)),
+    radial-gradient(120% 90% at 50% -20%, rgba(255, 255, 255, 0.2), transparent 62%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.32),
+    inset 0 -18px 26px -22px rgba(255, 61, 99, 0.85),
+    0 12px 22px -20px #000;
+  backdrop-filter: blur(9px);
+  transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+}
+
+.bc-card::before {
+  content: '';
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 20%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #fff, transparent);
+  opacity: 0.62;
+}
+
+.bc-card:active {
+  transform: scale(0.97);
+}
+
+.bc-card.is-owned {
+  border-color: var(--bc-edge-hot);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.42),
+    inset 0 -20px 28px -22px rgba(255, 61, 99, 1),
+    0 0 18px -12px var(--bc-crimson-bright);
+}
+
+.bc-card.is-locked {
+  opacity: 0.7;
+}
+
+.bc-card.is-locked .bc-card-art {
+  filter: grayscale(0.55) brightness(0.82);
+}
+
+.bc-card-art {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 72px;
+}
+
+.bc-card-art > svg,
+.bc-card-art > img {
+  width: 72px;
+  height: 72px;
+  max-width: 100%;
+  display: block;
+}
+
+.bc-card .bc-rarity {
+  align-self: center;
+}
+
+.bc-card-name {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  width: 100%;
+  overflow: hidden;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1.35;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.bc-card-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 8.5px;
+  font-weight: 800;
+  letter-spacing: 0.2px;
+  color: var(--bc-soft);
+  white-space: nowrap;
+}
+
+.bc-card-state.is-owned {
+  color: color-mix(in srgb, var(--text) 78%, var(--bc-crimson-bright));
+  text-shadow: 0 0 10px color-mix(in srgb, var(--bc-crimson-bright) 70%, transparent);
+}
+
+/* ------------------------------------------------------------------- pager */
+.bc-pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 14px;
+  border: 1px solid var(--bc-edge);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.02));
+}
+
+.bc-pager-btn {
+  padding: 6px 12px;
+  border: 1px solid var(--bc-edge);
+  border-radius: 10px;
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 800;
+  font-family: inherit;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.03));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  cursor: pointer;
+}
+
+.bc-pager-btn:disabled {
+  opacity: 0.38;
+  cursor: default;
+}
+
+.bc-pager-info {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--bc-soft);
+  text-align: center;
+  min-width: 0;
+}
+
+/* --------------------------------------------------------------- sections */
+.bc-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 11px 10px 12px;
+  border-radius: 16px;
+  border: 1px solid var(--bc-edge);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.012));
+}
+
+.bc-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.bc-section-head h2 {
+  font-size: 13px;
+  font-weight: 900;
+  color: var(--text);
+  letter-spacing: 0.3px;
+}
+
+.bc-section-hint {
+  font-size: 9.5px;
+  font-weight: 800;
+  color: var(--bc-soft);
+  white-space: nowrap;
+}
+
+.bc-section-note {
+  font-size: 10px;
+  line-height: 1.5;
+  color: var(--bc-soft);
+}
+
+.bc-pos-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+  min-width: 0;
+}
+
+.bc-pos-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 8px 6px;
+  border-radius: 13px;
+  border: 1px solid var(--bc-edge);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.015) 60%, rgba(194, 24, 59, 0.14));
+  text-align: center;
+}
+
+.bc-pos-item.is-mine {
+  border-color: var(--bc-edge-hot);
+  box-shadow: 0 0 16px -8px var(--bc-crimson-bright);
+}
+
+.bc-pos-item > svg,
+.bc-pos-item > img {
+  width: 44px;
+  height: 44px;
+  max-width: 100%;
+  display: block;
+}
+
+.bc-pos-name {
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1.35;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.bc-pos-tier {
+  font-size: 8.5px;
+  font-weight: 700;
+  color: var(--bc-soft);
+}
+
+.bc-pos-mine {
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 8.5px;
+  font-weight: 900;
+  color: var(--gold-ink, #2a0410);
+  background: var(--bc-chrome);
+}
+
+/* ------------------------------------------------------ sheet content block */
+/* The Sheet renders through a portal at document.body, outside `.bc-page`, so
+   every sheet body carries `.bc-page` itself and drops the stage painting —
+   its text, chrome and borders then follow the app's theme tokens. */
+.bc-page.bc-sheet-wrap {
+  min-height: 0;
+  gap: 10px;
+  padding: 0;
+  background: none;
+  overflow: visible;
+}
+
+.bc-page.bc-sheet-wrap::before {
+  display: none;
+}
+
+.bc-detail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  text-align: center;
+}
+
+.bc-detail-art {
+  display: grid;
+  place-items: center;
+  width: 140px;
+  height: 140px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 30%, rgba(255, 61, 99, 0.32), rgba(12, 1, 6, 0.65) 72%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.2), 0 0 34px -12px var(--bc-crimson-bright);
+}
+
+.bc-detail-art > svg,
+.bc-detail-art > img {
+  width: 140px;
+  height: 140px;
+  max-width: 100%;
+  display: block;
+}
+
+.bc-detail-name {
+  font-size: 15px;
+  font-weight: 900;
+  line-height: 1.35;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.bc-detail .bc-rarity {
+  align-self: center;
+}
+
+.bc-detail-cond {
+  font-size: 11px;
+  line-height: 1.6;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.bc-detail-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.bc-detail-meta span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.bc-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  padding: 11px 14px;
+  border: 1px solid var(--bc-edge-hot);
+  border-radius: 13px;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 900;
+  font-family: inherit;
+  background: linear-gradient(180deg, #d51d43, #7a0e24);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.42), 0 10px 22px -14px var(--bc-crimson-bright);
+  cursor: pointer;
+}
+
+.bc-btn:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.bc-btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  padding: 10px 14px;
+  border: 1px solid var(--bc-edge);
+  border-radius: 13px;
+  color: var(--text);
+  font-size: 11.5px;
+  font-weight: 800;
+  font-family: inherit;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.02));
+  cursor: pointer;
+}
+
+.bc-btn-ghost:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.bc-locked-note {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  padding: 11px 14px;
+  border: 1px dashed var(--bc-edge);
+  border-radius: 13px;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--muted);
+}
+
+/* ------------------------------------------------------- primary picker list */
+.bc-pick-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 58vh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-inline-end: 2px;
+}
+
+.bc-pick-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 7px 8px;
+  border: 1px solid var(--bc-edge);
+  border-radius: 13px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.015));
+}
+
+.bc-pick-row.is-current {
+  border-color: var(--bc-edge-hot);
+  box-shadow: 0 0 16px -10px var(--bc-crimson-bright);
+}
+
+.bc-pick-art {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+}
+
+.bc-pick-art > svg,
+.bc-pick-art > img {
+  width: 40px;
+  height: 40px;
+  max-width: 100%;
+  display: block;
+}
+
+.bc-pick-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.bc-pick-name {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bc-pick-btn {
+  flex: 0 0 auto;
+  padding: 6px 11px;
+  border: 1px solid color-mix(in srgb, var(--gold) 60%, transparent);
+  border-radius: 10px;
+  color: var(--gold-ink, #2a0410);
+  font-size: 10.5px;
+  font-weight: 900;
+  font-family: inherit;
+  background: var(--bc-chrome);
+  cursor: pointer;
+}
+
+.bc-pick-btn:disabled {
+  opacity: 0.55;
+  cursor: progress;
+}
+
+.bc-pick-current {
+  flex: 0 0 auto;
+  padding: 4px 9px;
+  border-radius: 999px;
+  font-size: 9.5px;
+  font-weight: 900;
+  color: var(--gold-ink, #2a0410);
+  background: var(--bc-chrome);
+}
+
+/* --------------------------------------------------------- states / notices */
+.bc-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 26px 14px;
+  border-radius: 16px;
+  border: 1px solid var(--bc-edge);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.015));
+  text-align: center;
+}
+
+.bc-state-icon {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  color: var(--text);
+  background: radial-gradient(circle at 50% 30%, rgba(255, 61, 99, 0.4), rgba(20, 2, 8, 0.7) 72%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22);
+}
+
+.bc-state b {
+  font-size: 12.5px;
+  font-weight: 900;
+  color: var(--text);
+}
+
+.bc-state p {
+  font-size: 10.5px;
+  line-height: 1.6;
+  color: var(--bc-soft);
+  overflow-wrap: anywhere;
+}
+
+.bc-state-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+}
+
+.bc-state-actions .bc-pager-btn {
+  padding: 8px 14px;
+}
+
+.bc-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 22px 0;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--bc-soft);
+}
+
+/* --------------------------------------------------------------- responsive */
+@media (max-width: 360px) {
+  .bc-page {
+    padding: 8px 9px 18px;
+  }
+
+  .bc-hero {
+    gap: 8px;
+    padding: 10px;
+  }
+
+  .bc-hero-art,
+  .bc-hero-art > svg,
+  .bc-hero-art > img {
+    width: 68px;
+    height: 68px;
+  }
+
+  .bc-refresh span {
+    display: none;
+  }
+
+  .bc-refresh {
+    padding: 8px;
+  }
+
+  .bc-card {
+    padding: 8px 4px 7px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bc-card,
+  .bc-back,
+  .bc-hero-btn,
+  .bc-refresh {
+    transition: none;
+  }
+
+  .bc-card:active {
+    transform: none;
+  }
+}

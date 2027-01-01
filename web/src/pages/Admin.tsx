@@ -54,6 +54,8 @@ import { ADMIN_HUB_GROUPS, ADMIN_QUICK_TOOLS, groupKeyOf } from '../components/a
 import RoyalTab from '../components/admin/RoyalTab';
 import LoveTab from '../components/admin/LoveTab';
 import PermissionsTab from '../components/admin/PermissionsTab';
+import StaffTab from '../components/admin/StaffTab';
+import BadgesTab from '../components/admin/BadgesTab';
 import FemaleEarningsTab from '../components/admin/FemaleEarningsTab';
 import InteractiveTab from '../components/admin/InteractiveTab';
 
@@ -67,6 +69,8 @@ const TABS = [
   { id: 'users', label: 'المستخدمون', icon: 'users' },
   { id: 'sessions', label: 'إدارة جلسات المستخدمين 🔐', icon: 'shield' },
   { id: 'permissions', label: 'الوظائف والصلاحيات 🔑', icon: 'lock' },
+  { id: 'staff', label: 'إدارة الموظفين 👑', icon: 'users' },
+  { id: 'badges', label: 'إدارة الأوسمة 🏅', icon: 'star' },
   { id: 'ranks', label: 'إدارة الرتب والبوكسات', icon: 'star' },
   { id: 'appearance', label: 'مظهر الإدارة', icon: 'sparkle' },
   { id: 'backgrounds', label: 'إدارة خلفيات التطبيق', icon: 'image' },
@@ -394,6 +398,8 @@ export default function Admin() {
         {tab === 'users' ? <UsersTab /> : null}
         {tab === 'sessions' ? <SessionsTab /> : null}
         {tab === 'permissions' ? <PermissionsTab /> : null}
+        {tab === 'staff' ? <StaffTab /> : null}
+        {tab === 'badges' ? <BadgesTab /> : null}
         {tab === 'ranks' ? <RanksTab /> : null}
         {tab === 'appearance' ? <AdminLookTab /> : null}
         {tab === 'backgrounds' ? <BackgroundsTab /> : null}

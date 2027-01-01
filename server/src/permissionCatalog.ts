@@ -225,6 +225,7 @@ export const ADMIN_PATH_PERMISSIONS: { prefix: string; permissions: string[] }[]
   { prefix: '/api/admin/users', permissions: ['manage_users', 'view_users', 'manage_premium_ids', 'manage_balances'] },
   { prefix: '/api/admin/accounts', permissions: ['manage_users'] },
   { prefix: '/api/admin/staff', permissions: ['manage_ranks', 'manage_agency_staff'] },
+  { prefix: '/api/admin/badges', permissions: ['manage_ranks', 'manage_permissions'] },
   { prefix: '/api/admin/premium-ids', permissions: ['manage_premium_ids', 'manage_users'] },
   { prefix: '/api/admin/permission-grants', permissions: ['manage_permissions', 'manage_ranks'] },
   { prefix: '/api/admin/permissions', permissions: ['manage_permissions', 'manage_ranks'] },

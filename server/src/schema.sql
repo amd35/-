@@ -4774,3 +4774,217 @@ CREATE INDEX IF NOT EXISTS agent_reports_status_idx ON agent_reports (status, cr
 DROP INDEX IF EXISTS topup_requests_one_active;
 CREATE UNIQUE INDEX IF NOT EXISTS topup_requests_one_open
   ON topup_requests (user_id) WHERE status IN ('pending', 'reviewing', 'confirmed');
+
+-- ============================================================================
+-- الأوسمة والموظفون والصلاحيات — BADGES, STAFF & RBAC
+-- CRIMSON RED LUXURY CRYSTAL identity.
+--
+-- The catalog tables (`staff_departments`, `staff_roles`, `permissions`,
+-- `role_permissions`, `badge_categories`, `badges`) are seeded at boot from
+-- `staffCatalog.ts` / `badgeCatalog.ts` with ON CONFLICT DO NOTHING, so an edit
+-- made in the admin panel always survives a restart. Everything the client can
+-- change lives in the runtime tables (`staff_members`, `staff_tasks`, …).
+-- ============================================================================
+
+-- الأقسام الثلاثون التي تُضبط صلاحياتها.
+CREATE TABLE IF NOT EXISTS staff_departments (
+  key text PRIMARY KEY,
+  name_ar text NOT NULL,
+  icon text,
+  sort_order int NOT NULL DEFAULT 0
+);
+
+-- المناصب الثلاثون. `level` 1 = أعلى سلطة (المالك).
+CREATE TABLE IF NOT EXISTS staff_roles (
+  key text PRIMARY KEY,
+  name_ar text NOT NULL,
+  name_en text NOT NULL,
+  level int NOT NULL,
+  tier text NOT NULL DEFAULT 'staff',
+  color text NOT NULL DEFAULT '#c2183b',
+  badge_key text,
+  summary text,
+  permissions jsonb NOT NULL DEFAULT '[]'::jsonb,
+  is_active boolean NOT NULL DEFAULT true,
+  sort_order int NOT NULL DEFAULT 0,
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS staff_roles_level_idx ON staff_roles (level, sort_order);
+
+-- كتالوج الصلاحيات: 30 قسماً × 12 إجراءً.
+CREATE TABLE IF NOT EXISTS permissions (
+  key text PRIMARY KEY,
+  section text NOT NULL,
+  action text NOT NULL,
+  label_ar text NOT NULL,
+  sort_order int NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS permissions_section_idx ON permissions (section, sort_order);
+
+-- صلاحيات كل منصب (تُقرأ عند كل طلب — التعديل يسري فوراً بلا إعادة تشغيل).
+CREATE TABLE IF NOT EXISTS role_permissions (
+  role_key text NOT NULL REFERENCES staff_roles(key) ON DELETE CASCADE,
+  permission_key text NOT NULL,
+  PRIMARY KEY (role_key, permission_key)
+);
+
+-- الموظف: ربط حساب حقيقي بمنصب. الوسام لا يمنح صلاحية — هذا الجدول فقط يفعل.
+CREATE TABLE IF NOT EXISTS staff_members (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL UNIQUE REFERENCES users(id) ON DELETE CASCADE,
+  role_key text NOT NULL REFERENCES staff_roles(key),
+  department text,
+  status text NOT NULL DEFAULT 'active',
+  notes text,
+  hired_by uuid REFERENCES users(id) ON DELETE SET NULL,
+  hired_at timestamptz NOT NULL DEFAULT now(),
+  ended_at timestamptz,
+  last_login_at timestamptz,
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS staff_members_role_idx ON staff_members (role_key, status);
+CREATE INDEX IF NOT EXISTS staff_members_status_idx ON staff_members (status, hired_at DESC);
+
+-- صلاحيات فردية فوق المنصب: grant يزيد، revoke يسحب صلاحية منصب.
+CREATE TABLE IF NOT EXISTS staff_custom_permissions (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  staff_id uuid NOT NULL REFERENCES staff_members(id) ON DELETE CASCADE,
+  permission_key text NOT NULL,
+  effect text NOT NULL DEFAULT 'grant' CHECK (effect IN ('grant', 'revoke')),
+  granted_by uuid REFERENCES users(id) ON DELETE SET NULL,
+  reason text,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (staff_id, permission_key, effect)
+);
+
+-- المهام الداخلية بين الإدارة والموظفين.
+CREATE TABLE IF NOT EXISTS staff_tasks (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  title text NOT NULL,
+  details text,
+  department text,
+  priority text NOT NULL DEFAULT 'normal' CHECK (priority IN ('low', 'normal', 'high', 'urgent')),
+  status text NOT NULL DEFAULT 'new'
+    CHECK (status IN ('new', 'in_progress', 'waiting_review', 'completed', 'rejected', 'cancelled')),
+  assigned_to uuid REFERENCES staff_members(id) ON DELETE SET NULL,
+  created_by uuid REFERENCES users(id) ON DELETE SET NULL,
+  reviewed_by uuid REFERENCES users(id) ON DELETE SET NULL,
+  review_note text,
+  due_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  completed_at timestamptz
+);
+CREATE INDEX IF NOT EXISTS staff_tasks_assigned_idx ON staff_tasks (assigned_to, status, created_at DESC);
+CREATE INDEX IF NOT EXISTS staff_tasks_status_idx ON staff_tasks (status, created_at DESC);
+
+-- سجل الإجراءات: append-only. لا يوجد أي مسار لحذفه أو تعديله.
+CREATE TABLE IF NOT EXISTS staff_activity_logs (
+  id bigserial PRIMARY KEY,
+  staff_id uuid REFERENCES staff_members(id) ON DELETE SET NULL,
+  actor_user_id uuid REFERENCES users(id) ON DELETE SET NULL,
+  actor_name text,
+  action text NOT NULL,
+  entity text,
+  target_user_id uuid REFERENCES users(id) ON DELETE SET NULL,
+  target_label text,
+  department text,
+  before_value jsonb,
+  after_value jsonb,
+  reason text,
+  result text NOT NULL DEFAULT 'ok',
+  ip text,
+  session_id uuid,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS staff_logs_actor_idx ON staff_activity_logs (actor_user_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS staff_logs_action_idx ON staff_activity_logs (action, created_at DESC);
+
+-- جلسات الموظفين: تُلغى فور سحب الصلاحية.
+CREATE TABLE IF NOT EXISTS staff_sessions (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  staff_id uuid NOT NULL REFERENCES staff_members(id) ON DELETE CASCADE,
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  session_id uuid,
+  started_at timestamptz NOT NULL DEFAULT now(),
+  last_seen_at timestamptz NOT NULL DEFAULT now(),
+  revoked_at timestamptz,
+  revoked_reason text
+);
+CREATE INDEX IF NOT EXISTS staff_sessions_live_idx ON staff_sessions (staff_id, revoked_at);
+
+-- ============================== الأوسمة ====================================
+CREATE TABLE IF NOT EXISTS badge_categories (
+  key text PRIMARY KEY,
+  name_ar text NOT NULL,
+  icon text,
+  accent text NOT NULL DEFAULT '#c2183b',
+  sort_order int NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS badges (
+  key text PRIMARY KEY,
+  name_ar text NOT NULL,
+  name_en text,
+  category_key text NOT NULL REFERENCES badge_categories(key) ON DELETE CASCADE,
+  rarity text NOT NULL DEFAULT 'common',
+  design jsonb NOT NULL DEFAULT '{}'::jsonb,
+  image_url text,
+  condition_kind text NOT NULL DEFAULT 'manual',
+  condition_text text,
+  condition_target int NOT NULL DEFAULT 0,
+  is_staff boolean NOT NULL DEFAULT false,
+  is_active boolean NOT NULL DEFAULT true,
+  is_temporary boolean NOT NULL DEFAULT false,
+  sort_order int NOT NULL DEFAULT 0,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS badges_category_idx ON badges (category_key, sort_order);
+CREATE INDEX IF NOT EXISTS badges_rarity_idx ON badges (rarity);
+
+CREATE TABLE IF NOT EXISTS badge_conditions (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  badge_key text NOT NULL REFERENCES badges(key) ON DELETE CASCADE,
+  kind text NOT NULL,
+  target int NOT NULL DEFAULT 0,
+  params jsonb NOT NULL DEFAULT '{}'::jsonb,
+  is_active boolean NOT NULL DEFAULT true,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (badge_key, kind)
+);
+
+-- الوسام المكتسب. صف واحد حيّ لكل (مستخدم، وسام)؛ السحب يبقي السجل.
+CREATE TABLE IF NOT EXISTS user_badges (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  badge_key text NOT NULL REFERENCES badges(key) ON DELETE CASCADE,
+  source text NOT NULL DEFAULT 'auto',
+  granted_by uuid REFERENCES users(id) ON DELETE SET NULL,
+  reason text,
+  is_primary boolean NOT NULL DEFAULT false,
+  expires_at timestamptz,
+  revoked_at timestamptz,
+  revoked_by uuid REFERENCES users(id) ON DELETE SET NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE UNIQUE INDEX IF NOT EXISTS user_badges_live
+  ON user_badges (user_id, badge_key) WHERE revoked_at IS NULL;
+CREATE INDEX IF NOT EXISTS user_badges_user_idx ON user_badges (user_id, created_at DESC);
+CREATE UNIQUE INDEX IF NOT EXISTS user_badges_one_primary
+  ON user_badges (user_id) WHERE is_primary AND revoked_at IS NULL;
+
+CREATE TABLE IF NOT EXISTS badge_grant_logs (
+  id bigserial PRIMARY KEY,
+  badge_key text NOT NULL,
+  user_id uuid NOT NULL,
+  action text NOT NULL,
+  actor_user_id uuid,
+  actor_name text,
+  reason text,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS badge_grant_logs_badge_idx ON badge_grant_logs (badge_key, created_at DESC);
+
+-- الوسام الرئيسي المختار (يظهر بجانب الاسم في كل الأقسام).
+ALTER TABLE users ADD COLUMN IF NOT EXISTS primary_badge_key text;

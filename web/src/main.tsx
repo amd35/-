@@ -42,6 +42,9 @@ import './taskcenter.css';
 import './gameProgress.css';
 import './autoPlay.css';
 import './supportCenter.css';
+// الأوسمة والموظفون — CRIMSON RED LUXURY CRYSTAL.
+import './badges.css';
+import './staffCenter.css';
 
 // Opening the app always lands on the main screen. The browser (and the Android
 // WebView) restores the last URL of the previous session, which could be a bottom-nav

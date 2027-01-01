@@ -58,6 +58,9 @@ const AdDetails = lazy(() => import('./pages/AdDetails'));
 const Admin = lazy(() => import('./pages/Admin'));
 const AgentPanel = lazy(() => import('./pages/AgentPanel'));
 const StaffPanel = lazy(() => import('./pages/StaffPanel'));
+// الأوسمة والموظفون — مركز الأوسمة ولوحة تحكم الموظفين.
+const BadgeCenter = lazy(() => import('./pages/BadgeCenter'));
+const StaffCenter = lazy(() => import('./pages/StaffCenter'));
 const Agents = lazy(() => import('./pages/Agents'));
 const Games = lazy(() => import('./pages/Games'));
 const TaskCenter = lazy(() => import('./pages/TaskCenter'));
@@ -434,6 +437,22 @@ export default function App() {
           element={
             <Protected>
               <StaffPanel />
+            </Protected>
+          }
+        />
+        <Route
+          path="/staff-center"
+          element={
+            <Protected>
+              <StaffCenter />
+            </Protected>
+          }
+        />
+        <Route
+          path="/badges"
+          element={
+            <Protected>
+              <BadgeCenter />
             </Protected>
           }
         />

@@ -37,6 +37,8 @@ export const ADMIN_HUB_GROUPS: AdminHubGroup[] = [
       { tab: 'users', label: 'المستخدمون والحسابات', hint: 'بحث • تعديل • حظر وفك حظر • تفعيل', icon: 'users', permission: 'manage_users' },
       { tab: 'ranks', label: 'المشرفون والموظفون', hint: 'الرتب • منح وسحب • سجل الإدارة', icon: 'star', permission: 'manage_ranks' },
       { tab: 'permissions', label: 'الوظائف والصلاحيات', hint: '50 صلاحية • منح وسحب • سجل', icon: 'lock', permission: 'manage_permissions' },
+      { tab: 'staff', label: 'إدارة الموظفين والمناصب', hint: '30 منصباً • 360 صلاحية • مهام وسجلات', icon: 'users', permission: 'manage_ranks' },
+      { tab: 'badges', label: 'إدارة الأوسمة', hint: '1060 وساماً • منح وسحب • الندرة', icon: 'star', permission: 'manage_ranks' },
       { tab: 'premium-ids', label: 'أرقام ID المميزة', hint: 'أرقام قصيرة للحسابات', icon: 'card', permission: 'manage_premium_ids' },
       { tab: 'sessions', label: 'جلسات المستخدمين', hint: 'الأجهزة النشطة وإنهاء الجلسات', icon: 'shield', permission: 'manage_sessions' },
       { tab: 'support', label: 'الدعم الفني وخدمة العملاء', hint: 'طلبات ومحادثات الدعم', icon: 'shield', permission: 'support_tickets' },
