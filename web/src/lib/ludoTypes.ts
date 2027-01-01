@@ -27,6 +27,8 @@ export interface LudoState {
   pieces: Record<LudoColor, number[]>;
   turn: LudoColor;
   dice: number | null;
+  /** Every number thrown this turn that the player may still spend — he picks which one moves. */
+  pending?: number[];
   sixes: number;
   /** How many throws the table has seen; every change re-animates the die. */
   rolls?: number;

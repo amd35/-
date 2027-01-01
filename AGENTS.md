@@ -592,17 +592,23 @@
   `RING[8/21/34/47]` were read off the same artwork). Reference artwork `web/public/games/ludo-board.jpg` is
   the tile cover; the playable board is an SVG replica of the same arrangement (exact piece coordinates).
 - **The server owns the game**: `POST /matches/:id/roll` picks the dice (`crypto.randomInt`),
-  `POST /matches/:id/move` validates it against `legalMoves`. Six = extra turn, capture = extra turn, piece
-  home = extra turn, exact roll needed to finish.
-- **Dice rule (the member's rule):** a **6** keeps the turn (the player throws again after moving);
-  a **1–5** ends the throw normally; **three sixes in a row (666) forfeit the turn at once** — the
-  server clears the dice, resets `state.sixes` and hands the turn to the next colour in the same
-  request (`reason = 'six_out'`, client toast «ثلاث ستات متتالية! انتهى دورك»). There is no window,
-  no timer and no paid 666 re-roll any more: the window, `state.sixOut`, `sixOutReroll`,
-  `expireSixOut`/`scheduleSixOutExpiry` and `ludo_settings.six_out_seconds` (the admin field
-  «مهلة الثلاث ستات») were removed; the column itself is left in the table, unused. `autoPlay` and
-  the paid dice re-roll (`rerollLudoDice`) apply the same forfeit, and the 5 s loop passes the turn
-  for an expired turn as before. A throw that is not a six resets `sixes`, so 664/665 never trip it.
+  `POST /matches/:id/move { piece, value }` spends one of the thrown numbers the player still holds and
+  validates it against `legalMoves`. Capture = extra throw, piece home = extra throw, exact roll needed to finish.
+- **Dice rule (the member's rule): a hand, not a single die.** Every throw in the turn is kept in
+  `state.pending` (`[6,6,4]` for a 6, a 6 and a 4), and the player chooses which of those numbers each
+  piece walks with — tap the piece, then pick the number (`{ piece, value }`); a number he did not throw
+  is refused (`409 illegal_move`), and the spent number leaves the hand. A **6** buys another throw
+  (`canThrow()`: nothing in hand, or `state.dice === 6`), a **1–5** ends the throwing, and the turn ends
+  once the hand is empty — unless the move captured or a piece reached home, which still earn another
+  throw. **Three sixes in a row (666) forfeit the turn at once** — the server clears the hand and the
+  dice, resets `state.sixes` and hands the turn to the next colour in the same request
+  (`reason = 'six_out'`, client toast «ثلاث ستات متتالية! انتهى دورك»). There is no window, no timer
+  and no paid 666 re-roll: the window, `state.sixOut`, `sixOutReroll`, `expireSixOut`/`scheduleSixOutExpiry`
+  and `ludo_settings.six_out_seconds` (the admin field «مهلة الثلاث ستات») were removed; the column itself
+  is left in the table, unused. `autoPlay` (expired turn) and the paid re-roll (`rerollLudoDice`, which
+  swaps the newest number in hand) follow the same rules, and a throw that is not a six resets `sixes`,
+  so 664/665 never trip it. `pendingValues()`/`pendingMoves()`/`canThrow()` are the shared helpers —
+  never read `state.dice` alone as "the move the player must make".
 - **Each player sees their own seat at the bottom.** `BOARD_ROTATION` in `web/src/pages/LudoMatch.tsx`
   maps the viewer's colour to quarter turns (`red 0, blue 90, yellow 180, green 270`) and the board is
   rendered with that `rotate`, so the viewer's own base always lands in the bottom-left corner above
@@ -646,7 +652,7 @@
   **never for a member who is at the table**: the loop skips the match while the player whose turn it is is
   connected, so the die always stays theirs (a 6 is never replaced by a roll the server made for them). Only a
   seat whose player has left the table is played for, and a table with nobody connected freezes instead of
-  playing itself. The client says «٦ — دور إضافي، ارمِ النرد مرة أخرى» after a six, so the returning die is
+  playing itself. The client says «٦ — ارمِ مرة أخرى أو اضغط الحجر واختر أي رقم تريد» after a six, so the returning die is
   never mistaken for a lost turn. Leaving a live round forfeits it (`result = 'left'`); the furthest remaining player wins.
 - Matchmaking (البحث التلقائي عن منافسين): `server/src/ludoMatchmaking.ts` + table `ludo_queue`
   (one row per account: `max_players`, `entry_fee`, `joined_at`, `last_seen_at`).

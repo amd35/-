@@ -80,6 +80,12 @@ export interface LudoState {
   pieces: Record<LudoColor, number[]>;
   turn: LudoColor;
   dice: number | null;
+  /**
+   * Every number thrown in this turn that the player may still spend. The player
+   * picks which one moves which piece, so a 6·6·4 turn can be played 4 then 6 then
+   * 6 instead of being forced into the order the dice happened to throw.
+   */
+  pending?: number[];
   sixes: number;
   /** How many throws the table has seen — the client re-animates the die on every change. */
   rolls?: number;
@@ -178,6 +184,7 @@ function freshState(colors: LudoColor[]): LudoState {
     pieces,
     turn: colors[0],
     dice: null,
+    pending: [],
     sixes: 0,
     rolls: 0,
     rollBy: null,
@@ -198,6 +205,27 @@ export function legalMoves(state: LudoState, color: LudoColor, dice: number): nu
     if (pos + dice <= HOME_STEP) moves.push(index);
   });
   return moves;
+}
+
+/** Numbers thrown in this turn that the player may still spend on a move. */
+export function pendingValues(state: LudoState): number[] {
+  if (Array.isArray(state.pending)) return state.pending;
+  // A board stored before the pool existed still has its single die in play.
+  return state.dice === null ? [] : [state.dice];
+}
+
+/** Every piece the player can move with any of the numbers still in hand. */
+export function pendingMoves(state: LudoState, color: LudoColor): number[] {
+  const moves = new Set<number>();
+  for (const value of pendingValues(state)) {
+    for (const piece of legalMoves(state, color, value)) moves.add(piece);
+  }
+  return [...moves].sort((a, b) => a - b);
+}
+
+/** A throw is allowed while nothing is in hand, or while the last throw was a six. */
+export function canThrow(state: LudoState): boolean {
+  return pendingValues(state).length === 0 || state.dice === 6;
 }
 
 function applyMove(state: LudoState, color: LudoColor, piece: number, dice: number) {
@@ -452,10 +480,10 @@ export function startLudoBotLoop(): ReturnType<typeof setInterval> {
           if (!turnUserId) continue;
           try {
             const state = match.state as LudoState;
-            if (state.dice === null) {
+            if (canThrow(state)) {
               await rollLudoDice(turnUserId, match.id);
             } else {
-              const moves = legalMoves(state, state.turn, state.dice);
+              const moves = pendingMoves(state, state.turn);
               if (moves.length) await moveLudoPiece(turnUserId, match.id, moves[0]);
             }
           } catch {
@@ -1233,7 +1261,7 @@ async function bumpTurn(
   );
 }
 
-/** Roll: only the player on turn, once per turn. The server picks the value. */
+/** Roll: only the player on turn, and only while the turn still has a throw in it. */
 export async function rollLudoDice(userId: string, matchId: string) {
   const settings = await getLudoSettings();
   const outcome = await tx(async (c) => {
@@ -1243,22 +1271,25 @@ export async function rollLudoDice(userId: string, matchId: string) {
     if (match.status !== 'playing') throw new HttpError(409, 'المباراة لم تبدأ بعد', 'match_not_playing');
     if (match.turn_user_id !== userId) throw new HttpError(409, 'ليس دورك الآن', 'not_your_turn');
     const state = match.state as LudoState;
-    if (state.dice !== null) throw new HttpError(409, 'حرّك حجرك أولاً', 'move_pending');
+    if (!canThrow(state)) throw new HttpError(409, 'حرّك حجرك أولاً', 'move_pending');
 
     const players = await matchPlayers(matchId, c);
     const seats = seatsOf(players);
     const dice = randomInt(1, 7);
     state.v += 1;
     state.dice = dice;
+    // The throw joins the numbers still in hand: the player spends whichever he likes.
+    state.pending = [...pendingValues(state), dice];
     state.sixes = dice === 6 ? state.sixes + 1 : 0;
     state.rolls = (state.rolls ?? 0) + 1;
     state.rollBy = state.turn;
 
-    const moves = legalMoves(state, state.turn, dice);
+    const moves = pendingMoves(state, state.turn);
 
     // 666: three sixes in a row forfeit the turn — it passes to the next player at once.
     if (state.sixes >= 3) {
       state.dice = null;
+      state.pending = [];
       state.sixes = 0;
       state.turn = nextColor(state, seats);
       state.v += 1;
@@ -1275,10 +1306,11 @@ export async function rollLudoDice(userId: string, matchId: string) {
       };
     }
 
-    // Nothing can move with this number: the turn passes.
-    const passed = moves.length === 0;
+    // Nothing in hand can move anything and no extra throw is left: the turn passes.
+    const passed = moves.length === 0 && dice !== 6;
     if (passed) {
       state.dice = null;
+      state.pending = [];
       state.sixes = 0;
       state.turn = nextColor(state, seats);
       state.v += 1;
@@ -1343,7 +1375,7 @@ export async function rerollLudoDice(userId: string, matchId: string) {
     if (match.status !== 'playing') throw new HttpError(409, 'المباراة لم تبدأ بعد', 'match_not_playing');
     if (match.turn_user_id !== userId) throw new HttpError(409, 'ليس دورك الآن', 'not_your_turn');
     const state = match.state as LudoState;
-    if (state.dice === null) throw new HttpError(409, 'ارمِ النرد أولاً', 'roll_first');
+    if (!pendingValues(state).length) throw new HttpError(409, 'ارمِ النرد أولاً', 'roll_first');
 
     const cost = settings.rerollCost;
     const cap = cost * LUDO_REROLL_MATCH_LIMIT;
@@ -1382,14 +1414,19 @@ export async function rerollLudoDice(userId: string, matchId: string) {
     const dice = randomInt(1, 7);
     state.v += 1;
     state.dice = dice;
+    // The paid re-roll swaps the newest number in hand for a fresh throw.
+    const kept = pendingValues(state);
+    kept[kept.length - 1] = dice;
+    state.pending = kept;
     state.sixes = dice === 6 ? state.sixes + 1 : 0;
     state.rolls = (state.rolls ?? 0) + 1;
     state.rollBy = state.turn;
 
-    const moves = legalMoves(state, state.turn, dice);
+    const moves = pendingMoves(state, state.turn);
     // A re-roll that lands on a third six forfeits the turn like any other 666.
     if (state.sixes >= 3) {
       state.dice = null;
+      state.pending = [];
       state.sixes = 0;
       state.turn = nextColor(state, seats);
       state.v += 1;
@@ -1405,9 +1442,10 @@ export async function rerollLudoDice(userId: string, matchId: string) {
         moves: [] as number[],
       };
     }
-    const passed = moves.length === 0;
+    const passed = moves.length === 0 && dice !== 6;
     if (passed) {
       state.dice = null;
+      state.pending = [];
       state.sixes = 0;
       state.turn = nextColor(state, seats);
       state.v += 1;
@@ -1504,8 +1542,8 @@ async function afterMatch(playerIds: string[], matchId: string, winnerId: string
   }
 }
 
-/** Move: validated against the dice value the server rolled. */
-export async function moveLudoPiece(userId: string, matchId: string, piece: number) {
+/** Move: the player spends one of the numbers he threw on the piece he chooses. */
+export async function moveLudoPiece(userId: string, matchId: string, piece: number, value?: number) {
   const settings = await getLudoSettings();
   const outcome = await tx(async (c) => {
     const found = await c.query<MatchRow>('SELECT * FROM ludo_matches WHERE id = $1 FOR UPDATE', [matchId]);
@@ -1514,32 +1552,47 @@ export async function moveLudoPiece(userId: string, matchId: string, piece: numb
     if (match.status !== 'playing') throw new HttpError(409, 'المباراة لم تبدأ بعد', 'match_not_playing');
     if (match.turn_user_id !== userId) throw new HttpError(409, 'ليس دورك الآن', 'not_your_turn');
     const state = match.state as LudoState;
-    if (state.dice === null) throw new HttpError(409, 'ارمِ النرد أولاً', 'roll_first');
-    const dice = state.dice;
-    const moves = legalMoves(state, state.turn, dice);
-    if (!moves.includes(piece)) throw new HttpError(409, 'هذه الحركة غير مسموحة', 'illegal_move');
+    const pending = pendingValues(state);
+    if (!pending.length) throw new HttpError(409, 'ارمِ النرد أولاً', 'roll_first');
+    const color = state.turn;
+    // The player picks which of the numbers he threw this piece walks with.
+    const usable = pending.filter((candidate) => legalMoves(state, color, candidate).includes(piece));
+    if (!usable.length) throw new HttpError(409, 'هذه الحركة غير مسموحة', 'illegal_move');
+    const requested = Math.trunc(Number(value));
+    // A number the player did not throw is refused, never silently swapped for another.
+    const dice = Number.isFinite(requested) ? requested : usable[0];
+    if (!usable.includes(dice)) throw new HttpError(409, 'هذه الحركة غير مسموحة', 'illegal_move');
 
     const players = await matchPlayers(matchId, c);
     const seats = seatsOf(players);
-    const color = state.turn;
     const from = state.pieces[color][piece];
     const { to, captured } = applyMove(state, color, piece, dice);
     state.last = { color, piece, from, to, dice, captured };
-    state.dice = null;
     state.v += 1;
+
+    // The spent number leaves the hand; a number that can move nothing leaves it too,
+    // so a turn can never stick on a value no piece can use.
+    const left = pending.slice();
+    left.splice(left.indexOf(dice), 1);
+    state.pending = left.filter((candidate) => legalMoves(state, color, candidate).length > 0);
 
     const finishedPiece = to === HOME_STEP;
     const won = state.pieces[color].every((pos) => pos === HOME_STEP);
     if (won && !state.finished.includes(color)) state.finished.push(color);
-    const extraTurn = !won && (dice === 6 || captured.length > 0 || finishedPiece);
+    // A capture or a piece reaching home still earns another throw; otherwise the turn
+    // ends once every number he threw has been spent.
+    const extraTurn = !won && (state.pending.length > 0 || captured.length > 0 || finishedPiece);
 
-    if (!won) {
-      if (extraTurn) {
-        state.sixes = dice === 6 ? state.sixes : 0;
-      } else {
-        state.sixes = 0;
-        state.turn = nextColor(state, seats);
-      }
+    if (won) {
+      state.dice = null;
+      state.pending = [];
+    } else if (extraTurn) {
+      if (!state.pending.length) state.dice = null;
+    } else {
+      state.dice = null;
+      state.pending = [];
+      state.sixes = 0;
+      state.turn = nextColor(state, seats);
     }
 
     const turnUserId = won
@@ -1690,34 +1743,42 @@ async function autoPlay(matchId: string) {
     const seats = seatsOf(players);
     const state = match.state as LudoState;
     let dice = state.dice;
-    if (dice === null) {
+    if (canThrow(state)) {
       dice = randomInt(1, 7);
       state.dice = dice;
+      state.pending = [...pendingValues(state), dice];
       state.sixes = dice === 6 ? state.sixes + 1 : 0;
       state.rolls = (state.rolls ?? 0) + 1;
       state.rollBy = state.turn;
     }
-    const moves = legalMoves(state, state.turn, dice);
+    const moves = pendingMoves(state, state.turn);
     let finished = false;
     let winnerId: string | null = null;
     let prize = 0;
 
     if (state.sixes >= 3 || moves.length === 0) {
       state.dice = null;
+      state.pending = [];
       state.sixes = 0;
       state.turn = nextColor(state, seats);
       state.v += 1;
     } else {
       const color = state.turn;
       const piece = moves[0];
+      const pending = pendingValues(state);
+      const chosen = pending.find((candidate) => legalMoves(state, color, candidate).includes(piece)) ?? pending[0];
       const from = state.pieces[color][piece];
-      const applied = applyMove(state, color, piece, dice);
-      state.last = { color, piece, from, to: applied.to, dice, captured: applied.captured };
-      state.dice = null;
+      const applied = applyMove(state, color, piece, chosen);
+      state.last = { color, piece, from, to: applied.to, dice: chosen, captured: applied.captured };
       state.v += 1;
+      const left = pending.slice();
+      left.splice(left.indexOf(chosen), 1);
+      state.pending = left.filter((candidate) => legalMoves(state, color, candidate).length > 0);
       const won = state.pieces[color].every((pos) => pos === HOME_STEP);
-      const extraTurn = !won && (dice === 6 || applied.captured.length > 0 || applied.to === HOME_STEP);
+      const extraTurn = !won && (state.pending.length > 0 || applied.captured.length > 0 || applied.to === HOME_STEP);
       if (won) {
+        state.dice = null;
+        state.pending = [];
         state.finished.push(color);
         winnerId = players.find((player) => player.color === color)?.user_id ?? null;
         const results: Record<string, 'win' | 'loss'> = {};
@@ -1725,7 +1786,11 @@ async function autoPlay(matchId: string) {
         const settled = await settleMatch(c, match, winnerId, 'timeout_finish', results);
         prize = settled.prize;
         finished = true;
-      } else if (!extraTurn) {
+      } else if (extraTurn) {
+        if (!state.pending.length) state.dice = null;
+      } else {
+        state.dice = null;
+        state.pending = [];
         state.sixes = 0;
         state.turn = nextColor(state, seats);
       }

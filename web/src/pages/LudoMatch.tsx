@@ -91,6 +91,8 @@ export default function LudoMatch() {
   /** Each colour's own last throw, so a die never shows another player's number. */
   const [faces, setFaces] = useState<Partial<Record<LudoColor, number>>>({});
   const [rollingColor, setRollingColor] = useState<LudoColor | null>(null);
+  /** A piece that several thrown numbers could move: which number should it walk with? */
+  const [valuePick, setValuePick] = useState<{ piece: number; values: number[] } | null>(null);
   const [fx, setFx] = useState<LudoFxEvent[]>([]);
   const fxId = useRef(0);
   const playersRef = useRef<LudoPlayer[]>([]);
@@ -309,10 +311,25 @@ export default function LudoMatch() {
   const isCancelled = matchStatus === 'cancelled';
   const myTurn = Boolean(isPlaying && state && myColor && state.turn === myColor);
   const dice = state?.dice ?? null;
+  /** The numbers this turn still has to spend: the player chooses which one moves. */
+  const pending = useMemo(() => {
+    if (!state) return [] as number[];
+    if (Array.isArray(state.pending)) return state.pending;
+    return dice === null ? [] : [dice];
+  }, [state, dice]);
+  // A throw is allowed while nothing is in hand, or while the last throw was a six.
+  const canRoll = Boolean(myTurn && (pending.length === 0 || dice === 6));
   const movable = useMemo(() => {
-    if (!myTurn || !state || !myColor || dice === null) return [];
-    return legalMoves(state, myColor, dice);
-  }, [myTurn, state, myColor, dice]);
+    if (!myTurn || !state || !myColor || !pending.length) return [];
+    const pieces = new Set<number>();
+    for (const value of pending) for (const piece of legalMoves(state, myColor, value)) pieces.add(piece);
+    return [...pieces].sort((a, b) => a - b);
+  }, [myTurn, state, myColor, pending]);
+
+  // A fresh board (someone moved or threw) closes an open number picker.
+  useEffect(() => {
+    setValuePick(null);
+  }, [state?.v]);
 
   const remaining = deadline ? Math.max(0, Math.ceil((deadline - (now + clockSkew.current)) / 1000)) : 0;
 
@@ -377,7 +394,7 @@ export default function LudoMatch() {
   }, [isPlaying, load]);
 
   const roll = async () => {
-    if (busy || !myTurn || dice !== null) return;
+    if (busy || !canRoll) return;
     setBusy(true);
     setRolling(true);
     playDiceRoll();
@@ -401,6 +418,8 @@ export default function LudoMatch() {
         toast.push('ثلاث ستات متتالية! انتهى دورك', 'info');
       } else if (result.reason === 'no_moves') {
         toast.push('لا توجد حركة بهذا الرقم — انتقل الدور', 'info');
+      } else if (landed === 6) {
+        toast.push('٦ — ارمِ مرة أخرى أو اضغط الحجر واختر أي رقم تريد', 'success');
       }
     } catch (error) {
       toast.push((error as Error).message, 'error');
@@ -415,7 +434,7 @@ export default function LudoMatch() {
 
   /** Paid re-roll: swaps the dice on the table for a fresh one for a few diamonds. */
   const reroll = async () => {
-    if (busy || !myTurn || dice === null) return;
+    if (busy || !myTurn || !pending.length) return;
     setBusy(true);
     setRolling(true);
     playDiceRoll();
@@ -457,19 +476,27 @@ export default function LudoMatch() {
     }
   };
 
-  const move = async (piece: number) => {
-    if (busy || !myTurn || dice === null) return;
+  /** Tapping a piece: one usable number moves it at once, several ask which one. */
+  const move = (piece: number) => {
+    if (busy || !myTurn || !state || !myColor || !pending.length) return;
+    const usable = pending.filter((value) => legalMoves(state, myColor, value).includes(piece));
+    if (!usable.length) return;
+    if (usable.length > 1) {
+      setValuePick({ piece, values: usable });
+      return;
+    }
+    void sendMove(piece, usable[0]);
+  };
+
+  const sendMove = async (piece: number, value: number) => {
+    setValuePick(null);
     setBusy(true);
     try {
       const result = await api<{ state: LudoState; finished: boolean }>(`/ludo/matches/${id}/move`, {
         method: 'POST',
-        body: { piece },
+        body: { piece, value },
       });
       setState(result.state);
-      // A six keeps the turn: say it out loud so the returning die is never a surprise.
-      if (!result.finished && dice === 6 && result.state.turn === myColor) {
-        toast.push('٦ — دور إضافي، ارمِ النرد مرة أخرى', 'success');
-      }
       if (result.finished) await load();
     } catch (error) {
       toast.push((error as Error).message, 'error');
@@ -639,9 +666,9 @@ export default function LudoMatch() {
       : isFinished
         ? 'انتهت المباراة'
         : myTurn
-          ? dice === null
-            ? 'دورك — ارمِ النرد'
-            : 'دورك — حرّك حجراً'
+          ? pending.length
+            ? `دورك — أرقامك: ${pending.join(' · ')}`
+            : 'دورك — ارمِ النرد'
           : `دور ${turnPlayer?.displayName ?? 'الخصم'}`;
 
   return (
@@ -717,6 +744,29 @@ export default function LudoMatch() {
             />
           </div>
 
+          {/* several thrown numbers can move this piece — which one should it walk with? */}
+          {valuePick && myTurn ? (
+            <div className="lt-pick" role="group" aria-label="اختر الرقم الذي يمشي به الحجر">
+              <span className="lt-pick-title">أي رقم يمشي به الحجر؟</span>
+              <div className="lt-pick-row">
+                {valuePick.values.map((value, index) => (
+                  <button
+                    key={`${value}-${index}`}
+                    type="button"
+                    className="lt-pick-value"
+                    disabled={busy}
+                    onClick={() => void sendMove(valuePick.piece, value)}
+                  >
+                    {value}
+                  </button>
+                ))}
+                <button type="button" className="lt-pick-cancel" onClick={() => setValuePick(null)}>
+                  إلغاء
+                </button>
+              </div>
+            </div>
+          ) : null}
+
           {myPlayer && !isCancelled ? (
             <section className="lt-me">
               <div className="lt-me-head">
@@ -757,7 +807,7 @@ export default function LudoMatch() {
                   type="button"
                   className="lt-reroll"
                   onClick={() => void reroll()}
-                  disabled={!myTurn || dice === null || busy || rerollLocked}
+                  disabled={!myTurn || !pending.length || busy || rerollLocked}
                   aria-label={
                     rerollLocked ? 'انتهى حد الرمي' : `إعادة الرمي مقابل ${rerollCost} جواهر — متبقي ${rerollLeft}`
                   }
@@ -780,8 +830,8 @@ export default function LudoMatch() {
                       rollArt={turnPlayer?.skin.roll ?? mySkin.roll}
                       seatColor={LUDO_COLOR_HEX[myColor ?? 'green']}
                       size={54}
-                      ready={dice === null}
-                      disabled={dice !== null || busy}
+                      ready={canRoll}
+                      disabled={!canRoll || busy}
                       onClick={() => void roll()}
                     />
                   </span>

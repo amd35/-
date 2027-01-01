@@ -610,3 +610,55 @@
 }
 
 
+
+/* «أي رقم يمشي به الحجر؟» — the numbers the player still has in hand this turn */
+.lt-pick {
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+  margin: 6px auto 0;
+  padding: 10px 12px;
+  border-radius: 18px;
+  border: 1px solid rgba(255, 215, 94, 0.45);
+  background: rgba(18, 8, 32, 0.82);
+  backdrop-filter: blur(8px);
+}
+
+.lt-pick-title {
+  font-size: 12.5px;
+  font-weight: 900;
+  color: #ffe9a8;
+}
+
+.lt-pick-row {
+  display: flex;
+  gap: 8px;
+}
+
+.lt-pick-value {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  border: 2px solid #ffffff;
+  background: linear-gradient(180deg, #fff8e2, #f0c65a);
+  color: #2b1c3d;
+  font-size: 18px;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.lt-pick-value:active:not(:disabled) {
+  transform: scale(0.94);
+}
+
+.lt-pick-cancel {
+  height: 42px;
+  padding: 0 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+  font-size: 12.5px;
+  font-weight: 900;
+  cursor: pointer;
+}
