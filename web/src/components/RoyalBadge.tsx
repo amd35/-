@@ -30,7 +30,7 @@ export function royalBadgeArt(tier: number): string | null {
 
 export function RoyalBadge({
   tier,
-  size = 18,
+  size = 20,
   className,
   label,
 }: {

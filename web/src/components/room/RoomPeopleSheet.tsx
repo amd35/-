@@ -79,7 +79,7 @@ export function RoomPeopleSheet({
                 <span className="room-eye-name">
                   <LevelBadge level={person.level} size={13} />
                   <VipBadge vip={person.vip} size={12} />
-                  <RoyalBadge tier={person.royalTier} size={18} />
+                  <RoyalBadge tier={person.royalTier} size={20} />
                   <b>{person.displayName}</b>
                   {person.role !== 'member' ? (
                     <em className={`room-eye-role ${person.role}`}>{ROLE_LABEL[person.role]}</em>

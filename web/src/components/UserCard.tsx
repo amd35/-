@@ -74,7 +74,7 @@ export function UserCard({
         {user.rank ? <RankBadge rank={user.rank} size={15} /> : null}
         <LevelBadge level={user.level ?? 1} size={15} />
         <VipBadge vip={user.vip} size={15} />
-        <RoyalBadge tier={user.royalTier} size={20} />
+        <RoyalBadge tier={user.royalTier} size={22} />
         <GenderBadge gender={user.gender} size={11} />
         <span>{user.displayName}</span>
       </div>
@@ -132,7 +132,7 @@ export function UserRow({
           {user.rank ? <RankBadge rank={user.rank} size={14} /> : null}
           <LevelBadge level={user.level ?? 1} size={14} />
           <VipBadge vip={user.vip} size={14} />
-          <RoyalBadge tier={user.royalTier} size={19} />
+          <RoyalBadge tier={user.royalTier} size={21} />
           <GenderBadge gender={user.gender} size={11} />
           <span>{user.displayName}</span>
         </div>

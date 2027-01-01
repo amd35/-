@@ -59,7 +59,7 @@ function TierCard({ tier, onSaved }: { tier: RoyalTier; onSaved: () => void }) {
           alt={tier.nameAr}
           loading="lazy"
           decoding="async"
-          style={{ height: 30, width: 'auto', flex: '0 0 auto' }}
+          style={{ height: 44, width: 'auto', flex: '0 0 auto' }}
         />
         <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <b style={{ fontSize: 14 }}>{tier.nameAr}</b>

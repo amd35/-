@@ -110,7 +110,7 @@ export function UserProfileCard({
                   {user.rank ? <RankBadge rank={user.rank} size={15} /> : null}
                   <LevelBadge level={user.level ?? 1} size={15} />
                   <VipBadge vip={user.vip} size={14} />
-                  <RoyalBadge tier={user.royalTier} size={19} />
+                  <RoyalBadge tier={user.royalTier} size={22} />
                   <b>{user.displayName}</b>
                 </div>
                 <span className="room-profile-id" dir="ltr">

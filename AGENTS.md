@@ -426,7 +426,7 @@
   (`textLength` fixes its width, so all five align exactly), and one palette per tier — 1 rose gold/pink,
   2 silver/sapphire, 3 gold/violet, 4 gold/emerald, 5 imperial gold/red. They are **transparent vector
   artwork**: no card, no frame, no background, no image viewer — so a badge sits on any colour and stays
-  sharp from 17px (seat/chat rows) to 24px (profile). `RoyalBadge` renders only the image (`size` = its
+  sharp from 18px (seat rows) to 30px (profile), and 44px in the admin tier card. `RoyalBadge` renders only the image (`size` = its
   height, width follows the 3:1 artwork) inside a borderless button; the old crown-pill and its `<b>` text
   are gone. They are *new* files — `royal-1…5.webp` / `crown-1…5.webp` stay untouched for «خانه التاج».
   Regenerate a badge by editing its SVG (keep the viewBox `0 0 300 100` and the `textLength="192"` so the

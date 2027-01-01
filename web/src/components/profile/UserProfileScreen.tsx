@@ -60,7 +60,7 @@ export function UserProfileScreen({ userId, onClose }: { userId: string; onClose
             <div className="inline" style={{ gap: 6 }}>
               <LevelBadge level={user.level ?? 1} size={22} />
               <VipBadge vip={user.vip} size={18} showTitle />
-              <RoyalBadge tier={user.royalTier} size={24} />
+              <RoyalBadge tier={user.royalTier} size={28} />
             </div>
             <span className="room-full-profile-id" dir="ltr">
               ID: {user.username}
