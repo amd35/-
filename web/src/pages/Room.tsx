@@ -37,7 +37,7 @@ import { RoomYouTubeStage, type RoomWatch } from '../components/room/RoomYouTube
 import { RoomToolsSheet, type RoomTool } from '../components/room/RoomTopTools';
 import { RoomPeopleStrip } from '../components/room/RoomPeopleStrip';
 import { RoomSideRail } from '../components/room/RoomSideRail';
-import { RoomLiveChat } from '../components/room/RoomLiveChat';
+import { RoomStageChat } from '../components/room/RoomStageChat';
 import { RoomPeopleSheet } from '../components/room/RoomPeopleSheet';
 import { RoomMuteDialog } from '../components/room/RoomMuteDialog';
 import { RoomNoticeBoard } from '../components/room/RoomNoticeBoard';
@@ -1501,6 +1501,11 @@ export default function Room() {
             open={cupOpen}
             onOpenChange={setCupOpen}
             onSummary={handleCupSummary}
+            onGifts={() => {
+              setCupOpen(false);
+              setGiftTab('gifts');
+              setGiftOpen(true);
+            }}
           />
 
           {watch?.videoId ? (
@@ -1545,11 +1550,15 @@ export default function Room() {
             onEditRules={() => setPanel('settings')}
           />
 
-          {/* The room chat sits in its own row, so it never covers the stage. */}
-          <RoomLiveChat
+          {/* The room chat lives inside the room: real glass bubbles over the
+              background, in its own row so it never covers a mic. */}
+          <RoomStageChat
             messages={messages}
-            ownerId={room.ownerId}
-            onOpen={() => setPanel('chat')}
+            meId={me?.user.id ?? null}
+            canModerate={room.canModerate}
+            onDelete={(messageId) => void deleteMessage(messageId)}
+            onOpenUser={setProfileUserId}
+            onOpenFull={() => setPanel('chat')}
           />
 
           {myMic && voiceModerationSupported() ? (

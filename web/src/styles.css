@@ -10677,6 +10677,34 @@ button.room-panel-row.is-selected {
   background: rgba(51, 160, 244, 0.12);
 }
 
+/* «إرسال هدية» داخل لوحة الكأس: الكأس يفتح الهدايا مباشرة. */
+.cup-gift-cta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--gold) 55%, transparent);
+  background: linear-gradient(
+    160deg,
+    color-mix(in srgb, var(--gold) 26%, transparent),
+    color-mix(in srgb, var(--gold) 8%, transparent)
+  );
+  color: var(--text);
+  font-size: 12.5px;
+  font-weight: 800;
+  box-shadow:
+    0 0 14px color-mix(in srgb, var(--gold) 24%, transparent),
+    inset 0 1px 0 color-mix(in srgb, #ffffff 18%, transparent);
+  cursor: pointer;
+}
+
+.cup-gift-cta:active {
+  transform: scale(0.985);
+}
+
 .cup-list {
   display: flex;
   flex-direction: column;

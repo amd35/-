@@ -1268,6 +1268,11 @@
   shadow) — the rank, the level bar and the seat count are not drawn there, they live in the sheet it
   opens. `RoomCup` renders the sheet only (controlled `open` /
   `onOpenChange`, `onSummary` feeds the header total); the open state and the total live in `Room.tsx`.
+  `.room-screen .room-top` is `z-index: 15` **on purpose**: the cup hangs over the members strip
+  (`.room-people`, 14) and, at the same level, the strip painted later in the DOM swallowed every tap, so
+  the cup looked like a dead icon. The sheet always renders (also with `cup_enabled` off, showing the
+  room's real activity from `GET /rooms/:id/cup` → `activity`: chat lines + gifts of the last 7 days),
+  and its «إرسال هدية للغرفة» opens the room gift store.
 - `RoomToolsSheet` holds **every** room property in one sheet opened from ⋯ (حفظ الغرفة, YouTube, music, games,
   multiplayer, billiards, betting games, room settings, room management, members, upgrade, mic switcher, families,
   invite, gift-ads switch). There is no tools strip under the bar — keep the single list, do not duplicate it.
@@ -1297,9 +1302,9 @@
 - «دخل الغرفة» lines: `postRoomJoinMessage()` (`server/src/rooms.ts`) writes one `room_messages` row with
   `type = 'join'` when a member's **first** socket enters a room (`wsHandlers.ts`, same guard as the royal entry)
   and broadcasts it as `room_message`. The line lives **one minute**: `web/src/lib/roomChat.ts`
-  (`joinLineFresh` + `useJoinLineClock`) drops it from `RoomChatPanel` and `RoomLiveChat` once it is older than
-  `JOIN_LINE_TTL_MS`, without deleting the row. `RoomChatPanel` draws it as a centred gold capsule
-  (`.room-join-line`, gradient name + sparkles) and `RoomLiveChat` as `.room-live-line.is-join`. The room screen
+  (`joinLineFresh` + `useJoinLineClock`) drops it from `RoomChatPanel` and `RoomStageChat` once it is older than
+  `JOIN_LINE_TTL_MS`, without deleting the row. Both draw it as the same centred gold capsule
+  (`.room-join-line`, gradient name + sparkles). The room screen
   re-reads the thread once after `room:join`, so the line is there even when the live event beat the mount.
 - **The room chat is wiped on every real entry and exit** (`wipeRoomChat` in `wsHandlers.ts` →
   `clearRoomMessages()`): the first socket of a member entering deletes the room's messages and broadcasts
@@ -1311,11 +1316,15 @@
   so the order on screen is the order the rules were written in.
 - The room picture changed in «هوية الغرفة» is `rooms.avatar_url`; every room card shows `avatarUrl ?? coverUrl`
   (`Rooms.tsx`, `SavedRoomBubble`, leaderboards, staff panel). `rooms.cover_url` stays the stage/admin cover.
-- The stage is **one column with no floating boxes**: seats → «رسائل الغرفة» (`RoomLiveChat`, a transparent
-  glass row: `position: relative`, `rgba(10, 2, 20, 0.24)` + blur, one nowrap line per message, RTL) →
-  «إشعار الغرفة» → «هدايا اليوم» (`DailyGiftFab`, also a normal row) → the gift marquee. Only the dock is
-  `position: fixed`; every other stage block is in flow, so no row can cover another. Do not put the live chat
-  back on `position: fixed` over the stage — it used to hide the rules card.
+- The stage is **one column with no floating boxes**: seats → «إشعار الغرفة» → «دردشة الغرفة»
+  (`RoomStageChat`: the real room thread drawn inside the room, one luxury glass bubble per message with
+  the sender's picture, name above the text, rank/VIP badges and their own coloured glowing frame; the block
+  is a glass column capped by `max-height: clamp(150px, 23vh, 210px)` and its list scrolls and sticks to the
+  newest line) → «هدايا اليوم» (`DailyGiftFab`, also a normal row) → the gift marquee. Only the dock is
+  `position: fixed`; every other stage block is in flow, so no row can cover another — that is also why the
+  in-room chat must never become `position: fixed` or a popup: the writing box lives in the dock
+  (`RoomBottomBar`) and the stage's `padding-bottom: 92px` keeps the chat clear of it. The full-history panel
+  (`RoomChatPanel`) is still reachable from the chat block's «الكل» and from the dock's chat button.
 - The dock (`RoomBottomBar`) is الهدايا · الألعاب · صندوق الرسائل · إرسال · المايك · الصوت, also `direction: ltr`.
   The mic moved here from the top bar (same `micButton` handler: take/leave a seat, mute while seated); the
   message box posts to the room thread through the same `sendMessage` the chat panel uses.

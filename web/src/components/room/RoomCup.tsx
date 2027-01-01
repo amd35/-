@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { api } from '../../lib/api';
 import { useRealtime } from '../../lib/realtime';
 import { visibleInterval } from '../../lib/timers';
-import { Avatar, formatCoins, Sheet } from '../../lib/ui';
+import { Avatar, formatCoins, Icon, Sheet } from '../../lib/ui';
 import { CurrencyIcon } from '../CurrencyIcon';
 
 type CupPeriod = 'daily' | 'weekly' | 'monthly';
@@ -92,11 +92,14 @@ export function RoomCup({
   open,
   onOpenChange,
   onSummary,
+  onGifts,
 }: {
   roomId: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onSummary?: (summary: CupSummary | null) => void;
+  /** «إرسال هدية» — the cup sheet also opens the room's gift store. */
+  onGifts?: () => void;
 }) {
   const { on } = useRealtime();
   const [data, setData] = useState<CupSnapshot | null>(null);
@@ -166,6 +169,12 @@ export function RoomCup({
             <span className="cup-diamonds-spark cup-diamonds-spark-a" aria-hidden="true" />
             <span className="cup-diamonds-spark cup-diamonds-spark-b" aria-hidden="true" />
           </div>
+
+          {onGifts ? (
+            <button type="button" className="cup-gift-cta" onClick={onGifts}>
+              <Icon name="gift" size={16} /> إرسال هدية للغرفة
+            </button>
+          ) : null}
 
           <div className="cup-hero">
             <div className="cup-hero-art-wrap">

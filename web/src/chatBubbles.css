@@ -398,6 +398,97 @@
   padding: 8px 8px;
 }
 
+/* --------------------------------------------------------------------------
+   «دردشة الغرفة على المسرح» — the real chat, inside the room. A glass column
+   over the room background; every message is the sender's own bubble with its
+   glowing frame. It sits in the stage flow (never fixed), above the dock, so
+   no mic, member or control is ever covered.
+   -------------------------------------------------------------------------- */
+.room-chat-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  flex: 0 0 auto;
+  min-height: 0;
+  max-height: clamp(150px, 23vh, 210px);
+  padding: 6px 8px 7px;
+  border-radius: 18px;
+  border: 1px solid rgba(160, 120, 240, 0.36);
+  background:
+    radial-gradient(120% 140% at 100% 0%, rgba(150, 100, 255, 0.2), transparent 62%),
+    linear-gradient(180deg, rgba(28, 12, 56, 0.42), rgba(10, 4, 26, 0.52));
+  box-shadow:
+    0 0 18px rgba(120, 70, 220, 0.2),
+    inset 0 1px 0 rgba(226, 205, 255, 0.16);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.rcs-head {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 10.5px;
+}
+
+.rcs-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 800;
+  color: #f2e6ff;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.55);
+}
+
+.rcs-all {
+  padding: 2px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(200, 170, 255, 0.45);
+  background: rgba(255, 255, 255, 0.08);
+  color: #efe2ff;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.rcs-list {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 7px;
+  min-height: 0;
+  padding: 2px 2px 4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.rcs-list .cb-bubble {
+  max-width: min(80%, 380px);
+}
+
+.rcs-empty {
+  margin: auto;
+  padding: 0 12px;
+  text-align: center;
+  font-size: 11px;
+  line-height: 1.6;
+  color: rgba(233, 220, 255, 0.72);
+}
+
+/* Phones: the chat keeps a little more of the stage on tall screens. */
+@media (max-width: 430px) {
+  .room-chat-stage {
+    max-height: clamp(140px, 22vh, 190px);
+    border-radius: 16px;
+  }
+
+  .rcs-list .cb-bubble {
+    max-width: 82%;
+  }
+}
+
 /* «نشاط أعضاء الغرفة» في لوحة الكأس. */
 .cup-list-activity {
   display: inline-flex;
