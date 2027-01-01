@@ -682,6 +682,25 @@
   seat 3 (`SEAT_COLORS`), so index-based lookups leave the opponent card empty.
 - Verified in the preview at the 400px viewport: no horizontal overflow on the three screens, the live table
   (4 seats) fits one screen, and the die settles on the server's number.
+## «الصفحة الرئيسية للألعاب» (the games stage) — reference board
+- `web/src/pages/Games.tsx` is the reference board, in this order: member bar (picture + level, diamond and
+  gold balances, «إضافة العملات» → `moneyEntryPath()`, store, settings) · contest bar (التصنيفات · أفضل
+  اللاعبين · ترتيبك · بطولة الدوري) · the wordmark with its green light and the Baghdad-day countdown · the game
+  cards · the games pager (لودو · بلاعبين · ألعاب أخرى) with four page dots. `AppShell` is rendered `bare`, so
+  the page draws its own header; the app's bottom nav stays.
+- Styles: `web/src/gamesHome.css` (imported last by `main.tsx`), every class prefixed `gh-` and scoped to
+  `.gh-page`. This screen keeps its own green board on purpose (like the Ludo screens), so the admin palette
+  does not repaint it; nothing outside `.gh-page` inherits it.
+- Artwork is live vector, never a screenshot: `components/games/GameArt.tsx` draws the five card pictures
+  (trophy on the board, the die, the VIP cushion, the offline phone, the team pawns) and
+  `components/games/YallaPhoneLogo.tsx` draws the app's own «يلا فون / YALLA PHONE» wordmark. The repo ships no
+  logo bitmap — do not swap in another game's logo or a static image.
+- Every card opens a real screen: مسابقات → `/activities/leaderboards`, لودو/VIP/طاولة خاصة → `/ludo`,
+  تشكيل فريق → `/jackaroo`, كيرم → `/game`, ألعاب الرهان → `/bet-games`, plus the store, rewards, ranks,
+  levels, families, wallet and profile on the later pages. The page only **reads** the account: the balances
+  come from `me.wallet` (`balance` = diamonds, `gold` = coins) and the two rank tiles read
+  `GET /api/leaderboards/supporters?period=all` (they show «—» while that ledger is empty).
+
 ## JACKAROO (جاكارو) — the games section's card game
 - Engine `server/src/jackaroo.ts`, geometry `server/src/jackarooBoard.ts`, routes
   `server/src/routes/jackaroo.ts` (`/api/jackaroo`), web `/jackaroo` (lobby) and `/jackaroo/:id` (table).

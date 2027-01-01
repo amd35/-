@@ -36,6 +36,7 @@ import './betGames.css';
 import './interactive.css';
 import './loginGate.css';
 import './jackaroo.css';
+import './gamesHome.css';
 
 // Opening the app always lands on the main screen. The browser (and the Android
 // WebView) restores the last URL of the previous session, which could be a bottom-nav
