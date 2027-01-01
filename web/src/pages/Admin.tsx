@@ -20,6 +20,7 @@ import AdminLookTab from '../components/admin/AdminLookTab';
 import BackgroundsTab from '../components/admin/BackgroundsTab';
 import ThemeTab from '../components/admin/ThemeTab';
 import ChatBubblesTab from '../components/admin/ChatBubblesTab';
+import RoyalTiersTab from '../components/admin/RoyalTiersTab';
 import AdsTab from '../components/admin/AdsTab';
 import RoomAdsTab from '../components/admin/RoomAdsTab';
 import PremiumIdsTab from '../components/admin/PremiumIdsTab';
@@ -80,6 +81,7 @@ const TABS = [
   { id: 'ads', label: 'إدارة الإعلانات والأحداث', icon: 'play' },
   { id: 'room-ads', label: 'إعلانات الغرفة 📢', icon: 'gift' },
   { id: 'levels-vip', label: 'المستويات و VIP', icon: 'sparkle' },
+  { id: 'royal-tiers', label: 'مستويات الرويال 👑', icon: 'crown' },
   { id: 'level-grants', label: 'إدارة مستويات المستخدمين', icon: 'star' },
   { id: 'calls', label: 'المكالمات', icon: 'phone' },
   { id: 'free', label: 'المحاولات المجانية', icon: 'gift' },
@@ -410,6 +412,7 @@ export default function Admin() {
         {tab === 'ads' ? <AdsTab /> : null}
         {tab === 'room-ads' ? <RoomAdsTab /> : null}
         {tab === 'levels-vip' ? <LevelsVipTab /> : null}
+        {tab === 'royal-tiers' ? <RoyalTiersTab /> : null}
         {tab === 'level-grants' ? <LevelGrantsTab /> : null}
         {tab === 'calls' ? <CallsTab /> : null}
         {tab === 'free' ? <FreeCallsTab /> : null}

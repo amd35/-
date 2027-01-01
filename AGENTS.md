@@ -374,6 +374,44 @@
   ornament grows by band: dots → laurel → wings → wings+crown → crown+rays → emperor crown) and the
   gifts it unlocks.
 
+## «مستوى الرويال» (ROYAL 1–5 inside the profile)
+- The five cards are the member's **own original artwork**: `web/public/royal/royal-1…5.webp` are the
+  `ROYAL_1…5.png` files of `YALLA_PHONE_ROYAL_ORIGINAL_IMAGES.zip` (they are WebP inside a `.png` name),
+  copied byte-for-byte. Never redraw, recolour, crop-and-recompose or replace them — the member's rule is
+  copy & paste, 100% identical (pink/gold, silver/blue, gold/violet, gold/green, gold/red crowns).
+- `royal_tiers` (`schema.sql`, one row per tier 1…5) holds only what the admin curates: `name_ar`,
+  `name_en`, `min_level` (the **real** royal level that opens the tier, default 1/10/20/35/50),
+  `privileges` (jsonb, one Arabic line per perk) and `is_active`. `crown_url` points at the shipped file.
+- **The tier is derived, never stored on the member**: `royalTierView()` (`server/src/royalTiers.ts`)
+  syncs the real royal level (`syncRoyalLevel`) and takes the highest active tier whose `min_level` the
+  account reaches — so a crown can never be granted by the client and no fake level exists. `percent` is
+  the progress inside the current tier towards the next one; `nextRequiredDiamonds` comes from the real
+  `royal_levels.required_diamonds` of the next tier's level.
+- API: `GET /api/royal/tiers` (user token, `no-store`), and admin `GET /api/admin/royal/tiers` +
+  `PUT /api/admin/royal/tiers/:tier` (inside `routes/adminRoyal.ts`, so `ADMIN_PATH_PERMISSIONS`
+  `/api/admin/royal` = `manage_royal`/`manage_vip` already covers them). The PUT refuses a level outside
+  1…50 or one that would break the ascending ladder (`400 tier_level_order`).
+- Client: `components/profile/RoyalLevelsSection.tsx` (`RoyalLevelsSection` + `RoyalTierTag`), one shared
+  `GET /api/royal/tiers` through `lib/royalTiers.ts` (module cache). The section sits in the royal profile
+  between the VIP card and «الوظائف شائعة الاستخدام»: five cards showing the whole original artwork
+  (`aspect-ratio: 691/1536`, no crop), the name under each, the current one ringed with the «مستواك»
+  pill, the progress bar and «يُفتح رويال N عند المستوى الملكي M — X ماسة». Tapping a card opens a
+  `Sheet` with the **full-size original picture**, the level it opens at, its state
+  (مستواك/مقفل/تجاوزه), the privileges and the progress — inside the profile, no separate page.
+- The current tier's crown is worn beside the name in `.rpv2-tags` (`RoyalTierTag`, a small circular crop
+  of the same file), so the profile shows the member's real tier without another request.
+- Styles: `web/src/royalTiers.css` (`rt-*`, imported by `main.tsx`), tokens only. Admin tab:
+  `/admin?tab=royal-tiers` → «مستويات الرويال 👑» (`components/admin/RoyalTiersTab.tsx`) — name, level,
+  privileges (one per line) and the show switch per tier; there is no artwork upload on purpose.
+- Verified in the preview at 375px (the seeded `preview.member@yalaphone.app` account, royal level 1):
+  five cards with their own crowns, `رويال 1` ringed + «مستواك», the progress line and the real next-level
+  requirement, no horizontal overflow, and the details sheet opening with the full original picture
+  (`/royal/royal-3.webp`) and its three privileges. The admin tab itself was not opened automatically
+  (it needs the admin password).
+- `preview.member@yalaphone.app` / `YallaPreview123` is the preview test member, declared in
+  `.base44/preview-login.json` (role `member`) so the sandbox QA can sign in and reach the profile/rooms.
+  Signing in replaces any other session of that same account — «حساب واحد · جلسة نشطة واحدة».
+
 ## Room ads (إعلانات الغرفة)
 - `room_ads` is admin content: one row per horizontal banner (`title`, `gift_id`, `price`, `is_active`,
   `sort_order`). Three starter banners are seeded only when the table is empty.

@@ -1,0 +1,294 @@
+/* «مستوى الرويال» — ROYAL 1…5 in the profile.
+   The artwork is the member's own original file (`/royal/royal-N.webp`), shown
+   untouched: the cards crop it to the crown band, and the detail sheet shows the
+   whole picture. Only frames, spacing and text are ours. */
+
+.rt-section {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.rt-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.rt-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--text);
+}
+
+.rt-title svg {
+  color: var(--gold);
+}
+
+.rt-head-now {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 800;
+  color: var(--gold);
+  border: 1px solid color-mix(in srgb, var(--gold) 45%, transparent);
+  background: color-mix(in srgb, var(--gold) 14%, transparent);
+}
+
+.rt-head-now i {
+  font-style: normal;
+  opacity: 0.75;
+}
+
+.rt-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.rt-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 3px 6px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.08), rgba(7, 26, 38, 0.3));
+  cursor: pointer;
+  transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.rt-card:active {
+  transform: scale(0.97);
+}
+
+.rt-card-art {
+  position: relative;
+  display: block;
+  width: 100%;
+  /* The artwork's own proportions (691×1536): each tile is the original card,
+     uncropped — the crown, its frame and its caption stay exactly as drawn. */
+  aspect-ratio: 691 / 1536;
+  border-radius: 11px;
+  overflow: hidden;
+  background: #081c28;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
+.rt-card-art img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+}
+
+.rt-card b {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 9.5px;
+  font-weight: 800;
+  color: var(--text);
+}
+
+.rt-card.is-current {
+  border-color: color-mix(in srgb, var(--gold) 65%, transparent);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--gold) 40%, transparent),
+    0 0 14px color-mix(in srgb, var(--gold) 28%, transparent);
+}
+
+.rt-card.is-locked .rt-card-art img {
+  filter: grayscale(0.4) brightness(0.72);
+}
+
+.rt-card-now {
+  position: absolute;
+  top: 4px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 8px;
+  font-weight: 900;
+  color: #06202c;
+  background: var(--gold);
+  white-space: nowrap;
+}
+
+.rt-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.rt-progress-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.rt-progress-line b {
+  color: var(--gold);
+}
+
+.rt-bar {
+  height: 6px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.rt-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--pink), var(--gold));
+  transition: width 0.5s ease;
+}
+
+.rt-progress-hint {
+  font-size: 10px;
+  color: var(--muted);
+}
+
+/* the crown worn beside the member's name */
+.rpv2-tag.is-royal {
+  color: var(--gold);
+  background: color-mix(in srgb, var(--gold) 22%, transparent);
+  border-color: color-mix(in srgb, var(--gold) 55%, transparent);
+}
+
+.rt-tag-crown {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background-repeat: no-repeat;
+  background-size: 330% auto;
+  background-position: 50% 24%;
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--gold) 55%, transparent),
+    0 0 8px color-mix(in srgb, var(--gold) 32%, transparent);
+}
+
+/* the detail sheet */
+.rt-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.rt-detail-art {
+  border-radius: 16px;
+  overflow: hidden;
+  background: #081c28;
+  box-shadow: 0 12px 30px -18px #000;
+}
+
+.rt-detail-art img {
+  display: block;
+  width: 100%;
+  max-height: 58vh;
+  margin: 0 auto;
+  object-fit: contain;
+}
+
+.rt-detail-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.rt-detail-pill {
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 800;
+  color: var(--muted);
+  border: 1px solid var(--line);
+}
+
+.rt-detail-pill.is-now {
+  color: var(--gold);
+  border-color: color-mix(in srgb, var(--gold) 60%, transparent);
+  background: color-mix(in srgb, var(--gold) 14%, transparent);
+}
+
+.rt-detail-pill.is-passed {
+  color: var(--pink-soft);
+  border-color: color-mix(in srgb, var(--pink) 45%, transparent);
+}
+
+.rt-detail-pill.is-locked {
+  opacity: 0.8;
+}
+
+.rt-detail-title {
+  margin: 2px 0 0;
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--text);
+}
+
+.rt-privileges {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.rt-privileges li {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--surface) 70%, transparent);
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--text);
+}
+
+.rt-privileges li svg {
+  flex: 0 0 auto;
+  margin-top: 3px;
+  color: var(--gold);
+}
+
+@media (max-width: 360px) {
+  .rt-grid {
+    gap: 4px;
+  }
+
+  .rt-card b {
+    font-size: 8.5px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rt-card,
+  .rt-bar > span {
+    transition: none;
+  }
+}

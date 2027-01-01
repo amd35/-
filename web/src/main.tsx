@@ -54,6 +54,7 @@ import './roomPurple.css';
 import './roomGlass.css';
 // «فقاعات الدردشة» — the room chat's luxury bubbles.
 import './chatBubbles.css';
+import './royalTiers.css';
 
 // Opening the app always lands on the main screen. The browser (and the Android
 // WebView) restores the last URL of the previous session, which could be a bottom-nav

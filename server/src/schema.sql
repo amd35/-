@@ -4988,3 +4988,32 @@ CREATE INDEX IF NOT EXISTS badge_grant_logs_badge_idx ON badge_grant_logs (badge
 
 -- الوسام الرئيسي المختار (يظهر بجانب الاسم في كل الأقسام).
 ALTER TABLE users ADD COLUMN IF NOT EXISTS primary_badge_key text;
+
+-- «مستوى الرويال» (ROYAL 1–5): the five original crown cards shown inside the profile.
+-- The tier is never stored on the member — it is derived from the real royal level
+-- (`user_royal_state.level`), so nobody can be handed a fake crown. `crown_url` is the
+-- untouched artwork shipped in `web/public/royal/`; `min_level` is the real royal level
+-- that opens the tier, and the admin owns it.
+CREATE TABLE IF NOT EXISTS royal_tiers (
+  tier integer PRIMARY KEY CHECK (tier BETWEEN 1 AND 5),
+  name_ar text NOT NULL,
+  name_en text NOT NULL DEFAULT '',
+  crown_url text NOT NULL,
+  min_level integer NOT NULL DEFAULT 1 CHECK (min_level BETWEEN 1 AND 50),
+  privileges jsonb NOT NULL DEFAULT '[]'::jsonb,
+  is_active boolean NOT NULL DEFAULT true,
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+INSERT INTO royal_tiers (tier, name_ar, name_en, crown_url, min_level, privileges) VALUES
+  (1, 'رويال 1', 'ROYAL 1', '/royal/royal-1.webp', 1,
+   '["شارة رويال بجانب اسمك في الملف الشخصي","دخولية المستوى الملكي 1","ظهور مستواك في بطاقة ملفك"]'::jsonb),
+  (2, 'رويال 2', 'ROYAL 2', '/royal/royal-2.webp', 10,
+   '["دخولية المستوى الملكي 10","هدايا المستويات الملكية حتى المستوى 10","شارة رويال 2 بجانب اسمك"]'::jsonb),
+  (3, 'رويال 3', 'ROYAL 3', '/royal/royal-3.webp', 20,
+   '["دخولية المستوى الملكي 20","هدايا المستويات الملكية حتى المستوى 20","شارة رويال 3 بجانب اسمك"]'::jsonb),
+  (4, 'رويال 4', 'ROYAL 4', '/royal/royal-4.webp', 35,
+   '["دخولية المستوى الملكي 35","صورة شخصية متحركة (GIF)","هدايا المستويات الملكية حتى المستوى 35"]'::jsonb),
+  (5, 'رويال 5', 'ROYAL 5', '/royal/royal-5.webp', 50,
+   '["دخولية المستوى الملكي 50","قصر الملك في قاعة الشرف","عضوية VIP 5","طلب رقم ملكي دائم"]'::jsonb)
+ON CONFLICT (tier) DO NOTHING;
