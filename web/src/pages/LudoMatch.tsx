@@ -28,10 +28,19 @@ import {
 } from '../lib/ludoTypes';
 
 /**
- * The board never turns: green stays top-left, yellow top-right, blue bottom-right
- * and red bottom-left, exactly like the reference table. The host's own seat is the
- * red base (bottom-left) and the opponent's is the yellow one (top-right).
+ * Every player sees the table from their own seat: the board is turned by a quarter
+ * turn until the viewer's own base sits at the **bottom-left**, right above their own
+ * card, and the opponents fill the three remaining corners in turn order.
+ *
+ * The reference board is green TL, yellow TR, blue BR, red BL, and the ring runs
+ * clockwise (green → yellow → blue → red), so the degrees below are the quarter turns
+ * that bring each colour to the bottom-left corner. Only the *view* turns: seats,
+ * colours, paths and every rule stay exactly what the server holds.
  */
+const BOARD_ROTATION: Record<LudoColor, number> = { red: 0, blue: 90, yellow: 180, green: 270 };
+
+/** Clockwise order of the four bases — the order a turn travels around the board. */
+const BOARD_CYCLE: LudoColor[] = ['green', 'yellow', 'blue', 'red'];
 
 /** Client-side preview of the legal moves; the server is the real judge. */
 function legalMoves(state: LudoState, color: keyof LudoState['pieces'], dice: number): number[] {
@@ -74,6 +83,8 @@ export default function LudoMatch() {
   const lastRefresh = useRef(0);
   const statusRef = useRef<string>('');
   const turnSecondsRef = useRef(25);
+  /** server clock − device clock, so every countdown is the server's own second. */
+  const clockSkew = useRef(0);
 
   const [fxOn, setFxOn] = useLudoEffects();
   const [rolling, setRolling] = useState(false);
@@ -100,6 +111,8 @@ export default function LudoMatch() {
       if (payload.match.status === 'waiting') setState(null);
       statusRef.current = payload.match.status;
       turnSecondsRef.current = payload.match.turnSeconds || 25;
+      // Countdowns follow the server's clock, never the phone's own time.
+      clockSkew.current = (Number(payload.match.serverNow) || Date.now()) - Date.now();
       setDeadline(payload.match.turnDeadline ? new Date(payload.match.turnDeadline).getTime() : null);
     } catch (error) {
       // A table that was just closed under us is not an error worth a red toast.
@@ -240,7 +253,7 @@ export default function LudoMatch() {
       // Roll/move events carry the whole board, so they only need the local clock
       // restarted. Events without a board are lobby changes (a seat was taken, the
       // round started or ended) and need the players list refetched.
-      setDeadline(Date.now() + turnSecondsRef.current * 1000);
+      setDeadline(Date.now() + clockSkew.current + turnSecondsRef.current * 1000);
       const status = String(event.status || '');
       if (!next || (status && status !== statusRef.current)) {
         if (status) statusRef.current = status;
@@ -301,7 +314,7 @@ export default function LudoMatch() {
     return legalMoves(state, myColor, dice);
   }, [myTurn, state, myColor, dice]);
 
-  const remaining = deadline ? Math.max(0, Math.ceil((deadline - now) / 1000)) : 0;
+  const remaining = deadline ? Math.max(0, Math.ceil((deadline - (now + clockSkew.current)) / 1000)) : 0;
 
   // The turn colour is the board's own truth, so the indicator can never point at a
   // different player than the one the server is waiting for.
@@ -341,6 +354,16 @@ export default function LudoMatch() {
   const rerollLeft = Math.max(0, Math.round((rerollCap - rerollSpent) / Math.max(1, rerollCost)));
   const rerollLocked = rerollLeft === 0;
 
+  // «ثلاث ستات»: the server froze the turn and is waiting for this player's decision.
+  // `endsAt` is the server's own timestamp, so the countdown cannot be stretched.
+  const sixOut = state?.sixOut ?? null;
+  const mySixOut = sixOut && myColor && sixOut.color === myColor ? sixOut : null;
+  const sixOutLeft = mySixOut
+    ? Math.max(0, Math.ceil((Number(mySixOut.endsAt) - (now + clockSkew.current)) / 1000))
+    : 0;
+  const sixOutOpen = Boolean(mySixOut && isPlaying && !mySixOut.used);
+  const gems = detail?.diamonds ?? 0;
+
   const voice = useLudoVoice({
     matchId: id,
     meId: me?.user.id ?? null,
@@ -373,7 +396,7 @@ export default function LudoMatch() {
       const result = await api<{
         state: LudoState;
         passed: boolean;
-        reason?: 'three_sixes' | 'no_moves' | null;
+        reason?: 'six_out' | 'no_moves' | null;
         dice?: number;
       }>(`/ludo/matches/${id}/roll`, { method: 'POST' });
       setState(result.state);
@@ -384,8 +407,8 @@ export default function LudoMatch() {
         const wait = Math.max(0, 640 - (performance.now() - startedAt));
         window.setTimeout(() => playDiceLand(landed), wait);
       }
-      if (result.reason === 'three_sixes') {
-        toast.push('ثلاث ستات — انتقل الدور للخصم', 'info');
+      if (result.reason === 'six_out') {
+        toast.push('ثلاث ستات متتالية! أمامك مهلة قصيرة لإعادة الرمي', 'info');
       } else if (result.reason === 'no_moves') {
         toast.push('لا توجد حركة بهذا الرقم — انتقل الدور', 'info');
       }
@@ -410,7 +433,7 @@ export default function LudoMatch() {
       const result = await api<{
         state: LudoState;
         passed: boolean;
-        reason?: 'three_sixes' | 'no_moves' | null;
+        reason?: 'six_out' | 'no_moves' | null;
         dice?: number;
         diamonds?: number;
         rerollSpent?: number;
@@ -430,11 +453,41 @@ export default function LudoMatch() {
             }
           : current
       );
-      if (result.reason === 'three_sixes') {
-        toast.push('ثلاث ستات — انتقل الدور للخصم', 'info');
+      if (result.reason === 'six_out') {
+        toast.push('ثلاث ستات متتالية! أمامك مهلة قصيرة لإعادة الرمي', 'info');
       } else if (result.reason === 'no_moves') {
         toast.push('لا توجد حركة بهذا الرقم — انتقل الدور', 'info');
       }
+    } catch (error) {
+      toast.push((error as Error).message, 'error');
+      void load();
+    } finally {
+      setBusy(false);
+      setRolling(false);
+    }
+  };
+
+  /**
+   * «إعادة الرمي بالجواهر» داخل نافذة الثلاث ستات: the server charges the wallet and
+   * throws again in one transaction, so a double tap can never cost two charges.
+   */
+  const paySixOut = async () => {
+    if (busy || !sixOutOpen || sixOutLeft <= 0) return;
+    setBusy(true);
+    setRolling(true);
+    playDiceRoll();
+    try {
+      const result = await api<{
+        state: LudoState;
+        dice: number;
+        passed: boolean;
+        diamonds: number;
+        rerollCost: number;
+      }>(`/ludo/matches/${id}/six-out-reroll`, { method: 'POST' });
+      setState(result.state);
+      if (result.dice) setFaces((current) => ({ ...current, [myColor ?? 'green']: result.dice }));
+      setDetail((current) => (current ? { ...current, diamonds: result.diamonds ?? current.diamonds } : current));
+      if (result.passed) toast.push('لا توجد حركة بهذا الرقم — انتقل الدور', 'info');
     } catch (error) {
       toast.push((error as Error).message, 'error');
       void load();
@@ -546,8 +599,19 @@ export default function LudoMatch() {
       (state?.pieces?.[a.color]?.filter((pos) => pos >= 56).length ?? 0)
   );
 
-  /** Every seated opponent (a spectator sees the whole table here). */
-  const rivals = seats.filter((player) => player.userId !== me?.user.id);
+  /**
+   * Every seated opponent (a spectator sees the whole table here), ordered the way the
+   * turn travels clockwise from the viewer's own base: the player after me first (the
+   * corner right above mine), then the opposite corner, then the one on my other side.
+   */
+  const rivals = (() => {
+    const others = seats.filter((player) => player.userId !== me?.user.id);
+    if (!myColor) return others;
+    const origin = BOARD_CYCLE.indexOf(myColor);
+    const rank = (color: LudoColor) =>
+      (BOARD_CYCLE.indexOf(color) - origin + BOARD_CYCLE.length) % BOARD_CYCLE.length;
+    return [...others].sort((a, b) => rank(a.color) - rank(b.color));
+  })();
 
   /** One opponent's card: their die while they play, their picture and result. */
   const rivalCard = (player: LudoPlayer) => {
@@ -624,6 +688,39 @@ export default function LudoMatch() {
     >
       <LudoReactionLayer items={reactions} />
 
+      {/* «ثلاث ستات»: the server froze the turn — pay for a re-roll or let it pass. */}
+      {sixOutOpen ? (
+        <div className="lt-sixout" role="dialog" aria-modal="true" aria-label="ثلاث ستات متتالية">
+          <div className="lt-sixout-card">
+            <span className="lt-sixout-dice" aria-hidden="true">
+              6 · 6 · 6
+            </span>
+            <b className="lt-sixout-title">ظهرت ثلاث ستات متتالية!</b>
+            <p className="lt-sixout-text">
+              أمامك مهلة قصيرة لإعادة رمي النرد بالجواهر، وإلا ينتقل الدور تلقائياً.
+            </p>
+            <span className="lt-sixout-timer" aria-live="polite">
+              <b>{sixOutLeft}</b> ثانية
+            </span>
+            <button
+              type="button"
+              className="lt-sixout-btn"
+              onClick={() => void paySixOut()}
+              disabled={busy || sixOutLeft <= 0 || gems < rerollCost}
+            >
+              <Icon name="refresh" size={16} />
+              <span>إعادة الرمي</span>
+              <b>{rerollCost}</b>
+              <i className="lt-gem" aria-hidden="true" />
+            </button>
+            <small className="lt-sixout-balance">
+              رصيدك {formatCoins(gems)} جوهرة
+              {gems < rerollCost ? ' — لا يكفي، سينتقل الدور بعد المهلة' : ''}
+            </small>
+          </div>
+        </div>
+      ) : null}
+
       <header className="lt-top">
         <button type="button" className="lt-round" onClick={() => setSettingsOpen(true)} aria-label="الإعدادات">
           <Icon name="settings" size={17} />
@@ -685,6 +782,7 @@ export default function LudoMatch() {
               preview={!isPlaying}
               fx={fx}
               cover={mySkin.board}
+              rotate={myColor ? BOARD_ROTATION[myColor] : 0}
             />
           </div>
 

@@ -13,6 +13,8 @@ interface LudoAdminData {
     appPercent: number;
     turnSeconds: number;
     botFillSeconds: number;
+    rerollCost: number;
+    sixOutSeconds: number;
   };
   cosmetics: LudoCosmetic[];
   stats: { matches: number; live: number; playersToday: number; members: number; bots: number };
@@ -198,6 +200,29 @@ export default function LudoTab() {
               max={120}
               value={form.botFillSeconds}
               onChange={(event) => setForm({ ...form, botFillSeconds: Number(event.target.value) })}
+            />
+          </Field>
+          <Field
+            label="تكلفة إعادة الرمي (جواهر)"
+            hint="تُخصم من محفظة اللاعب عند إعادة الرمي داخل نافذة الثلاث ستات"
+          >
+            <input
+              className="input"
+              type="number"
+              min={0}
+              max={1000}
+              value={form.rerollCost}
+              onChange={(event) => setForm({ ...form, rerollCost: Number(event.target.value) })}
+            />
+          </Field>
+          <Field label="مهلة الثلاث ستات (ثانية)" hint="بين 5 و 60 — بعدها ينتقل الدور تلقائياً">
+            <input
+              className="input"
+              type="number"
+              min={5}
+              max={60}
+              value={form.sixOutSeconds}
+              onChange={(event) => setForm({ ...form, sixOutSeconds: Number(event.target.value) })}
             />
           </Field>
         </div>

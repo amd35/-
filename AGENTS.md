@@ -593,7 +593,27 @@
   the tile cover; the playable board is an SVG replica of the same arrangement (exact piece coordinates).
 - **The server owns the game**: `POST /matches/:id/roll` picks the dice (`crypto.randomInt`),
   `POST /matches/:id/move` validates it against `legalMoves`. Six = extra turn, capture = extra turn, piece
-  home = extra turn, three sixes in a row pass the turn, exact roll needed to finish.
+  home = extra turn, exact roll needed to finish.
+- **Three sixes in a row (666)** do not end the turn at once: `rollLudoDice` stores
+  `state.sixOut = { color, endsAt, token }` and sets `turn_deadline` to
+  `ludo_settings.six_out_seconds` (default **10 s**, admin field «مهلة الثلاث ستات»). While the window
+  is open a normal roll is refused (`409 six_out_pending`). The player may pay
+  `ludo_settings.reroll_cost` diamonds (**admin field «تكلفة إعادة الرمي»**, default 2) through
+  `POST /api/ludo/matches/:id/six-out-reroll` — charged once through the wallet ledger
+  (`transactions.type = 'ludo_reroll'`, `ref_id` = the window token, `meta.kind = 'six_out'`, so a
+  retried request can never charge twice), once per window, and refused after the deadline
+  (`409 six_out_expired`). No payment → a precise timer (`scheduleSixOutExpiry`) passes the turn;
+  the 5 s loop's `autoPlay` does the same as a restart-safe fallback and never rolls for that player.
+  A throw that is not a six clears `sixOut` and resets `sixes`, so 664/665 never trip the rule.
+  The 666 re-rolls are **not** counted against the per-match re-roll limit (`rerollSpent` filters
+  `meta.kind = 'six_out'` out).
+- **Each player sees their own seat at the bottom.** `BOARD_ROTATION` in `web/src/pages/LudoMatch.tsx`
+  maps the viewer's colour to quarter turns (`red 0, blue 90, yellow 180, green 270`) and the board is
+  rendered with that `rotate`, so the viewer's own base always lands in the bottom-left corner above
+  their own card; the opponent cards are ordered clockwise from the viewer's seat. Only the **view**
+  turns — seats, colours, paths and every rule stay what the server holds. `LudoMatch` also keeps a
+  `clockSkew` (server `serverNow` − device clock) so the turn and 666 countdowns run on the server's
+  second, not the phone's.
 - Every throw is stamped on the board state (`state.rolls` counter + `state.rollBy` colour), and each seat's die
   renders **its own** last throw from that stamp (`faces[color]` in `LudoMatch.tsx`), so an opponent's number is
   never left sitting on the member's die and a repeated value (6 then 6 again) still tumbles instead of looking

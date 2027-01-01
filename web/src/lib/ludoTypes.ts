@@ -32,6 +32,16 @@ export interface LudoState {
   rolls?: number;
   /** Colour that threw last, so each seat's die shows only its own throw. */
   rollBy?: LudoColor | null;
+  /**
+   * Three sixes in a row: the turn is frozen until `endsAt` (server epoch ms) so the
+   * player can pay diamonds for a fresh throw; otherwise the turn passes.
+   */
+  sixOut?: {
+    color: LudoColor;
+    endsAt: number;
+    token: string;
+    used: boolean;
+  } | null;
   finished: LudoColor[];
   last: LudoLastMove | null;
 }
@@ -120,6 +130,10 @@ export interface LudoMatchDetail {
     rerollSpent: number;
     /** Diamonds a player may spend on re-rolls in one match before the button locks. */
     rerollCap: number;
+    /** Seconds of the «ثلاث ستات» re-roll window. */
+    sixOutSeconds?: number;
+    /** The server's clock (epoch ms), so countdowns never run on the device's own time. */
+    serverNow?: number;
     state: LudoState | Record<string, never>;
     startedAt: string | null;
     endedAt: string | null;
@@ -181,6 +195,10 @@ export interface LudoSettings {
   maxEntry: number;
   appPercent: number;
   turnSeconds: number;
+  /** Diamonds a paid re-roll costs. */
+  rerollCost?: number;
+  /** Seconds of the «ثلاث ستات» window. */
+  sixOutSeconds?: number;
 }
 
 export interface LudoLobby {

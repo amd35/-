@@ -2208,6 +2208,10 @@ CREATE TABLE IF NOT EXISTS ludo_settings (
 -- computer accounts in the empty seats of a **free** table so one member can always
 -- play a 2- or 4-seat round. 0 turns the fill off.
 ALTER TABLE ludo_settings ADD COLUMN IF NOT EXISTS bot_fill_seconds integer NOT NULL DEFAULT 6;
+-- «إعادة الرمي بالجواهر»: تكلفة الرمية بالجواهر (تُخصم من محفظة العضو) ومهلة نافذة
+-- الثلاث ستات بالثواني، وهي المدة التي يملك فيها اللاعب فرصة إعادة الرمي قبل أن ينتقل الدور.
+ALTER TABLE ludo_settings ADD COLUMN IF NOT EXISTS reroll_cost integer NOT NULL DEFAULT 2;
+ALTER TABLE ludo_settings ADD COLUMN IF NOT EXISTS six_out_seconds integer NOT NULL DEFAULT 10;
 INSERT INTO ludo_settings (id) VALUES (true) ON CONFLICT (id) DO NOTHING;
 
 -- A room is opened by its host and waits until `max_players` seats are taken.
