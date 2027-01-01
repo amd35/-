@@ -325,6 +325,37 @@ async function startMatchTx(c: PoolClient, match: MatchRow) {
   return { state, players };
 }
 
+/**
+ * A free table of four seeded member accounts, so the lobby really has players.
+ * Their turns are played by `startJackarooLoop()` when the 45 s clock runs out
+ * (they have no socket), so the table genuinely moves — no gold is involved.
+ */
+export async function seedJackarooTable(): Promise<boolean> {
+  const players = await q<{ id: string }>(
+    `SELECT id FROM users
+      WHERE email LIKE 'seed.%' AND is_banned = false
+      ORDER BY random() LIMIT 4`
+  );
+  if (players.length < 4) return false;
+
+  const outcome = await tx(async (c) => {
+    const match = await c.query<MatchRow>(
+      `INSERT INTO jackaroo_matches (mode, host_id) VALUES ('public', $1) RETURNING *`,
+      [players[0].id]
+    );
+    for (let seat = 0; seat < 4; seat += 1) {
+      const color = SEAT_ORDER[seat];
+      await c.query(
+        `INSERT INTO jackaroo_players (match_id, user_id, color, seat, team)
+         VALUES ($1, $2, $3, $4, $5) ON CONFLICT DO NOTHING`,
+        [match.rows[0].id, players[seat].id, color, seat, TEAMS[color]]
+      );
+    }
+    return startMatchTx(c, match.rows[0]);
+  });
+  return Boolean(outcome);
+}
+
 export async function createJackarooRoom(userId: string, input: { mode?: unknown } = {}) {
   const active = await activeJackarooMatch(userId);
   if (active) return { matchId: active.id, status: active.status, mode: active.mode, code: active.code };

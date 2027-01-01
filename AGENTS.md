@@ -73,6 +73,34 @@
   thread), and walks 2–3 of them into a random active room to post one chat line (`room_message`).
   It runs **24/7** — no quiet hours: `SEED_OPENERS_PER_HOUR` (default 24) caps the greetings and
   `SEED_ACTIVITY=off` disables the whole loop.
+- **«أي كلمة ترد عليه» — `server/src/seedChat.ts`.** `seedReply(text, { name, recent })` answers *any* line the
+  member writes in warm Iraqi dialect: greeting → «وعليكم السلام عمري», «ممكن نتعرف» → «أي قلبي عادي، شسمك انت؟»,
+  a question, a joke, sadness, food, work, love, thanks, goodbye… each rule carries 6–12 variants plus a generic
+  pool of 50 and a random soft tail, so replies never sound canned. `recent` (the thread's / room's last 12
+  seeded lines, read from `messages` / `room_messages`) is filtered out, so **the same sentence never repeats**.
+  `seedOpener(name)` is the first greeting of a new thread. Both DM replies and room replies use it.
+- **«الغرف مليانة» — `server/src/seedRooms.ts`.** Every active room keeps `SEED_ROOM_CROWD` (default **350**)
+  seeded members inside: real `room_presence` rows (`left_at IS NULL`, staggered `joined_at`), so the «العين»
+  list and its count are real numbers. **Presence only, never `room_members`**: that table is the
+  capacity-limited membership list (`roomCapacity` refuses a real member past the room's limit —
+  `FREE_ROOM_CAPACITY` is 1000), so writing the crowd there fills the room and answers every real join with
+  «الغرفة ممتلئة» `409 room_full`. `roomPeople()` counts a seeded row as live (they have no socket) and orders
+  `(u.email LIKE 'seed.%')` **last**, so a real member is always one of the five in the strip. `replyInRooms()`
+  answers the newest real room message that no seeded member answered yet, from a random seeded member present
+  in that room (`room_message`, typing-free).
+  Knobs: `SEED_ROOM_CROWD_MS` (default 120 s top-up), `SEED_ROOM_REPLY_MS` (default 7 s), `SEED_ROOM_MAX`
+  (rooms per pass, 12). `SEED_ACTIVITY=off` stops it with the rest.
+- **«حسابات الأعضاء تلعب» — `server/src/seedGames.ts`.** `seedLudoTable()` / `seedJackarooTable()` open real
+  **free** tables (`entry_fee = 0`, so `prize = 0` and no wallet is ever touched) filled with seeded accounts,
+  and the games' own loops play their seats: the Ludo bot loop now selects `u.is_bot = true OR u.email LIKE
+  'seed.%'`, and the Jackaroo loop plays an expired turn (seeded accounts have no socket). The games hub's live
+  counters (`GET /api/games`) therefore show real rooms and seated players. Knobs: `SEED_LUDO_TABLES` (3),
+  `SEED_JACKAROO_TABLES` (1), `SEED_GAMES_MS` (45 s).
+- Verified against the running API with a throwaway account (deleted afterwards): `GET /rooms/:id/people`
+  returned **351** (350 seeded + the caller, the caller first in `featured`), a real room message
+  («ممكن نتعرف») was answered ~10 s later by a seeded member («أي ممكن، بس خبرني شسمك أول»), and
+  `GET /api/games` reported `ludo {rooms: 5, players: 10}` / `jackaroo {rooms: 1, players: 4}` from seeded
+  tables in `playing`. Test messages and the account were removed.
 - **Always online (متصل الآن).** `toPublicUser()` counts a member online for 90 s after `last_seen_at`
   (`recentlySeen`), so `sweepPresence()` stamps every seeded account once a minute (`SEED_PRESENCE_MS`,
   default 45 s) — they stay online in the directory and its «متصل الآن» tab round the clock, even when the

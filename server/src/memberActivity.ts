@@ -3,6 +3,8 @@ import { one, q } from './db';
 import { broadcast, emitToUser } from './realtime';
 import { ensureDirectConversation } from './directConversations';
 import { roomMessageById } from './rooms';
+import { seedOpener, seedReply } from './seedChat';
+import { startSeedRoomLoop } from './seedRooms';
 
 /**
  * «حسابات الأعضاء» — the seeded member accounts (seed.…@yalaphone.app) are real
@@ -25,43 +27,6 @@ const OPENERS_PER_HOUR = Number(process.env.SEED_OPENERS_PER_HOUR || 24);
 const pick = <T,>(items: T[]): T => items[crypto.randomInt(0, items.length)];
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-const GREETINGS = [
-  'هلا بيك 🌸 شلونك؟',
-  'أهلاً نورت ✨',
-  'هلا والله، شخبارك؟',
-  'مرحبا 😊 شنو أخبارك اليوم؟',
-  'هلا بيك، منور الرسائل 🌷',
-];
-
-const QUESTION_REPLIES = [
-  'اي والله، شدخل بخاطرك؟ 🤔',
-  'سؤال حلو 😄 شنو رأيك انت؟',
-  'ما ادري بصراحة، انت شنو تشوف؟',
-  'خلي نفكر بيها سوا 🤍',
-  'حبيت السؤال، بس خبرني انت أول 💭',
-];
-
-const GENERAL_REPLIES = [
-  'حبيت الكلام وياك 🤍',
-  'اي والله صحيح 😄',
-  'تسلم، هذا لطف منك 🌸',
-  'شنو أخبار يومك؟',
-  'ههههه والله ضحكتني 😂',
-  'الله يسعدك، دايماً منور ✨',
-  'خلي نحجي أكثر، عندك شي جديد؟',
-  'أنا هون دايماً إذا تحب تحجي 🌷',
-  'حلو كلامك، كمّل 😌',
-  'يمدحون الصراحة، عجبتني 🌹',
-];
-
-const OPENERS = [
-  'هلا {name} 🌸 شفت حسابك وعجبني، تحب نتعرف؟',
-  'مرحبا {name} ✨ شلونك؟ أول مرة أحجي وياك',
-  'أهلاً {name} 🤍 من وين انت؟',
-  'هلا بيك {name}، شنو أخبارك اليوم؟ 🌷',
-  'مرحبا {name} 😊 حبيت أقولك أهلاً',
-];
-
 const ROOM_LINES = [
   'هلا بالجميع 🌸',
   'منورين الغرفة ✨',
@@ -73,16 +38,13 @@ const ROOM_LINES = [
   'شنو الأخبار؟ 😊',
 ];
 
-/** A short Arabic answer in the seeded member's own voice. */
-export function memberReply(text: string, name: string): string {
-  const input = String(text || '').trim().toLowerCase();
-  const who = name || 'حبيبي';
-  if (!input) return pick(GENERAL_REPLIES);
-  if (/(هلا|مرحبا|أهلا|اهلا|سلام|هاي|صباح|مساء|hi|hello|hey)/.test(input)) {
-    return `${pick(GREETINGS)} ${who}`;
-  }
-  if (/[?؟]|شلون|شنو|كيف|ليش|ليش|متى|وين|منو|هل /.test(input)) return pick(QUESTION_REPLIES);
-  return pick(GENERAL_REPLIES);
+/**
+ * A short Arabic answer in the seeded member's own voice. The pools live in
+ * `seedChat.ts`, which answers **any** line the member writes and never repeats
+ * one the thread already has.
+ */
+export function memberReply(text: string, name: string, recent: string[] = []): string {
+  return seedReply(text, { name, recent });
 }
 
 interface PendingRow {
@@ -134,7 +96,17 @@ async function replyToPendingDms(limit = 4): Promise<number> {
         userId: row.seed_id,
       });
       await sleep(900 + crypto.randomInt(0, 1200));
-      const body = memberReply(row.last_body, String(row.other_name || '').split(' ')[0] || '');
+      const recent = await q<{ body: string }>(
+        `SELECT body FROM messages
+          WHERE conversation_id = $1 AND sender_id = $2
+          ORDER BY created_at DESC LIMIT 12`,
+        [row.conversation_id, row.seed_id]
+      );
+      const body = memberReply(
+        row.last_body,
+        String(row.other_name || '').split(' ')[0] || '',
+        recent.map((line) => line.body)
+      );
       const inserted = await q<{ id: string; body: string; created_at: string }>(
         `INSERT INTO messages (conversation_id, sender_id, body) VALUES ($1, $2, $3)
          RETURNING id, body, created_at`,
@@ -209,7 +181,7 @@ async function sendOpener(): Promise<boolean> {
   );
   const thread = await ensureDirectConversation(seed.id, target.id);
   const first = String(target.display_name || '').split(' ')[0] || 'حبيبي';
-  const body = pick(OPENERS).replace('{name}', first);
+  const body = seedOpener(first);
   const inserted = await q<{ id: string; body: string; created_at: string }>(
     `INSERT INTO messages (conversation_id, sender_id, body) VALUES ($1, $2, $3)
      RETURNING id, body, created_at`,
@@ -315,5 +287,7 @@ export function startMemberActivityLoop(): void {
   void sweepPresence().catch((error) =>
     console.error('[members] presence sweep failed', (error as Error).message)
   );
+  // The rooms' crowd and their chat answers ride the same switch.
+  startSeedRoomLoop();
   console.log('[members] seeded member activity loop started (24/7)');
 }

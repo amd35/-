@@ -110,6 +110,7 @@ import { ensureGames as ensureInteractiveGames, ensureInteractiveSeed } from './
 import { startLudoMatchmakingLoop } from './ludoMatchmaking';
 import { ensureSeedMembers } from './seedUsers';
 import { startMemberActivityLoop } from './memberActivity';
+import { startSeedGamesLoop } from './seedGames';
 import { ensureOwnerAccount } from './ownerAdmin';
 import badgeRoutes from './routes/badges';
 import staffCenterRoutes from './routes/staffCenter';
@@ -378,6 +379,7 @@ async function bootstrap(): Promise<void> {
   startCompanionScheduler();
   startPushScheduler();
   startMemberActivityLoop();
+  startSeedGamesLoop();
   server.listen(PORT, '0.0.0.0', () => {
     console.log(`[api] listening on 0.0.0.0:${PORT}`);
   });

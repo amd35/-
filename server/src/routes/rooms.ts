@@ -68,8 +68,23 @@ router.get(
   requireAuth(),
   asyncHandler(async (req, res) => {
     const rooms = await listRooms(reqUser(req).id);
-    // «عدد الأعضاء المتصلين»: live websocket presence, never a stored counter.
-    res.json({ rooms: rooms.map((room) => ({ ...room, present: roomPresenceUserIds(room.id).length })) });
+    // «عدد الأعضاء المتصلين»: live websocket presence, never a stored counter — plus the
+    // seeded member accounts that really are inside the room (`room_presence`, they have
+    // no socket of their own), so the card matches the eye list.
+    const seated = await q<{ room_id: string; n: number }>(
+      `SELECT p.room_id, count(*)::int AS n
+         FROM room_presence p
+         JOIN users u ON u.id = p.user_id
+        WHERE p.left_at IS NULL AND u.email LIKE 'seed.%'
+        GROUP BY p.room_id`
+    );
+    const seededBy = new Map(seated.map((row) => [row.room_id, Number(row.n)]));
+    res.json({
+      rooms: rooms.map((room) => ({
+        ...room,
+        present: roomPresenceUserIds(room.id).length + (seededBy.get(room.id) ?? 0),
+      })),
+    });
   })
 );
 

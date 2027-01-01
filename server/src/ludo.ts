@@ -463,6 +463,52 @@ export async function quickBotMatch(userId: string, input: { maxPlayers?: unknow
 }
 
 /**
+ * A free public table between seeded member accounts, so the lobby really has
+ * players at tables. The entry fee is 0 on purpose: a seeded account never moves
+ * gold, and a 0 fee means `prize` is 0, so no wallet is touched at the end.
+ */
+export async function seedLudoTable(): Promise<boolean> {
+  const settings = await getLudoSettings();
+  if (!settings.enabled) return false;
+  const players = await q<{ id: string }>(
+    `SELECT id FROM users
+      WHERE email LIKE 'seed.%' AND is_banned = false
+      ORDER BY random() LIMIT 2`
+  );
+  if (players.length < 2) return false;
+
+  const outcome = await tx(async (c) => {
+    const match = await c.query<MatchRow>(
+      `INSERT INTO ludo_matches (mode, host_id, max_players, entry_fee)
+       VALUES ('public', $1, 2, 0) RETURNING *`,
+      [players[0].id]
+    );
+    for (let seat = 0; seat < 2; seat += 1) {
+      await c.query(
+        `INSERT INTO ludo_players (match_id, user_id, color, seat) VALUES ($1, $2, $3, $4)
+         ON CONFLICT DO NOTHING`,
+        [match.rows[0].id, players[seat].id, colorForSeat(seat), seat]
+      );
+    }
+    const started = await startMatchTx(c, match.rows[0]);
+    if (!started) return null;
+    return {
+      matchId: match.rows[0].id,
+      players: started.players,
+      turnUserId: started.turnUserId,
+      state: started.state,
+    };
+  });
+  if (!outcome) return false;
+  emitUpdate(
+    outcome.players,
+    { id: outcome.matchId, status: 'playing', turnUserId: outcome.turnUserId },
+    outcome.state
+  );
+  return true;
+}
+
+/**
  * Plays the computer seats: roll, then the first legal piece, a beat apart so the
  * table shows the dice before the piece slides. Every refusal is swallowed — the
  * next tick retries, and the board itself always comes from the server.
@@ -471,9 +517,11 @@ export function startLudoBotLoop(): ReturnType<typeof setInterval> {
   return setInterval(() => {
     void (async () => {
       try {
+        // The computer accounts and the seeded member accounts («حسابات الأعضاء»)
+        // are both played for, so a table they opened never sits frozen.
         const due = await q<MatchRow>(
           `SELECT m.* FROM ludo_matches m JOIN users u ON u.id = m.turn_user_id
-            WHERE m.status = 'playing' AND u.is_bot = true
+            WHERE m.status = 'playing' AND (u.is_bot = true OR u.email LIKE 'seed.%')
             LIMIT 20`
         );
         for (const match of due) {
