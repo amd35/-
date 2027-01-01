@@ -20,6 +20,8 @@ export interface RoyalTier {
 
 export interface RoyalTierView {
   level: number;
+  /** The crown tier the member wears (0 = ROYAL 0 — no crown yet). */
+  tier: number;
   tiers: RoyalTier[];
   current: RoyalTier | null;
   next: RoyalTier | null;
@@ -46,6 +48,12 @@ export function loadRoyalTiers(): Promise<RoyalTierView> {
       });
   }
   return inflight;
+}
+
+/** The original crown file of a tier (0 → none). */
+export function crownUrlForTier(tiers: RoyalTier[], tier: number): string | null {
+  if (!tier) return null;
+  return tiers.find((item) => item.tier === tier)?.crownUrl ?? null;
 }
 
 export function useRoyalTiers(): RoyalTierView | null {

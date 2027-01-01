@@ -34,6 +34,8 @@ export interface UserCardData {
   age?: number | null;
   /** Approved recharge agency — drives the official agent badge. */
   isAgent?: boolean;
+  /** The crown tier the member wears (0 = ROYAL 0 — no crown). */
+  royalTier?: number;
 }
 
 export function UserCard({

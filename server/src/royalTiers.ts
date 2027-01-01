@@ -9,7 +9,7 @@
  * in `web/public/royal/` is the original file, referenced — never redrawn.
  */
 import { one, q } from './db';
-import { syncRoyalLevel } from './royalLevels';
+import { royalTotals, syncRoyalLevel } from './royalLevels';
 import { HttpError } from './utils';
 
 export const ROYAL_TIER_CROWNS = [
@@ -65,6 +65,8 @@ export async function getRoyalTiers(): Promise<RoyalTierRow[]> {
 export interface RoyalTierView {
   /** The member's real royal level (1…50). */
   level: number;
+  /** The crown tier the member wears (0 = ROYAL 0, no crown yet). */
+  tier: number;
   tiers: RoyalTierRow[];
   current: RoyalTierRow | null;
   next: RoyalTierRow | null;
@@ -83,6 +85,43 @@ export function tierForLevel(tiers: RoyalTierRow[], level: number): RoyalTierRow
   return found;
 }
 
+/**
+ * SQL expression: the crown tier a member actually wears (0 = ROYAL 0 — no
+ * crown yet). A brand-new account starts at ROYAL 0; the first paid recharge or
+ * real diamond gift (the same ledger that raises the royal level automatically)
+ * turns the crown on. `alias` is the `users` alias of the surrounding query and
+ * `user_royal_state` must be joined as `s`.
+ */
+export const royalTierSql = (alias: string) => `COALESCE((
+    SELECT max(t.tier) FROM royal_tiers t
+     WHERE t.is_active
+       AND t.min_level <= CASE
+             WHEN COALESCE(s.level, 1) > 1 THEN COALESCE(s.level, 1)
+             WHEN EXISTS (SELECT 1 FROM payment_orders po
+                           WHERE po.user_id = ${alias}.id AND po.status = 'paid')
+               OR EXISTS (SELECT 1 FROM transactions tr
+                            JOIN gift_sends gs ON gs.id = tr.ref_id
+                           WHERE tr.user_id = ${alias}.id AND tr.type = 'gift_send'
+                             AND tr.amount < 0 AND gs.currency = 'diamond' AND gs.room_id IS NOT NULL)
+             THEN COALESCE(s.level, 1)
+             ELSE 0
+           END
+  ), 0)::int`;
+
+/** The crown tier of several members in one read (0 = ROYAL 0). */
+export async function royalTierForUsers(userIds: string[]): Promise<Map<string, number>> {
+  const ids = userIds.filter((id) => typeof id === 'string' && id !== '');
+  if (ids.length === 0) return new Map();
+  const rows = await q<{ id: string; royal_tier: number }>(
+    `SELECT u.id, ${royalTierSql('u')} AS royal_tier
+       FROM users u
+       LEFT JOIN user_royal_state s ON s.user_id = u.id
+      WHERE u.id = ANY($1::uuid[])`,
+    [ids]
+  );
+  return new Map(rows.map((row) => [row.id, Number(row.royal_tier ?? 0)]));
+}
+
 export async function royalTierView(userId: string): Promise<RoyalTierView> {
   /* Keep the level current (the ladder's own rules), but never fail the profile
      when the ledger read hiccups — fall back to the stored level. */
@@ -98,7 +137,18 @@ export async function royalTierView(userId: string): Promise<RoyalTierView> {
   }
 
   const tiers = (await getRoyalTiers()).filter((tier) => tier.isActive);
-  const current = tierForLevel(tiers, level);
+  /* ROYAL 0 — a fresh account wears no crown; the first recharge (or real
+     diamond spending), which is what raises the royal level automatically,
+     turns the crown on. */
+  let earned = level > 1;
+  if (!earned) {
+    try {
+      earned = (await royalTotals(userId)).total > 0;
+    } catch {
+      earned = false;
+    }
+  }
+  const current = earned ? tierForLevel(tiers, level) : null;
   const next = tiers.find((tier) => tier.minLevel > level) ?? null;
 
   const start = current?.minLevel ?? 1;
@@ -117,6 +167,7 @@ export async function royalTierView(userId: string): Promise<RoyalTierView> {
 
   return {
     level,
+    tier: current?.tier ?? 0,
     tiers,
     current,
     next,

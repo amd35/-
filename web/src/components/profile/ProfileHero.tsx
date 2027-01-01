@@ -21,7 +21,7 @@ import { GenderBadge } from '../GenderPicker';
 import { PrimaryBadgeChip } from '../badges/PrimaryBadgeChip';
 import { countryFlag, countryName } from '../../lib/countries';
 import { ProfileFunctions, type ProfileFunction } from './ProfileFunctions';
-import { RoyalLevelsSection, RoyalTierTag } from './RoyalLevelsSection';
+import { RoyalCrown, RoyalTierTag } from '../RoyalCrown';
 import {
   CrownSvg,
   EditSvg,
@@ -297,6 +297,8 @@ export function ProfileHero({
               <img className="vip-avatar-frame" src={assetUrl(vip.frameImageUrl)} alt="" />
             ) : null}
           </span>
+          {/* تاج الرويال الأصلي فوق الصورة مباشرة — طبقة شفافة لا تغطي الوجه */}
+          <RoyalCrown className="rpv2-royal-crown" />
         </button>
 
         <div className="rpv2-id-info">
@@ -431,9 +433,6 @@ export function ProfileHero({
           )}
         </div>
       </div>
-
-      {/* 5b — «مستوى الرويال»: the five original crown tiers, derived from the real level */}
-      <RoyalLevelsSection />
 
       {/* 6 — «الوظائف شائعة الاستخدام»: server-filtered by the real permissions */}
       <h2 className="rpv2-section-title">{lang === 'ar' ? 'الوظائف شائعة الاستخدام' : 'Frequently used'}</h2>

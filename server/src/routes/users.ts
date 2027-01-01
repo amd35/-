@@ -16,6 +16,7 @@ import {
   vipJoins,
 } from '../serializers';
 import { loveProfileSummary } from '../love';
+import { royalTierForUsers } from '../royalTiers';
 import { HttpError, asyncHandler, intParam, isUuid } from '../utils';
 
 const router = Router();
@@ -409,8 +410,10 @@ router.get(
       'SELECT id, url, created_at FROM user_photos WHERE user_id = $1 ORDER BY sort_order, created_at LIMIT 24',
       [row.id]
     );
+    /* The crown tier the profile wears above the picture (0 = ROYAL 0). */
+    const royalTier = (await royalTierForUsers([row.id])).get(row.id) ?? 0;
     res.json({
-      user: decorate(row),
+      user: { ...decorate(row), royalTier },
       photos,
       counts: {
         friends: Number(counts?.friends || 0),

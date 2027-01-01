@@ -6,6 +6,7 @@ import { isOnline } from './realtime';
 import { activeRoomFrames } from './roomFrames';
 import { roomLevelInfo } from './roomLevels';
 import { isRoomMember, roomCapacity, roomLikeState, roomStaff } from './roomMembers';
+import { royalTierSql } from './royalTiers';
 import {
   FRAME_FIELDS,
   RANK_FIELDS,
@@ -92,6 +93,7 @@ export interface MicRow {
   vip_bubble_url?: string | null;
   vip_source?: string | null;
   vip_expires_at?: string | null;
+  royal_tier?: number | null;
 }
 
 export interface SeatUser {
@@ -106,6 +108,8 @@ export interface SeatUser {
   vip: import('./progression').VipInfo | null;
   /** Royal title earned from an activity chest (shown under the seat name). */
   title: string | null;
+  /** The crown tier the member wears (0 = ROYAL 0 — no crown). */
+  royalTier: number;
 }
 
 /** Short numeric room code shown in the stage header (stable, derived from the id). */
@@ -153,6 +157,7 @@ export function serializeMic(row: MicRow, meId: string) {
         level: Number(row.level ?? 1) || 1,
         vip: vipFromRow(row),
         title: row.user_title ?? null,
+        royalTier: Number(row.royal_tier ?? 0),
       }
     : null;
   return {
@@ -170,9 +175,11 @@ export function serializeMic(row: MicRow, meId: string) {
 const MIC_SELECT = `
   SELECT m.id, m.room_id, m.position, m.label, m.kind, m.is_locked, m.muted, m.user_id, m.joined_at,
          u.username, u.level, u.display_name, u.avatar_url, u.title AS user_title,
-         ${FRAME_FIELDS}, ${RANK_FIELDS}, ${VIP_FIELDS}
+         ${FRAME_FIELDS}, ${RANK_FIELDS}, ${VIP_FIELDS},
+         ${royalTierSql('u')} AS royal_tier
   FROM room_mics m
   LEFT JOIN users u ON u.id = m.user_id
+  LEFT JOIN user_royal_state s ON s.user_id = u.id
   ${frameJoins('u')}
   ${rankJoins('u')}
   ${vipJoins('u')}`;

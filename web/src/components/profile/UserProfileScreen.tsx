@@ -6,6 +6,7 @@ import { LevelBadge, VipBadge } from '../ProgressionBadges';
 import { isArtFrame } from '../AvatarFrame';
 import { GiftGallery } from './GiftGallery';
 import { GenderBadge } from '../GenderPicker';
+import { RoyalCrown, RoyalTierTag } from '../RoyalCrown';
 import { useUserProfile } from './useUserProfile';
 
 /**
@@ -36,6 +37,8 @@ export function UserProfileScreen({ userId, onClose }: { userId: string; onClose
           <section className="room-full-profile-hero">
             <span className="room-full-profile-avatar">
               <Avatar user={{ ...user, online: true }} size={108} />
+              {/* تاج الرويال الأصلي فوق الصورة مباشرة */}
+              <RoyalCrown tier={user.royalTier} />
               {isArtFrame(user.frame) ? (
                 <span className="room-profile-crown" aria-hidden="true">
                   👑
@@ -44,6 +47,7 @@ export function UserProfileScreen({ userId, onClose }: { userId: string; onClose
             </span>
             <h2>
               {user.displayName} <GenderBadge gender={user.gender} size={14} />
+              <RoyalTierTag tier={user.royalTier} />
             </h2>
             {user.rank ? <RankTag rank={user.rank} size={17} /> : null}
             <div className="inline" style={{ gap: 6 }}>

@@ -3,6 +3,7 @@ import { Avatar, Icon } from '../../lib/ui';
 import { isArtFrame, type FrameInfo } from '../AvatarFrame';
 import { RankBadge, type RankInfo } from '../RankBadge';
 import { LevelBadge, VipBadge, type VipInfo } from '../ProgressionBadges';
+import { RoyalCrown, RoyalSeatBadge } from '../RoyalCrown';
 
 export interface SeatUser {
   id: string;
@@ -17,6 +18,8 @@ export interface SeatUser {
   vip?: VipInfo | null;
   /** Royal title earned from an activity chest. */
   title?: string | null;
+  /** The crown tier the member wears (0 = ROYAL 0 — no crown). */
+  royalTier?: number;
 }
 
 export interface RoomMic {
@@ -97,7 +100,11 @@ export function MicSeat({
             </span>
           )}
           <span className="seat-num">{mic.position}</span>
-          {owner || royal ? <span className="seat-crown" aria-hidden="true">👑</span> : null}
+          {/* تاج الرويال الأصلي فوق صورة العضو مباشرة */}
+          {mic.user?.royalTier ? <RoyalCrown tier={mic.user.royalTier} /> : null}
+          {!mic.user?.royalTier && (owner || royal) ? (
+            <span className="seat-crown" aria-hidden="true">👑</span>
+          ) : null}
           {mic.user && mic.muted ? (
             <span className="seat-mute" aria-label="مكتوم">
               <Icon name="micOff" size={11} />
@@ -113,6 +120,7 @@ export function MicSeat({
           {mic.user?.rank ? <RankBadge rank={mic.user.rank} size={12} /> : null}
           {mic.user ? <LevelBadge level={mic.user.level ?? 1} size={11} /> : null}
           <VipBadge vip={mic.user?.vip} size={10} />
+          {mic.user?.royalTier ? <RoyalSeatBadge tier={mic.user.royalTier} /> : null}
           <span className="seat-name-text">{mic.user ? mic.user.displayName : `مايك ${mic.position}`}</span>
         </span>
         {mic.user?.username ? (
