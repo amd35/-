@@ -1,33 +1,67 @@
 /**
- * «خانه التاج» — the crown panel. Tapping a member's ROYAL crown inside a room
- * or a game opens this sheet: the original crown artwork, its name, the royal
- * level that opens it and its privileges. The tier is the member's real one,
- * passed in from the seat / player payload — nothing here is stored twice.
+ * «بطاقة رتبة ROYAL» — the royal information card, the counterpart of the VIP
+ * card: the tier's name, the royal level that opens it, the member's own level
+ * and progress towards the next tier, and the tier's privileges.
+ *
+ * It never shows the raw artwork in an image window: the tier is represented by
+ * the crown emblem in the header (a badge), and everything else is text.
+ * The tier is the member's real one, passed in from the seat / profile payload.
  */
 import { Icon, Sheet } from '../lib/ui';
-import { useRoyalTiers } from '../lib/royalTiers';
+import { crownArtForTier, useRoyalTiers } from '../lib/royalTiers';
 
-export function RoyalCrownSheet({ tier, onClose }: { tier: number | null; onClose: () => void }) {
+export function RoyalInfoCard({ tier, onClose }: { tier: number | null; onClose: () => void }) {
   const view = useRoyalTiers();
   const item = tier ? view?.tiers.find((entry) => entry.tier === tier) ?? null : null;
+  /* The progress belongs to the caller's own tier only — for another member we
+     show the tier itself and the level that opens it. */
+  const own = Boolean(item && view?.tier === item.tier);
+  const level = view?.level ?? 1;
+  const percent = own ? view?.percent ?? 0 : 0;
+  const next = own ? view?.next ?? null : null;
+  const art = item ? crownArtForTier(view?.tiers ?? [], item.tier) ?? item.crownUrl : null;
 
   return (
-    <Sheet open={Boolean(item)} onClose={onClose} title={item?.nameAr ?? 'تاج الرويال'}>
+    <Sheet open={Boolean(item)} onClose={onClose} title={item?.nameAr ?? 'رتبة ROYAL'}>
       {item ? (
-        <div className="royal-sheet">
-          <div className="royal-sheet-art">
-            <img src={item.crownUrl} alt={item.nameAr} />
-          </div>
-          <div className="royal-sheet-pills">
-            <span>{item.nameEn || `ROYAL ${item.tier}`}</span>
-            <span>
-              <Icon name="crown" size={11} /> يفتح عند المستوى الملكي {item.minLevel}
+        <div className="royal-card">
+          <header className="royal-card-head">
+            <span className="royal-card-emblem">
+              {art ? <img src={art} alt="" /> : <Icon name="crown" size={22} />}
             </span>
+            <span className="royal-card-id">
+              <b>{item.nameAr}</b>
+              <em dir="ltr">ROYAL {item.tier}</em>
+            </span>
+            <span className="royal-card-tag">رتبة ملكية</span>
+          </header>
+
+          <div className="royal-card-facts">
+            <span>
+              <Icon name="crown" size={12} /> تفتح عند المستوى الملكي {item.minLevel}
+            </span>
+            {own ? (
+              <span>
+                <Icon name="star" size={12} /> مستواك الملكي {level}
+              </span>
+            ) : null}
           </div>
+
+          {own && next ? (
+            <div className="royal-card-progress">
+              <div className="royal-card-bar">
+                <i style={{ width: `${percent}%` }} />
+              </div>
+              <span>
+                {percent}% نحو {next.nameAr}
+              </span>
+            </div>
+          ) : null}
+
           {item.privileges.length ? (
             <>
-              <h3 className="royal-sheet-title">الامتيازات</h3>
-              <ul className="royal-sheet-list">
+              <h3 className="royal-card-title">الامتيازات</h3>
+              <ul className="royal-card-list">
                 {item.privileges.map((line) => (
                   <li key={line}>
                     <Icon name="check" size={12} />
@@ -41,4 +75,9 @@ export function RoyalCrownSheet({ tier, onClose }: { tier: number | null; onClos
       ) : null}
     </Sheet>
   );
+}
+
+/** Kept for the existing callers (a mic seat / the profile crown). */
+export function RoyalCrownSheet({ tier, onClose }: { tier: number | null; onClose: () => void }) {
+  return <RoyalInfoCard tier={tier} onClose={onClose} />;
 }

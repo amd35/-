@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Avatar, Icon, Sheet } from '../../lib/ui';
 import { LevelBadge, VipBadge } from '../ProgressionBadges';
+import { RoyalBadge } from '../RoyalBadge';
 import type { RoomPerson } from './types';
 
 const ROLE_LABEL: Record<RoomPerson['role'], string> = {
@@ -78,6 +79,7 @@ export function RoomPeopleSheet({
                 <span className="room-eye-name">
                   <LevelBadge level={person.level} size={13} />
                   <VipBadge vip={person.vip} size={12} />
+                  <RoyalBadge tier={person.royalTier} size={11} />
                   <b>{person.displayName}</b>
                   {person.role !== 'member' ? (
                     <em className={`room-eye-role ${person.role}`}>{ROLE_LABEL[person.role]}</em>

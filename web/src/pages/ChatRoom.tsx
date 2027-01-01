@@ -12,6 +12,7 @@ import { RankBadge, type RankInfo } from '../components/RankBadge';
 import { ADMIN_BADGE_BY_RANK, AdminBubbleDecor } from '../components/AdminRoyal';
 import { LookMedia } from '../components/Cosmetics';
 import { LevelBadge, VipBadge, type VipInfo } from '../components/ProgressionBadges';
+import { RoyalBadge } from '../components/RoyalBadge';
 import { GiftShop, type GiftItem, type GiftMessage } from '../components/GiftShop';
 import { RoomInviteCard, type RoomInviteInfo } from '../components/RoomInviteCard';
 import { DoubleLoveSheet } from '../components/love/DoubleLoveSheet';
@@ -55,6 +56,7 @@ interface Peer {
   rank?: RankInfo | null;
   level?: number;
   vip?: VipInfo | null;
+  royalTier?: number;
   isSupport?: boolean;
 }
 
@@ -455,6 +457,7 @@ export default function ChatRoom() {
             {peer?.rank ? <RankBadge rank={peer.rank} size={15} /> : null}
             <LevelBadge level={peer?.level ?? 1} size={14} />
             <VipBadge vip={peer?.vip} size={13} />
+            <RoyalBadge tier={peer?.royalTier} size={12} />
             <span>{peer?.displayName ?? t('loading')}</span>
             {peer?.isSupport ? <span className="official-badge">{t('officialBadge')}</span> : null}
             {lovePartner ? <span className="rl-badge">❤️ ROYAL LOVE</span> : null}

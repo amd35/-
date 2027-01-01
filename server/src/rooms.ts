@@ -486,6 +486,7 @@ export interface RoomMessageRow {
   avatar_url: string | null;
   is_announcement: boolean;
   level?: number | null;
+  royal_tier?: number | null;
   rank_key?: string | null;
   rank_name_ar?: string | null;
   rank_name_en?: string | null;
@@ -530,6 +531,7 @@ export function serializeRoomMessage(row: RoomMessageRow) {
     type: row.type,
     isAnnouncement: Boolean(row.is_announcement),
     level: Number(row.level ?? 0),
+    royalTier: Number(row.royal_tier ?? 0),
     rank: rankFromRow(row),
     vip: vipFromRow(row),
     createdAt: row.created_at,
@@ -555,6 +557,7 @@ export function serializeRoomMessage(row: RoomMessageRow) {
 const ROOM_MESSAGE_SELECT = `
   SELECT rm.id, rm.room_id, rm.user_id, rm.body, rm.type, rm.created_at, rm.is_announcement,
          u.display_name, u.username, u.avatar_url, u.level, ${RANK_FIELDS}, ${VIP_FIELDS},
+         ${royalTierSql('u')} AS royal_tier,
          gs.id AS gift_send_id, gs.coins AS gift_coins, gs.recipient_coins AS gift_recipient_coins,
          gs.quantity AS gift_quantity, gs.currency AS gift_currency,
          gs.gift_name AS gift_send_name, g.slug AS gift_slug, g.name AS gift_name,
@@ -562,6 +565,7 @@ const ROOM_MESSAGE_SELECT = `
          g.cover_url AS gift_cover_url, g.rarity AS gift_rarity
   FROM room_messages rm
   JOIN users u ON u.id = rm.user_id
+  LEFT JOIN user_royal_state s ON s.user_id = u.id
   ${rankJoins('u')}
   ${vipJoins('u')}
   LEFT JOIN gift_sends gs ON gs.id = rm.gift_send_id

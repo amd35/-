@@ -172,3 +172,187 @@
     transition: none;
   }
 }
+
+/* ------------------------------------------- شارة ROYAL بجانب اسم العضو
+   نفس فكرة شارة VIP: شعار التاج + «ROYAL n» في كبسولة واحدة فاخرة.
+   `--royal-size` يكبّرها ويصغّرها حسب المكان (الملف، الغرفة، القوائم). */
+.royal-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex: none;
+  padding: 1px 7px 1px 4px;
+  border-radius: 999px;
+  border: 1px solid rgba(249, 212, 93, 0.85);
+  background: linear-gradient(120deg, #3a1f05 0%, #6b3d0c 55%, #241305 100%);
+  color: #ffe6a1;
+  font-size: calc(var(--royal-size, 15px) * 0.62);
+  font-weight: 900;
+  line-height: 1.4;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  box-shadow: 0 0 10px rgba(249, 212, 93, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  -webkit-tap-highlight-color: transparent;
+  vertical-align: middle;
+}
+
+.royal-badge b {
+  font-size: 1em;
+  font-weight: 900;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
+}
+
+.royal-badge-art {
+  width: calc(var(--royal-size, 15px) * 1.45);
+  height: calc(var(--royal-size, 15px) * 1.45);
+  object-fit: contain;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.5));
+}
+
+.royal-badge:active {
+  transform: scale(0.97);
+}
+
+/* ---------------------------------------- «بطاقة رتبة ROYAL» (لا نافذة صور) */
+.royal-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-bottom: 8px;
+}
+
+.royal-card-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 18px;
+  background: linear-gradient(120deg, rgba(58, 31, 5, 0.9), rgba(16, 26, 36, 0.92));
+  border: 1px solid rgba(249, 212, 93, 0.45);
+  box-shadow: inset 0 0 22px rgba(249, 212, 93, 0.16);
+}
+
+.royal-card-emblem {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  flex: none;
+  border-radius: 14px;
+  background: radial-gradient(circle at 50% 30%, rgba(249, 212, 93, 0.3), rgba(0, 0, 0, 0) 70%);
+}
+
+.royal-card-emblem img {
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.55));
+}
+
+.royal-card-id {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+
+.royal-card-id b {
+  font-size: 16px;
+  font-weight: 900;
+  color: #ffe6a1;
+}
+
+.royal-card-id em {
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  color: rgba(255, 230, 161, 0.75);
+}
+
+.royal-card-tag {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 900;
+  color: #241305;
+  background: linear-gradient(120deg, #f9d45d, #d88a1e);
+}
+
+.royal-card-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.royal-card-facts span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #ffe6a1;
+  background: rgba(249, 212, 93, 0.12);
+  border: 1px solid rgba(249, 212, 93, 0.3);
+}
+
+.royal-card-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.royal-card-bar {
+  height: 7px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.royal-card-bar i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #d88a1e, #f9d45d);
+}
+
+.royal-card-progress span {
+  font-size: 10.5px;
+  color: var(--muted);
+}
+
+.royal-card-title {
+  margin: 2px 0 0;
+  font-size: 13px;
+  font-weight: 900;
+  color: var(--text);
+}
+
+.royal-card-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.royal-card-list li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 10px;
+  border-radius: 12px;
+  font-size: 12px;
+  color: var(--text);
+  background: color-mix(in srgb, var(--surface) 5%, transparent);
+  border: 1px solid var(--line);
+}
+
+.royal-card-list li svg {
+  flex: none;
+  color: #f9d45d;
+}

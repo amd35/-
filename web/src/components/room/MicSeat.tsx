@@ -5,6 +5,7 @@ import { isArtFrame, type FrameInfo } from '../AvatarFrame';
 import { RankBadge, type RankInfo } from '../RankBadge';
 import { LevelBadge, VipBadge, type VipInfo } from '../ProgressionBadges';
 import { RoyalCrown } from '../RoyalCrown';
+import { RoyalBadge } from '../RoyalBadge';
 import { RoyalCrownSheet } from '../RoyalCrownSheet';
 
 export interface SeatUser {
@@ -129,6 +130,7 @@ export function MicSeat({
           {mic.user?.rank ? <RankBadge rank={mic.user.rank} size={12} /> : null}
           {mic.user ? <LevelBadge level={mic.user.level ?? 1} size={11} /> : null}
           <VipBadge vip={mic.user?.vip} size={10} />
+          <RoyalBadge tier={mic.user?.royalTier} size={11} />
           <span className="seat-name-text">{mic.user ? mic.user.displayName : `مايك ${mic.position}`}</span>
         </span>
         {mic.user?.username ? (

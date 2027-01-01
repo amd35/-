@@ -405,13 +405,24 @@
   `stopPropagation` and never opens the profile behind it.
   **The member's own profile page (`ProfileHero`) wears the same bare crown** on the bottom edge of the
   avatar picture (`.rpv2-avatar-ring .royal-crown.is-profile`, same arrangement as the room) and tapping it
-  opens the same «خانه التاج». It is the crown alone — **no card, chip, plate, rim or shadow around it and no
-  tier badge beside the name** — and the profile layout must not be reordered for it.
+  opens the same «خانه التاج». It is the crown alone — **no card, chip, plate, rim or shadow around it** — and
+  the profile layout must not be reordered for it. The tier is also worn as the ROYAL pill beside the name
+  (`RoyalBadge`, see «شارة ROYAL بجانب الاسم» below); that is the badge the member asked to match VIP.
 - Components: `web/src/components/RoyalCrown.tsx` (`RoyalCrown`, with an optional `onClick` that turns it
   into the tappable crown) + `RoyalCrownSheet.tsx`, one shared `GET /api/royal/tiers` through
   `lib/royalTiers.ts` (module cache). `GET /api/users/:id` returns `royalTier`, every room mic carries
   `user.royalTier`, and `ludoMatchDetail()` / `jackarooMatchDetail()` put it on every player
   (`royalTierForUsers`), so a game seat wears the same real crown.
+- **شارة ROYAL بجانب الاسم (نظام الرتبة كما في VIP).** `web/src/components/RoyalBadge.tsx` draws the tier
+  as one luxurious pill — the crown artwork + «ROYAL n» — next to the member's name, the same idea as
+  `VipBadge`. It is wired into the profile hero (`ProfileHero`), the mic seat name row (`MicSeat`), the room
+  chat bubble, the room eye list, the member cards (`UserCard`, `UserProfileCard`, `UserProfileScreen`),
+  the chat list and the chat header. Tapping it (or the crown on the picture) opens
+  `RoyalInfoCard` in `components/RoyalCrownSheet.tsx`: rank, the level that opens it, the caller's own
+  level/progress and the privileges — **never** the raw artwork in an image window (only a 44px emblem).
+  `royalTier` travels with the payload: room mics, `GET /users/:id`, room messages (`serializeRoomMessage`),
+  room people (`roomPeople`), chat conversation peers and the discovery feed (`royalTierSql('u')` +
+  `LEFT JOIN user_royal_state s`), and `toPublicUser()` reads it.
 - **The worn crown is `web/public/royal/crown-1…5.webp`**, not the card. The card is a phone
   screenshot of a green royal page, so cropping it drew a green cover over the member's picture (the
   «غلاف» complaint). Each `crown-N.webp` is the *same* artwork with that background keyed out

@@ -2,6 +2,7 @@ import { bubbleKeyFor, useChatBubbles, type BubbleKey } from '../../lib/chatBubb
 import { Avatar, formatClock, Icon } from '../../lib/ui';
 import { ADMIN_BADGE_BY_RANK } from '../AdminRoyal';
 import { LevelBadge, VipBadge } from '../ProgressionBadges';
+import { RoyalBadge } from '../RoyalBadge';
 import { RankBadge } from '../RankBadge';
 import type { RoomMessageData } from './types';
 
@@ -53,6 +54,7 @@ export function RoomChatBubble({
           <b className="cb-name">{message.displayName}</b>
           {level > 0 ? <LevelBadge level={level} size={15} /> : null}
           {message.vip ? <VipBadge vip={message.vip} size={14} /> : null}
+          <RoyalBadge tier={message.royalTier} size={12} />
           {message.isAnnouncement ? <span className="admin-announce-tag">إعلان إداري</span> : null}
           <time className="cb-time">{formatClock(message.createdAt)}</time>
         </div>

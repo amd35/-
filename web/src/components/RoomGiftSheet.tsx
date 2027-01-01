@@ -42,6 +42,8 @@ export interface RoomMessageData {
   rank?: RankInfo | null;
   /** Active VIP subscription, or null. */
   vip?: import('./ProgressionBadges').VipInfo | null;
+  /** The crown tier the sender wears (0 = ROYAL 0 — no badge). */
+  royalTier?: number;
   createdAt: string;
   gift: RoomGiftInfo | null;
 }

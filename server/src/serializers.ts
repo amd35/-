@@ -46,6 +46,8 @@ export interface PublicUser {
   level: number;
   /** Active VIP subscription, or null. Independent of the level. */
   vip: VipInfo | null;
+  /** The crown tier the member wears (0 = ROYAL 0 — no badge). */
+  royalTier: number;
   /** Royal title earned from an activity chest (shown in voice rooms). */
   title: string | null;
   /** Approved female identity verification — shows the gold badge by the name. */
@@ -89,6 +91,8 @@ interface FrameColumns {
 }
 
 interface UserLike extends FrameColumns, RankColumns, VipColumns {
+  /** Selected by `royalTierSql('u')` when the query joins `user_royal_state s`. */
+  royal_tier?: number | null;
   id: string;
   username: string;
   level?: number | null;
@@ -259,6 +263,7 @@ export function toPublicUser(row: UserLike): PublicUser {
     rank: rankFromRow(row),
     level: Number(row.level ?? 1) || 1,
     vip: vipFromRow(row),
+    royalTier: Number(row.royal_tier ?? 0),
     isSupport: Boolean(row.is_support),
     identityVerified: Boolean(row.identity_verified),
     isAgent: row.agent_status === 'active',

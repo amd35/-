@@ -14,6 +14,7 @@ import {
 } from './serializers';
 import type { VipInfo } from './progression';
 import { isOnline } from './realtime';
+import { royalTierSql } from './royalTiers';
 import { HttpError } from './utils';
 
 /**
@@ -57,6 +58,8 @@ export interface RoomPerson {
   frame: FrameInfo | null;
   rank: RankInfo | null;
   vip: VipInfo | null;
+  /** The crown tier the member wears (0 = ROYAL 0 — no badge). */
+  royalTier: number;
   muted: boolean;
   mute: RoomMuteInfo | null;
   joinedAt: string;
@@ -95,6 +98,7 @@ interface PersonRow {
   vip_bubble_url?: string | null;
   vip_source?: string | null;
   vip_expires_at?: string | null;
+  royal_tier?: number | null;
   mute_id: string | null;
   mute_reason: string | null;
   mute_created_at: string | null;
@@ -152,11 +156,13 @@ export async function roomPeople(
     `SELECT p.user_id, p.joined_at, u.email,
             u.username, u.display_name, u.avatar_url, u.level, u.gender, u.country,
             ${FRAME_FIELDS}, ${RANK_FIELDS}, ${VIP_FIELDS},
+            ${royalTierSql('u')} AS royal_tier,
             m.id AS mute_id, m.reason AS mute_reason, m.created_at AS mute_created_at,
             m.expires_at AS mute_expires_at,
             mb.display_name AS mute_by_name, mb.username AS mute_by_code
        FROM room_presence p
        JOIN users u ON u.id = p.user_id
+       LEFT JOIN user_royal_state s ON s.user_id = u.id
        ${frameJoins('u')}
        ${rankJoins('u')}
        ${vipJoins('u')}
@@ -201,6 +207,7 @@ export async function roomPeople(
       frame: frameFromRow(row),
       rank: rankFromRow(row),
       vip: vipFromRow(row),
+      royalTier: Number(row.royal_tier ?? 0),
       muted: Boolean(mute),
       mute,
       joinedAt: row.joined_at,

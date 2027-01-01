@@ -16,7 +16,7 @@ import {
   vipJoins,
 } from '../serializers';
 import { loveProfileSummary } from '../love';
-import { royalTierForUsers } from '../royalTiers';
+import { royalTierForUsers, royalTierSql } from '../royalTiers';
 import { HttpError, asyncHandler, intParam, isUuid } from '../utils';
 
 const router = Router();
@@ -76,6 +76,7 @@ const FEED_SELECT = `
          (SELECT count(*)::int FROM user_photos p WHERE p.user_id = u.id) AS photo_count,
          u.last_seen_at, u.created_at, u.phone_verified, u.email_verified,
          ${FRAME_FIELDS}, ${RANK_FIELDS}, ${VIP_FIELDS}, ${AGENT_FIELD},
+         ${royalTierSql('u')} AS royal_tier,
     EXISTS (SELECT 1 FROM favorites f WHERE f.user_id = $1 AND f.target_id = u.id) AS is_favorite,
     EXISTS (SELECT 1 FROM friendships fr WHERE fr.status = 'accepted'
             AND ((fr.requester_id = $1 AND fr.addressee_id = u.id)
@@ -83,6 +84,7 @@ const FEED_SELECT = `
     EXISTS (SELECT 1 FROM follows fo WHERE fo.follower_id = $1 AND fo.following_id = u.id) AS is_following,
     EXISTS (SELECT 1 FROM blocked_users b WHERE b.user_id = $1 AND b.blocked_id = u.id) AS is_blocked
   FROM users u
+  LEFT JOIN user_royal_state s ON s.user_id = u.id
   ${frameJoins('u')}
   ${rankJoins('u')}
   ${vipJoins('u')}
@@ -331,9 +333,11 @@ router.get(
                     (SELECT count(*)::int FROM user_photos p WHERE p.user_id = u.id) AS photo_count,
                     u.last_seen_at, u.created_at, u.phone_verified, u.email_verified,
                     ${FRAME_FIELDS}, ${RANK_FIELDS}, ${VIP_FIELDS},
+                    ${royalTierSql('u')} AS royal_tier,
                     false AS is_favorite, false AS is_friend, false AS is_following,
                     false AS is_blocked, ${AGENT_FIELD}
-             FROM users u ${frameJoins('u')} ${rankJoins('u')} ${vipJoins('u')} ${agentJoins('u')}
+             FROM users u LEFT JOIN user_royal_state s ON s.user_id = u.id
+             ${frameJoins('u')} ${rankJoins('u')} ${vipJoins('u')} ${agentJoins('u')}
              WHERE u.id = $1`,
             [me]
           )

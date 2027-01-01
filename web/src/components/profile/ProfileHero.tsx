@@ -23,6 +23,7 @@ import { PrimaryBadgeChip } from '../badges/PrimaryBadgeChip';
 import { countryFlag, countryName } from '../../lib/countries';
 import { useRoyalTiers } from '../../lib/royalTiers';
 import { RoyalCrown } from '../RoyalCrown';
+import { RoyalBadge } from '../RoyalBadge';
 import { RoyalCrownSheet } from '../RoyalCrownSheet';
 import { ProfileFunctions, type ProfileFunction } from './ProfileFunctions';
 import {
@@ -312,6 +313,8 @@ export function ProfileHero({
             <b className={`rpv2-name${nameStyle?.design ? ` name-style-${nameStyle.design}` : ''}`}>
               {me.user.displayName}
             </b>
+            {/* شارة ROYAL بجانب الاسم — بنفس فكرة شارة VIP */}
+            <RoyalBadge tier={royal?.tier} size={16} />
             <GenderBadge gender={me.user.gender} size={13} />
             <PrimaryBadgeChip userId={me.user.id} size={19} />
             {me.user.verified ? (

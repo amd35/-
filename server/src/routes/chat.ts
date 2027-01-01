@@ -4,6 +4,7 @@ import { reqUser, requireAuth } from '../auth';
 import { botIntro, botUserId, ensureBotConversation, scheduleBotReply } from '../bot';
 import { ensureDirectConversation } from '../directConversations';
 import { emitToUser, isOnline } from '../realtime';
+import { royalTierSql } from '../royalTiers';
 import { notify } from '../notify';
 import {
   FRAME_FIELDS,
@@ -75,6 +76,7 @@ router.get(
               peer.id AS peer_id, peer.username AS peer_username, peer.display_name AS peer_name,
               peer.avatar_url AS peer_avatar, peer.last_seen_at AS peer_last_seen, peer.level AS peer_level,
               peer.gender AS peer_gender, peer.is_support AS peer_is_support, peer.is_bot AS peer_is_bot,
+              ${royalTierSql('peer')} AS peer_royal_tier,
               ${FRAME_FIELDS},
               ${RANK_FIELDS}, ${VIP_FIELDS},
               lm.body AS last_body, lm.type AS last_type, lm.sender_id AS last_sender,
@@ -85,6 +87,7 @@ router.get(
        JOIN conversation_members mine ON mine.conversation_id = c.id AND mine.user_id = $1
        JOIN conversation_members other ON other.conversation_id = c.id AND other.user_id <> $1
        JOIN users peer ON peer.id = other.user_id
+       LEFT JOIN user_royal_state s ON s.user_id = peer.id
        ${frameJoins('peer')}
        ${rankJoins('peer')}
        ${vipJoins('peer')}
@@ -112,6 +115,7 @@ router.get(
           rank: rankFromRow(row),
           level: Number(row.peer_level ?? 1) || 1,
           vip: vipFromRow(row),
+          royalTier: Number(row.peer_royal_tier ?? 0),
           online: isOnline(row.peer_id),
           lastSeenAt: row.peer_last_seen,
           isSupport: Boolean(row.peer_is_support),
@@ -212,8 +216,9 @@ router.get(
       frame_rarity: string | null;
     }>(
       `SELECT u.id, u.username, u.level, u.display_name, u.avatar_url, u.last_seen_at, u.is_support, ${FRAME_FIELDS},
-              ${RANK_FIELDS}, ${VIP_FIELDS}
+              ${RANK_FIELDS}, ${VIP_FIELDS}, ${royalTierSql('u')} AS royal_tier
        FROM conversation_members cm JOIN users u ON u.id = cm.user_id
+       LEFT JOIN user_royal_state s ON s.user_id = u.id
        ${frameJoins('u')}
        ${rankJoins('u')}
        ${vipJoins('u')}

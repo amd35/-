@@ -51,6 +51,8 @@ export interface RoomPerson {
   } | null;
   rank: import('../RankBadge').RankInfo | null;
   vip: import('../ProgressionBadges').VipInfo | null;
+  /** The crown tier the member wears (0 = ROYAL 0 — no badge). */
+  royalTier?: number;
   muted: boolean;
   mute: {
     id: string;
