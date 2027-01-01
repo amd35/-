@@ -6,30 +6,98 @@ import { requireAgent } from '../agents';
 import { imageUpload } from './uploads';
 import {
   agentTopupPanel,
-  approveTopup,
-  attachProof,
   autoTopupStatus,
   cancelTopup,
+  confirmTopup,
   createTopup,
+  attachProof,
   myTopups,
   quote,
   rejectTopup,
-  serializeTopup,
+  shipTopup,
   topupDesk,
   topupSettings,
   parseDiamonds,
 } from '../topup';
+import {
+  agentRatings,
+  publicAgent,
+  publicAgents,
+  rateTopup,
+  reportAgent,
+  updateAgentProfile,
+} from '../topupAgents';
+import {
+  agentStockPanel,
+  attachPurchaseProof,
+  createPurchase,
+  stockOf,
+} from '../topupStock';
 
 /**
  * ICE TOPUP routes (`/api/topup`).
  *
- * Member side: the desk (limits, live price, agencies, own account ID), a server
- * price quote, creating a request, uploading the payment proof, cancelling it and
- * reading the history.
- * Agency side: the queue, approving (the only path that credits a wallet) and
- * rejecting. Every amount and every price is computed on the server.
+ * Member side: the directory of approved agencies, the desk (limits, live price,
+ * own account ID), a server price quote, creating a request, the payment proof,
+ * cancelling, the history, a rating after a completed top-up and a report.
+ * Agency side: its own queue, confirming the payment, shipping from its stock, its
+ * private stock/purchases/invoices and its contact settings.
+ *
+ * Every amount and every price is computed on the server; no route here lets an
+ * agency write a member's balance outside the approved request flow.
  */
 const router = Router();
+
+/* ------------------------------------------------------------- directory --- */
+
+/** «الوكلاء المعتمدون من يلا فون» — public to every signed-in member. */
+router.get(
+  '/agents',
+  requireAuth(),
+  asyncHandler(async (req, res) => {
+    const agents = await publicAgents({
+      q: String(req.query.q || ''),
+      onlyAvailable: req.query.available === '1',
+      onlyVerified: req.query.verified === '1',
+      sort: String(req.query.sort || 'rating') as 'rating' | 'name' | 'recent',
+    });
+    res.json({ agents });
+  })
+);
+
+router.get(
+  '/agents/:id/ratings',
+  requireAuth(),
+  asyncHandler(async (req, res) => {
+    res.json({ ratings: await agentRatings(String(req.params.id), intParam(req.query.limit, 20, 1, 100)) });
+  })
+);
+
+router.get(
+  '/agents/:id',
+  requireAuth(),
+  asyncHandler(async (req, res) => {
+    res.json({ agent: await publicAgent(String(req.params.id)) });
+  })
+);
+
+router.post(
+  '/agents/:id/report',
+  requireAuth(),
+  asyncHandler(async (req, res) => {
+    const me = reqUser(req).id;
+    res.status(201).json(
+      await reportAgent({
+        userId: me,
+        agentId: String(req.params.id),
+        requestId: req.body?.requestId ? String(req.body.requestId) : null,
+        reason: String(req.body?.reason || ''),
+      })
+    );
+  })
+);
+
+/* ------------------------------------------------------------------ desk --- */
 
 router.get(
   '/desk',
@@ -47,7 +115,7 @@ router.get(
     );
     const active = await one<{ id: string }>(
       `SELECT id FROM topup_requests
-        WHERE user_id = $1 AND status IN ('pending','reviewing') LIMIT 1`,
+        WHERE user_id = $1 AND status IN ('pending','reviewing','confirmed') LIMIT 1`,
       [me]
     );
     res.json({
@@ -125,6 +193,23 @@ router.post(
   })
 );
 
+/** A rating is allowed only on the member's own completed top-up, once. */
+router.post(
+  '/requests/:id/rating',
+  requireAuth(),
+  asyncHandler(async (req, res) => {
+    const me = reqUser(req).id;
+    res.status(201).json(
+      await rateTopup({
+        userId: me,
+        requestId: String(req.params.id),
+        stars: req.body?.stars,
+        comment: req.body?.comment,
+      })
+    );
+  })
+);
+
 /** Automated top-up: only when a real provider is configured on the server. */
 router.post(
   '/auto',
@@ -132,11 +217,7 @@ router.post(
   asyncHandler(async (_req, res) => {
     const auto = autoTopupStatus();
     if (!auto.available) {
-      throw new HttpError(
-        503,
-        'الشحن الآلي غير مفعّل — استخدم وكيل الشحن الرسمي',
-        'auto_unavailable'
-      );
+      throw new HttpError(503, 'الشحن الآلي غير مفعّل — استخدم وكيل الشحن الرسمي', 'auto_unavailable');
     }
     throw new HttpError(
       501,
@@ -146,14 +227,76 @@ router.post(
   })
 );
 
-/* --------------------------------------------------------------- agency ---- */
+/* ---------------------------------------------------------------- agency --- */
 
 router.get(
   '/agent',
   requireAuth(),
   asyncHandler(async (req, res) => {
     const me = reqUser(req).id;
-    res.json(await agentTopupPanel(me));
+    const panel = await agentTopupPanel(me);
+    res.json({ ...panel, profile: await publicAgent(me) });
+  })
+);
+
+router.get(
+  '/agent/stock',
+  requireAuth(),
+  asyncHandler(async (req, res) => {
+    const me = reqUser(req).id;
+    const panel = await agentStockPanel(me);
+    const settings = await topupSettings();
+    res.json({
+      ...panel,
+      pricePer1000Iqd: settings.pricePer1000Iqd,
+      minDiamonds: settings.minDiamonds,
+      maxDiamonds: settings.maxDiamonds,
+    });
+  })
+);
+
+router.post(
+  '/agent/purchases',
+  requireAuth(),
+  asyncHandler(async (req, res) => {
+    const me = reqUser(req).id;
+    const settings = await topupSettings();
+    const diamonds = parseDiamonds(req.body?.diamonds, settings);
+    const amountIqd = Math.max(1, Math.round((diamonds * settings.pricePer1000Iqd) / 1000));
+    const created = await createPurchase({
+      agentId: me,
+      diamonds,
+      amountIqd,
+      pricePer1000Iqd: settings.pricePer1000Iqd,
+      method: req.body?.method ? String(req.body.method).slice(0, 40) : null,
+      note: req.body?.note ? String(req.body.note).slice(0, 300) : null,
+    });
+    res.status(201).json({ purchase: created });
+  })
+);
+
+router.post(
+  '/agent/purchases/:id/proof',
+  requireAuth(),
+  imageUpload.single('file'),
+  asyncHandler(async (req, res) => {
+    const me = reqUser(req).id;
+    if (!req.file) throw new HttpError(400, 'أرفق صورة إثبات الدفع', 'missing_file');
+    await attachPurchaseProof({
+      agentId: me,
+      purchaseId: String(req.params.id),
+      url: `/uploads/${req.file.filename}`,
+    });
+    res.status(201).json({ url: `/uploads/${req.file.filename}` });
+  })
+);
+
+router.patch(
+  '/agent/profile',
+  requireAuth(),
+  asyncHandler(async (req, res) => {
+    const me = reqUser(req).id;
+    res.json({ profile: await updateAgentProfile(me, req.body ?? {}) });
   })
 );
 
@@ -196,17 +339,35 @@ router.get(
   })
 );
 
+/** «تم تأكيد استلام المبلغ» — no money moves, it unlocks shipping. */
 router.post(
-  '/agent/requests/:id/approve',
+  '/agent/requests/:id/confirm',
   requireAuth(),
   asyncHandler(async (req, res) => {
     const me = reqUser(req).id;
-    const result = await approveTopup({
-      agentId: me,
-      requestId: String(req.params.id),
-      agentNote: req.body?.agentNote ? String(req.body.agentNote).slice(0, 300) : null,
-    });
-    res.json(result);
+    res.json(
+      await confirmTopup({
+        agentId: me,
+        requestId: String(req.params.id),
+        agentNote: req.body?.agentNote ? String(req.body.agentNote).slice(0, 300) : null,
+      })
+    );
+  })
+);
+
+/** «تنفيذ الشحن» — the only path that moves diamonds out of the stock. */
+router.post(
+  '/agent/requests/:id/ship',
+  requireAuth(),
+  asyncHandler(async (req, res) => {
+    const me = reqUser(req).id;
+    res.json(
+      await shipTopup({
+        agentId: me,
+        requestId: String(req.params.id),
+        agentNote: req.body?.agentNote ? String(req.body.agentNote).slice(0, 300) : null,
+      })
+    );
   })
 );
 
@@ -224,5 +385,15 @@ router.post(
   })
 );
 
-export { serializeTopup };
+/** The agency's own stock balance, for the panel header. */
+router.get(
+  '/agent/balance',
+  requireAuth(),
+  asyncHandler(async (req, res) => {
+    const me = reqUser(req).id;
+    await requireAgent(me);
+    res.json(await stockOf(me));
+  })
+);
+
 export default router;

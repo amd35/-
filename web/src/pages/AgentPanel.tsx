@@ -6,6 +6,7 @@ import { useI18n } from '../lib/i18n';
 import { Avatar, formatCoins, formatTimeAgo, Icon, Sheet, Spinner, useToast } from '../lib/ui';
 import { AppShell } from '../components/AppShell';
 import { AgentTopupQueue } from '../components/topup/AgentTopupQueue';
+import { AgentStockPanel } from '../components/topup/AgentStockPanel';
 
 /**
  * The agent panel (لوحة الوكيل). Rendered only for accounts the general admin
@@ -581,6 +582,15 @@ export default function AgentPanel() {
                 <span className="tiny muted">{L.operations}</span>
                 <strong>{formatCoins(data.stats.recharges)}</strong>
               </div>
+            </section>
+
+            {/* «شراء جواهر من الإدارة»: مخزون الوكيل — لا يضاف رصيد قبل موافقة الإدارة. */}
+            <section className="agent-card" id="agent-stock">
+              <h3 className="agent-card-title">
+                <Icon name="package" size={16} />{' '}
+                {lang === 'ar' ? 'مخزوني وشراء الجواهر' : 'My stock & purchases'}
+              </h3>
+              <AgentStockPanel />
             </section>
 
             {/* «ICE TOPUP»: طلبات الشحن المرن بالجواهر — التنفيذ هنا فقط يضيف الجواهر. */}

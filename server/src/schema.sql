@@ -4672,3 +4672,105 @@ CREATE TABLE IF NOT EXISTS topup_events (
   created_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS topup_events_request_idx ON topup_events (request_id, created_at);
+
+-- ------------------------------------------------- ICE TOPUP · agents & stock ---
+-- «الوكلاء المعتمدون»: the public directory reads these columns, the blue badge is
+-- set by the administration only, and the stock is what an agency actually owns —
+-- bought from the administration, then shipped to members.
+ALTER TABLE agents ADD COLUMN IF NOT EXISTS whatsapp text;
+ALTER TABLE agents ADD COLUMN IF NOT EXISTS telegram text;
+ALTER TABLE agents ADD COLUMN IF NOT EXISTS bio text;
+ALTER TABLE agents ADD COLUMN IF NOT EXISTS verified boolean NOT NULL DEFAULT false;
+ALTER TABLE agents ADD COLUMN IF NOT EXISTS verified_at timestamptz;
+ALTER TABLE agents ADD COLUMN IF NOT EXISTS verified_by text;
+ALTER TABLE agents ADD COLUMN IF NOT EXISTS available boolean NOT NULL DEFAULT true;
+ALTER TABLE agents ADD COLUMN IF NOT EXISTS listed boolean NOT NULL DEFAULT true;
+
+ALTER TABLE topup_settings ADD COLUMN IF NOT EXISTS celebration_enabled boolean NOT NULL DEFAULT true;
+ALTER TABLE topup_settings ADD COLUMN IF NOT EXISTS celebration_sound boolean NOT NULL DEFAULT true;
+ALTER TABLE topup_settings ADD COLUMN IF NOT EXISTS celebration_vibration boolean NOT NULL DEFAULT true;
+ALTER TABLE topup_settings ADD COLUMN IF NOT EXISTS celebration_medium_from bigint NOT NULL DEFAULT 5000;
+ALTER TABLE topup_settings ADD COLUMN IF NOT EXISTS celebration_large_from bigint NOT NULL DEFAULT 25000;
+ALTER TABLE topup_settings ADD COLUMN IF NOT EXISTS celebration_epic_from bigint NOT NULL DEFAULT 100000;
+
+ALTER TABLE topup_requests ADD COLUMN IF NOT EXISTS confirmed_at timestamptz;
+ALTER TABLE topup_requests ADD COLUMN IF NOT EXISTS stock_ref uuid;
+ALTER TABLE topup_requests ADD COLUMN IF NOT EXISTS invoice_no text;
+
+-- مخزون الوكيل: what it bought from the administration minus what it shipped.
+CREATE TABLE IF NOT EXISTS ice_stock (
+  agent_id uuid PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  diamonds bigint NOT NULL DEFAULT 0 CHECK (diamonds >= 0),
+  total_purchased bigint NOT NULL DEFAULT 0,
+  total_shipped bigint NOT NULL DEFAULT 0,
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+-- شراء الوكيل من الإدارة: a real purchase order with a payment proof the admin reviews.
+-- Nothing is added to the stock before the administration approves it.
+CREATE TABLE IF NOT EXISTS ice_stock_purchases (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  agent_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  diamonds bigint NOT NULL CHECK (diamonds > 0),
+  amount_iqd bigint NOT NULL CHECK (amount_iqd >= 0),
+  price_per_1000_iqd bigint NOT NULL,
+  status text NOT NULL DEFAULT 'pending',
+  method text,
+  proof_url text,
+  agent_note text,
+  admin_note text,
+  invoice_no text,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  resolved_at timestamptz,
+  resolved_by text
+);
+CREATE INDEX IF NOT EXISTS ice_stock_purchases_agent_idx ON ice_stock_purchases (agent_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS ice_stock_purchases_status_idx ON ice_stock_purchases (status, created_at DESC);
+
+-- سجل المخزون: every stock change with the balance before and after it, append-only.
+CREATE TABLE IF NOT EXISTS ice_stock_ledger (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  agent_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  kind text NOT NULL,
+  diamonds bigint NOT NULL,
+  balance_before bigint NOT NULL,
+  balance_after bigint NOT NULL,
+  ref_type text,
+  ref_id uuid,
+  note text,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE UNIQUE INDEX IF NOT EXISTS ice_stock_ledger_ref
+  ON ice_stock_ledger (agent_id, kind, ref_id);
+
+-- تقييم الوكيل: one rating per completed top-up, and only its own member.
+CREATE TABLE IF NOT EXISTS agent_ratings (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  agent_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  topup_id uuid NOT NULL UNIQUE REFERENCES topup_requests(id) ON DELETE CASCADE,
+  stars smallint NOT NULL CHECK (stars BETWEEN 1 AND 5),
+  comment text,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS agent_ratings_agent_idx ON agent_ratings (agent_id, created_at DESC);
+
+-- بلاغ ضد وكيل: reviewed by the administration.
+CREATE TABLE IF NOT EXISTS agent_reports (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  agent_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  topup_id uuid REFERENCES topup_requests(id) ON DELETE SET NULL,
+  reason text NOT NULL,
+  status text NOT NULL DEFAULT 'open',
+  admin_note text,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  resolved_at timestamptz
+);
+CREATE INDEX IF NOT EXISTS agent_reports_status_idx ON agent_reports (status, created_at DESC);
+
+-- A request that is confirmed but not shipped is still live: one live request per
+-- member, so a second one can never be opened while the first waits for shipping.
+DROP INDEX IF EXISTS topup_requests_one_active;
+CREATE UNIQUE INDEX IF NOT EXISTS topup_requests_one_open
+  ON topup_requests (user_id) WHERE status IN ('pending', 'reviewing', 'confirmed');

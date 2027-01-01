@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { api, ApiError, assetUrl } from '../lib/api';
 import { useI18n } from '../lib/i18n';
 import { visibleInterval } from '../lib/timers';
-import { Avatar, EmptyState, Icon, Spinner, formatCoinsCompact, useToast } from '../lib/ui';
+import { Avatar, EmptyState, Icon, Sheet, Spinner, formatCoinsCompact, useToast } from '../lib/ui';
 import { AppShell } from '../components/AppShell';
 import { CrystalBurst } from '../components/topup/CrystalBurst';
+import { CelebrationOverlay, celebrationTier, type CelebrationTier } from '../components/topup/CelebrationOverlay';
+import { TopupReceipt } from '../components/topup/TopupReceipt';
+import type { PublicAgent } from '../components/topup/AgentCard';
 import '../topup.css';
 
 /**
@@ -26,20 +29,18 @@ interface Settings {
   pricePer1000Iqd: number;
   commissionPercent: number;
   autoEnabled: boolean;
-}
-
-interface Agent {
-  id: string;
-  username: string;
-  displayName: string;
-  avatarUrl: string | null;
-  since: string;
+  celebrationEnabled: boolean;
+  celebrationSound: boolean;
+  celebrationVibration: boolean;
+  celebrationMediumFrom: number;
+  celebrationLargeFrom: number;
+  celebrationEpicFrom: number;
 }
 
 interface Desk {
   settings: Settings;
   auto: { available: boolean; provider: string | null };
-  agents: Agent[];
+  agents: PublicAgent[];
   examples: Array<{ diamonds: number; amountIqd: number; commissionIqd: number; agentShareIqd: number }>;
   me: {
     id: string;
@@ -55,17 +56,21 @@ interface TopupRow {
   id: string;
   diamonds: number;
   amountIqd: number;
-  status: 'pending' | 'reviewing' | 'approved' | 'rejected' | 'cancelled' | 'suspended';
+  status: 'pending' | 'reviewing' | 'confirmed' | 'approved' | 'rejected' | 'cancelled' | 'suspended';
   createdAt: string;
   resolvedAt: string | null;
   agentNote: string | null;
   proofUrl: string | null;
+  invoiceNo: string | null;
+  myRating?: number | null;
   agent: { id: string; username: string | null; displayName: string | null; avatarUrl: string | null };
+  user: { id: string; username: string | null; displayName: string | null; avatarUrl: string | null };
 }
 
 const STATUS_LABEL: Record<TopupRow['status'], string> = {
   pending: 'بانتظار إثبات الدفع',
   reviewing: 'قيد المراجعة عند الوكيل',
+  confirmed: 'تم تأكيد استلام المبلغ',
   approved: 'تم الشحن',
   rejected: 'مرفوض',
   cancelled: 'ملغى',
@@ -92,6 +97,8 @@ function when(value: string): string {
 export default function Topup() {
   const { lang } = useI18n();
   const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const preferredAgent = params.get('agent');
   const toast = useToast();
 
   const [desk, setDesk] = useState<Desk | null>(null);
@@ -105,6 +112,12 @@ export default function Topup() {
   const [proofPreview, setProofPreview] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [burst, setBurst] = useState<number | null>(null);
+  const [celebration, setCelebration] = useState<{ diamonds: number; tier: CelebrationTier } | null>(null);
+  const [receipt, setReceipt] = useState<TopupRow | null>(null);
+  const [ratingRow, setRatingRow] = useState<TopupRow | null>(null);
+  const [stars, setStars] = useState(5);
+  const [ratingComment, setRatingComment] = useState('');
+  const [ratingBusy, setRatingBusy] = useState(false);
 
   const statuses = useRef<Record<string, string>>({});
 
@@ -116,7 +129,13 @@ export default function Topup() {
       ]);
       setDesk(deskData);
       setRows(history.requests);
-      setAgentId((current) => current || deskData.agents[0]?.id || '');
+      setAgentId((current) => {
+        if (current) return current;
+        const wanted = preferredAgent
+          ? deskData.agents.find((row) => row.id === preferredAgent)
+          : undefined;
+        return wanted?.id || deskData.agents[0]?.id || '';
+      });
       setDiamonds((current) =>
         Math.min(deskData.settings.maxDiamonds, Math.max(deskData.settings.minDiamonds, current))
       );
@@ -124,7 +143,15 @@ export default function Topup() {
       history.requests.forEach((row) => {
         const before = statuses.current[row.id];
         if (before && before !== 'approved' && row.status === 'approved') {
-          setBurst(row.diamonds);
+          if (deskData.settings.celebrationEnabled) {
+            const tier = celebrationTier(row.diamonds, {
+              medium: deskData.settings.celebrationMediumFrom,
+              large: deskData.settings.celebrationLargeFrom,
+              epic: deskData.settings.celebrationEpicFrom,
+            });
+            if (tier === 'small') setBurst(row.diamonds);
+            else setCelebration({ diamonds: row.diamonds, tier });
+          }
         }
         statuses.current[row.id] = row.status;
       });
@@ -133,7 +160,7 @@ export default function Topup() {
     } finally {
       setLoading(false);
     }
-  }, [toast]);
+  }, [toast, preferredAgent]);
 
   useEffect(() => {
     void load();
@@ -263,6 +290,26 @@ export default function Topup() {
       toast.push('تم نسخ رقم حسابك', 'success');
     } catch {
       toast.push(`رقم حسابك: ${id}`, 'info');
+    }
+  };
+
+  const submitRating = async () => {
+    if (!ratingRow || ratingBusy) return;
+    setRatingBusy(true);
+    try {
+      await api(`/topup/requests/${ratingRow.id}/rating`, {
+        method: 'POST',
+        body: { stars, comment: ratingComment.trim() || undefined },
+      });
+      toast.push('شكراً لتقييمك ⭐', 'success');
+      setRatingRow(null);
+      setRatingComment('');
+      setStars(5);
+      await load();
+    } catch (error) {
+      toast.push((error as Error).message, 'error');
+    } finally {
+      setRatingBusy(false);
     }
   };
 
@@ -464,7 +511,14 @@ export default function Topup() {
           <div className="tp-card-head">
             <Icon name="users" size={16} />
             <h3>وكيل الشحن</h3>
-            <span className="tiny muted">{desk.agents.length} وكيل متاح</span>
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm"
+              style={{ marginInlineStart: 'auto' }}
+              onClick={() => navigate('/topup/agents')}
+            >
+              كل الوكلاء
+            </button>
           </div>
           {desk.agents.length === 0 ? (
             <EmptyState icon="users" title="لا يوجد وكيل متاح الآن" hint="جرّب بعد قليل أو راجع الدعم." />
@@ -479,8 +533,13 @@ export default function Topup() {
                 >
                   <Avatar user={{ displayName: item.displayName, avatarUrl: item.avatarUrl }} size={32} />
                   <span className="tp-agent-body">
-                    <span className="tp-agent-name">{item.displayName || item.username}</span>
-                    <span className="tp-agent-meta">ID {item.username}</span>
+                    <span className="tp-agent-name">
+                      {item.displayName || item.username}
+                      {item.verified ? <span className="tp-verify" style={{ marginInlineStart: 4 }} /> : null}
+                    </span>
+                    <span className="tp-agent-meta">
+                      ID {item.username} · {item.available ? 'متاح' : 'غير متاح'}
+                    </span>
                   </span>
                 </button>
               ))}
@@ -550,7 +609,7 @@ export default function Topup() {
           ) : (
             <div className="tp-history">
               {rows.map((row) => (
-                <div key={row.id} className="tp-row">
+                <div key={row.id} className="tp-row" style={{ flexWrap: 'wrap' }}>
                   <span className="tp-row-icon">
                     <Icon name="sparkle" size={16} />
                   </span>
@@ -563,6 +622,22 @@ export default function Topup() {
                     {row.agentNote ? <span> · {row.agentNote}</span> : null}
                   </span>
                   <span className={`tp-pill ${row.status}`}>{STATUS_LABEL[row.status]}</span>
+                  {row.status === 'approved' ? (
+                    <div className="tp-actions" style={{ flexBasis: '100%', marginTop: 8 }}>
+                      <button type="button" className="btn btn-ghost btn-sm" onClick={() => setReceipt(row)}>
+                        <Icon name="card" size={14} /> بطاقة الشحن
+                      </button>
+                      {row.myRating ? (
+                        <span className="tiny muted" style={{ alignSelf: 'center' }}>
+                          تقييمك {row.myRating}/5 ⭐
+                        </span>
+                      ) : (
+                        <button type="button" className="btn btn-ghost btn-sm" onClick={() => setRatingRow(row)}>
+                          <Icon name="star" size={14} /> قيّم الوكيل
+                        </button>
+                      )}
+                    </div>
+                  ) : null}
                 </div>
               ))}
             </div>
@@ -570,12 +645,59 @@ export default function Topup() {
         </section>
       </div>
 
-      {burst !== null ? (
-        <CrystalBurst
-          diamonds={burst}
-          onDone={() => setBurst(null)}
+      {burst !== null ? <CrystalBurst diamonds={burst} onDone={() => setBurst(null)} /> : null}
+
+      {celebration ? (
+        <CelebrationOverlay
+          diamonds={celebration.diamonds}
+          name={desk.me.displayName || `ID ${desk.me.accountId}`}
+          tier={celebration.tier}
+          sound={settings.celebrationSound}
+          vibration={settings.celebrationVibration}
+          onDone={() => setCelebration(null)}
         />
       ) : null}
+
+      <Sheet open={Boolean(receipt)} onClose={() => setReceipt(null)} title="بطاقة الشحن">
+        {receipt ? <TopupReceipt row={receipt} /> : null}
+      </Sheet>
+
+      <Sheet open={Boolean(ratingRow)} onClose={() => setRatingRow(null)} title="قيّم وكيل الشحن">
+        <div className="stack">
+          <div className="row" style={{ gap: 8, justifyContent: 'center' }}>
+            {[1, 2, 3, 4, 5].map((value) => (
+              <button
+                key={value}
+                type="button"
+                className={`btn ${value <= stars ? 'btn-primary' : 'btn-ghost'} btn-sm`}
+                aria-label={`${value} نجوم`}
+                onClick={() => setStars(value)}
+              >
+                ★ {value}
+              </button>
+            ))}
+          </div>
+          <textarea
+            className="input"
+            rows={3}
+            maxLength={300}
+            placeholder="اكتب تعليقك — اختياري"
+            value={ratingComment}
+            onChange={(event) => setRatingComment(event.target.value)}
+          />
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={() => void submitRating()}
+            disabled={ratingBusy}
+          >
+            <Icon name="star" size={15} /> إرسال التقييم
+          </button>
+          <p className="tiny muted" style={{ margin: 0 }}>
+            التقييم متاح بعد اكتمال الشحن فقط، ومرة واحدة لكل عملية.
+          </p>
+        </div>
+      </Sheet>
     </AppShell>
   );
 }

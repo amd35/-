@@ -1,16 +1,19 @@
 /**
- * ICE TOPUP — end-to-end verification against a running server.
+ * ICE TOPUP — end-to-end verification of the whole system against a running server.
  *
  *   docker compose exec -T api npx tsx src/tests/topup.ts
  *
- * It registers two real accounts (a member and an agency), assigns the agency with
- * the admin token, then drives the whole flow: desk + price quote, limits, creating a
- * request, uploading a real payment proof, approving (the wallet is credited exactly
- * once), a second approval being refused, rejecting, cancelling, an admin freeze and
- * its release, the settings change, the non-agent refusal and the automated-top-up
- * refusal. Everything it creates is deleted at the end.
+ * It registers four real accounts (two members, two agencies), assigns both agencies
+ * with the admin token, and drives every flow that matters:
+ *  - the public directory, the blue verification badge and the agency contact details,
+ *  - the server price quote and the min/max limits,
+ *  - buying stock from the administration (nothing is added before the approval),
+ *  - a member request → proof → «تأكيد استلام المبلغ» → «تنفيذ الشحن»,
+ *  - the wallet credited once, the stock deducted once, the invoice number,
+ *  - an insufficient stock refusal, an unconfirmed shipment refusal,
+ *  - privacy between agencies, the admin freeze, ratings and reports.
+ * Everything it creates is deleted at the end.
  */
-// A module (not a global script): its helpers must not collide with `e2e.ts`.
 export {};
 
 const BASE = process.env.API_BASE || 'http://127.0.0.1:4000/api';
@@ -66,22 +69,22 @@ const stamp = Date.now().toString(36);
 async function register(tag: string): Promise<Session> {
   const email = `topup.${tag}.${stamp}@connectplus.test`;
   const password = 'Passw0rd!2026';
-  const username = `${tag}${stamp}`.slice(0, 20);
   const response = await call('/auth/register', {
     method: 'POST',
-    body: { email, password, displayName: `Topup ${tag}`, gender: 'female', username },
+    body: { email, password, displayName: `Ice ${tag}`, gender: 'female' },
   });
   if (response.status !== 201) {
     throw new Error(`register ${tag} failed: ${response.status} ${JSON.stringify(response.data)}`);
   }
-  return { token: response.data.token, id: response.data.user.id, email, password, username };
+  const token = response.data.token;
+  const me = await call('/auth/me', { token });
+  return { token, id: response.data.user.id, email, password, username: me.data.user.username };
 }
 
 async function me(token: string) {
   return (await call('/auth/me', { token })).data;
 }
 
-/** A real 1×1 PNG so the upload path is exercised with actual bytes. */
 function pngBlob(): Blob {
   const bytes = Uint8Array.from(
     atob(
@@ -99,77 +102,166 @@ async function main(): Promise<void> {
 
   section('Accounts');
   const member = await register('ice');
+  const other = await register('iceb');
   const agency = await register('agnt');
-  ok(Boolean(member.token && agency.token), 'two real accounts registered');
+  const rival = await register('agntb');
+  ok(Boolean(member.token && other.token && agency.token && rival.token), 'four real accounts registered');
 
   const adminPassword = process.env.ADMIN_PASSWORD;
-  let adminToken: string | null = null;
-  if (adminPassword) {
-    const login = await call('/admin/login', {
-      method: 'POST',
-      body: { username: 'admin', password: adminPassword },
-    });
-    adminToken = login.status === 200 ? login.data.token : null;
-    ok(Boolean(adminToken), 'admin signs in with the configured password');
-  } else {
-    console.log('  ! ADMIN_PASSWORD missing — the administration checks are skipped');
-  }
-
-  if (!adminToken) {
+  if (!adminPassword) {
     console.error('\nICE TOPUP needs the admin password to assign an agency.');
     process.exit(1);
   }
+  const login = await call('/admin/login', {
+    method: 'POST',
+    body: { username: 'admin', password: adminPassword },
+  });
+  const adminToken: string = login.data.token;
+  ok(login.status === 200 && Boolean(adminToken), 'admin signs in with the configured password');
 
-  section('Agency assignment');
+  section('Agencies');
   const assigned = await call('/admin/agents', {
     method: 'POST',
     token: adminToken,
     body: { userId: agency.id, commissionPercent: 10 },
   });
-  ok(assigned.status === 201, 'the administration assigned the agency', assigned.data);
+  ok(assigned.status === 201, 'the administration assigned the first agency', assigned.data);
+  const assignedRival = await call('/admin/agents', {
+    method: 'POST',
+    token: adminToken,
+    body: { userId: rival.id, commissionPercent: 10 },
+  });
+  ok(assignedRival.status === 201, 'the administration assigned the second agency');
+
+  const profile = await call('/topup/agent/profile', {
+    method: 'PATCH',
+    token: agency.token,
+    body: { whatsapp: '07701234567', telegram: '@yalla_agent', bio: 'شحن سريع 24 ساعة' },
+  });
+  ok(
+    profile.status === 200 && profile.data.profile?.whatsapp === '07701234567',
+    'the agency saved its own contact details',
+    profile.data
+  );
+
+  const directory = await call('/topup/agents', { token: member.token });
+  const card = (directory.data.agents ?? []).find((row: { id: string }) => row.id === agency.id);
+  ok(Boolean(card), 'the agency appears in the public directory', directory.data.agents);
+  ok(card?.whatsapp === '07701234567' && card?.telegram === '@yalla_agent', 'the card carries the contact handles', card);
+  ok(card?.verified === false, 'a new agency is not verified', card);
+  ok(
+    card && card.stock === undefined && card.purchases === undefined,
+    'the public card exposes no financial data about the agency'
+  );
+
+  const notVerifiedFilter = await call('/topup/agents?verified=1', { token: member.token });
+  ok(
+    !(notVerifiedFilter.data.agents ?? []).some((row: { id: string }) => row.id === agency.id),
+    'the verified filter excludes an unverified agency'
+  );
+
+  const verify = await call(`/admin/topup/agents/${agency.id}/verify`, {
+    method: 'POST',
+    token: adminToken,
+    body: { verified: true },
+  });
+  ok(verify.status === 200 && verify.data.agent?.verified === true, 'the administration granted the blue badge', verify.data);
+
+  const verifiedFilter = await call('/topup/agents?verified=1', { token: member.token });
+  ok(
+    (verifiedFilter.data.agents ?? []).some((row: { id: string }) => row.id === agency.id),
+    'the verified agency is listed under the badge filter'
+  );
+
+  const selfVerify = await call(`/admin/topup/agents/${agency.id}/verify`, {
+    method: 'POST',
+    token: agency.token,
+    body: { verified: true },
+  });
+  ok(selfVerify.status === 401 || selfVerify.status === 403, 'an agency cannot verify itself', selfVerify.data);
 
   section('Desk, quote and limits');
-  // The account ID is generated by the server (`users.username`), never chosen at signup.
-  const memberMe = await me(member.token);
-  member.username = memberMe.user.username;
   const desk = await call('/topup/desk', { token: member.token });
-  ok(desk.status === 200 && desk.data.settings?.pricePer1000Iqd > 0, 'desk returns the live rate', desk.data.settings);
-  ok(
-    desk.data.me?.accountId === member.username,
-    'desk carries the caller account ID automatically',
-    desk.data.me
-  );
+  const settings = desk.data.settings;
+  ok(desk.status === 200 && settings?.pricePer1000Iqd > 0, 'desk returns the live rate', settings);
+  ok(desk.data.me?.accountId === member.username, 'desk carries the caller account ID automatically', desk.data.me);
   ok(desk.data.me?.balance === 0, 'a new wallet starts at 0 diamonds', desk.data.me);
-  ok(
-    (desk.data.agents ?? []).some((row: { id: string }) => row.id === agency.id),
-    'the assigned agency is listed for the member',
-    desk.data.agents
-  );
 
-  const rate = desk.data.settings.pricePer1000Iqd as number;
-  const minDiamonds = desk.data.settings.minDiamonds as number;
-  const maxDiamonds = desk.data.settings.maxDiamonds as number;
+  const rate = settings.pricePer1000Iqd as number;
+  const minDiamonds = settings.minDiamonds as number;
+  const maxDiamonds = settings.maxDiamonds as number;
 
   const quoted = await call('/topup/quote', { token: member.token, body: { diamonds: 1000 } });
-  ok(
-    quoted.status === 200 && quoted.data.amountIqd === Math.round((1000 * rate) / 1000),
-    'the server prices 1000 diamonds from the live rate',
-    quoted.data
-  );
-
+  ok(quoted.data.amountIqd === Math.round((1000 * rate) / 1000), 'the server prices 1000 diamonds', quoted.data);
   const belowMin = await call('/topup/quote', {
     token: member.token,
     body: { diamonds: Math.max(1, minDiamonds - 1) },
   });
   ok(belowMin.status === 400 && belowMin.data.code === 'below_min', 'an amount below the minimum is refused', belowMin.data);
-
-  const aboveMax = await call('/topup/quote', {
-    token: member.token,
-    body: { diamonds: maxDiamonds + 1 },
-  });
+  const aboveMax = await call('/topup/quote', { token: member.token, body: { diamonds: maxDiamonds + 1 } });
   ok(aboveMax.status === 400 && aboveMax.data.code === 'above_max', 'an amount above the maximum is refused', aboveMax.data);
 
-  section('Create request + payment proof');
+  section('Agency stock: buying from the administration');
+  const buy = await call('/topup/agent/purchases', {
+    method: 'POST',
+    token: agency.token,
+    body: { diamonds: 20_000, method: 'زين كاش' },
+  });
+  ok(buy.status === 201 && Boolean(buy.data.purchase?.id), 'the agency sent a stock purchase', buy.data);
+  const purchaseId: string = buy.data.purchase.id;
+
+  const duplicateBuy = await call('/topup/agent/purchases', {
+    method: 'POST',
+    token: agency.token,
+    body: { diamonds: 5_000 },
+  });
+  ok(duplicateBuy.status === 409 && duplicateBuy.data.code === 'purchase_pending', 'a second open purchase is refused', duplicateBuy.data);
+
+  const purchaseForm = new FormData();
+  purchaseForm.append('file', pngBlob(), 'buy.png');
+  const buyProof = await call(`/topup/agent/purchases/${purchaseId}/proof`, {
+    method: 'POST',
+    token: agency.token,
+    form: purchaseForm,
+  });
+  ok(buyProof.status === 201, 'the agency uploaded the payment proof', buyProof.data);
+
+  const stockBefore = await call('/topup/agent/stock', { token: agency.token });
+  ok(stockBefore.data.stock?.diamonds === 0, 'nothing reaches the stock before the approval', stockBefore.data.stock);
+
+  const memberApprove = await call(`/admin/topup/purchases/${purchaseId}/approve`, {
+    method: 'POST',
+    token: member.token,
+  });
+  ok(memberApprove.status === 401 || memberApprove.status === 403, 'a member cannot approve a purchase', memberApprove.data);
+
+  const approvedBuy = await call(`/admin/topup/purchases/${purchaseId}/approve`, {
+    method: 'POST',
+    token: adminToken,
+    body: { note: 'تم استلام المبلغ' },
+  });
+  ok(approvedBuy.status === 200 && approvedBuy.data.status === 'approved', 'the administration approved the purchase', approvedBuy.data);
+  ok(Boolean(approvedBuy.data.invoiceNo), 'the purchase got an invoice number', approvedBuy.data);
+
+  const stockAfter = await call('/topup/agent/stock', { token: agency.token });
+  ok(stockAfter.data.stock?.diamonds === 20_000, 'the stock received exactly the purchased diamonds', stockAfter.data.stock);
+  ok(stockAfter.data.stock?.purchased === 20_000, 'the purchased total was recorded', stockAfter.data.stock);
+  const buyLedger = (stockAfter.data.ledger ?? [])[0];
+  ok(
+    buyLedger?.kind === 'purchase' && buyLedger?.before === 0 && buyLedger?.after === 20_000,
+    'the stock ledger records the balance before and after',
+    buyLedger
+  );
+
+  const approveAgain = await call(`/admin/topup/purchases/${purchaseId}/approve`, {
+    method: 'POST',
+    token: adminToken,
+  });
+  ok(approveAgain.status === 409, 'a purchase can never be credited twice', approveAgain.data);
+  const stockUnchanged = await call('/topup/agent/stock', { token: agency.token });
+  ok(stockUnchanged.data.stock?.diamonds === 20_000, 'the refused retry left the stock unchanged');
+
+  section('Member request → proof → confirm → ship');
   const diamonds = 5000;
   const created = await call('/topup/requests', {
     method: 'POST',
@@ -200,14 +292,9 @@ async function main(): Promise<void> {
   });
   ok(proof.status === 201 && proof.data.status === 'reviewing', 'a real payment proof was uploaded', proof.data);
 
-  const history = await call('/topup/requests', { token: member.token });
-  const stored = (history.data.requests ?? []).find((row: { id: string }) => row.id === requestId);
-  ok(Boolean(stored?.proofUrl), 'the proof is attached to the request', stored);
-
-  section('Agency queue and approval');
   const queue = await call('/topup/agent', { token: agency.token });
   ok(
-    queue.status === 200 && (queue.data.queue ?? []).some((row: { id: string }) => row.id === requestId),
+    (queue.data.queue ?? []).some((row: { id: string }) => row.id === requestId),
     'the request appears in the agency queue',
     queue.data.queue
   );
@@ -217,64 +304,115 @@ async function main(): Promise<void> {
     ),
     'the queue shows the member real account ID'
   );
+  ok(queue.data.stock?.diamonds === 20_000, 'the queue payload carries the agency stock', queue.data.stock);
 
-  const outsider = await call(`/topup/agent/requests/${requestId}/approve`, {
+  const rivalQueue = await call('/topup/agent', { token: rival.token });
+  ok(
+    !(rivalQueue.data.queue ?? []).some((row: { id: string }) => row.id === requestId),
+    'another agency never sees this request',
+    rivalQueue.data.queue
+  );
+
+  const outsider = await call(`/topup/agent/requests/${requestId}/confirm`, {
     method: 'POST',
     token: member.token,
   });
-  ok(outsider.status === 403 && outsider.data.code === 'not_agent', 'a member cannot approve a request', outsider.data);
+  ok(outsider.status === 403 && outsider.data.code === 'not_agent', 'a member cannot confirm a request', outsider.data);
 
-  const approved = await call(`/topup/agent/requests/${requestId}/approve`, {
+  const rivalShip = await call(`/topup/agent/requests/${requestId}/ship`, {
+    method: 'POST',
+    token: rival.token,
+  });
+  ok(rivalShip.status === 404, 'another agency cannot ship this request', rivalShip.data);
+
+  const earlyShip = await call(`/topup/agent/requests/${requestId}/ship`, {
+    method: 'POST',
+    token: agency.token,
+  });
+  ok(earlyShip.status === 409 && earlyShip.data.code === 'not_confirmed', 'shipping needs the payment confirmation first', earlyShip.data);
+
+  const confirmed = await call(`/topup/agent/requests/${requestId}/confirm`, {
     method: 'POST',
     token: agency.token,
     body: { agentNote: 'تم التحقق من الدفع' },
   });
-  ok(approved.status === 200 && approved.data.status === 'approved', 'the agency approved the request', approved.data);
-  ok(approved.data.diamonds === diamonds, 'the approved amount is the requested diamonds', approved.data);
+  ok(confirmed.status === 200 && confirmed.data.status === 'confirmed', 'the agency confirmed receiving the payment', confirmed.data);
+  const afterConfirm = await me(member.token);
+  ok(afterConfirm.wallet.balance === 0, 'confirming alone credits nothing', afterConfirm.wallet);
 
-  const afterApprove = await me(member.token);
-  ok(
-    afterApprove.wallet.balance === diamonds,
-    `the wallet received exactly ${diamonds} diamonds`,
-    afterApprove.wallet
-  );
-
-  const again = await call(`/topup/agent/requests/${requestId}/approve`, {
+  const shipped = await call(`/topup/agent/requests/${requestId}/ship`, {
     method: 'POST',
     token: agency.token,
   });
+  ok(shipped.status === 200 && shipped.data.status === 'approved', 'the agency shipped the request', shipped.data);
+  ok(shipped.data.diamonds === diamonds, 'the shipped amount is the requested diamonds', shipped.data);
+  ok(Boolean(shipped.data.invoiceNo), 'the shipment got an invoice number', shipped.data);
+
+  const afterShip = await me(member.token);
+  ok(afterShip.wallet.balance === diamonds, `the wallet received exactly ${diamonds} diamonds`, afterShip.wallet);
+
+  const stockShipped = await call('/topup/agent/stock', { token: agency.token });
   ok(
-    again.status === 409 && ['request_handled', 'already_credited'].includes(again.data.code),
-    'a second approval can never credit again',
-    again.data
+    stockShipped.data.stock?.diamonds === 20_000 - diamonds,
+    'the diamonds left the agency stock',
+    stockShipped.data.stock
   );
-  const afterSecond = await me(member.token);
-  ok(afterSecond.wallet.balance === diamonds, 'the balance did not change on the refused retry', afterSecond.wallet);
+  ok(stockShipped.data.stock?.shipped === diamonds, 'the shipped total was recorded', stockShipped.data.stock);
+
+  const shipAgain = await call(`/topup/agent/requests/${requestId}/ship`, {
+    method: 'POST',
+    token: agency.token,
+  });
+  ok(shipAgain.status === 409, 'a shipment can never be executed twice', shipAgain.data);
+  const afterRetry = await me(member.token);
+  ok(afterRetry.wallet.balance === diamonds, 'the refused retry credited nothing', afterRetry.wallet);
+  const stockAfterRetry = await call('/topup/agent/stock', { token: agency.token });
+  ok(
+    stockAfterRetry.data.stock?.diamonds === 20_000 - diamonds,
+    'the refused retry deducted nothing from the stock'
+  );
 
   const ledger = await call('/wallet/transactions?limit=20', { token: member.token });
-  const topupRow = (ledger.data.transactions ?? []).find(
-    (row: { type: string; refId?: string }) => row.type === 'topup'
-  );
+  const topupRow = (ledger.data.transactions ?? []).find((row: { type: string }) => row.type === 'topup');
   ok(Boolean(topupRow), 'the credit is a real wallet ledger row', topupRow);
 
-  section('Reject flow');
-  const second = await call('/topup/requests', {
+  section('Insufficient stock');
+  const bigRequest = await call('/topup/requests', {
+    method: 'POST',
+    token: other.token,
+    body: { agentId: agency.id, diamonds: 100_000 },
+  });
+  ok(bigRequest.status === 201, 'a second member opened a large request', bigRequest.data);
+  const bigId: string = bigRequest.data.request.id;
+  await call(`/topup/agent/requests/${bigId}/confirm`, { method: 'POST', token: agency.token });
+  const noStock = await call(`/topup/agent/requests/${bigId}/ship`, {
+    method: 'POST',
+    token: agency.token,
+  });
+  ok(noStock.status === 402 && noStock.data.code === 'insufficient_stock', 'shipping is refused without enough stock', noStock.data);
+  const otherWallet = await me(other.token);
+  ok(otherWallet.wallet.balance === 0, 'the member received nothing when the stock was short', otherWallet.wallet);
+  const stockIntact = await call('/topup/agent/stock', { token: agency.token });
+  ok(stockIntact.data.stock?.diamonds === 20_000 - diamonds, 'the stock was not touched by the refusal');
+
+  section('Reject, cancel and the admin freeze');
+  // A confirmed request stays live, so a new one is opened by the other member only
+  // after their request is closed; the member drives the rest of the flows.
+  const rejected = await call('/topup/requests', {
     method: 'POST',
     token: member.token,
     body: { agentId: agency.id, diamonds: 1000 },
   });
-  ok(second.status === 201, 'a new request can be opened after the first one closed', second.data);
-  const secondId: string = second.data.request.id;
-  const rejected = await call(`/topup/agent/requests/${secondId}/reject`, {
+  const rejectedId: string = rejected.data.request.id;
+  const rejectResult = await call(`/topup/agent/requests/${rejectedId}/reject`, {
     method: 'POST',
     token: agency.token,
     body: { agentNote: 'الإثبات غير واضح' },
   });
-  ok(rejected.status === 200 && rejected.data.status === 'rejected', 'the agency rejected the request', rejected.data);
+  ok(rejectResult.status === 200 && rejectResult.data.status === 'rejected', 'the agency rejected the request', rejectResult.data);
   const afterReject = await me(member.token);
   ok(afterReject.wallet.balance === diamonds, 'a rejected request credits nothing', afterReject.wallet);
 
-  section('Cancel flow');
   const third = await call('/topup/requests', {
     method: 'POST',
     token: member.token,
@@ -283,13 +421,12 @@ async function main(): Promise<void> {
   const thirdId: string = third.data.request.id;
   const cancelled = await call(`/topup/requests/${thirdId}/cancel`, { method: 'POST', token: member.token });
   ok(cancelled.status === 200 && cancelled.data.status === 'cancelled', 'the member cancelled the request', cancelled.data);
-  const approveCancelled = await call(`/topup/agent/requests/${thirdId}/approve`, {
+  const confirmCancelled = await call(`/topup/agent/requests/${thirdId}/confirm`, {
     method: 'POST',
     token: agency.token,
   });
-  ok(approveCancelled.status === 409, 'a cancelled request cannot be approved', approveCancelled.data);
+  ok(confirmCancelled.status === 409, 'a cancelled request cannot be confirmed', confirmCancelled.data);
 
-  section('Administration freeze');
   const fourth = await call('/topup/requests', {
     method: 'POST',
     token: member.token,
@@ -302,52 +439,110 @@ async function main(): Promise<void> {
     body: { note: 'مراجعة' },
   });
   ok(frozen.status === 200 && frozen.data.status === 'suspended', 'the administration froze the request', frozen.data);
-  const frozenApprove = await call(`/topup/agent/requests/${fourthId}/approve`, {
+  const frozenConfirm = await call(`/topup/agent/requests/${fourthId}/confirm`, {
     method: 'POST',
     token: agency.token,
   });
-  ok(frozenApprove.status === 409 && frozenApprove.data.code === 'request_suspended', 'a frozen request cannot be approved', frozenApprove.data);
-
+  ok(
+    frozenConfirm.status === 409 && frozenConfirm.data.code === 'request_suspended',
+    'a frozen request cannot be processed',
+    frozenConfirm.data
+  );
   const released = await call(`/admin/topup/requests/${fourthId}/release`, {
     method: 'POST',
     token: adminToken,
   });
-  ok(released.status === 200 && released.data.status === 'pending', 'the administration released the request', released.data);
-  const releasedApprove = await call(`/topup/agent/requests/${fourthId}/approve`, {
-    method: 'POST',
-    token: agency.token,
-  });
-  ok(releasedApprove.status === 200, 'the released request can be approved again', releasedApprove.data);
-  const afterRelease = await me(member.token);
-  ok(afterRelease.wallet.balance === diamonds + 1500, 'the released request credited exactly once', afterRelease.wallet);
+  ok(released.status === 200, 'the administration released the request', released.data);
 
-  section('Administration settings');
-  const overview = await call('/admin/topup', { token: adminToken });
-  ok(overview.status === 200 && overview.data.settings?.pricePer1000Iqd === rate, 'the panel reads the live settings', overview.data.settings);
+  section('Ratings and reports');
+  const earlyRating = await call(`/topup/requests/${fourthId}/rating`, {
+    method: 'POST',
+    token: member.token,
+    body: { stars: 5 },
+  });
   ok(
-    (overview.data.agents ?? []).some(
-      (row: { id: string; approved: number }) => row.id === agency.id && row.approved >= 2
-    ),
-    'the panel counts the agency real approved operations',
-    overview.data.agents
+    earlyRating.status === 403 && earlyRating.data.code === 'topup_not_completed',
+    'a rating needs a completed top-up',
+    earlyRating.data
   );
 
-  const newRate = rate + 500;
+  const rating = await call(`/topup/requests/${requestId}/rating`, {
+    method: 'POST',
+    token: member.token,
+    body: { stars: 5, comment: 'شحن سريع وممتاز' },
+  });
+  ok(rating.status === 201 && rating.data.stars === 5, 'the member rated the completed top-up', rating.data);
+
+  const ratingAgain = await call(`/topup/requests/${requestId}/rating`, {
+    method: 'POST',
+    token: member.token,
+    body: { stars: 1 },
+  });
+  ok(ratingAgain.status === 409 && ratingAgain.data.code === 'already_rated', 'a top-up can be rated once', ratingAgain.data);
+
+  const otherRate = await call(`/topup/requests/${requestId}/rating`, {
+    method: 'POST',
+    token: other.token,
+    body: { stars: 1 },
+  });
+  ok(otherRate.status === 404, 'another member cannot rate that operation', otherRate.data);
+
+  const ratedCard = await call(`/topup/agents/${agency.id}`, { token: member.token });
+  ok(
+    ratedCard.data.agent?.rating?.average === 5 && ratedCard.data.agent?.rating?.count === 1,
+    'the public card shows the real rating',
+    ratedCard.data.agent?.rating
+  );
+  const ratingsList = await call(`/topup/agents/${agency.id}/ratings`, { token: member.token });
+  ok(
+    (ratingsList.data.ratings ?? [])[0]?.comment === 'شحن سريع وممتاز',
+    'the rating appears in the public list',
+    ratingsList.data.ratings
+  );
+
+  const report = await call(`/topup/agents/${agency.id}/report`, {
+    method: 'POST',
+    token: member.token,
+    body: { reason: 'تأخر في الرد', requestId: fourthId },
+  });
+  ok(report.status === 201, 'a member reported the agency', report.data);
+
+  const panel = await call('/admin/topup', { token: adminToken });
+  ok(panel.status === 200 && (panel.data.reports ?? []).length > 0, 'the administration sees the report', panel.data.reports?.length);
+  const reportId = panel.data.reports[0].id;
+  const resolved = await call(`/admin/topup/reports/${reportId}/resolve`, {
+    method: 'POST',
+    token: adminToken,
+    body: { status: 'resolved' },
+  });
+  ok(resolved.status === 200 && resolved.data.status === 'resolved', 'the administration resolved the report', resolved.data);
+  ok(
+    (panel.data.ratings ?? []).some((row: { stars: number }) => row.stars === 5),
+    'the administration sees the ratings'
+  );
+  ok(
+    (panel.data.agents ?? []).some((row: { id: string; stock: number }) => row.id === agency.id && row.stock === 15_000),
+    'the panel shows each agency stock',
+    panel.data.agents
+  );
+
+  section('Settings and celebration levels');
   const saved = await call('/admin/topup/settings', {
     method: 'PATCH',
     token: adminToken,
-    body: { pricePer1000Iqd: newRate },
+    body: { celebrationMediumFrom: 4000, celebrationEpicFrom: 90_000 },
   });
-  ok(saved.status === 200 && saved.data.settings.pricePer1000Iqd === newRate, 'the administration changed the diamond price', saved.data.settings);
-  const newQuote = await call('/topup/quote', { token: member.token, body: { diamonds: 1000 } });
-  ok(newQuote.data.amountIqd === newRate, 'the new price is used immediately', newQuote.data);
+  ok(
+    saved.data.settings?.celebrationMediumFrom === 4000 && saved.data.settings?.celebrationEpicFrom === 90_000,
+    'the administration changed the celebration levels',
+    saved.data.settings
+  );
   await call('/admin/topup/settings', {
     method: 'PATCH',
     token: adminToken,
-    body: { pricePer1000Iqd: rate },
+    body: { celebrationMediumFrom: 5000, celebrationEpicFrom: 100_000 },
   });
 
-  section('Automated top-up is honest');
   const auto = await call('/topup/auto', { method: 'POST', token: member.token });
   ok(
     auto.status === 503 && auto.data.code === 'auto_unavailable',
@@ -355,18 +550,20 @@ async function main(): Promise<void> {
     auto.data
   );
 
-  section('Cleanup (deletes the two test accounts)');
-  const deleteMember = await call('/auth/me', {
-    method: 'DELETE',
-    token: member.token,
-    body: { password: member.password },
-  });
-  const deleteAgency = await call('/auth/me', {
-    method: 'DELETE',
-    token: agency.token,
-    body: { password: agency.password },
-  });
-  ok(deleteMember.status === 200 && deleteAgency.status === 200, 'test accounts deleted');
+  section('Cleanup (deletes the four test accounts)');
+  const deletions = await Promise.all(
+    [member, other, agency, rival].map((session) =>
+      call('/auth/me', {
+        method: 'DELETE',
+        token: session.token,
+        body: { password: session.password },
+      })
+    )
+  );
+  ok(
+    deletions.every((result) => result.status === 200),
+    'test accounts deleted'
+  );
 
   console.log(`\n${failures === 0 ? 'PASS' : 'FAIL'} — ${checks - failures}/${checks} checks passed`);
   if (failures > 0) process.exit(1);

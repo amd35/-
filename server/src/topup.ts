@@ -4,6 +4,8 @@ import { notify, notifyWith } from './notify';
 import { HttpError } from './utils';
 import { moveCoins } from './wallet';
 import { agentFor, commissionRate, officialAgents, requireAgent } from './agents';
+import { deductStockForTopup, invoiceNo, notifyLowStock, stockOf } from './topupStock';
+import { publicAgents } from './topupAgents';
 
 /**
  * ICE TOPUP — الشحن المرن بلا باقات ثابتة.
@@ -30,6 +32,8 @@ import { agentFor, commissionRate, officialAgents, requireAgent } from './agents
 export type TopupStatus =
   | 'pending'
   | 'reviewing'
+  /** «تم تأكيد استلام المبلغ» — payment received, waiting for the shipping step. */
+  | 'confirmed'
   | 'approved'
   | 'rejected'
   | 'cancelled'
@@ -42,6 +46,13 @@ export interface TopupSettings {
   pricePer1000Iqd: number;
   commissionPercent: number;
   autoEnabled: boolean;
+  /** مستويات الاحتفال: thresholds the client turns into an effect tier. */
+  celebrationEnabled: boolean;
+  celebrationSound: boolean;
+  celebrationVibration: boolean;
+  celebrationMediumFrom: number;
+  celebrationLargeFrom: number;
+  celebrationEpicFrom: number;
 }
 
 const MAX_DIAMONDS = 5_000_000;
@@ -54,6 +65,12 @@ export async function topupSettings(): Promise<TopupSettings> {
     price_per_1000_iqd: number | string;
     commission_percent: number | string;
     auto_enabled: boolean;
+    celebration_enabled: boolean;
+    celebration_sound: boolean;
+    celebration_vibration: boolean;
+    celebration_medium_from: number | string;
+    celebration_large_from: number | string;
+    celebration_epic_from: number | string;
   }>('SELECT * FROM topup_settings WHERE id = 1');
   if (!row) {
     return {
@@ -63,6 +80,12 @@ export async function topupSettings(): Promise<TopupSettings> {
       pricePer1000Iqd: 15_000,
       commissionPercent: 10,
       autoEnabled: false,
+      celebrationEnabled: true,
+      celebrationSound: true,
+      celebrationVibration: true,
+      celebrationMediumFrom: 5000,
+      celebrationLargeFrom: 25_000,
+      celebrationEpicFrom: 100_000,
     };
   }
   return {
@@ -72,6 +95,12 @@ export async function topupSettings(): Promise<TopupSettings> {
     pricePer1000Iqd: Number(row.price_per_1000_iqd),
     commissionPercent: Number(row.commission_percent),
     autoEnabled: Boolean(row.auto_enabled),
+    celebrationEnabled: Boolean(row.celebration_enabled),
+    celebrationSound: Boolean(row.celebration_sound),
+    celebrationVibration: Boolean(row.celebration_vibration),
+    celebrationMediumFrom: Number(row.celebration_medium_from),
+    celebrationLargeFrom: Number(row.celebration_large_from),
+    celebrationEpicFrom: Number(row.celebration_epic_from),
   };
 }
 
@@ -92,6 +121,29 @@ export async function updateTopupSettings(patch: Record<string, unknown>): Promi
       Math.max(0, Number(patch.commissionPercent ?? current.commissionPercent) || 0)
     ),
     autoEnabled: patch.autoEnabled === undefined ? current.autoEnabled : Boolean(patch.autoEnabled),
+    celebrationEnabled:
+      patch.celebrationEnabled === undefined
+        ? current.celebrationEnabled
+        : Boolean(patch.celebrationEnabled),
+    celebrationSound:
+      patch.celebrationSound === undefined ? current.celebrationSound : Boolean(patch.celebrationSound),
+    celebrationVibration:
+      patch.celebrationVibration === undefined
+        ? current.celebrationVibration
+        : Boolean(patch.celebrationVibration),
+    celebrationMediumFrom: int(
+      patch.celebrationMediumFrom,
+      current.celebrationMediumFrom,
+      1,
+      MAX_DIAMONDS
+    ),
+    celebrationLargeFrom: int(
+      patch.celebrationLargeFrom,
+      current.celebrationLargeFrom,
+      1,
+      MAX_DIAMONDS
+    ),
+    celebrationEpicFrom: int(patch.celebrationEpicFrom, current.celebrationEpicFrom, 1, MAX_DIAMONDS),
   };
   if (next.maxDiamonds < next.minDiamonds) {
     throw new HttpError(400, 'الحد الأعلى يجب أن يكون أكبر من الحد الأدنى', 'invalid_limits');
@@ -99,7 +151,10 @@ export async function updateTopupSettings(patch: Record<string, unknown>): Promi
   await q(
     `UPDATE topup_settings
         SET enabled = $1, min_diamonds = $2, max_diamonds = $3, price_per_1000_iqd = $4,
-            commission_percent = $5, auto_enabled = $6, updated_at = now()
+            commission_percent = $5, auto_enabled = $6,
+            celebration_enabled = $7, celebration_sound = $8, celebration_vibration = $9,
+            celebration_medium_from = $10, celebration_large_from = $11, celebration_epic_from = $12,
+            updated_at = now()
       WHERE id = 1`,
     [
       next.enabled,
@@ -108,6 +163,12 @@ export async function updateTopupSettings(patch: Record<string, unknown>): Promi
       next.pricePer1000Iqd,
       next.commissionPercent,
       next.autoEnabled,
+      next.celebrationEnabled,
+      next.celebrationSound,
+      next.celebrationVibration,
+      next.celebrationMediumFrom,
+      next.celebrationLargeFrom,
+      next.celebrationEpicFrom,
     ]
   );
   return next;
@@ -137,10 +198,15 @@ export function priceFor(settings: TopupSettings, diamonds: number): number {
   return Math.max(1, Math.round((diamonds * settings.pricePer1000Iqd) / 1000));
 }
 
+/**
+ * The price of a top-up. **There is no commission and no profit share**: the agency
+ * buys diamonds from the administration and sells them to the member at the same
+ * admin price, so the whole amount is the member's payment and nothing is split.
+ * `commission_iqd` stays in the table for old rows only and is always 0 now.
+ */
 export function quote(settings: TopupSettings, diamonds: number) {
   const amountIqd = priceFor(settings, diamonds);
-  const commissionIqd = Math.round((amountIqd * settings.commissionPercent) / 100);
-  return { diamonds, amountIqd, commissionIqd, agentShareIqd: amountIqd - commissionIqd };
+  return { diamonds, amountIqd, commissionIqd: 0, agentShareIqd: amountIqd };
 }
 
 /** Automated top-up needs a real, configured provider; nothing is simulated. */
@@ -166,6 +232,8 @@ interface TopupRow {
   proof_url: string | null;
   proof_note: string | null;
   agent_note: string | null;
+  invoice_no: string | null;
+  confirmed_at: string | null;
   created_at: string;
   updated_at: string;
   resolved_at: string | null;
@@ -197,6 +265,8 @@ export function serializeTopup(row: TopupRow) {
     proofUrl: row.proof_url,
     proofNote: row.proof_note,
     agentNote: row.agent_note,
+    invoiceNo: row.invoice_no,
+    confirmedAt: row.confirmed_at,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
     resolvedAt: row.resolved_at,
@@ -246,6 +316,13 @@ export async function createTopup(params: {
   if (!agent || agent.status !== 'active') {
     throw new HttpError(404, 'هذا الوكيل غير متاح حالياً', 'agent_unavailable');
   }
+  const presence = await one<{ available: boolean }>(
+    'SELECT available FROM agents WHERE user_id = $1',
+    [params.agentId]
+  );
+  if (presence && presence.available === false) {
+    throw new HttpError(409, 'الوكيل غير متاح الآن — اختر وكيلاً آخر', 'agent_busy');
+  }
   if (params.userId === params.agentId) {
     throw new HttpError(400, 'لا يمكنك طلب الشحن من نفسك', 'self_topup');
   }
@@ -253,7 +330,7 @@ export async function createTopup(params: {
   return tx(async (c) => {
     const active = await c.query(
       `SELECT id FROM topup_requests
-        WHERE user_id = $1 AND status IN ('pending','reviewing') LIMIT 1`,
+        WHERE user_id = $1 AND status IN ('pending','reviewing','confirmed') LIMIT 1`,
       [params.userId]
     );
     if (active.rowCount) {
@@ -366,12 +443,24 @@ export async function myTopups(userId: string, limit = 40) {
     `${SELECT} WHERE t.user_id = $1 ORDER BY t.created_at DESC LIMIT $2`,
     [userId, Math.min(100, Math.max(1, limit))]
   );
-  return rows.map(serializeTopup);
+  const ids = rows.map((row) => row.id);
+  const rated = ids.length
+    ? await q<{ topup_id: string; stars: number }>(
+        'SELECT topup_id, stars FROM agent_ratings WHERE topup_id = ANY($1::uuid[])',
+        [ids]
+      )
+    : [];
+  const stars = new Map(rated.map((row) => [row.topup_id, Number(row.stars)]));
+  return rows.map((row) => ({ ...serializeTopup(row), myRating: stars.get(row.id) ?? null }));
 }
 
 /* ----------------------------------------------------------------- agent ---- */
 
-export async function approveTopup(params: {
+/**
+ * «تم تأكيد استلام المبلغ» — the agency confirms it received the member's payment.
+ * No money moves here; it unlocks the shipping step.
+ */
+export async function confirmTopup(params: {
   agentId: string;
   requestId: string;
   agentNote?: string | null;
@@ -392,8 +481,72 @@ export async function approveTopup(params: {
     if (!['pending', 'reviewing'].includes(request.status)) {
       throw new HttpError(409, 'هذا الطلب مُنفّذ أو مغلق', 'request_handled');
     }
+    await c.query(
+      `UPDATE topup_requests
+          SET status = 'confirmed', confirmed_at = now(), agent_note = $2, updated_at = now()
+        WHERE id = $1`,
+      [request.id, params.agentNote ?? null]
+    );
+    await logEvent(c, {
+      requestId: request.id,
+      actorId: params.agentId,
+      actorKind: 'agent',
+      action: 'confirmed',
+      note: params.agentNote ?? null,
+    });
+    await notifyWith(
+      c,
+      request.user_id,
+      'topup_confirmed',
+      'تم تأكيد استلام دفعتك ✅',
+      'أكّد الوكيل استلام المبلغ — يجري تجهيز الشحن الآن.',
+      { requestId: request.id }
+    );
+    return { status: 'confirmed' as TopupStatus };
+  });
+}
+
+/**
+ * «تنفيذ الشحن» — the only path that moves diamonds.
+ *
+ * One transaction: the request row is locked, the agency stock is locked and
+ * deducted (refused with `402 insufficient_stock` when it cannot cover the amount),
+ * the member's wallet is credited through `moveCoins` with the request id as the
+ * ledger reference, and the request becomes `approved` with an invoice number.
+ * The stock ledger's unique `(agent_id, kind, ref_id)` and the wallet's unique
+ * `(user_id, type, ref_id)` make a retry physically unable to ship or credit twice.
+ */
+export async function shipTopup(params: {
+  agentId: string;
+  requestId: string;
+  agentNote?: string | null;
+}) {
+  await requireAgent(params.agentId);
+  const result = await tx(async (c) => {
+    const { rows } = await c.query<TopupRow>(
+      'SELECT * FROM topup_requests WHERE id = $1 FOR UPDATE',
+      [params.requestId]
+    );
+    const request = rows[0];
+    if (!request || request.agent_id !== params.agentId) {
+      throw new HttpError(404, 'الطلب غير موجود', 'request_missing');
+    }
+    if (request.status === 'suspended') {
+      throw new HttpError(409, 'الطلب موقوف من الإدارة', 'request_suspended');
+    }
+    if (request.status === 'approved') {
+      throw new HttpError(409, 'تم شحن هذا الطلب مسبقاً', 'already_credited');
+    }
+    if (request.status !== 'confirmed') {
+      throw new HttpError(409, 'أكّد استلام المبلغ أولاً', 'not_confirmed');
+    }
 
     const diamonds = Number(request.diamonds);
+    const stock = await deductStockForTopup(c, {
+      agentId: params.agentId,
+      requestId: request.id,
+      diamonds,
+    });
     const credited = await moveCoins(c, {
       userId: request.user_id,
       amount: diamonds,
@@ -411,33 +564,41 @@ export async function approveTopup(params: {
       throw new HttpError(409, 'تم شحن هذا الطلب مسبقاً', 'already_credited');
     }
 
+    const invoice = invoiceNo('ICE', request.id);
     await c.query(
       `UPDATE topup_requests
-          SET status = 'approved', agent_note = $2, resolved_at = now(), updated_at = now()
+          SET status = 'approved', agent_note = COALESCE($2, agent_note),
+              invoice_no = $3, resolved_at = now(), updated_at = now()
         WHERE id = $1`,
-      [request.id, params.agentNote ?? null]
+      [request.id, params.agentNote ?? null, invoice]
     );
     await logEvent(c, {
       requestId: request.id,
       actorId: params.agentId,
       actorKind: 'agent',
-      action: 'approved',
+      action: 'shipped',
       note: params.agentNote ?? null,
     });
     await notifyWith(
       c,
       request.user_id,
       'topup_approved',
-      'تم شحن جواهرك ❄️💎',
-      `وصلت ${diamonds.toLocaleString('en-US')} جوهرة إلى محفظتك — رصيدك الآن ${credited.balanceAfter.toLocaleString('en-US')}.`,
-      { requestId: request.id, diamonds, balanceAfter: credited.balanceAfter }
+      'مبروك! وصلت جواهرك بنجاح ❄️💎',
+      `وصلت ${diamonds.toLocaleString('en-US')} جوهرة إلى محفظتك — رصيدك الآن ${credited.balanceAfter.toLocaleString(
+        'en-US'
+      )}.`,
+      { requestId: request.id, diamonds, balanceAfter: credited.balanceAfter, invoiceNo: invoice }
     );
     return {
       status: 'approved' as TopupStatus,
       diamonds,
       balanceAfter: credited.balanceAfter,
+      invoiceNo: invoice,
+      stockAfter: stock.after,
     };
   });
+  await notifyLowStock(params.agentId, result.stockAfter);
+  return result;
 }
 
 export async function rejectTopup(params: {
@@ -486,7 +647,8 @@ export async function rejectTopup(params: {
 export async function agentTopupPanel(agentId: string) {
   const agent = await requireAgent(agentId);
   const queue = await q<TopupRow>(
-    `${SELECT} WHERE t.agent_id = $1 AND t.status IN ('pending','reviewing') ORDER BY t.created_at ASC LIMIT 60`,
+    `${SELECT} WHERE t.agent_id = $1 AND t.status IN ('pending','reviewing','confirmed')
+      ORDER BY (t.status = 'confirmed') DESC, t.created_at ASC LIMIT 60`,
     [agentId]
   );
   const recent = await q<TopupRow>(
@@ -497,13 +659,19 @@ export async function agentTopupPanel(agentId: string) {
     total: number | string;
     approved: number | string;
     pending: number | string;
+    reviewing: number | string;
+    confirmed: number | string;
+    rejected: number | string;
     diamonds: number | string;
     iqd: number | string;
     commission: number | string;
   }>(
     `SELECT count(*) AS total,
             count(*) FILTER (WHERE status = 'approved') AS approved,
-            count(*) FILTER (WHERE status IN ('pending','reviewing')) AS pending,
+            count(*) FILTER (WHERE status = 'pending') AS pending,
+            count(*) FILTER (WHERE status = 'reviewing') AS reviewing,
+            count(*) FILTER (WHERE status = 'confirmed') AS confirmed,
+            count(*) FILTER (WHERE status = 'rejected') AS rejected,
             COALESCE(sum(diamonds) FILTER (WHERE status = 'approved'), 0) AS diamonds,
             COALESCE(sum(amount_iqd) FILTER (WHERE status = 'approved'), 0) AS iqd,
             COALESCE(sum(commission_iqd) FILTER (WHERE status = 'approved'), 0) AS commission
@@ -511,15 +679,20 @@ export async function agentTopupPanel(agentId: string) {
     [agentId]
   );
   const rate = commissionRate(agent);
+  const stock = await stockOf(agentId);
   return {
     status: agent.status,
     commissionPercent: rate,
+    stock,
     queue: queue.map(serializeTopup),
     recent: recent.map(serializeTopup),
     stats: {
       total: Number(stats?.total ?? 0),
       approved: Number(stats?.approved ?? 0),
       pending: Number(stats?.pending ?? 0),
+      reviewing: Number(stats?.reviewing ?? 0),
+      confirmed: Number(stats?.confirmed ?? 0),
+      rejected: Number(stats?.rejected ?? 0),
       diamonds: Number(stats?.diamonds ?? 0),
       iqd: Number(stats?.iqd ?? 0),
       commission: Number(stats?.commission ?? 0),
@@ -543,6 +716,12 @@ export async function adminTopupOverview(limit = 80) {
     avatar_url: string | null;
     status: string;
     commission_percent: number | string;
+    verified: boolean;
+    available: boolean;
+    listed: boolean;
+    whatsapp: string | null;
+    telegram: string | null;
+    stock: number | string | null;
     requests: number | string;
     approved: number | string;
     diamonds: number | string;
@@ -550,7 +729,8 @@ export async function adminTopupOverview(limit = 80) {
     commission: number | string;
   }>(
     `SELECT a.user_id AS agent_id, u.username, u.display_name, u.avatar_url,
-            a.status, a.commission_percent,
+            a.status, a.commission_percent, a.verified, a.available, a.listed,
+            a.whatsapp, a.telegram, s.diamonds AS stock,
             count(t.id) AS requests,
             count(t.id) FILTER (WHERE t.status = 'approved') AS approved,
             COALESCE(sum(t.diamonds) FILTER (WHERE t.status = 'approved'), 0) AS diamonds,
@@ -558,8 +738,10 @@ export async function adminTopupOverview(limit = 80) {
             COALESCE(sum(t.commission_iqd) FILTER (WHERE t.status = 'approved'), 0) AS commission
        FROM agents a
        JOIN users u ON u.id = a.user_id
+       LEFT JOIN ice_stock s ON s.agent_id = a.user_id
        LEFT JOIN topup_requests t ON t.agent_id = a.user_id
-      GROUP BY a.user_id, u.username, u.display_name, u.avatar_url, a.status, a.commission_percent
+      GROUP BY a.user_id, u.username, u.display_name, u.avatar_url, a.status, a.commission_percent,
+               a.verified, a.available, a.listed, a.whatsapp, a.telegram, s.diamonds
       ORDER BY approved DESC, requests DESC
       LIMIT 100`
   );
@@ -588,6 +770,12 @@ export async function adminTopupOverview(limit = 80) {
       avatarUrl: row.avatar_url,
       status: row.status,
       commissionPercent: Number(row.commission_percent),
+      verified: Boolean(row.verified),
+      available: Boolean(row.available),
+      listed: Boolean(row.listed),
+      whatsapp: row.whatsapp,
+      telegram: row.telegram,
+      stock: Number(row.stock ?? 0),
       requests: Number(row.requests),
       approved: Number(row.approved),
       diamonds: Number(row.diamonds),
@@ -685,17 +873,11 @@ export async function releaseTopup(params: {
 /** The agencies a member can pick from (live ones only) plus the current price. */
 export async function topupDesk() {
   const settings = await topupSettings();
-  const agents = await officialAgents();
+  const agents = await publicAgents({});
   return {
     settings,
     auto: autoTopupStatus(),
-    agents: agents.map((row) => ({
-      id: row.id,
-      username: row.username,
-      displayName: row.display_name,
-      avatarUrl: row.avatar_url,
-      since: row.since,
-    })),
+    agents,
     examples: [settings.minDiamonds, 1000, 5000, 10_000, 50_000]
       .filter((value, index, all) => value <= settings.maxDiamonds && all.indexOf(value) === index)
       .map((diamonds) => quote(settings, diamonds)),

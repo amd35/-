@@ -33,6 +33,7 @@ const Calls = lazy(() => import('./pages/Calls'));
 const RandomCalls = lazy(() => import('./pages/RandomCalls'));
 const Wallet = lazy(() => import('./pages/Wallet'));
 const Topup = lazy(() => import('./pages/Topup'));
+const AgentsDirectory = lazy(() => import('./pages/AgentsDirectory'));
 const FemaleEarnings = lazy(() => import('./pages/FemaleEarnings'));
 const Notifications = lazy(() => import('./pages/Notifications'));
 const Profile = lazy(() => import('./pages/Profile').then((m) => ({ default: m.Profile })));
@@ -223,6 +224,15 @@ export default function App() {
           element={
             <Protected>
               <Topup />
+            </Protected>
+          }
+        />
+        {/* «الوكلاء المعتمدون من يلا فون» — the public directory. */}
+        <Route
+          path="/topup/agents"
+          element={
+            <Protected>
+              <AgentsDirectory />
             </Protected>
           }
         />
