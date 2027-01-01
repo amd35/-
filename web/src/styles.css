@@ -20159,6 +20159,74 @@ button.ad-hit {
   font-family: ui-monospace, monospace;
 }
 
+/* «قوالب جاهزة» — one card per palette, the applied one carries a gold ring */
+.theme-presets {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+}
+
+.theme-preset {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 7px;
+  padding: 9px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--card);
+  color: var(--text);
+  font-family: inherit;
+  text-align: center;
+  cursor: pointer;
+}
+
+.theme-preset.on {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--gold) 60%, transparent);
+}
+
+.theme-preset:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.theme-preset-tag {
+  display: block;
+  padding: 5px 8px;
+  border-radius: 999px;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 900;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+  white-space: nowrap;
+}
+
+.theme-preset-swatches {
+  display: flex;
+  gap: 4px;
+  justify-content: center;
+}
+
+.theme-preset-swatches i {
+  width: 24px;
+  height: 16px;
+  border-radius: 5px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+}
+
+.theme-preset-hint {
+  font-size: 10.5px;
+  line-height: 1.35;
+  color: var(--muted);
+}
+
+.theme-preset-state {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--gold);
+}
+
 /* ============================================================================
    المحادثة الخاصة — بطاقة الملف وصور الألبوم أعلى المحادثة، الترجمة والرد السريع
    ========================================================================== */

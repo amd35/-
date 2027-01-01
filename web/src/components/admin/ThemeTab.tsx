@@ -11,10 +11,22 @@ interface ThemeToken {
   default: string;
 }
 
+interface ThemePreset {
+  key: string;
+  label: string;
+  emoji: string;
+  hint: string;
+  /** Four swatches: primary, secondary, accent, background. */
+  preview: string[];
+}
+
 interface Overview {
   tokens: ThemeToken[];
   colors: Record<string, string>;
   defaults: Record<string, string>;
+  presets?: ThemePreset[];
+  /** The template the current palette matches, if any. */
+  preset?: string | null;
 }
 
 /**
@@ -33,10 +45,16 @@ export default function ThemeTab() {
   const [colors, setColors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
   const [resetting, setResetting] = useState(false);
+  const [applied, setApplied] = useState<string | null>(null);
+  const [applyingKey, setApplyingKey] = useState<string | null>(null);
 
   useEffect(() => {
     if (data?.colors) setColors(data.colors);
   }, [data]);
+
+  useEffect(() => {
+    setApplied(data?.preset ?? null);
+  }, [data?.preset]);
 
   // Leaving the tab without saving restores what the app really shows.
   useEffect(() => {
@@ -81,6 +99,27 @@ export default function ThemeTab() {
       toast.push((error as Error).message, 'error');
     } finally {
       setSaving(false);
+    }
+  };
+
+  /** One tap: a ready-made template paints the whole app for every member. */
+  const applyPreset = async (key: string) => {
+    setApplyingKey(key);
+    try {
+      const response = await api<{ colors: Record<string, string> }>(`/admin/theme/preset/${key}`, {
+        method: 'POST',
+        admin: true,
+      });
+      setColors(response.colors);
+      applyThemeColors(response.colors);
+      setApplied(key);
+      await reloadLive();
+      toast.push('تم تطبيق القالب على كل التطبيق', 'success');
+      await reload();
+    } catch (error) {
+      toast.push((error as Error).message, 'error');
+    } finally {
+      setApplyingKey(null);
     }
   };
 
@@ -137,6 +176,46 @@ export default function ThemeTab() {
           و«الألوان الافتراضية» ترجع الهوية الأصلية.
         </p>
       </AdminCard>
+
+      {data.presets?.length ? (
+        <AdminCard
+          title="قوالب جاهزة 🎨"
+          subtitle="قالب واحد يغيّر ألوان التطبيق كامل — بلمسة واحدة"
+        >
+          <div className="theme-presets">
+            {data.presets.map((preset) => (
+              <button
+                key={preset.key}
+                type="button"
+                className={`theme-preset${applied === preset.key ? ' on' : ''}`}
+                onClick={() => void applyPreset(preset.key)}
+                disabled={applyingKey !== null}
+                aria-label={preset.label}
+              >
+                <span
+                  className="theme-preset-tag"
+                  style={{ background: `linear-gradient(135deg, ${preset.preview[0]}, ${preset.preview[1]})` }}
+                >
+                  {preset.label} {preset.emoji}
+                </span>
+                <span className="theme-preset-swatches" aria-hidden="true">
+                  {preset.preview.map((color, index) => (
+                    <i key={`${preset.key}-${index}`} style={{ background: color }} />
+                  ))}
+                </span>
+                <span className="theme-preset-hint">{preset.hint}</span>
+                <span className="theme-preset-state">
+                  {applyingKey === preset.key
+                    ? 'جارٍ التطبيق…'
+                    : applied === preset.key
+                      ? 'مُطبَّق ✓'
+                      : 'تطبيق'}
+                </span>
+              </button>
+            ))}
+          </div>
+        </AdminCard>
+      ) : null}
 
       {groups.map(([group, tokens]) => (
         <AdminCard key={group} title={group}>

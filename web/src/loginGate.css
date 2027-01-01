@@ -1,19 +1,19 @@
 /*
- * «شاشة تسجيل الدخول الرئيسية» — the reference design: royal black + violet,
- * gold wordmark, neon glass option cards and a 3D gold submit button.
+ * «شاشة تسجيل الدخول الرئيسية» — the reference design: royal glass, gold wordmark,
+ * neon option cards and a 3D gold submit button.
  *
- * The palette here is deliberately the reference's own (royal purple + gold), so it
- * is scoped to `.lg-shell` and does not repaint the rest of the app.
+ * Its colours come from the app palette (`--violet*`, `--gold*`, `--bg*`), so a theme
+ * template chosen in the admin panel repaints this screen too.
  */
 
 .lg-shell {
-  --lg-ink: #ffffff;
-  --lg-muted: #b9a3d6;
-  --lg-violet: #8b3ffb;
-  --lg-violet-soft: #b478ff;
-  --lg-gold: #ffd75e;
-  --lg-gold-2: #e0a21a;
-  --lg-gold-3: #8a5a06;
+  --lg-ink: var(--text);
+  --lg-muted: var(--muted);
+  --lg-violet: var(--violet-deep);
+  --lg-violet-soft: var(--violet-bright);
+  --lg-gold: var(--gold);
+  --lg-gold-2: var(--gold-deep);
+  --lg-gold-3: color-mix(in srgb, var(--gold-deep) 55%, #000);
   position: relative;
   min-height: 100dvh;
   width: 100%;
@@ -21,8 +21,14 @@
   overflow-y: auto;
   color: var(--lg-ink);
   background:
-    radial-gradient(120% 60% at 50% -8%, #4a1170 0%, rgba(38, 6, 58, 0.9) 38%, #12031c 68%, #08010d 100%),
-    #08010d;
+    radial-gradient(
+      120% 60% at 50% -8%,
+      color-mix(in srgb, var(--violet-deep) 65%, var(--bg)) 0%,
+      color-mix(in srgb, var(--violet-deep) 32%, var(--bg)) 38%,
+      var(--bg-2) 68%,
+      var(--bg) 100%
+    ),
+    var(--bg);
   font-family: inherit;
   -webkit-tap-highlight-color: transparent;
 }
@@ -52,7 +58,7 @@
   height: 320px;
   top: -110px;
   left: -90px;
-  background: radial-gradient(circle, rgba(168, 85, 247, 0.75), transparent 70%);
+  background: radial-gradient(circle, color-mix(in srgb, var(--violet-bright) 75%, transparent), transparent 70%);
   animation: lg-drift 14s ease-in-out infinite;
 }
 
@@ -61,7 +67,7 @@
   height: 280px;
   bottom: -120px;
   right: -80px;
-  background: radial-gradient(circle, rgba(255, 215, 94, 0.35), transparent 70%);
+  background: radial-gradient(circle, color-mix(in srgb, var(--gold) 35%, transparent), transparent 70%);
   animation: lg-drift 18s ease-in-out infinite reverse;
 }
 
@@ -70,7 +76,7 @@
   width: 9px;
   height: 9px;
   border-radius: 2px;
-  background: linear-gradient(140deg, #f5d0fe, #a855f7 60%, #6b21a8);
+  background: linear-gradient(140deg, var(--violet-soft), var(--violet-bright) 60%, var(--violet-deep));
   box-shadow: 0 0 14px rgba(192, 132, 252, 0.85);
   transform: rotate(35deg);
   animation: lg-float 9s ease-in-out infinite;
@@ -121,9 +127,9 @@
   gap: 7px;
   padding: 8px 13px;
   border-radius: 999px;
-  border: 1px solid rgba(196, 181, 253, 0.55);
+  border: 1px solid color-mix(in srgb, var(--violet-soft) 55%, transparent);
   background: rgba(24, 6, 36, 0.72);
-  color: #f3e8ff;
+  color: var(--text);
   font: inherit;
   font-size: 13px;
   font-weight: 700;
@@ -181,7 +187,14 @@
   line-height: 1;
   letter-spacing: 0.5px;
   font-family: 'Trebuchet MS', 'Segoe UI', 'Cairo', sans-serif;
-  background: linear-gradient(180deg, #fff8d8 0%, #ffe27a 26%, #ffcb3d 48%, #e3a01a 72%, #a86f08 100%);
+  background: linear-gradient(
+    180deg,
+    var(--gold-bright) 0%,
+    var(--gold-soft) 26%,
+    var(--gold) 48%,
+    var(--gold-deep) 72%,
+    color-mix(in srgb, var(--gold-deep) 70%, #000) 100%
+  );
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -197,9 +210,9 @@
   margin-top: 6px;
   padding: 4px 16px;
   border-radius: 999px;
-  border: 1px solid rgba(255, 226, 122, 0.75);
-  background: linear-gradient(180deg, #2a0a3d, #17041f);
-  color: #ffe9a3;
+  border: 1px solid color-mix(in srgb, var(--gold-soft) 75%, transparent);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--violet-deep) 30%, var(--bg)), var(--bg-2));
+  color: var(--gold-soft);
   font-size: 12.5px;
   font-weight: 800;
   box-shadow: 0 0 18px rgba(255, 203, 61, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.1);
@@ -213,14 +226,14 @@
   justify-content: center;
   gap: 12px;
   margin: 11px 0 9px;
-  color: #f5e6ff;
+  color: var(--text);
   font-size: 18px;
   font-weight: 800;
   letter-spacing: 0.3px;
 }
 
 .lg-divider span {
-  text-shadow: 0 0 16px rgba(168, 85, 247, 0.85);
+  text-shadow: 0 0 16px color-mix(in srgb, var(--violet-bright) 85%, transparent);
 }
 
 .lg-divider-gem {
@@ -249,7 +262,7 @@
   width: 100%;
   padding: 6px 11px;
   border-radius: 19px;
-  border: 1px solid rgba(168, 85, 247, 0.65);
+  border: 1px solid color-mix(in srgb, var(--violet-bright) 65%, transparent);
   background: linear-gradient(180deg, rgba(52, 12, 78, 0.88), rgba(20, 5, 31, 0.92));
   color: var(--lg-ink);
   font: inherit;
@@ -282,9 +295,9 @@
   display: grid;
   place-items: center;
   border-radius: 15px;
-  color: #d8b4fe;
-  background: radial-gradient(circle at 30% 25%, rgba(168, 85, 247, 0.45), rgba(24, 6, 36, 0.2));
-  box-shadow: 0 0 18px rgba(139, 63, 251, 0.45), inset 0 0 12px rgba(168, 85, 247, 0.35);
+  color: var(--violet-soft);
+  background: radial-gradient(circle at 30% 25%, color-mix(in srgb, var(--violet-bright) 45%, transparent), rgba(24, 6, 36, 0.2));
+  box-shadow: 0 0 18px rgba(139, 63, 251, 0.45), inset 0 0 12px color-mix(in srgb, var(--violet-bright) 35%, transparent);
 }
 
 .lg-ico svg {
@@ -321,7 +334,7 @@
 .lg-opt-sub {
   font-size: 11px;
   font-weight: 600;
-  color: #c4aede;
+  color: var(--muted);
   line-height: 1.35;
 }
 
@@ -343,8 +356,8 @@
   padding: 2px 8px;
   border-radius: 999px;
   border: 1px solid rgba(255, 226, 122, 0.8);
-  background: linear-gradient(180deg, #ffe9a3, #e0a21a);
-  color: #3a1a00;
+  background: linear-gradient(180deg, var(--gold-soft), var(--gold-deep));
+  color: var(--gold-ink);
   font-size: 10px;
   font-weight: 900;
   white-space: nowrap;
@@ -357,7 +370,7 @@
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  color: #d8b4fe;
+  color: var(--violet-soft);
   opacity: 0.85;
 }
 
@@ -380,7 +393,7 @@
   border-radius: 13px;
   border: 1px solid rgba(255, 203, 61, 0.85);
   background: linear-gradient(180deg, rgba(255, 214, 102, 0.95), rgba(224, 162, 26, 0.92));
-  color: #3a1a00;
+  color: var(--gold-ink);
   font-size: 11.5px;
   font-weight: 800;
   line-height: 1.3;
@@ -394,8 +407,8 @@
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  background: #3a1a00;
-  color: #ffd75e;
+  background: var(--gold-ink);
+  color: var(--gold);
   font-size: 13px;
   font-weight: 900;
 }
@@ -437,7 +450,7 @@
 .lg-field-label {
   font-size: 11.5px;
   font-weight: 800;
-  color: #c4aede;
+  color: var(--muted);
   padding-inline-start: 2px;
 }
 
@@ -445,7 +458,7 @@
   width: 100%;
   padding: 12px 14px;
   border-radius: 13px;
-  border: 1px solid rgba(168, 85, 247, 0.45);
+  border: 1px solid color-mix(in srgb, var(--violet-bright) 45%, transparent);
   background: rgba(30, 8, 46, 0.85);
   color: #fff;
   font: inherit;
@@ -455,7 +468,7 @@
 }
 
 .lg-input::placeholder {
-  color: #7c6a92;
+  color: var(--muted-2);
 }
 
 .lg-input:focus {
@@ -492,11 +505,11 @@
   margin: 0;
   font-size: 11.5px;
   line-height: 1.45;
-  color: #a996c4;
+  color: var(--muted);
 }
 
 .lg-hint.is-warn {
-  color: #ffd75e;
+  color: var(--gold);
   font-weight: 700;
 }
 
@@ -506,7 +519,7 @@
   border-radius: 13px;
   border: 1px solid rgba(196, 132, 252, 0.75);
   background: linear-gradient(180deg, rgba(139, 63, 251, 0.35), rgba(74, 17, 112, 0.4));
-  color: #f5e6ff;
+  color: var(--text);
   font: inherit;
   font-size: 14px;
   font-weight: 800;
@@ -525,7 +538,7 @@
 
 .lg-ghost.is-quiet {
   background: rgba(255, 255, 255, 0.06);
-  border-color: rgba(196, 181, 253, 0.35);
+  border-color: color-mix(in srgb, var(--violet-soft) 35%, transparent);
   color: #d8c9ea;
 }
 
@@ -534,7 +547,7 @@
   border: 0;
   background: none;
   padding: 2px 0;
-  color: #c4aede;
+  color: var(--muted);
   font: inherit;
   font-size: 12px;
   font-weight: 700;
@@ -597,8 +610,14 @@
   padding: 13px 18px;
   border-radius: 999px;
   border: 1px solid rgba(255, 244, 200, 0.85);
-  background: linear-gradient(180deg, #fff3c4 0%, #ffd75e 34%, #f0b32a 62%, #c98a12 100%);
-  color: #3a1a00;
+  background: linear-gradient(
+    180deg,
+    var(--gold-bright) 0%,
+    var(--gold) 34%,
+    var(--gold-deep) 62%,
+    color-mix(in srgb, var(--gold-deep) 62%, #000) 100%
+  );
+  color: var(--gold-ink);
   font: inherit;
   font-size: 18px;
   font-weight: 900;
@@ -664,7 +683,7 @@
   height: 24px;
   border-radius: 50%;
   border: 3px solid rgba(58, 26, 0, 0.25);
-  border-top-color: #3a1a00;
+  border-top-color: var(--gold-ink);
   animation: lg-spin 0.8s linear infinite;
 }
 
@@ -692,14 +711,14 @@
   border: 0;
   background: none;
   padding: 6px 4px;
-  color: #d8b4fe;
+  color: var(--violet-soft);
   font: inherit;
   font-size: 12.5px;
   font-weight: 800;
   text-decoration: none;
   cursor: pointer;
-  text-shadow: 0 0 12px rgba(168, 85, 247, 0.65);
-  filter: drop-shadow(0 0 6px rgba(168, 85, 247, 0.6));
+  text-shadow: 0 0 12px color-mix(in srgb, var(--violet-bright) 65%, transparent);
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--violet-bright) 60%, transparent));
 }
 
 .lg-foot-link:active {
@@ -707,9 +726,9 @@
 }
 
 .lg-foot-gem {
-  color: #a855f7;
+  color: var(--violet-bright);
   font-size: 11px;
-  filter: drop-shadow(0 0 8px rgba(168, 85, 247, 0.9));
+  filter: drop-shadow(0 0 8px color-mix(in srgb, var(--violet-bright) 90%, transparent));
 }
 
 /* ── modal ───────────────────────────────────────────────────────────── */
@@ -730,7 +749,7 @@
   width: 100%;
   max-width: 380px;
   border-radius: 22px;
-  border: 1px solid rgba(168, 85, 247, 0.6);
+  border: 1px solid color-mix(in srgb, var(--violet-bright) 60%, transparent);
   background: linear-gradient(180deg, #1c0630, #0d0216);
   padding: 20px;
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6), 0 0 40px rgba(139, 63, 251, 0.35);
@@ -740,19 +759,19 @@
   margin: 0 0 8px;
   font-size: 18px;
   font-weight: 900;
-  color: #f5e6ff;
+  color: var(--text);
 }
 
 .lg-modal p {
   margin: 0 0 12px;
   font-size: 13px;
   line-height: 1.55;
-  color: #c4aede;
+  color: var(--muted);
 }
 
 .lg-support-contact {
   font-weight: 800;
-  color: #ffd75e !important;
+  color: var(--gold) !important;
   word-break: break-all;
 }
 
@@ -807,7 +826,7 @@
   gap: 8px;
   padding: 9px 10px 9px 14px;
   border-radius: 16px;
-  border: 1px solid rgba(255, 215, 94, 0.6);
+  border: 1px solid color-mix(in srgb, var(--gold) 60%, transparent);
   background: linear-gradient(180deg, rgba(42, 10, 61, 0.96), rgba(18, 3, 28, 0.96));
   box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
   backdrop-filter: blur(8px);
@@ -818,7 +837,7 @@
   font-size: 11.5px;
   font-weight: 700;
   line-height: 1.4;
-  color: #ffe9a3;
+  color: var(--gold-soft);
 }
 
 .guest-banner-cta {
@@ -826,8 +845,8 @@
   padding: 7px 12px;
   border-radius: 999px;
   border: 1px solid rgba(255, 244, 200, 0.8);
-  background: linear-gradient(180deg, #ffe9a3, #e0a21a);
-  color: #3a1a00;
+  background: linear-gradient(180deg, var(--gold-soft), var(--gold-deep));
+  color: var(--gold-ink);
   font: inherit;
   font-size: 11.5px;
   font-weight: 900;
@@ -841,7 +860,7 @@
   border: 0;
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.08);
-  color: #c4aede;
+  color: var(--muted);
   font-size: 15px;
   line-height: 1;
   cursor: pointer;

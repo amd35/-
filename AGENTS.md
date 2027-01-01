@@ -1021,6 +1021,21 @@
 - Client: `web/src/lib/theme.tsx` (`ThemeProvider` in `main.tsx`, inside `RealtimeProvider`) fetches the map,
   writes it onto `document.documentElement` and reloads it on `theme`. `applyThemeColors()` is also used by the
   admin tab for the live preview and to restore the saved palette when the tab closes unsaved.
+- **«قوالب جاهزة» (ready-made templates).** `THEME_PRESETS` in `server/src/theme.ts` holds six complete palettes —
+  `ice` (قالب تلجي ❄️, the shipped one), `green` (حشيشي 🌿), `fire` (ناري 🔥), `gold` (ذهبي 👑), `black` (اسود 🖤)
+  and `white` (ابيض 🤍). A template is the **whole** token map, never a patch, so applying one can never leave a
+  colour from the previous look behind. `POST /api/admin/theme/preset/:key` (`applyThemePreset`) writes it through
+  the same `updateTheme` path — one save, one realtime `theme` event — and an unknown key answers
+  `404 unknown_preset`. `GET /api/admin/theme` also returns `presets` (label, emoji, hint and four swatches) and
+  `preset` (`matchThemePreset`, the template the current palette equals, `null` for a hand-mixed palette).
+  `ThemeTab.tsx` renders them as cards (`.theme-presets` / `.theme-preset` in `styles.css`); the applied one keeps
+  a gold ring. A light template sets `surface` to a **dark** colour on purpose — `--card`/`--line` are mixed from
+  `--surface`, so a white screen needs dark overlays.
+- **The login screen follows the palette too.** `web/src/loginGate.css` used to hardcode royal purple + gold;
+  its `.lg-shell` variables and every visible literal (`rgba(168, 85, 247, …)`, `#ffd75e`, the wordmark and submit
+  gradients, the shell background) now read `--violet*` / `--gold*` / `--bg*` (through `color-mix()` where an
+  alpha was baked in). Verified by applying the `fire` template: the login shell background computed to the fire
+  red-brown instead of purple, then the shipped palette was restored (`/api/theme` back to `#3d9fdd`).
 - Derived colours stay derived: `--card`/`--card-2`/`--line`/`--line-strong` are `color-mix()` over `--surface`
   (so the surface picker moves every glass card and border), `--grad`/`--grad-soft`/`--shadow` are built from
   `--pink`/`--violet`/`--blue`. Stylesheets must not hardcode the brand families — use the tokens
