@@ -412,17 +412,11 @@
   flex: 0 0 auto;
   min-height: 0;
   max-height: clamp(150px, 23vh, 210px);
-  padding: 6px 8px 7px;
-  border-radius: 18px;
-  border: 1px solid rgba(160, 120, 240, 0.36);
-  background:
-    radial-gradient(120% 140% at 100% 0%, rgba(150, 100, 255, 0.2), transparent 62%),
-    linear-gradient(180deg, rgba(28, 12, 56, 0.42), rgba(10, 4, 26, 0.52));
-  box-shadow:
-    0 0 18px rgba(120, 70, 220, 0.2),
-    inset 0 1px 0 rgba(226, 205, 255, 0.16);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  padding: 4px 6px 5px;
+  /* «بلا خلفية»: الرسائل تُقرأ على خلفية الغرفة نفسها — لا صندوق ولا زجاج. */
+  border: 0;
+  background: none;
+  box-shadow: none;
 }
 
 .rcs-head {
@@ -464,17 +458,23 @@
   overscroll-behavior: contain;
 }
 
-/* «إطار شفاف»: داخل الغرفة الفقاعة ليست صندوقاً ملوّناً — إطار رقيق مضيء بلون
-   العضو مع زجاج شبه شفاف يظهر منه خلفية الغرفة، والنص يبقى مقروءاً بظل خفيف. */
-.rcs-list .cb-bubble {
-  max-width: min(80%, 380px);
-  background: linear-gradient(158deg, rgba(6, 3, 16, 0.26), rgba(6, 3, 16, 0.1));
-  border-color: color-mix(in srgb, var(--cb-border) 80%, transparent);
-  box-shadow:
-    0 0 16px color-mix(in srgb, var(--cb-glow) 40%, transparent),
-    inset 0 0 0 1px color-mix(in srgb, var(--cb-border) 14%, transparent);
-  backdrop-filter: blur(2px);
-  -webkit-backdrop-filter: blur(2px);
+/* «بلا إطار»: داخل الغرفة الرسالة نص على خلفية الغرفة — لا مربّع، لا حدود،
+   لا توهّج. الصورة والاسم يبقيان، والنص يبقى مقروءاً بظل خفيف. */
+.rcs-list .cb-bubble,
+.rcs-list .cb-row.is-announce .cb-bubble {
+  max-width: min(86%, 420px);
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+/* زخارف الفقاعة (لمعة الزجاج، البلور، النجمة، القلوب) لا معنى لها بلا صندوق. */
+.rcs-list .cb-bubble::before,
+.rcs-list .cb-bubble::after,
+.rcs-list .cb-sheen,
+.rcs-list .cb-hearts {
+  display: none;
 }
 
 .rcs-list .cb-name,
