@@ -734,32 +734,60 @@
   seat 3 (`SEAT_COLORS`), so index-based lookups leave the opponent card empty.
 - Verified in the preview at the 400px viewport: no horizontal overflow on the three screens, the live table
   (4 seats) fits one screen, and the die settles on the server's number.
-## «الصفحة الرئيسية للألعاب» (the games stage) — reference board
-- `web/src/pages/Games.tsx` is the reference board, in this order: member bar (picture + level, diamond and
-  gold balances, «إضافة العملات» → `moneyEntryPath()`, store, settings) · contest bar (التصنيفات · أفضل
-  اللاعبين · ترتيبك · بطولة الدوري) · the wordmark with its green light and the Baghdad-day countdown · the game
-  cards · the games pager (لودو · ألعاب أخرى · المتجر) with one dot per page. `AppShell` is rendered `bare`, so
-  the page draws its own header; the app's bottom nav stays.
-- **One page per tab, in the same order** (`PAGES[i].tab === i`, `TABS[i]` opens page `i`): a tab always shows
-  its own page and no page is reachable only by a dot. Every card opens the screen it names; a game that has no
-  separate screen yet (VIP room, offline table) opens the Ludo lobby it belongs to, so no card is a dead end.
+
+## «قسم الألعاب» (the games hub) — the premium reference board
+- `web/src/pages/Games.tsx` is the hub, in the reference order: the member bar (`components/games/GamesTopBar.tsx`
+  — picture + level + VIP chip, «إضافة الرصيد» → `moneyEntryPath()`, gems pill, gold pill → `/wallet`,
+  «Support Center» → the real `components/support/SupportCenter.tsx` window, settings) · the VIP welcome strip
+  (real name + verified tick + royal level → `/royal`) · the wordmark with «PLAY · CHAT · CONNECT» · the **GAMES**
+  header with «All Games» · the six game cards · the task center strip (Daily Tasks · Achievements · Rewards ·
+  Events → `/tasks?tab=…`). `AppShell` is rendered `bare` (the page draws its own header); the app's bottom nav
+  stays, so «اللعبة» keeps its green active state.
+- **Six cards, one source of truth**: `components/games/hubGames.ts` (`HUB_GAMES`) holds the reference order
+  (Ludo · Yalla Cards · Jackaroo · Kerm · Um Alhajar · Tavla) with each game's photograph in
+  `web/public/games/covers/*.jpg`. `components/games/GameCard.tsx` renders one card (cover, name, live counter,
+  play disc, press effect). A game with a real screen carries `to`; **a game whose engine does not exist yet
+  keeps `to: null`** and the card shows «قريباً» with a locked disc — never a button that goes nowhere. Today
+  Ludo → `/ludo`, Jackaroo → `/jackaroo`, Kerm → `/game` (the carrom engine); Yalla Cards, Um Alhajar and Tavla
+  have no engine, so they are marked «قريباً».
+- **The counters are live and real.** `GET /api/games` (`server/src/routes/games.ts`) counts the open tables
+  (`status IN ('waiting','playing')`) and the distinct seated members of `ludo_matches`/`ludo_players`,
+  `jackaroo_matches`/`jackaroo_players` and `game_matches`/`game_players`, with `no-store`. The hub re-reads it
+  every 30 s through `visibleInterval`; a game the server does not report shows «لا لاعبين الآن» instead of a
+  number. The task strip's badge counts the finished-and-unclaimed tasks of `GET /api/rewards`.
+- **«All Games»** opens a `Sheet` listing every game with its Arabic name, its real status and its counter; a
+  row without an engine is disabled with «قريباً — اللعبة قيد التطوير». The sheet and the cards read the same
+  `HUB_GAMES`, so they can never disagree.
 - Styles: `web/src/gamesHome.css` (imported last by `main.tsx`), every class prefixed `gh-` and scoped to
-  `.gh-page`. This screen keeps its own green board on purpose (like the Ludo screens), so the admin palette
-  does not repaint it; nothing outside `.gh-page` inherits it.
-- Artwork is live vector, never a screenshot: `components/games/GameArt.tsx` draws the five card pictures
-  (trophy on the board, the die, the VIP cushion, the offline phone, the team pawns) and
-  `components/games/YallaPhoneLogo.tsx` draws the app's own «يلا فون / YALLA PHONE» wordmark. The repo ships no
-  logo bitmap — do not swap in another game's logo or a static image.
-- Every card opens a real screen: مسابقات → `/activities/leaderboards`, لودو/VIP/طاولة خاصة → `/ludo`,
-  تشكيل فريق → `/jackaroo`, كيرم → `/game`, ألعاب الرهان → `/bet-games`, plus the store, rewards, ranks,
-  levels, families, wallet and profile on the later pages. The page only **reads** the account: the balances
-  come from `me.wallet` (`balance` = diamonds, `gold` = coins).
-- **The store button is labelled** (`.gh-store`, gold pill with «المتجر» beside the bag icon, not an icon-only
-  `.gh-ico`) and opens `/frames` — the same screen as the «المتجر» card. It shrinks to a 30px pill under 360px.
-- **The rank tiles are live counters.** `GET /api/leaderboards/supporters?period=all` answers `{ supporters,
-  total }`; «لاعب في التصنيف» shows `total` and «ترتيبك» shows `#<rank>` for the caller (`—` when the account is
-  not on the board). The page re-reads the board every 30 s through `visibleInterval` and on becoming visible,
-  so the numbers follow real gift spending instead of a snapshot from the first render.
+  `.gh-page`. This screen keeps its own emerald board on purpose (like the Ludo screens), so the admin palette
+  does not repaint it; nothing outside `.gh-page` inherits it. Under 360px the support pill collapses to its icon.
+- `components/games/YallaPhoneLogo.tsx` still draws the app's own «يلا فون / YALLA PHONE» wordmark as vector (the
+  repo ships no logo bitmap — do not swap in another game's logo or a static image). The old `GameArt.tsx`
+  vector cards are no longer mounted by the hub; the card artwork is the six photographs.
+- The page only **reads** the account: the balances come from `me.wallet` (`balance` = diamonds, `gold` = coins).
+
+## «مركز المهام» (TASK CENTER) — every task and reward in one place
+- `web/src/pages/TaskCenter.tsx` is `/tasks?tab=<daily|weekly|challenges|achievements|login|events|rewards>`,
+  reached from the hub's task strip. It owns **no** task table: it reads and claims through the systems that
+  already exist, so a task can never be counted twice.
+- Daily / Weekly → `GET /api/rewards` (`rewardCenter.rewardOverview`) and `POST /rewards/tasks/:key/claim`;
+  Challenge Tasks → the per-game missions of `GET /api/game-progress/:game` (ludo · jackaroo · carrom) and
+  `POST /game-progress/:game/missions/:key/claim`; Achievements → the same overview's `achievements`
+  (unlocked by the server, no claim); Login Rewards → the 7-day streak of the same payload
+  (`checkin.days[].items`, rendered as coins/gift chips) and `POST /login-rewards/claim`; Events →
+  `GET /api/activities` (`sections` with their `startsAt`/`endsAt`/`active`/`rules` plus `topRecharge` and
+  `topConsumption`), each opening `/activities/<key>`; Rewards → the caller's own reward history from the ledger.
+- `components/taskcenter/TaskCard.tsx` is the one card: title, hint, real progress bar, `progress / target`
+  (wrapped `dir="ltr"` so RTL does not mirror the pair), the reward and the claim button. The state comes from
+  the server (`completed` + `claimed`, `unlocked`), so a claimed reward is rendered as «مستلمة» and its button is
+  disabled; the server's claim row is the real duplicate guard (`409 task_claimed` / `mission_claimed`).
+- Styles: `web/src/taskcenter.css` (`tc-*`, scoped to `.tc-page`, same emerald board as the hub). After a claim
+  the page re-reads the payload it came from, so the balance and the state follow the server.
+- Verified in the preview at 400px: 6 cards with the live ludo counter (`4 لاعب متصل · 2 غرفة`), the «All Games»
+  sheet with 3 disabled rows and a real jump to `/ludo`, the task strip, the login-reward claim (500 → balance
+  500, button then «استلمت مكافأة اليوم» and disabled), the 7 day cells with their real items, the 12 challenge
+  cards over three games, the three live event sections with their windows, and the reward history row. No
+  console errors, no horizontal overflow.
 - **Sounds are synthesised, no audio files.** `web/src/lib/ludoSound.ts` serves Ludo **and** Jackaroo,
   `web/src/lib/carromSound.ts` serves carrom. Every percussive sound is a short **filtered noise transient**
   (the impact, band-passed and swept down as it decays) over a **pitched body** (the wood resonating), with

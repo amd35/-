@@ -1,277 +1,174 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../lib/api';
 import { useAuth } from '../lib/auth';
-import { moneyEntryPath } from '../lib/moneyEntry';
 import { visibleInterval } from '../lib/timers';
-import { Avatar, formatCoinsCompact, Icon } from '../lib/ui';
+import { Icon, Sheet } from '../lib/ui';
 import { AppShell } from '../components/AppShell';
-import { CurrencyIcon } from '../components/CurrencyIcon';
-import {
-  ArtOfflineTable,
-  ArtTeamUp,
-  ArtTournament,
-  ArtTwoPlayers,
-  ArtVip,
-} from '../components/games/GameArt';
+import { GameCard } from '../components/games/GameCard';
+import { GamesTopBar } from '../components/games/GamesTopBar';
+import { HUB_GAMES, type GameCounts } from '../components/games/hubGames';
 import { YallaPhoneLogo } from '../components/games/YallaPhoneLogo';
+import SupportCenter from '../components/support/SupportCenter';
 
 /**
- * «الألعاب» — the games stage of Yalla Phone.
+ * «الألعاب» — the premium games stage of YALLA PHONE, built on the reference board:
+ * the member bar, the VIP welcome strip, the wordmark, the GAMES header with «All Games»,
+ * the six game cards with their own photographs, then the task center strip.
  *
- * The layout follows the reference board: the member bar, the contest bar, the app's
- * own wordmark with its green light, the game cards with real 3D depth, then the games
- * pager and its page dots. Every card opens the real screen of its game — nothing here
- * is a picture of a screen, and the login, accounts and wallets are untouched (the bar
- * only reads `me`).
+ * Every card opens the real screen of its game and the counters are the live numbers the
+ * server reports (`GET /api/games`); a game whose engine does not exist yet says «قريباً»
+ * instead of offering a button that goes nowhere. The page only reads the account.
  */
 
-type CardDef = {
-  to: string;
-  tone: 'green' | 'yellow' | 'red' | 'blue' | 'purple';
-  label: string;
-  art?: ReactNode;
-  glyph?: string;
-};
-
-type PageDef = { tab: number; big: CardDef[]; small: CardDef[] };
-
-/** One page per tab, in the same order: a tab always shows its own page, and every card opens the screen it names. */
-const PAGES: PageDef[] = [
-  {
-    tab: 0,
-    big: [
-      { to: '/ludo', tone: 'yellow', label: 'لودو أونلاين', art: <ArtTwoPlayers /> },
-      { to: '/activities/leaderboards', tone: 'green', label: 'مسابقات', art: <ArtTournament /> },
-    ],
-    small: [
-      { to: '/ludo', tone: 'red', label: 'غرفة VIP', art: <ArtVip /> },
-      { to: '/ludo', tone: 'blue', label: 'طاولة خاصة بدون إنترنت', art: <ArtOfflineTable /> },
-      { to: '/jackaroo', tone: 'purple', label: 'تشكيل فريق', art: <ArtTeamUp /> },
-    ],
-  },
-  {
-    tab: 1,
-    big: [
-      { to: '/game', tone: 'green', label: 'كيرم CARROM', glyph: 'game' },
-      { to: '/jackaroo', tone: 'purple', label: 'جاكارو JACKAROO', glyph: 'layers' },
-    ],
-    small: [
-      { to: '/bet-games', tone: 'red', label: 'ألعاب الرهان', glyph: 'trophy' },
-      { to: '/rooms', tone: 'blue', label: 'غرف صوتية', glyph: 'chat' },
-      { to: '/families', tone: 'yellow', label: 'العائلات', glyph: 'userCheck' },
-    ],
-  },
-  {
-    tab: 2,
-    big: [
-      { to: '/frames', tone: 'yellow', label: 'المتجر', glyph: 'shoppingBag' },
-      { to: '/rewards', tone: 'green', label: 'المكافآت', glyph: 'sparkle' },
-    ],
-    small: [
-      { to: '/ranks', tone: 'red', label: 'الرتب', glyph: 'crown' },
-      { to: '/levels', tone: 'purple', label: 'المستويات', glyph: 'layers' },
-      { to: '/wallet', tone: 'blue', label: 'المحفظة', glyph: 'card' },
-    ],
-  },
-];
-
-const TABS = [
-  { label: 'لودو', icon: 'game' },
-  { label: 'ألعاب أخرى', icon: 'layers' },
-  { label: 'المتجر', icon: 'shoppingBag' },
-];
-
-/** Time left in the Baghdad day, the board's own contest countdown. */
-function dayLeft(): number {
-  const now = new Date();
-  const parts = new Intl.DateTimeFormat('en-GB', {
-    timeZone: 'Asia/Baghdad',
-    hour12: false,
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-  }).formatToParts(now);
-  const read = (type: string) => Number(parts.find((part) => part.type === type)?.value ?? 0);
-  const elapsed = read('hour') * 3600 + read('minute') * 60 + read('second');
-  return Math.max(0, 86400 - elapsed);
-}
-
-function clockText(seconds: number): string {
-  const pad = (value: number) => String(value).padStart(2, '0');
-  return `${pad(Math.floor(seconds / 3600))}:${pad(Math.floor((seconds % 3600) / 60))}:${pad(seconds % 60)}`;
-}
-
-function Card({ card, small }: { card: CardDef; small?: boolean }) {
-  const navigate = useNavigate();
-  return (
-    <button
-      type="button"
-      className={`gh-card gh-card-${card.tone}${small ? ' gh-card-sm' : ''}`}
-      onClick={() => navigate(card.to)}
-      aria-label={card.label}
-    >
-      <span className="gh-card-art">
-        {card.art ?? (
-          <span className="gh-card-glyph">
-            <Icon name={card.glyph ?? 'game'} size={small ? 20 : 28} />
-          </span>
-        )}
-      </span>
-      <span className="gh-card-label">{card.label}</span>
-    </button>
-  );
-}
+const TASK_TILES = [
+  { tab: 'daily', label: 'Daily Tasks', icon: 'check' },
+  { tab: 'achievements', label: 'Achievements', icon: 'trophy' },
+  { tab: 'rewards', label: 'Rewards', icon: 'gift' },
+  { tab: 'events', label: 'Events', icon: 'calendar' },
+] as const;
 
 export default function Games() {
   const navigate = useNavigate();
   const { me } = useAuth();
-  const [page, setPage] = useState(0);
-  const [left, setLeft] = useState(dayLeft);
-  const [ranks, setRanks] = useState<{ mine: number | null; total: number }>({ mine: null, total: 0 });
+  const [counts, setCounts] = useState<GameCounts>({});
+  const [claimable, setClaimable] = useState(0);
+  const [allOpen, setAllOpen] = useState(false);
+  const [supportOpen, setSupportOpen] = useState(false);
 
-  useEffect(() => visibleInterval(() => setLeft(dayLeft()), 1000), []);
+  /** Live tables and seated members per game — the hub never invents a number. */
+  const loadCounts = useCallback(async () => {
+    const live = await api<GameCounts>('/games').catch(() => null);
+    if (live) setCounts(live);
+  }, []);
 
-  const loadRanks = useCallback(async () => {
-    const board = await api<{ supporters: { id: string; rank: number }[]; total: number }>(
-      '/leaderboards/supporters?period=all'
-    ).catch(() => null);
-    if (!board) return;
-    const mine = board.supporters.find((row) => row.id === me?.user.id);
-    setRanks({ mine: mine?.rank ?? null, total: board.total || board.supporters.length });
-  }, [me?.user.id]);
+  /** How many tasks are finished and still unclaimed (drives the strip's badge). */
+  const loadTasks = useCallback(async () => {
+    const rewards = await api<{ tasks: { completed: boolean; claimed: boolean }[] }>('/rewards').catch(
+      () => null
+    );
+    if (rewards) setClaimable(rewards.tasks.filter((task) => task.completed && !task.claimed).length);
+  }, []);
 
   useEffect(() => {
-    void loadRanks();
-  }, [loadRanks]);
+    void loadCounts();
+    void loadTasks();
+  }, [loadCounts, loadTasks]);
 
-  // The two rank tiles are live counters: refresh them while the screen is open.
-  useEffect(() => visibleInterval(() => void loadRanks(), 30000), [loadRanks]);
+  useEffect(() => visibleInterval(() => void loadCounts(), 30000), [loadCounts]);
 
-  const diamonds = me?.wallet.balance ?? 0;
-  const gold = me?.wallet.gold ?? 0;
-  const level = me?.level.level ?? 1;
-  const activeTab = PAGES[page].tab;
-  const current = useMemo(() => PAGES[page], [page]);
+  const name = me?.user.displayName ?? '';
+  const verified = Boolean(me?.user.identityVerified || me?.user.verified);
+  const royalLevel = me?.royalLevel ?? 0;
 
   return (
     <AppShell title="الألعاب" active="games" bare>
       <div className="gh-page" dir="rtl">
-        {/* member bar: picture, balances, add coins, store, settings */}
-        <header className="gh-top">
-          <button type="button" className="gh-user" onClick={() => navigate('/profile')} aria-label="ملفي">
-            <Avatar user={me?.user ?? null} size={42} />
-            <span className="gh-user-level">{level}</span>
-          </button>
-          <span className="gh-bal">
-            <CurrencyIcon code="DIAMOND" size={19} />
-            {formatCoinsCompact(diamonds)}
-          </span>
-          <span className="gh-bal">
-            <CurrencyIcon code="GOLD" size={19} />
-            {formatCoinsCompact(gold)}
-          </span>
-          <button
-            type="button"
-            className="gh-add"
-            onClick={() => navigate(moneyEntryPath(me?.user.gender))}
-            aria-label="إضافة العملات"
-          >
-            <Icon name="plus" size={13} />
-          </button>
-          <span className="gh-spacer" />
-          <button type="button" className="gh-store" onClick={() => navigate('/frames')} aria-label="المتجر">
-            <Icon name="shoppingBag" size={16} />
-            <span>المتجر</span>
-          </button>
-          <button type="button" className="gh-ico" onClick={() => navigate('/settings')} aria-label="الإعدادات">
-            <Icon name="settings" size={18} />
-          </button>
-        </header>
+        <GamesTopBar onSupport={() => setSupportOpen(true)} />
 
-        {/* contest bar */}
-        <section className="gh-contest">
-          <button type="button" className="gh-tile" onClick={() => navigate('/leaderboards')}>
-            <span className="gh-tile-emblem">
-              <Icon name="globe" size={17} />
+        {/* the VIP welcome strip: real name, real royal level */}
+        <button type="button" className="gh-welcome" onClick={() => navigate('/royal')}>
+          <span className="gh-welcome-crown" aria-hidden="true">
+            <Icon name="crown" size={17} />
+          </span>
+          <span className="gh-welcome-copy">
+            <span className="gh-welcome-top" dir="ltr">
+              Welcome back,
             </span>
-            <span className="gh-tile-copy">
-              <span>لوحة التصنيفات</span>
+            <span className="gh-welcome-name">
+              {name}
+              {verified ? <i aria-label="حساب موثّق">✓</i> : null}
             </span>
-          </button>
-          <button type="button" className="gh-tile" onClick={() => navigate('/leaderboards')}>
-            <span className="gh-tile-copy">
-              <b>{ranks.total > 0 ? ranks.total : '—'}</b>
-              <span>لاعب في التصنيف</span>
-            </span>
-          </button>
-          <button type="button" className="gh-tile" onClick={() => navigate('/ranks')}>
-            <span className="gh-tile-copy">
-              <b>{ranks.mine ? `#${ranks.mine}` : '—'}</b>
-              <span>ترتيبك</span>
-            </span>
-          </button>
-          <button type="button" className="gh-tile" onClick={() => navigate('/activities/leaderboards')}>
-            <span className="gh-tile-emblem">
-              <Icon name="trophy" size={17} />
-            </span>
-            <span className="gh-tile-copy">
-              <span>بطولة الدوري</span>
-            </span>
-          </button>
-        </section>
+          </span>
+          <span className="gh-vip-badge">
+            VIP
+            {royalLevel > 0 ? <small>{royalLevel}</small> : null}
+          </span>
+          <span className="gh-welcome-arrow" aria-hidden="true">
+            <Icon name="arrowLeft" size={13} />
+          </span>
+        </button>
 
-        {/* the app's own wordmark with its green light */}
         <section className="gh-hero">
-          <button type="button" className="gh-timer" onClick={() => navigate('/activities/leaderboards')}>
-            <span className="gh-timer-ring" aria-hidden="true">
-              ⏱
-            </span>
-            <span className="gh-timer-label">{clockText(left)}</span>
-          </button>
           <YallaPhoneLogo />
+          <span className="gh-hero-tagline">PLAY · CHAT · CONNECT</span>
         </section>
 
-        {/* game cards */}
-        <section className="gh-grid gh-grid-2">
-          {current.big.map((card) => (
-            <Card key={card.label} card={card} />
-          ))}
-        </section>
-        <section className="gh-grid gh-grid-3">
-          {current.small.map((card) => (
-            <Card key={card.label} card={card} small />
-          ))}
-        </section>
+        <div className="gh-sec">
+          <span className="gh-sec-title">
+            <span className="gh-sec-icon" aria-hidden="true">
+              <Icon name="game" size={15} />
+            </span>
+            Games
+          </span>
+          <button type="button" className="gh-sec-all" onClick={() => setAllOpen(true)}>
+            All Games
+            <Icon name="arrowLeft" size={12} />
+          </button>
+        </div>
 
-        {/* games pager */}
-        <nav className="gh-pager">
-          <div className="gh-tabs">
-            {TABS.map((tab, index) => (
-              <button
-                key={tab.label}
-                type="button"
-                className={`gh-tab${activeTab === index ? ' on' : ''}`}
-                onClick={() => setPage(PAGES.findIndex((entry) => entry.tab === index))}
-              >
-                <Icon name={tab.icon} size={18} />
-                <span>{tab.label}</span>
-              </button>
-            ))}
-          </div>
-          <div className="gh-dots">
-            {PAGES.map((entry, index) => (
-              <button
-                key={entry.tab + '-' + index}
-                type="button"
-                className={`gh-dot${page === index ? ' on' : ''}`}
-                onClick={() => setPage(index)}
-                aria-label={`صفحة ${index + 1}`}
-              />
-            ))}
-          </div>
+        <div className="gh-grid">
+          {HUB_GAMES.map((game) => (
+            <GameCard key={game.key} game={game} count={game.countKey ? counts[game.countKey] : undefined} />
+          ))}
+        </div>
+
+        <nav className="gh-tasks" aria-label="مركز المهام">
+          {TASK_TILES.map((tile) => (
+            <button
+              key={tile.tab}
+              type="button"
+              className="gh-task"
+              onClick={() => navigate(`/tasks?tab=${tile.tab}`)}
+            >
+              <span className="gh-task-icon" aria-hidden="true">
+                <Icon name={tile.icon} size={16} />
+              </span>
+              {tile.label}
+              {tile.tab === 'daily' && claimable > 0 ? (
+                <span className="gh-task-badge">{claimable > 9 ? '9+' : claimable}</span>
+              ) : null}
+            </button>
+          ))}
         </nav>
       </div>
+
+      <Sheet open={allOpen} onClose={() => setAllOpen(false)} title="كل الألعاب">
+        <div className="gh-all" dir="rtl">
+          {HUB_GAMES.map((game) => {
+            const count = game.countKey ? counts[game.countKey] : undefined;
+            return (
+              <button
+                key={game.key}
+                type="button"
+                className="gh-all-row"
+                disabled={!game.to}
+                onClick={() => {
+                  setAllOpen(false);
+                  if (game.to) navigate(game.to);
+                }}
+              >
+                <img className="gh-all-cover" src={game.cover} alt="" loading="lazy" decoding="async" />
+                <span className="gh-all-copy">
+                  <b>
+                    {game.name} · {game.ar}
+                  </b>
+                  <span>
+                    {game.to
+                      ? count && count.players > 0
+                        ? `${count.players} لاعب متصل · ${count.rooms} غرفة مفتوحة`
+                        : 'لا لاعبين الآن — كن أول من يفتح طاولة'
+                      : 'قريباً — اللعبة قيد التطوير'}
+                  </span>
+                </span>
+                <Icon name={game.to ? 'arrowLeft' : 'lock'} size={15} />
+              </button>
+            );
+          })}
+        </div>
+      </Sheet>
+
+      <SupportCenter open={supportOpen} onClose={() => setSupportOpen(false)} />
     </AppShell>
   );
 }

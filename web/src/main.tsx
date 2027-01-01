@@ -38,6 +38,7 @@ import './interactive.css';
 import './loginGate.css';
 import './jackaroo.css';
 import './gamesHome.css';
+import './taskcenter.css';
 import './gameProgress.css';
 import './autoPlay.css';
 import './supportCenter.css';
