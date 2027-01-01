@@ -3,16 +3,16 @@
  * half resting on the bottom edge of the picture), only inside the rooms and
  * the games. Tapping it opens the crown panel (`RoyalCrownSheet`).
  *
- * The artwork is the member's own original file (`/royal/royal-N.webp`), used
- * as-is: nothing is redrawn, recoloured or rescaled out of proportion. The crown
- * is cut out of the file with a soft radial fade so it sits on the picture as a
- * transparent layer, and it is never placed over the face.
+ * The artwork is the member's own original file, used as-is: nothing is redrawn
+ * or recoloured. The worn crown is `crown-N.webp` — the same artwork with the
+ * card's background removed — so it sits on the picture as a transparent layer
+ * with no cover behind it, and it is never placed over the face.
  *
  * The tier is the account's **real** royal tier: the caller's own one comes from
  * `GET /api/royal/tiers` (cached once per session), another member's one comes
  * from the API with their seat / profile payload. `0` means ROYAL 0 — no crown.
  */
-import { crownUrlForTier, useRoyalTiers } from '../lib/royalTiers';
+import { crownArtForTier, useRoyalTiers } from '../lib/royalTiers';
 
 /** The crown itself, as a transparent layer on the bottom edge of a photo. */
 export function RoyalCrown({
@@ -28,7 +28,7 @@ export function RoyalCrown({
   label?: string;
 }) {
   const view = useRoyalTiers();
-  const url = crownUrlForTier(view?.tiers ?? [], tier ?? view?.tier ?? 0);
+  const url = crownArtForTier(view?.tiers ?? [], tier ?? view?.tier ?? 0);
   if (!url) return null;
   const classes = `royal-crown${onClick ? ' is-tappable' : ''}${className ? ` ${className}` : ''}`;
   const style = { backgroundImage: `url(${url})` };

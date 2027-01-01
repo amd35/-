@@ -50,10 +50,20 @@ export function loadRoyalTiers(): Promise<RoyalTierView> {
   return inflight;
 }
 
-/** The original crown file of a tier (0 → none). */
+/** The original crown file of a tier (0 → none) — the card shown in «خانه التاج». */
 export function crownUrlForTier(tiers: RoyalTier[], tier: number): string | null {
   if (!tier) return null;
   return tiers.find((item) => item.tier === tier)?.crownUrl ?? null;
+}
+
+/**
+ * The worn crown of a tier (0 → none): the same artwork with the card's green
+ * background removed, so the picture under it stays visible and no cover shows.
+ * The card itself (`crownUrl`) stays untouched for «خانه التاج».
+ */
+export function crownArtForTier(tiers: RoyalTier[], tier: number): string | null {
+  if (!tier) return null;
+  return tiers.some((item) => item.tier === tier) ? `/royal/crown-${tier}.webp` : null;
 }
 
 export function useRoyalTiers(): RoyalTierView | null {

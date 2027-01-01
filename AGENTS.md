@@ -412,9 +412,14 @@
   `lib/royalTiers.ts` (module cache). `GET /api/users/:id` returns `royalTier`, every room mic carries
   `user.royalTier`, and `ludoMatchDetail()` / `jackarooMatchDetail()` put it on every player
   (`royalTierForUsers`), so a game seat wears the same real crown.
-- The artwork is cropped **only** by `background-size`/`background-position` + a radial mask
-  (`web/src/royalTiers.css`); the crown band of the file sits at 10%–23% of its height, so
-  `300% auto` / `50% 9%` shows exactly the crown. Never redraw, recolour or replace the files.
+- **The worn crown is `web/public/royal/crown-1…5.webp`**, not the card. The card is a phone
+  screenshot of a green royal page, so cropping it drew a green cover over the member's picture (the
+  «غلاف» complaint). Each `crown-N.webp` is the *same* artwork with that background keyed out
+  (`g - max(r,b)` ≥ 10 → transparent, colour channels untouched, tight crop), used by `crownArtForTier()`
+  in `lib/royalTiers.ts`; `royal-N.webp` stays untouched for «خانه التاج». Regenerate a cut-out by
+  keying the band `y 7.5%–24.5%`, `x 20%–80%` of the card — never redraw or recolour the crown.
+  `web/src/royalTiers.css` then only needs `background-size: contain` + `background-position: 50% 100%`
+  (no mask, no 300% zoom).
 - Admin tab: `/admin?tab=royal-tiers` → «مستويات الرويال 👑» (`components/admin/RoyalTiersTab.tsx`) —
   name, level, privileges (one per line) and the show switch per tier; there is no artwork upload on purpose.
 - Verified in the preview at 400px: `/profile` renders the bare crown on the avatar's lower edge (no chip, no
