@@ -1980,6 +1980,12 @@ Administrators rearrange a room's mic seats permanently, without touching the pe
   slow light sweep, sized to their content (`flex: 0 1 auto`, `max-width: min(84%, 420px)`), and every
   animation stops on `prefers-reduced-motion`. Never put them on `position: fixed`: they live inside
   the chat sheet's scroll list, so they can neither cover the mics nor block the dock or the input.
+- **Inside the room stage the bubble is a transparent frame, not a filled box** (the member's rule):
+  `.rcs-list .cb-bubble` in `chatBubbles.css` overrides the skin fill with a near-invisible glass wash
+  (`rgba(6,3,16,0.26) → 0.1`), a 2px frost, an 80% border in the member's own colour and their glow —
+  so the room shows through the message — and `.rcs-list .cb-name/.cb-text/.cb-time` carry a dark
+  text shadow so the line stays readable over the palace's light marble. The chat panel keeps the
+  filled skins. The override must stay **after** the skin rules (equal specificity, source order wins).
 - Which bubble a message wears is decided in `bubbleKeyFor()` (`web/src/lib/chatBubbles.tsx`): a VIP
   subscription or `level >= vipMinLevel` → `vip`, an official rank → `black`, everyone else → a stable
   FNV-1a hash of their account id over the five member colours (same member, same colour, every reload).
