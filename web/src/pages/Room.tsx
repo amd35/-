@@ -512,6 +512,9 @@ export default function Room() {
   useEffect(() => {
     if (!connected || !id) return;
     send('room:join', { roomId: id });
+    // A reconnect (dropped socket, sleeping phone) comes back to the same stage:
+    // re-read the room so the seat, the music and the settings are the server's.
+    void load();
     // The server wipes the chat on every entry and posts the «دخل الغرفة» line;
     // re-read the thread once so the line is there even when the live event
     // arrived before this screen subscribed.
@@ -524,7 +527,7 @@ export default function Room() {
       clearTimeout(timer);
       send('room:leave', { roomId: id });
     };
-  }, [connected, id, send]);
+  }, [connected, id, send, load]);
 
   // «الدخولية الملكية»: the animation everyone in the room sees when a member
   // with an equipped entry walks in. The member's own screen already plays it.
