@@ -459,6 +459,9 @@
    they can stay on the mic while it plays. Gold frame, violet glass, compact player. */
 .room-yt-stage {
   position: relative;
+  /* The player keeps its own height: inside the room's flex column it used to be
+     squeezed along with the seats, so the video shrank whenever it was opened. */
+  flex: 0 0 auto;
   border-radius: 18px;
   overflow: hidden;
   background: linear-gradient(165deg, rgba(24, 72, 92, 0.94), rgba(7, 14, 22, 0.96));
@@ -513,8 +516,10 @@
   border: 1px solid var(--line-strong);
 }
 
+/* Tall enough for a full 16:9 frame on a phone, so YouTube does not letterbox the
+   clip inside a shorter box. */
 .room-yt-stage .yt-frame {
-  max-height: 178px;
+  max-height: 240px;
 }
 
 .room-yt-stage .yt-controls {
@@ -548,4 +553,7 @@
 .room-yt-stage + .room-seats {
   margin: 0;
   transform: none;
+  /* The mic rows keep their size too: the stage scrolls instead of squeezing
+     the seats into the space the player took. */
+  flex: 0 0 auto;
 }
