@@ -12,6 +12,8 @@ import { HomeRankCards } from '../components/home/HomeRankCards';
 import { HomeFlags, countryCodeOf } from '../components/home/HomeFlags';
 import { HomeRoomCard } from '../components/home/HomeRoomCard';
 import { HomeMembersSheet } from '../components/home/HomeMembersSheet';
+import { MemberFeed } from '../components/home/MemberFeed';
+import { WelcomeGiftModal } from '../components/home/WelcomeGiftModal';
 import { DEFAULT_HOME_ORDER, type HomeBoard, type HomeBanner, type HomeLayout, type HomeRoom } from '../components/home/types';
 import '../home.css';
 
@@ -294,13 +296,17 @@ export default function Home() {
           </button>
         </div>
 
-        {/* 3–6 · the admin-ordered sections */}
+        {/* 3 · the member discovery list (التوصيات · أونلاين · جديد · رائج) */}
+        <MemberFeed />
+
+        {/* 4–7 · the admin-ordered sections */}
         {order.map((key) => (
           <Fragment key={key}>{section(key)}</Fragment>
         ))}
       </div>
 
       <HomeMembersSheet open={membersOpen} onClose={() => setMembersOpen(false)} />
+      <WelcomeGiftModal />
 
       <Sheet open={createOpen} onClose={() => setCreateOpen(false)} title="إنشاء غرفة">
         <div className="hp-form">

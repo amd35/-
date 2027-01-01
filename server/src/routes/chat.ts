@@ -527,4 +527,47 @@ router.delete(
   })
 );
 
+/**
+ * «ترجمة الرسائل» — a real translation, so it needs a configured provider. With
+ * `OPENAI_API_KEY` set the message is translated; without it the route answers 503
+ * and the client says the feature is unavailable instead of showing fake text.
+ */
+router.post(
+  '/translate',
+  requireAuth(),
+  asyncHandler(async (req, res) => {
+    const text = String(req.body?.text ?? '').trim().slice(0, 1000);
+    if (!text) throw new HttpError(400, 'لا يوجد نص لترجمته', 'empty_text');
+    const target = String(req.body?.to ?? '').trim() === 'en' ? 'English' : 'Arabic';
+    const key = process.env.OPENAI_API_KEY;
+    if (!key) throw new HttpError(503, 'خدمة الترجمة غير مفعّلة الآن', 'translate_unavailable');
+    try {
+      const response = await fetch('https://api.openai.com/v1/chat/completions', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', authorization: `Bearer ${key}` },
+        body: JSON.stringify({
+          model: 'gpt-4o-mini',
+          messages: [
+            {
+              role: 'system',
+              content: `Translate the message into ${target}. Answer with the translation only, no notes.`,
+            },
+            { role: 'user', content: text },
+          ],
+          max_tokens: 400,
+          temperature: 0.2,
+        }),
+        signal: AbortSignal.timeout(12_000),
+      });
+      if (!response.ok) throw new Error('provider');
+      const data = (await response.json()) as { choices?: Array<{ message?: { content?: string } }> };
+      const translated = data.choices?.[0]?.message?.content?.trim();
+      if (!translated) throw new Error('empty');
+      res.json({ text, translation: translated, to: target });
+    } catch {
+      throw new HttpError(503, 'تعذّرت الترجمة الآن، حاول لاحقاً', 'translate_failed');
+    }
+  })
+);
+
 export default router;

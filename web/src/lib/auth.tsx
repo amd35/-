@@ -25,6 +25,10 @@ export interface SelfUser {
   gender: string | null;
   country: string | null;
   age: number | null;
+  /** بطاقة الاكتشاف: الطول والمدينة والمهنة. */
+  heightCm?: number | null;
+  city?: string | null;
+  occupation?: string | null;
   /** The royal/activity title worn under the name. */
   title?: string | null;
   isAdmin: boolean;

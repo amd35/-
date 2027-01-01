@@ -37,6 +37,8 @@ const Settings = lazy(() => import('./pages/Settings'));
 // Heavy screens (the admin panel alone pulls ~35 tabs) are split out of the first
 // bundle and loaded on demand, so opening the app stays fast on phones.
 const Frames = lazy(() => import('./pages/Frames'));
+const Rewards = lazy(() => import('./pages/Rewards'));
+const Invite = lazy(() => import('./pages/Invite'));
 const Ranks = lazy(() => import('./pages/Ranks'));
 const Levels = lazy(() => import('./pages/Levels'));
 // The three activities are three independent routes with their own pages and data.
@@ -195,6 +197,22 @@ export default function App() {
           element={
             <Protected>
               <Ranks />
+            </Protected>
+          }
+        />
+        <Route
+          path="/rewards"
+          element={
+            <Protected>
+              <Rewards />
+            </Protected>
+          }
+        />
+        <Route
+          path="/invite"
+          element={
+            <Protected>
+              <Invite />
             </Protected>
           }
         />

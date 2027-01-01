@@ -4370,3 +4370,112 @@ CREATE TABLE IF NOT EXISTS user_task_rewards (
   created_at timestamptz NOT NULL DEFAULT now(),
   UNIQUE (user_id, task_key)
 );
+
+-- ============================================================================
+-- «مركز المزايا» · «دعوة الأصدقاء» · «هدايا الترحيب»
+-- ----------------------------------------------------------------------------
+-- The 7-day attendance calendar stays the existing login_rewards system (one
+-- claim per Baghdad day, gifts into the bag). What lives here is everything the
+-- new screens add on top of it: the daily/weekly tasks with server-verified
+-- progress, the temporary benefits, the welcome-gift popup (cards + a 7-day
+-- frame), the member album shown on the profile and at the top of a chat, and
+-- the extra invite rewards paid when an invited friend recharges.
+-- ============================================================================
+ALTER TABLE users ADD COLUMN IF NOT EXISTS height_cm integer;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS city text;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS occupation text;
+
+-- «صور الألبوم»: the photo strip on the profile and above a private conversation.
+CREATE TABLE IF NOT EXISTS user_photos (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  url text NOT NULL,
+  sort_order integer NOT NULL DEFAULT 0,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (user_id, url)
+);
+CREATE INDEX IF NOT EXISTS user_photos_user_idx ON user_photos (user_id, sort_order, created_at);
+
+-- One admin-editable row with every rule of the reward center.
+CREATE TABLE IF NOT EXISTS reward_center_settings (
+  id boolean PRIMARY KEY DEFAULT true CHECK (id),
+  tasks jsonb NOT NULL DEFAULT '[]'::jsonb,
+  benefits jsonb NOT NULL DEFAULT '{}'::jsonb,
+  invite jsonb NOT NULL DEFAULT '{}'::jsonb,
+  welcome_gift jsonb NOT NULL DEFAULT '{}'::jsonb,
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+-- One claim per (member, task, period). The primary key is the idempotency guard,
+-- so a double tap can never pay a task twice.
+CREATE TABLE IF NOT EXISTS reward_task_claims (
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  task_key text NOT NULL,
+  period_key text NOT NULL,
+  coins integer NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (user_id, task_key, period_key)
+);
+CREATE INDEX IF NOT EXISTS reward_task_claims_user_idx ON reward_task_claims (user_id, created_at DESC);
+
+-- «بطاقات الدردشة والمطابقة» owned by a member (welcome gift or admin grant).
+CREATE TABLE IF NOT EXISTS user_gift_cards (
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  kind text NOT NULL CHECK (kind IN ('chat', 'audio_match', 'video_match')),
+  quantity integer NOT NULL DEFAULT 0 CHECK (quantity >= 0),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (user_id, kind)
+);
+
+-- The welcome-gift popup can be received once per account, ever.
+CREATE TABLE IF NOT EXISTS welcome_gift_claims (
+  user_id uuid PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  items jsonb NOT NULL DEFAULT '[]'::jsonb,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+-- Extra invite rewards (first recharge + a share of it). The unique key makes the
+-- payment once per invited friend, so a replayed webhook cannot pay twice.
+CREATE TABLE IF NOT EXISTS invite_reward_log (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  inviter_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  invitee_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  kind text NOT NULL,
+  coins integer NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (invitee_id, kind)
+);
+CREATE INDEX IF NOT EXISTS invite_reward_log_inviter_idx ON invite_reward_log (inviter_id, created_at DESC);
+
+INSERT INTO reward_center_settings (id, tasks, benefits, invite, welcome_gift)
+VALUES (
+  true,
+  '[
+    {"key":"photo","title":"رفع صورة شخصية حقيقية","description":"ارفع صورتك الحقيقية لتظهر في الملف","coins":10,"metric":"avatar","target":1,"kind":"daily","icon":"user"},
+    {"key":"album","title":"إكمال الألبوم","description":"ارفع 3 صور في ألبومك","coins":10,"metric":"album","target":3,"kind":"daily","icon":"image"},
+    {"key":"profile","title":"إكمال الملف الشخصي","description":"أضف نبذتك وعمرك ودولتك","coins":10,"metric":"profile","target":1,"kind":"daily","icon":"card"},
+    {"key":"messages","title":"أرسل 10 رسائل","description":"تفاعل مع أعضائك المفضلين","coins":20,"metric":"messages","target":10,"kind":"daily","icon":"chat"},
+    {"key":"invite","title":"ادعُ صديقاً","description":"دعوة واحدة تُكتمل هذا الأسبوع","coins":100,"metric":"invite","target":1,"kind":"weekly","icon":"gift"}
+  ]'::jsonb,
+  '{
+    "temporary":[{"key":"badge_glow","title":"شارة الداعم","description":"شارة متوهجة بجانب اسمك","hours":24}],
+    "daily":[{"key":"double_xp","title":"مضاعف الخبرة","description":"خبرة مضاعفة في الغرف اليوم","hours":24}],
+    "weekly":[{"key":"vip_week","title":"تأثير دخول أسبوعي","description":"تأثير دخول الغرفة لمدة 7 أيام","hours":168}]
+  }'::jsonb,
+  '{"firstRechargeCoins":100,"rechargePercent":10,"rechargeCap":1000}'::jsonb,
+  '{
+    "title":"هدايا عمار الترحيبية",
+    "subtitle":"مجاناً تماماً خصيصاً لك",
+    "lines":["جميع أنواع هدايا","حسابات مميزة"],
+    "items":[
+      {"key":"frame_7d","kind":"frame","label":"إطار 7 أيام","quantity":1,"slug":"aurora","days":7},
+      {"key":"chat_card","kind":"card","label":"بطاقة دردشة","quantity":1,"card":"chat"},
+      {"key":"audio_card","kind":"card","label":"بطاقة مطابقة الصوت","quantity":1,"card":"audio_match"},
+      {"key":"video_card","kind":"card","label":"بطاقة مطابقة الفيديو","quantity":20,"card":"video_match"}
+    ]
+  }'::jsonb
+)
+ON CONFLICT (id) DO NOTHING;
+
+-- «جوائز الحضور»: 7 أرقام يعدّلها الأدمن لتمنح أيام تسجيل الحضور عدداً مختلفاً من الماسات.
+ALTER TABLE reward_center_settings ADD COLUMN IF NOT EXISTS checkin jsonb NOT NULL DEFAULT '[]'::jsonb;

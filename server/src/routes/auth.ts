@@ -78,6 +78,10 @@ interface UserRow {
   gender: string | null;
   country: string | null;
   age: number | null;
+  /** بطاقة الاكتشاف: الطول والمدينة والمهنة. */
+  height_cm?: number | null;
+  city?: string | null;
+  occupation?: string | null;
   title?: string | null;
   is_admin: boolean;
   is_banned: boolean;
@@ -112,6 +116,9 @@ function serializeSelf(row: UserRow, frame: Awaited<ReturnType<typeof equippedFr
     gender: row.gender,
     country: row.country,
     age: row.age ?? null,
+    heightCm: row.height_cm != null ? Number(row.height_cm) : null,
+    city: row.city ?? null,
+    occupation: row.occupation ?? null,
     // The royal/activity title the member wears (shown under the name in rooms).
     title: row.title ?? null,
     isAdmin: row.is_admin,
@@ -1086,6 +1093,20 @@ router.patch(
     if (displayName !== null && displayName.length < 2) {
       throw new HttpError(400, 'Name is too short', 'invalid_display_name');
     }
+    // بطاقة الاكتشاف: الطول والمدينة والمهنة تظهر بجانب العمر والدولة.
+    const heightCm =
+      req.body?.heightCm === undefined || req.body.heightCm === null || req.body.heightCm === ''
+        ? null
+        : Number(req.body.heightCm);
+    if (heightCm !== null && (!Number.isInteger(heightCm) || heightCm < 100 || heightCm > 250)) {
+      throw new HttpError(400, 'Height must be between 100 and 250', 'invalid_height');
+    }
+    const city =
+      req.body?.city !== undefined ? String(req.body.city || '').trim().slice(0, 60) || null : null;
+    const occupation =
+      req.body?.occupation !== undefined
+        ? String(req.body.occupation || '').trim().slice(0, 60) || null
+        : null;
 
     // YALLA PHONE AI SECURITY — profile name, bio and avatar are checked server-side.
     if ((displayName && displayName.trim()) || (bio && bio.trim())) {
@@ -1126,9 +1147,12 @@ router.patch(
          gender = COALESCE($5, gender),
          country = COALESCE($6, country),
          age = COALESCE($7, age),
-         random_calls_allowed = COALESCE($8::boolean, random_calls_allowed)
+         random_calls_allowed = COALESCE($8::boolean, random_calls_allowed),
+         height_cm = COALESCE($9, height_cm),
+         city = COALESCE($10, city),
+         occupation = COALESCE($11, occupation)
        WHERE id = $1`,
-      [user.id, displayName, bio, avatarUrl, gender, country, age, randomCallsAllowed]
+      [user.id, displayName, bio, avatarUrl, gender, country, age, randomCallsAllowed, heightCm, city, occupation]
     );
     res.json(await buildMe(user.id));
   })

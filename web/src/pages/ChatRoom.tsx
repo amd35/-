@@ -33,6 +33,16 @@ interface Message {
   invite?: RoomInviteInfo | null;
 }
 
+/** The discovery details the chat header shows under the name. */
+interface ChatProfile {
+  age: number | null;
+  country: string | null;
+  city: string | null;
+  occupation: string | null;
+  heightCm: number | null;
+  photoCount?: number;
+}
+
 interface Peer {
   id: string;
   username: string;
@@ -75,6 +85,12 @@ export default function ChatRoom() {
   );
   /** The member's equipped «تأثير إرسال الهدايا», played over the reveal. */
   const [giftFx, setGiftFx] = useState(false);
+  /** «صور الألبوم» of the peer, shown at the top of the conversation. */
+  const [photos, setPhotos] = useState<Array<{ id: string; url: string }>>([]);
+  const [profile, setProfile] = useState<ChatProfile | null>(null);
+  /** «ترجمة الرسائل»: the real translation of a message, by message id. */
+  const [translations, setTranslations] = useState<Record<string, string>>({});
+  const [translating, setTranslating] = useState('');
 
   const listRef = useRef<HTMLDivElement | null>(null);
   const fileRef = useRef<HTMLInputElement | null>(null);
@@ -95,6 +111,68 @@ export default function ChatRoom() {
       setMessages((current) => current.filter((message) => message.id !== messageId));
     } catch (error) {
       toast.push((error as Error).message, 'error');
+    }
+  };
+
+  /**
+   * The profile card and album strip above the thread. `/users/:id` returns the
+   * public profile and the album together, so switching chats reloads both.
+   */
+  useEffect(() => {
+    if (!peer?.id) {
+      setPhotos([]);
+      setProfile(null);
+      return;
+    }
+    let alive = true;
+    api<{ user: ChatProfile; photos: Array<{ id: string; url: string }> }>(`/users/${peer.id}`)
+      .then((response) => {
+        if (!alive) return;
+        setProfile(response.user);
+        setPhotos(response.photos ?? []);
+      })
+      .catch(() => {
+        if (alive) {
+          setPhotos([]);
+          setProfile(null);
+        }
+      });
+    return () => {
+      alive = false;
+    };
+  }, [peer?.id]);
+
+  /** «ترجمة» under a received message — the server calls the real provider. */
+  const translate = async (message: Message) => {
+    if (translations[message.id] || translating) return;
+    setTranslating(message.id);
+    try {
+      const response = await api<{ translation: string }>('/chat/translate', {
+        method: 'POST',
+        body: { text: message.body, to: 'en' },
+      });
+      setTranslations((current) => ({ ...current, [message.id]: response.translation }));
+    } catch (error) {
+      toast.push((error as Error).message, 'error');
+    } finally {
+      setTranslating('');
+    }
+  };
+
+  /** A quick-reply chip sends its line through the same route as the composer. */
+  const quickSend = async (body: string) => {
+    if (!id || sending) return;
+    setSending(true);
+    try {
+      const response = await api<{ message: Message }>(`/chat/conversations/${id}/messages`, {
+        method: 'POST',
+        body: { body, type: 'text' },
+      });
+      appendMessage({ ...response.message, mine: true });
+    } catch (error) {
+      toast.push((error as Error).message, 'error');
+    } finally {
+      setSending(false);
     }
   };
 
@@ -418,6 +496,40 @@ export default function ChatRoom() {
         </button>
       </header>
 
+      {/* الملف الشخصي أعلى المحادثة + صور الألبوم */}
+      {peer ? (
+        <section className="chat-profile">
+          <div className="chat-profile-head">
+            <Avatar user={{ ...peer, online: isOnline }} size={44} />
+            <div className="chat-profile-id">
+              <b>{peer.displayName}</b>
+              <span dir="ltr">«{peer.username}»</span>
+            </div>
+            <div className="chat-profile-meta">
+              {profile?.age ? <em>{profile.age} سنة</em> : null}
+              {profile?.heightCm ? <em>{profile.heightCm}cm</em> : null}
+              {profile?.country ? <em>{profile.country}</em> : null}
+              {profile?.occupation ? <em>{profile.occupation}</em> : null}
+            </div>
+          </div>
+          {photos.length ? (
+            <div className="chat-album">
+              {photos.slice(0, 6).map((photo) => (
+                <a
+                  key={photo.id}
+                  className="chat-album-item"
+                  href={assetUrl(photo.url)}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  <img src={assetUrl(photo.url)} alt="" loading="lazy" decoding="async" />
+                </a>
+              ))}
+            </div>
+          ) : null}
+        </section>
+      ) : null}
+
       <div className="messages" ref={listRef} style={{ overflowY: 'auto' }}>
         {loading ? <Spinner label={t('loading')} /> : null}
         {!loading && messages.length === 0 ? (
@@ -524,6 +636,22 @@ export default function ChatRoom() {
               </div>
             </div>
             )}
+            {!message.mine && message.type === 'text' && message.body ? (
+              translations[message.id] ? (
+                <div className="msg-translation" dir="ltr">
+                  {translations[message.id]}
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  className="msg-translate"
+                  onClick={() => void translate(message)}
+                  disabled={translating === message.id}
+                >
+                  <Icon name="translate" size={12} /> {translating === message.id ? '...' : 'ترجمة'}
+                </button>
+              )
+            ) : null}
           </div>
           );
         })}
@@ -535,6 +663,22 @@ export default function ChatRoom() {
       </div>
 
       {recording ? <div className="rec-hint">{t('recording')}</div> : null}
+      {/* اقتراحات الرد السريع */}
+      {!text.trim() && !recording ? (
+        <div className="quick-replies">
+          {['هاي شو أخبارك؟', 'من فضلك احكِ لي أكثر', 'شكراً إلك ❤️'].map((line) => (
+            <button
+              key={line}
+              type="button"
+              className="quick-reply"
+              onClick={() => void quickSend(line)}
+              disabled={sending}
+            >
+              {line} <Icon name="send" size={11} />
+            </button>
+          ))}
+        </div>
+      ) : null}
       <form className="composer" onSubmit={submit}>
         <input
           ref={fileRef}

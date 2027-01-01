@@ -319,6 +319,19 @@ const ICONS: Record<string, ReactNode> = {
     </>
   ),
   crown: <path d="M3 8.5 7 12l5-7 5 7 4-3.5-2.2 10.2a1.5 1.5 0 0 1-1.5 1.3H6.7a1.5 1.5 0 0 1-1.5-1.3z" />,
+  trophy: (
+    <>
+      <path d="M8 21h8M12 17v4M7 4h10v4a5 5 0 0 1-10 0z" />
+      <path d="M7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3" />
+    </>
+  ),
+  filter: <path d="M3 5h18l-7 8v6l-4 2v-8z" />,
+  translate: (
+    <>
+      <path d="M4 5h9M8.5 3v2c0 4-2 7-5 9M5 11c1 3 3 5 6 6" />
+      <path d="M13 20l4-10 4 10M14.5 17h5" />
+    </>
+  ),
   calendar: (
     <>
       <rect x="3" y="4.5" width="18" height="17" rx="2.5" />

@@ -1,5 +1,6 @@
 import { tx } from './db';
 import { awardXpSafe, getXpSettings, xpForCoins } from './progression';
+import { grantInviteRechargeBonus } from './rewardCenter';
 import { HttpError } from './utils';
 import { moveCoins } from './wallet';
 
@@ -70,6 +71,11 @@ export async function confirmOrder(
       refId: result.order.id,
       xp: xpForCoins('recharge', Number(result.order.coins), xpSettings),
     });
+  }
+  // «دعوة الأصدقاء»: the inviter earns the extra reward once, on the friend's first
+  // confirmed recharge. It runs after the credit is committed and never blocks it.
+  if (result.credited) {
+    await grantInviteRechargeBonus(result.order.user_id, Number(result.order.coins)).catch(() => {});
   }
   return result;
 }

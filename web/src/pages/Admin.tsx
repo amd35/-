@@ -5,6 +5,7 @@ import { Icon, useToast } from '../lib/ui';
 import { adminError } from '../components/admin/shared';
 import Overview from '../components/admin/Overview';
 import HomeTab from '../components/admin/HomeTab';
+import RewardsTab from '../components/admin/RewardsTab';
 import UsersTab from '../components/admin/UsersTab';
 import RanksTab from '../components/admin/RanksTab';
 import LevelsVipTab from '../components/admin/LevelsVipTab';
@@ -86,6 +87,7 @@ const TABS = [
   { id: 'activity-recharge', label: 'إدارة نشاط الشحن 💎', icon: 'card' },
   { id: 'activity-consumption', label: 'إدارة نشاط الاستهلاك 🎁', icon: 'gift' },
   { id: 'activity-leaderboards', label: 'إدارة التصنيفات والترتيب 🏆', icon: 'chart' },
+  { id: 'rewards', label: 'مركز المزايا والدعوات 🎁', icon: 'crown' },
   { id: 'royal', label: 'النظام الملكي 👑', icon: 'star' },
   { id: 'love', label: 'ROYAL LOVE ❤️', icon: 'heart' },
   { id: 'families', label: 'العائلات وألعاب الرهن 👑', icon: 'users' },
@@ -382,6 +384,7 @@ export default function Admin() {
           />
         ) : null}
         {tab === 'overview' ? <Overview /> : null}
+        {tab === 'rewards' ? <RewardsTab /> : null}
         {tab === 'home' ? <HomeTab /> : null}
         {tab === 'support' ? <SupportTab /> : null}
         {tab === 'agents' ? <AgentsTab /> : null}

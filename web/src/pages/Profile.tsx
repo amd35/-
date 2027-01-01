@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
-import { api } from '../lib/api';
+import { api, assetUrl } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { useCall } from '../lib/call';
 import { useI18n } from '../lib/i18n';
@@ -67,6 +67,12 @@ export function Profile() {
   const [age, setAge] = useState(me?.user.age ? String(me.user.age) : '');
   const [country, setCountry] = useState(me?.user.country ?? 'IQ');
   const [gender, setGender] = useState<string | null>(me?.user.gender ?? null);
+  const [height, setHeight] = useState(me?.user.heightCm ? String(me.user.heightCm) : '');
+  const [city, setCity] = useState(me?.user.city ?? '');
+  const [occupation, setOccupation] = useState(me?.user.occupation ?? '');
+  /* «صور الألبوم»: تظهر في الملف وأعلى المحادثة، وتُحتسب في مهام المركز. */
+  const [photos, setPhotos] = useState<{ id: string; url: string }[]>([]);
+  const [photoBusy, setPhotoBusy] = useState(false);
   const [busy, setBusy] = useState(false);
   /** The equipped profile entry plays once per session (never on every re-render). */
   const [profileEntryOpen, setProfileEntryOpen] = useState(false);
@@ -103,8 +109,27 @@ export function Profile() {
     setAge(me.user.age ? String(me.user.age) : '');
     setCountry(me.user.country ?? 'IQ');
     setGender(me.user.gender ?? null);
+    setHeight(me.user.heightCm ? String(me.user.heightCm) : '');
+    setCity(me.user.city ?? '');
+    setOccupation(me.user.occupation ?? '');
     void loadStats();
   }, [userId, loadStats]);
+
+  // صور الألبوم تُقرأ من الخادم عند فتح ورقة التعديل.
+  useEffect(() => {
+    if (!editOpen || !userId) return;
+    let alive = true;
+    api<{ photos: { id: string; url: string }[] }>(`/users/${userId}/photos`)
+      .then((response) => {
+        if (alive) setPhotos(response.photos ?? []);
+      })
+      .catch(() => {
+        if (alive) setPhotos([]);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [editOpen, userId]);
 
   // Keep the counters live: refresh friends / followers / following / earnings when a
   // relevant event arrives or the app regains focus, instead of freezing on load values.
@@ -142,7 +167,16 @@ export function Profile() {
     try {
       await api('/auth/me', {
         method: 'PATCH',
-        body: { displayName: name, bio, country, gender: gender ?? undefined, age: age ? Number(age) : undefined },
+        body: {
+          displayName: name,
+          bio,
+          country,
+          gender: gender ?? undefined,
+          age: age ? Number(age) : undefined,
+          heightCm: height ? Number(height) : undefined,
+          city,
+          occupation,
+        },
       });
       await refresh();
       setEditOpen(false);
@@ -170,6 +204,41 @@ export function Profile() {
     } finally {
       setBusy(false);
       event.target.value = '';
+    }
+  };
+
+  /** «ألبوم الصور»: كل صورة تُرفع إلى /uploads ثم تُسجَّل على الحساب. */
+  const uploadPhoto = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    const form = new FormData();
+    form.append('file', file);
+    setPhotoBusy(true);
+    try {
+      const upload = await api<{ url: string }>('/uploads', { method: 'POST', form });
+      const response = await api<{ photo: { id: string; url: string } }>('/users/me/photos', {
+        method: 'POST',
+        body: { url: upload.url },
+      });
+      setPhotos((current) => (current.some((item) => item.id === response.photo.id) ? current : [...current, response.photo]));
+      toast.push('أُضيفت الصورة إلى ألبومك', 'success');
+    } catch (error) {
+      toast.push((error as Error).message, 'error');
+    } finally {
+      setPhotoBusy(false);
+      event.target.value = '';
+    }
+  };
+
+  const removePhoto = async (photoId: string) => {
+    setPhotoBusy(true);
+    try {
+      await api(`/users/me/photos/${photoId}`, { method: 'DELETE' });
+      setPhotos((current) => current.filter((item) => item.id !== photoId));
+    } catch (error) {
+      toast.push((error as Error).message, 'error');
+    } finally {
+      setPhotoBusy(false);
     }
   };
 
@@ -402,9 +471,64 @@ export function Profile() {
             />
           </div>
           <CountryPicker value={country} onChange={setCountry} label={t('country')} />
+          <div className="row" style={{ gap: 8 }}>
+            <div className="field grow">
+              <label>الطول (سم)</label>
+              <input
+                className="input"
+                type="number"
+                min={100}
+                max={250}
+                value={height}
+                onChange={(event) => setHeight(event.target.value)}
+                dir="ltr"
+                placeholder="165"
+              />
+            </div>
+            <div className="field grow">
+              <label>المدينة</label>
+              <input
+                className="input"
+                value={city}
+                onChange={(event) => setCity(event.target.value)}
+                placeholder="بغداد"
+              />
+            </div>
+          </div>
+          <div className="field">
+            <label>المهنة</label>
+            <input
+              className="input"
+              value={occupation}
+              onChange={(event) => setOccupation(event.target.value)}
+              placeholder="طالبة / مهندس / ..."
+              maxLength={60}
+            />
+          </div>
           <div className="field">
             <label>{t('bio')}</label>
             <textarea className="textarea" value={bio} onChange={(event) => setBio(event.target.value)} />
+          </div>
+
+          <div className="field">
+            <label>صور الألبوم ({photos.length}/12)</label>
+            <div className="album-grid">
+              {photos.map((photo) => (
+                <span key={photo.id} className="album-item">
+                  <img src={assetUrl(photo.url)} alt="" loading="lazy" />
+                  <button type="button" onClick={() => void removePhoto(photo.id)} aria-label="حذف">
+                    <Icon name="x" size={11} />
+                  </button>
+                </span>
+              ))}
+              {photos.length < 12 ? (
+                <label className="album-add">
+                  {photoBusy ? <span className="spinner" /> : <Icon name="plus" size={18} />}
+                  <input type="file" accept="image/*" hidden onChange={(event) => void uploadPhoto(event)} />
+                </label>
+              ) : null}
+            </div>
+            <span className="tiny muted">الصور تظهر في ملفك وأعلى محادثاتك، وتُكمل مهمة الألبوم.</span>
           </div>
           <button className="btn btn-primary btn-block" onClick={() => void save()} disabled={busy}>
             {busy ? <span className="spinner" /> : t('save')}
