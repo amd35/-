@@ -526,6 +526,63 @@
 - Gold is a second currency in `wallets.gold` (agent stock lives in `agents.gold_balance`); it is not spendable
   in the app yet, it is only credited by agents and shown in the wallet.
 
+## «ICE TOPUP» — الشحن المرن بالجواهر (`/topup`)
+- **A second, independent top-up system**: no fixed packages. The member asks for any amount
+  inside the admin's limits and the price is computed from the live rate. The existing
+  `agent_packages` / `agent_requests` flow is untouched and keeps working.
+- Logic `server/src/topup.ts`, routes `server/src/routes/topup.ts` (`/api/topup`) and
+  `server/src/routes/adminTopup.ts` (**`/api/admin/topup`**, mounted before the main admin
+  router exactly like `/api/admin/push`, so `requireAdmin()` never intercepts `/api/admin/login`).
+  `ADMIN_PATH_PERMISSIONS` maps that prefix to `manage_agents` / `manage_recharge`.
+- Tables: `topup_settings` (one row: `enabled`, `min_diamonds`, `max_diamonds`,
+  `price_per_1000_iqd`, `commission_percent`, `auto_enabled`), `topup_requests`
+  (member, agency, diamonds, `amount_iqd` + the rate snapshot, `commission_iqd`, status,
+  note, contact, `proof_url`, agent note) and `topup_events` (append-only audit trail).
+- **The client never sends a price.** `priceFor()` = `round(diamonds × price_per_1000_iqd / 1000)`;
+  the amount is validated against the live min/max (`below_min` / `above_max`).
+- Statuses: `pending` → `reviewing` (proof attached) → `approved` | `rejected`, plus
+  `cancelled` (member) and `suspended` (administration). A partial unique index
+  (`topup_requests_one_active` on `status IN ('pending','reviewing')`) allows exactly one
+  open request per member, so a double tap can never open two.
+- **Only the request's own agency can approve it**, and approval is the only path that moves
+  diamonds: `moveCoins(..., type: 'topup', refId: requestId)` inside one transaction. The
+  `transactions` unique index `(user_id, type, ref_id)` plus `applied === false` means a retry
+  or a second approval credits nothing (`409 already_credited` / `request_handled`). A frozen
+  request answers `409 request_suspended` for every agency. No agent can write a balance by hand.
+- Payment proof: `POST /api/topup/requests/:id/proof` (`imageUpload`, multipart `file`) stores
+  the picture in `/uploads` and flips the request to `reviewing`, notifying the agency.
+- Member page `web/src/pages/Topup.tsx` + `web/src/topup.css` (classes `tp-*`, tokens only):
+  live price with steppers and chips, the account ID fetched from `/auth/me`'s own row
+  (`desk.me.accountId` = `users.username`), the agency picker, proof upload, the open-request
+  card with «تواصل مع الوكيل» (`POST /chat/conversations`) and «إلغاء», and the top-up history.
+  The success effect is `components/topup/CrystalBurst.tsx`: pure CSS crystal shards + flying
+  gems, sized by the amount (< 5k small, < 50k medium, else large), always self-dismissing and
+  stopped by `prefers-reduced-motion`. The page polls `/topup/requests` every 8 s while a
+  request is open (`visibleInterval`), so an agency approval lands without a reload.
+- Agency UI: `components/topup/AgentTopupQueue.tsx`, mounted inside `pages/AgentPanel.tsx`
+  («ICE TOPUP · طلبات الشحن»): queue with the member's real ID, diamonds, price and proof,
+  approve/reject with a note, volume/commission stats and a search by account ID
+  (`GET /api/topup/agent/lookup`).
+- Administration UI: `components/admin/TopupTab.tsx` at `/admin?tab=topup` — the rate, the
+  limits, the platform share, the enable/auto switches, every agency's volume and commission,
+  the full request list with **إيقاف** / **رفع الإيقاف** for a suspicious operation.
+- **Automated top-up is honest**: `autoTopupStatus()` reports a provider only when
+  `TOPUP_AUTO_PROVIDER` **and** `TOPUP_AUTO_KEY` are set on the server; `POST /api/topup/auto`
+  answers `503 auto_unavailable` otherwise (and `501` when configured but not wired). Nothing
+  is ever simulated as a paid top-up.
+- Verified: `docker compose exec -T api npx tsx src/tests/topup.ts` — 41 real checks against the
+  running API with throwaway accounts (desk + rate, min/max refusals, server pricing, create,
+  the duplicate guard, a real PNG proof upload, the agency queue showing the member ID, a member
+  refused `403 not_agent`, approval crediting exactly the diamonds once, the second approval
+  refused with the balance unchanged, the `topup` ledger row, reject, cancel, the admin freeze
+  blocking the agency and the release crediting once, the settings change applying immediately,
+  and `auto_unavailable`). The test deletes both accounts. In the preview at 400px: `/topup`
+  renders with the live rate, the price follows the input (25,000 → 375,000 د.ع), the account ID
+  is filled automatically, the agency is listed, no horizontal overflow and no console errors;
+  `/admin?tab=topup` renders the stats, the settings form with the live values and the agency
+  table; the wallet's «ICE TOPUP» button opens the page. The agency queue screen itself was not
+  opened in the preview (it needs an agency account); its endpoints were exercised by the suite.
+
 ## YALLA PHONE AI SECURITY (`server/src/security/`)
 - `moderateTextForUser()` gates private/room chat, profile name & bio, room names and voice transcripts;
   `moderateMediaForUser()` / `moderateAttachmentForUser()` gate every upload, avatar change and chat attachment.

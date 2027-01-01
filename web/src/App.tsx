@@ -32,6 +32,7 @@ const Love = lazy(() => import('./pages/Love'));
 const Calls = lazy(() => import('./pages/Calls'));
 const RandomCalls = lazy(() => import('./pages/RandomCalls'));
 const Wallet = lazy(() => import('./pages/Wallet'));
+const Topup = lazy(() => import('./pages/Topup'));
 const FemaleEarnings = lazy(() => import('./pages/FemaleEarnings'));
 const Notifications = lazy(() => import('./pages/Notifications'));
 const Profile = lazy(() => import('./pages/Profile').then((m) => ({ default: m.Profile })));
@@ -213,6 +214,15 @@ export default function App() {
           element={
             <Protected>
               <Wallet />
+            </Protected>
+          }
+        />
+        {/* «ICE TOPUP»: flexible diamond top-up through an official agency. */}
+        <Route
+          path="/topup"
+          element={
+            <Protected>
+              <Topup />
             </Protected>
           }
         />

@@ -4618,3 +4618,57 @@ CREATE TABLE IF NOT EXISTS game_auto_play (
   PRIMARY KEY (match_id, user_id)
 );
 CREATE INDEX IF NOT EXISTS game_auto_play_turn_idx ON game_auto_play (game, enabled) WHERE enabled;
+
+-- ---------------------------------------------------------------- ICE TOPUP ---
+-- «ICE TOPUP»: flexible diamond top-up without fixed packages. The member asks for
+-- any amount inside the admin's limits, the server prices it from
+-- `topup_settings.price_per_1000_iqd`, an official agency reviews the payment proof
+-- and only its approval credits the wallet — through the normal `transactions`
+-- ledger, keyed by the request id, so a retry can never credit twice.
+CREATE TABLE IF NOT EXISTS topup_settings (
+  id integer PRIMARY KEY DEFAULT 1 CHECK (id = 1),
+  enabled boolean NOT NULL DEFAULT true,
+  min_diamonds bigint NOT NULL DEFAULT 100 CHECK (min_diamonds > 0),
+  max_diamonds bigint NOT NULL DEFAULT 500000 CHECK (max_diamonds > 0),
+  price_per_1000_iqd bigint NOT NULL DEFAULT 15000 CHECK (price_per_1000_iqd > 0),
+  commission_percent numeric(5,2) NOT NULL DEFAULT 10
+    CHECK (commission_percent >= 0 AND commission_percent <= 90),
+  auto_enabled boolean NOT NULL DEFAULT false,
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+INSERT INTO topup_settings (id) VALUES (1) ON CONFLICT (id) DO NOTHING;
+
+CREATE TABLE IF NOT EXISTS topup_requests (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  agent_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  diamonds bigint NOT NULL CHECK (diamonds > 0),
+  amount_iqd bigint NOT NULL CHECK (amount_iqd >= 0),
+  price_per_1000_iqd bigint NOT NULL,
+  commission_iqd bigint NOT NULL DEFAULT 0,
+  status text NOT NULL DEFAULT 'pending',
+  user_note text,
+  contact text,
+  proof_url text,
+  proof_note text,
+  agent_note text,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  resolved_at timestamptz
+);
+CREATE INDEX IF NOT EXISTS topup_requests_user_idx ON topup_requests (user_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS topup_requests_agent_idx ON topup_requests (agent_id, status, created_at DESC);
+-- One live request per member: a second one can never be opened by a double tap.
+CREATE UNIQUE INDEX IF NOT EXISTS topup_requests_one_active
+  ON topup_requests (user_id) WHERE status IN ('pending', 'reviewing');
+
+CREATE TABLE IF NOT EXISTS topup_events (
+  id bigserial PRIMARY KEY,
+  request_id uuid NOT NULL REFERENCES topup_requests(id) ON DELETE CASCADE,
+  actor_id uuid,
+  actor_kind text NOT NULL,
+  action text NOT NULL,
+  note text,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS topup_events_request_idx ON topup_events (request_id, created_at);

@@ -1,0 +1,734 @@
+/* ------------------------------------------------------------------------
+   ICE TOPUP — الشحن المرن بالجواهر.
+   كل الأصناف مسبوقة بـ `tp-` ومحصورة داخل `.tp-*`، وكل لون يخرج من متغيّرات
+   الهوية (DEEP ICE BLUE) حتى يبقى القسم متوافقاً مع لوحة ألوان الأدمن.
+   ------------------------------------------------------------------------ */
+
+.tp-page {
+  padding-bottom: 26px;
+}
+
+/* ------------------------------------------------------------------ hero */
+.tp-hero {
+  position: relative;
+  overflow: hidden;
+  margin: 4px 0 14px;
+  padding: 22px 18px 20px;
+  border-radius: 26px;
+  border: 1px solid color-mix(in srgb, var(--pink-bright) 26%, transparent);
+  background:
+    radial-gradient(120% 90% at 82% -20%, color-mix(in srgb, var(--pink-bright) 34%, transparent), transparent 62%),
+    radial-gradient(90% 80% at 8% 120%, color-mix(in srgb, var(--violet) 26%, transparent), transparent 60%),
+    linear-gradient(160deg, color-mix(in srgb, var(--bg-2) 92%, transparent), color-mix(in srgb, var(--bg) 96%, transparent));
+  box-shadow: 0 26px 60px -34px color-mix(in srgb, var(--pink) 70%, transparent);
+}
+
+.tp-hero::after {
+  content: '';
+  position: absolute;
+  inset: -40% -10% auto auto;
+  width: 220px;
+  height: 220px;
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--pink-soft) 30%, transparent), transparent 68%);
+  pointer-events: none;
+  animation: tpAurora 9s ease-in-out infinite;
+}
+
+@keyframes tpAurora {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); opacity: 0.75; }
+  50% { transform: translate3d(-16px, 14px, 0) scale(1.12); opacity: 1; }
+}
+
+.tp-hero-top {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.tp-hero-mark {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  flex: 0 0 auto;
+  border-radius: 16px;
+  color: var(--gold-ink);
+  background: linear-gradient(160deg, var(--pink-soft), var(--pink) 55%, var(--magenta));
+  box-shadow: 0 12px 26px -14px color-mix(in srgb, var(--pink) 90%, transparent);
+}
+
+.tp-hero-title {
+  margin: 0;
+  font-size: 19px;
+  letter-spacing: 0.6px;
+  font-weight: 900;
+  direction: ltr;
+  text-align: start;
+}
+
+.tp-hero-title span {
+  background: linear-gradient(100deg, var(--pink-soft), var(--pink-bright) 45%, var(--gold-bright));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.tp-hero-sub {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.tp-hero-facts {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  gap: 8px;
+  margin-top: 16px;
+  flex-wrap: wrap;
+}
+
+.tp-fact {
+  flex: 1 1 0;
+  min-width: 92px;
+  padding: 10px 12px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--surface) 7%, transparent);
+  border: 1px solid color-mix(in srgb, var(--surface) 10%, transparent);
+}
+
+.tp-fact b {
+  display: block;
+  font-size: 15px;
+  direction: ltr;
+  text-align: start;
+}
+
+.tp-fact span {
+  font-size: 10.5px;
+  color: var(--muted-2);
+}
+
+/* ---------------------------------------------------------------- amount */
+.tp-card {
+  padding: 16px;
+  border-radius: 22px;
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--surface) 5%, transparent);
+  backdrop-filter: blur(10px);
+  margin-bottom: 12px;
+}
+
+.tp-card-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.tp-card-head h3 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.tp-card-head .tiny {
+  margin-inline-start: auto;
+}
+
+.tp-amount {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.tp-step {
+  width: 42px;
+  height: 42px;
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--pink) 32%, transparent);
+  background: color-mix(in srgb, var(--pink) 12%, transparent);
+  color: var(--pink-soft);
+  font-size: 20px;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.tp-step:active {
+  transform: scale(0.94);
+}
+
+.tp-amount-field {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 18px;
+  border: 1px solid color-mix(in srgb, var(--pink-bright) 30%, transparent);
+  background: color-mix(in srgb, var(--bg) 62%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--surface) 14%, transparent);
+}
+
+.tp-amount-field input {
+  flex: 1 1 auto;
+  min-width: 0;
+  border: 0;
+  background: none;
+  outline: none;
+  color: var(--text);
+  font-size: 26px;
+  font-weight: 900;
+  direction: ltr;
+  text-align: center;
+  letter-spacing: 0.5px;
+}
+
+.tp-amount-field input::-webkit-outer-spin-button,
+.tp-amount-field input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.tp-chips {
+  display: flex;
+  gap: 7px;
+  margin-top: 12px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+  scrollbar-width: none;
+}
+
+.tp-chips::-webkit-scrollbar {
+  display: none;
+}
+
+.tp-chip {
+  flex: 0 0 auto;
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--surface) 6%, transparent);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  direction: ltr;
+  cursor: pointer;
+}
+
+.tp-chip.on {
+  color: var(--gold-ink);
+  border-color: transparent;
+  background: linear-gradient(140deg, var(--pink-soft), var(--pink));
+}
+
+.tp-price {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: linear-gradient(120deg, color-mix(in srgb, var(--pink) 16%, transparent), color-mix(in srgb, var(--violet) 12%, transparent));
+  border: 1px solid color-mix(in srgb, var(--pink-bright) 22%, transparent);
+}
+
+.tp-price b {
+  font-size: 20px;
+  font-weight: 900;
+  direction: ltr;
+}
+
+.tp-price span {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+/* ------------------------------------------------------------------- id */
+.tp-id {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.tp-id-code {
+  flex: 1 1 auto;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--bg) 58%, transparent);
+  border: 1px dashed color-mix(in srgb, var(--pink-bright) 34%, transparent);
+  font-size: 18px;
+  font-weight: 900;
+  letter-spacing: 2px;
+  direction: ltr;
+  text-align: center;
+}
+
+/* ---------------------------------------------------------------- agents */
+.tp-agents {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+  gap: 8px;
+}
+
+.tp-agent {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 10px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--surface) 5%, transparent);
+  text-align: start;
+  cursor: pointer;
+}
+
+.tp-agent.on {
+  border-color: color-mix(in srgb, var(--pink-bright) 60%, transparent);
+  background: color-mix(in srgb, var(--pink) 16%, transparent);
+  box-shadow: 0 12px 24px -18px color-mix(in srgb, var(--pink) 90%, transparent);
+}
+
+.tp-agent-body {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.tp-agent-name {
+  font-size: 12.5px;
+  font-weight: 800;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tp-agent-meta {
+  font-size: 10px;
+  color: var(--muted-2);
+}
+
+/* ----------------------------------------------------------------- proof */
+.tp-proof {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.tp-drop {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  border-radius: 18px;
+  border: 1px dashed color-mix(in srgb, var(--pink-bright) 40%, transparent);
+  background: color-mix(in srgb, var(--pink) 8%, transparent);
+  cursor: pointer;
+}
+
+.tp-drop input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.tp-drop-preview {
+  width: 58px;
+  height: 58px;
+  border-radius: 14px;
+  object-fit: cover;
+  border: 1px solid var(--line);
+}
+
+.tp-drop-body {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.tp-drop-body b {
+  font-size: 13px;
+}
+
+.tp-drop-body span {
+  font-size: 11px;
+  color: var(--muted-2);
+}
+
+/* ----------------------------------------------------------------- status */
+.tp-status {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 18px;
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--surface) 5%, transparent);
+}
+
+.tp-status-body {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.tp-status-body b {
+  display: block;
+  font-size: 13.5px;
+}
+
+.tp-status-body span {
+  font-size: 11px;
+  color: var(--muted-2);
+}
+
+.tp-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.tp-pill.pending {
+  color: var(--pink-soft);
+  background: color-mix(in srgb, var(--pink) 20%, transparent);
+}
+
+.tp-pill.reviewing {
+  color: var(--gold-ink);
+  background: linear-gradient(140deg, var(--gold-soft), var(--gold));
+}
+
+.tp-pill.approved {
+  color: var(--gold-ink);
+  background: linear-gradient(140deg, var(--pink-soft), var(--pink-bright));
+}
+
+.tp-pill.rejected {
+  color: var(--text);
+  background: color-mix(in srgb, var(--red) 40%, transparent);
+}
+
+.tp-pill.cancelled,
+.tp-pill.suspended {
+  color: var(--muted);
+  background: color-mix(in srgb, var(--surface) 10%, transparent);
+}
+
+/* ---------------------------------------------------------------- history */
+.tp-history {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tp-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 12px;
+  border-radius: 18px;
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--surface) 4%, transparent);
+}
+
+.tp-row-icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 auto;
+  border-radius: 12px;
+  color: var(--pink-soft);
+  background: color-mix(in srgb, var(--pink) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--pink-bright) 22%, transparent);
+}
+
+.tp-row-body {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.tp-row-body b {
+  display: block;
+  font-size: 13px;
+  direction: ltr;
+  text-align: start;
+}
+
+.tp-row-body span {
+  font-size: 10.5px;
+  color: var(--muted-2);
+}
+
+/* --------------------------------------------------------- crystal burst */
+.tp-burst {
+  position: fixed;
+  inset: 0;
+  z-index: 190;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--pink) 22%, transparent), transparent 62%);
+  animation: tpBurstFade 3s ease forwards;
+}
+
+.tp-burst-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 22px 26px;
+  border-radius: 26px;
+  border: 1px solid color-mix(in srgb, var(--pink-soft) 50%, transparent);
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  box-shadow: 0 30px 80px -30px color-mix(in srgb, var(--pink) 90%, transparent);
+  animation: tpBurstPop 0.55s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+
+.tp-burst-card b {
+  font-size: 22px;
+  font-weight: 900;
+  direction: ltr;
+  background: linear-gradient(100deg, var(--pink-soft), var(--gold-bright));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.tp-burst-card span {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.tp-gem {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  background: linear-gradient(140deg, var(--pink-soft), var(--pink) 60%, var(--magenta));
+  box-shadow: 0 0 14px color-mix(in srgb, var(--pink-bright) 70%, transparent);
+  transform: translate(-50%, -50%) rotate(45deg);
+  animation: tpGemFly 1.5s ease-out forwards;
+}
+
+.tp-shard {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.tp-shard i {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 2px;
+  height: 46px;
+  background: linear-gradient(180deg, var(--pink-soft), transparent);
+  transform-origin: 50% 0;
+  opacity: 0.75;
+  animation: tpShard 1.2s ease-out forwards;
+}
+
+@keyframes tpBurstFade {
+  0% { opacity: 0; }
+  12% { opacity: 1; }
+  82% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@keyframes tpBurstPop {
+  0% { transform: scale(0.82); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+@keyframes tpGemFly {
+  0% { transform: translate(-50%, -50%) rotate(45deg) scale(0.4); opacity: 0; }
+  18% { opacity: 1; }
+  100% {
+    transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) rotate(220deg) scale(1);
+    opacity: 0;
+  }
+}
+
+@keyframes tpShard {
+  0% { transform: rotate(var(--rot)) translateY(0) scaleY(0.3); opacity: 0; }
+  25% { opacity: 0.9; }
+  100% { transform: rotate(var(--rot)) translateY(-190px) scaleY(1.1); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tp-hero::after,
+  .tp-gem,
+  .tp-shard i,
+  .tp-burst,
+  .tp-burst-card {
+    animation: none;
+  }
+}
+
+/* --------------------------------------------------------------- agency */
+.tp-queue {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.tp-qcard {
+  padding: 14px;
+  border-radius: 20px;
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--surface) 5%, transparent);
+}
+
+.tp-qhead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.tp-qhead-body {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.tp-qhead-body b {
+  display: block;
+  font-size: 13.5px;
+}
+
+.tp-qhead-body span {
+  font-size: 10.5px;
+  color: var(--muted-2);
+}
+
+.tp-qgrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+  margin-bottom: 10px;
+}
+
+.tp-qgrid div {
+  padding: 8px 10px;
+  border-radius: 13px;
+  background: color-mix(in srgb, var(--bg) 46%, transparent);
+  border: 1px solid var(--line);
+}
+
+.tp-qgrid b {
+  display: block;
+  font-size: 13px;
+  direction: ltr;
+  text-align: start;
+}
+
+.tp-qgrid span {
+  font-size: 10px;
+  color: var(--muted-2);
+}
+
+.tp-proof-shot {
+  width: 100%;
+  max-height: 260px;
+  object-fit: contain;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--bg) 60%, transparent);
+  margin-bottom: 10px;
+}
+
+.tp-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.tp-actions .btn {
+  flex: 1 1 0;
+}
+
+/* ---------------------------------------------------------------- admin */
+.tp-admin-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.tp-admin-stat {
+  padding: 12px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--surface) 5%, transparent);
+}
+
+.tp-admin-stat b {
+  display: block;
+  font-size: 17px;
+  direction: ltr;
+  text-align: start;
+}
+
+.tp-admin-stat span {
+  font-size: 10.5px;
+  color: var(--muted-2);
+}
+
+.tp-admin-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.tp-admin-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.tp-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.tp-table th {
+  text-align: start;
+  font-size: 10.5px;
+  color: var(--muted-2);
+  padding: 6px 4px;
+  border-bottom: 1px solid var(--line);
+}
+
+.tp-table td {
+  padding: 7px 4px;
+  border-bottom: 1px solid color-mix(in srgb, var(--surface) 6%, transparent);
+  vertical-align: middle;
+}
+
+.tp-table td.num {
+  direction: ltr;
+  text-align: start;
+  font-weight: 700;
+}

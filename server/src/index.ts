@@ -53,6 +53,8 @@ import profileRoutes from './routes/profile';
 import adminPermissionRoutes from './routes/adminPermissions';
 import agentRoutes from './routes/agents';
 import adminAgentRoutes from './routes/adminAgents';
+import topupRoutes from './routes/topup';
+import adminTopupRoutes from './routes/adminTopup';
 import securityRoutes from './routes/security';
 import adminSecurityRoutes from './routes/adminSecurity';
 import gameRoutes from './routes/game';
@@ -171,6 +173,9 @@ app.use('/api/levels', levelRoutes);
 app.use('/api/admin/rooms', adminRoomRoutes);
 app.use('/api/admin/room-cup', adminRoomCupRoutes);
 app.use('/api/admin/music', adminMusicRoutes);
+// «ICE TOPUP»: mounted on its own prefix before the main admin router, so its
+// requireAdmin() never intercepts /api/admin/login.
+app.use('/api/admin/topup', adminTopupRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/admin', adminHomeRoutes);
 app.use('/api/admin', adminProgressionRoutes);
@@ -187,6 +192,7 @@ app.use('/api/support', supportRoutes);
 app.use('/api/staff', staffRoutes);
 app.use('/api/admin', adminSupportRoutes);
 app.use('/api', agentRoutes);
+app.use('/api/topup', topupRoutes);
 app.use('/api/admin', adminAgentRoutes);
 app.use('/api/login-rewards', loginRewardRoutes);
 app.use('/api/activities', activityRoutes);

@@ -220,6 +220,9 @@ export default function Wallet() {
                 <Icon name="users" size={15} /> {lang === 'ar' ? 'الشحن عبر الوكلاء' : 'Recharge via agents'}
               </button>
             )}
+            <button className="btn btn-primary btn-sm grow" onClick={() => navigate('/topup')}>
+              <Icon name="sparkle" size={15} /> ICE TOPUP
+            </button>
           </div>
           <p className="tiny muted" style={{ marginTop: 8 }}>
             {isFemale

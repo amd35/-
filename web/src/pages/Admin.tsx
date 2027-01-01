@@ -40,6 +40,7 @@ import RoomCupTab from '../components/admin/RoomCupTab';
 import RoomFramesTab from '../components/admin/RoomFramesTab';
 import SupportTab from '../components/admin/SupportTab';
 import AgentsTab from '../components/admin/AgentsTab';
+import TopupTab from '../components/admin/TopupTab';
 import AiSecurityTab from '../components/admin/AiSecurityTab';
 import AiGirlsTab from '../components/admin/AiGirlsTab';
 import GameTab from '../components/admin/GameTab';
@@ -62,6 +63,7 @@ const TABS = [
   { id: 'home', label: 'الرئيسية والبانرات 🖼️', icon: 'image' },
   { id: 'support', label: 'الدعم الفني', icon: 'shield' },
   { id: 'agents', label: 'إدارة الوكلاء', icon: 'users' },
+  { id: 'topup', label: 'ICE TOPUP ❄️', icon: 'sparkle' },
   { id: 'users', label: 'المستخدمون', icon: 'users' },
   { id: 'sessions', label: 'إدارة جلسات المستخدمين 🔐', icon: 'shield' },
   { id: 'permissions', label: 'الوظائف والصلاحيات 🔑', icon: 'lock' },
@@ -388,6 +390,7 @@ export default function Admin() {
         {tab === 'home' ? <HomeTab /> : null}
         {tab === 'support' ? <SupportTab /> : null}
         {tab === 'agents' ? <AgentsTab /> : null}
+        {tab === 'topup' ? <TopupTab /> : null}
         {tab === 'users' ? <UsersTab /> : null}
         {tab === 'sessions' ? <SessionsTab /> : null}
         {tab === 'permissions' ? <PermissionsTab /> : null}

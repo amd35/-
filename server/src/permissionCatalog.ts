@@ -238,6 +238,7 @@ export const ADMIN_PATH_PERMISSIONS: { prefix: string; permissions: string[] }[]
   { prefix: '/api/admin/rooms', permissions: ['manage_rooms', 'manage_mic_layout', 'manage_room_cup'] },
   { prefix: '/api/admin/music', permissions: ['manage_music'] },
   { prefix: '/api/admin/agents', permissions: ['manage_agents', 'manage_host_agents'] },
+  { prefix: '/api/admin/topup', permissions: ['manage_agents', 'manage_recharge'] },
   { prefix: '/api/admin/orders', permissions: ['view_recharge_orders'] },
   { prefix: '/api/admin/packages', permissions: ['manage_recharge'] },
   { prefix: '/api/admin/finance', permissions: ['manage_balances'] },

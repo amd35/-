@@ -5,6 +5,7 @@ import { useAuth } from '../lib/auth';
 import { useI18n } from '../lib/i18n';
 import { Avatar, formatCoins, formatTimeAgo, Icon, Sheet, Spinner, useToast } from '../lib/ui';
 import { AppShell } from '../components/AppShell';
+import { AgentTopupQueue } from '../components/topup/AgentTopupQueue';
 
 /**
  * The agent panel (لوحة الوكيل). Rendered only for accounts the general admin
@@ -580,6 +581,15 @@ export default function AgentPanel() {
                 <span className="tiny muted">{L.operations}</span>
                 <strong>{formatCoins(data.stats.recharges)}</strong>
               </div>
+            </section>
+
+            {/* «ICE TOPUP»: طلبات الشحن المرن بالجواهر — التنفيذ هنا فقط يضيف الجواهر. */}
+            <section className="agent-card" id="agent-topup">
+              <h3 className="agent-card-title">
+                <Icon name="sparkle" size={16} />{' '}
+                {lang === 'ar' ? 'ICE TOPUP · طلبات الشحن' : 'ICE TOPUP · top-up requests'}
+              </h3>
+              <AgentTopupQueue />
             </section>
 
             <section className="agent-card" id="agent-send">
