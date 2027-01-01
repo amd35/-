@@ -1,0 +1,141 @@
+/* ==========================================================================
+   YALLA PHONE — نظام قياسات الغرفة (هاتف · آيباد · كمبيوتر)
+   ملف عرض فقط: يضبط مقاسات المسرح والمايكات الزجاجية الشفافة والأسماء
+   على كل أحجام الشاشات. لا يلمس أي منطق أو صلاحية أو بيانات.
+
+   المايكات شفافة تماماً: لا خلفية ملوّنة، لا blur، ولا ظل كثيف.
+   الاسم فوق، والـ ID تحته، ورقم المايك أسفل الكرة بضبط — كلها ثابتة في مكانها.
+   ========================================================================== */
+
+/* ------------------------------------------------- الهاتف (الافتراضي) */
+.room-screen {
+  --rs-ring: clamp(48px, 14.5vw, 66px);
+  --rs-rim: 3px;
+  --rs-num: 10px;
+  --rs-name: 10.5px;
+  --rs-id: 8.5px;
+  --rs-name-top: 24px;
+  --rs-seat-pad: 26px;
+  --rs-row-gap: 18px;
+  --rs-col-gap: 2px;
+  --rs-stage-max: 100%;
+  --rs-stage-pad: 4px;
+}
+
+/* الهواتف الصغيرة جداً */
+@media (max-width: 359px) {
+  .room-screen {
+    --rs-ring: 46px;
+    --rs-name: 10px;
+    --rs-id: 8px;
+    --rs-name-top: 22px;
+    --rs-row-gap: 16px;
+  }
+}
+
+/* --------------------------------------------------- الهواتف الكبيرة */
+@media (min-width: 480px) {
+  .room-screen {
+    --rs-ring: 68px;
+    --rs-num: 10.5px;
+    --rs-name: 11px;
+    --rs-id: 9px;
+    --rs-name-top: 26px;
+    --rs-seat-pad: 28px;
+    --rs-row-gap: 20px;
+    --rs-col-gap: 4px;
+    --rs-stage-pad: 8px;
+  }
+}
+
+/* ------------------------------------------- الآيباد والتابلت (توسيع) */
+@media (min-width: 720px) {
+  .room-screen {
+    --rs-ring: 78px;
+    --rs-rim: 4px;
+    --rs-num: 12px;
+    --rs-name: 12.5px;
+    --rs-id: 10px;
+    --rs-name-top: 30px;
+    --rs-seat-pad: 34px;
+    --rs-row-gap: 26px;
+    --rs-col-gap: 10px;
+    --rs-stage-max: 760px;
+    --rs-stage-pad: 14px;
+  }
+}
+
+/* ----------------------------------------------------- الكمبيوتر */
+@media (min-width: 1024px) {
+  .room-screen {
+    --rs-ring: 88px;
+    --rs-rim: 4px;
+    --rs-num: 13px;
+    --rs-name: 13.5px;
+    --rs-id: 10.5px;
+    --rs-name-top: 34px;
+    --rs-seat-pad: 40px;
+    --rs-row-gap: 32px;
+    --rs-col-gap: 18px;
+    --rs-stage-max: 980px;
+    --rs-stage-pad: 20px;
+  }
+}
+
+/* ------------------------------------------------- الشاشات العريضة */
+@media (min-width: 1440px) {
+  .room-screen {
+    --rs-ring: 98px;
+    --rs-num: 14px;
+    --rs-name: 14.5px;
+    --rs-id: 11px;
+    --rs-name-top: 38px;
+    --rs-seat-pad: 46px;
+    --rs-row-gap: 38px;
+    --rs-col-gap: 26px;
+    --rs-stage-max: 1160px;
+    --rs-stage-pad: 26px;
+  }
+}
+
+/* المسرح يتوسّع مع الشاشة بدل أن يبقى بعرض الهاتف. */
+.room-screen .room-stage {
+  width: 100%;
+  max-width: var(--rs-stage-max);
+  margin: 0 auto;
+  padding-inline: var(--rs-stage-pad);
+}
+
+/* خمسة مقاعد في الصف كما هي — الأعمدة تتوسّع ولا تتغيّر مواقع المايكات. */
+.room-screen .room-seats {
+  justify-items: center;
+  width: 100%;
+}
+
+/* الصورة تبقى واضحة داخل الإطار الزجاجي الشفاف على كل المقاسات. */
+.room-screen .room-seats .seat .seat-ring .avatar-wrap,
+.room-screen .room-seats .seat .seat-ring .avatar {
+  width: 100% !important;
+  height: 100% !important;
+}
+
+/* الأسماء ثابتة: ارتفاع محجوز لسطرين، والـ ID سطر واحد تحتها دائماً. */
+.room-screen .room-seats .seat-name {
+  min-height: calc(var(--rs-name) * 2.35);
+  align-content: flex-start;
+}
+
+.room-screen .room-seats .seat-name-text {
+  line-height: 1.15;
+}
+
+.room-screen .room-seats .seat-id {
+  min-height: calc(var(--rs-id) * 1.2);
+}
+
+/* أسماء أعضاء الغرفة في الشريط العلوي تكبر مع الشاشة أيضاً. */
+@media (min-width: 720px) {
+  .room-screen .rp-name {
+    font-size: 11px;
+  }
+}

@@ -6,6 +6,8 @@ import { LevelBadge, VipBadge, type VipInfo } from '../ProgressionBadges';
 
 export interface SeatUser {
   id: string;
+  /** Numeric account ID (`users.username`) drawn under the name on the seat. */
+  username?: string;
   displayName: string;
   avatarUrl: string | null;
   online: boolean;
@@ -113,6 +115,11 @@ export function MicSeat({
           <VipBadge vip={mic.user?.vip} size={10} />
           <span className="seat-name-text">{mic.user ? mic.user.displayName : `مايك ${mic.position}`}</span>
         </span>
+        {mic.user?.username ? (
+          <span className="seat-id" dir="ltr">
+            {mic.user.username}
+          </span>
+        ) : null}
         {mic.user?.title ? <span className="seat-title">{mic.user.title}</span> : null}
       </button>
     </div>

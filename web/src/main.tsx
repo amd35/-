@@ -50,6 +50,8 @@ import './staffCenter.css';
 import './roomPro.css';
 // «غرفة الصوت» — the reference purple space-city stage.
 import './roomPurple.css';
+// «قياسات الغرفة» — one sizing system for phone, tablet and desktop.
+import './roomGlass.css';
 // «فقاعات الدردشة» — the room chat's luxury bubbles.
 import './chatBubbles.css';
 

@@ -263,7 +263,7 @@
 /* ------------------------------------------------------------- المايكات */
 .room-screen .room-seats {
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 18px 2px;
+  gap: var(--rs-row-gap, 20px) var(--rs-col-gap, 2px);
   padding: 6px 0 0;
   margin-top: 2px;
   /* The seats take only their own height; the empty city below stays free for
@@ -277,25 +277,38 @@
 
 .room-screen .seat-hit {
   gap: 0;
-  padding: 0 0 24px;
+  padding: 0 0 var(--rs-seat-pad, 26px);
 }
 
+/* مايكات زجاجية شفافة تماماً: لا ألوان، لا خلفية معتمة، ولا ضباب (blur) —
+   إطار زجاجي رقيق مع لمعة بيضاء خفيفة، والصورة تبقى واضحة داخله.
+   كل المقاسات تأتي من نظام القياسات في roomGlass.css. */
 .room-screen .room-seats .seat .seat-ring {
-  width: clamp(52px, 15.6vw, 74px);
-  height: clamp(52px, 15.6vw, 74px);
-  border: 1px solid rgba(190, 150, 255, 0.5);
-  background: radial-gradient(
-    circle at 50% 26%,
-    rgba(186, 140, 255, 0.55),
-    rgba(96, 40, 180, 0.55) 58%,
-    rgba(48, 14, 100, 0.65) 100%
-  );
+  width: var(--rs-ring, clamp(50px, 15vw, 72px));
+  height: var(--rs-ring, clamp(50px, 15vw, 72px));
+  padding: var(--rs-rim, 3px);
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  background: rgba(255, 255, 255, 0.035);
   box-shadow:
-    0 0 20px rgba(130, 70, 250, 0.42),
-    inset 0 1px 2px rgba(226, 205, 255, 0.5),
-    inset 0 -12px 20px rgba(28, 6, 66, 0.55);
-  backdrop-filter: blur(5px);
-  -webkit-backdrop-filter: blur(5px);
+    inset 0 1px 1px rgba(255, 255, 255, 0.5),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.08),
+    0 4px 14px rgba(0, 0, 0, 0.26);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+/* الانعكاس الزجاجي: لمعة بيضاء ناعمة أعلى الكرة، مقصوصة على شكلها. */
+.room-screen .room-seats .seat .seat-ring::before {
+  content: '';
+  position: absolute;
+  inset: 1px 1px auto;
+  height: 46%;
+  border-radius: 999px 999px 70% 70% / 999px 999px 100% 100%;
+  background:
+    radial-gradient(circle at 26% 22%, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0) 62%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0));
+  pointer-events: none;
+  z-index: 1;
 }
 
 .room-screen .room-seats .seat .seat-ring::after {
@@ -303,12 +316,13 @@
 }
 
 .room-screen .room-seats .seat .seat-glow {
-  background: radial-gradient(closest-side, rgba(150, 90, 255, 0.42), transparent 72%);
+  background: radial-gradient(closest-side, rgba(210, 240, 255, 0.32), transparent 72%);
 }
 
 .room-screen .room-seats .seat .seat-empty {
-  color: #e8dcff;
-  filter: drop-shadow(0 0 9px rgba(170, 120, 255, 0.9));
+  color: #ffffff;
+  filter: drop-shadow(0 0 8px rgba(226, 246, 255, 0.85))
+    drop-shadow(0 0 16px rgba(178, 222, 248, 0.4));
 }
 
 .room-screen .room-seats .seat .seat-empty svg {
@@ -316,60 +330,127 @@
   height: 26px;
 }
 
+/* رقم المايك: شفاف تماماً، أسفل الكرة بضبط، بلا خلفية أو ضباب. */
 .room-screen .room-seats .seat .seat-num {
   inset-inline: 0;
-  bottom: -22px;
+  top: calc(100% + 2px);
+  bottom: auto;
   display: block;
   width: 100%;
   min-width: 0;
   height: auto;
+  margin: 0;
   padding: 0;
   border: 0;
   border-radius: 0;
   background: none;
   box-shadow: none;
-  color: #fff;
-  font-size: 15px;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  color: #ffffff;
+  font-size: var(--rs-num, 10px);
   font-weight: 700;
+  line-height: 1.1;
   text-align: center;
-  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
+  transform: none;
 }
 
 .room-screen .room-seats .seat.empty .seat-name {
   display: none;
 }
 
+/* الاسم فوق الـ ID: الاسم سطر واضح بارز، والرقم تحته بحجم أصغر. */
 .room-screen .room-seats .seat-name {
-  margin-top: 18px;
+  flex-wrap: wrap;
+  gap: 1px 2px;
+  margin-top: var(--rs-name-top, 24px);
   height: auto;
-  color: #efe6ff;
-  font-size: 10px;
+  color: #ffffff;
+  font-size: var(--rs-name, 10.5px);
+  line-height: 1.15;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+}
+
+.room-screen .room-seats .seat-name-text {
+  flex: 1 0 100%;
+  max-width: 100%;
+  min-width: 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  text-align: center;
+  white-space: normal;
+}
+
+.room-screen .room-seats .seat-id {
+  display: block;
+  max-width: 100%;
+  margin-top: 1px;
+  overflow: hidden;
+  color: rgba(233, 246, 255, 0.78);
+  font-size: var(--rs-id, 8.5px);
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  line-height: 1.2;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .room-screen .room-seats .seat-title {
+  max-width: 100%;
+  overflow: hidden;
   color: var(--rq-violet-soft);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .room-screen .room-seats .seat.taken .seat-ring {
-  border-color: rgba(214, 180, 255, 0.85);
-  box-shadow:
-    0 0 18px rgba(150, 90, 255, 0.6),
-    inset 0 0 14px rgba(190, 150, 255, 0.28);
+  border-color: rgba(255, 255, 255, 0.62);
 }
 
 .room-screen .room-seats .seat.empty .seat-ring {
+  border-color: rgba(255, 255, 255, 0.42);
   box-shadow:
-    0 0 18px rgba(130, 70, 250, 0.35),
-    inset 0 1px 2px rgba(226, 205, 255, 0.45),
-    inset 0 -12px 20px rgba(28, 6, 66, 0.55);
+    0 8px 18px rgba(4, 10, 20, 0.3),
+    inset 0 1px 1px rgba(255, 255, 255, 0.6),
+    inset 0 -10px 18px rgba(255, 255, 255, 0.07);
 }
 
-.room-screen .room-seats .seat.mine .seat-ring,
-.room-screen .room-seats .seat.speaking .seat-ring {
-  border-color: #e6d2ff;
+.room-screen .room-seats .seat.mine .seat-ring {
+  border-color: rgba(255, 255, 255, 0.9);
   box-shadow:
-    0 0 0 2px rgba(226, 205, 255, 0.75),
-    0 0 24px rgba(160, 100, 255, 0.8);
+    0 0 0 1.5px rgba(255, 255, 255, 0.42),
+    0 0 20px rgba(198, 232, 252, 0.45),
+    inset 0 1px 1px rgba(255, 255, 255, 0.8);
+}
+
+/* شارتا الكتم والقفل زجاجيتان أيضاً، بلا خلفيات ملوّنة قوية. */
+.room-screen .room-seats .seat .seat-mute,
+.room-screen .room-seats .seat .seat-lock {
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  background: rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.5);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  color: #ffffff;
+}
+
+/* مؤشر الصوت: توهج شفاف بارد حول الزجاج عند تشغيل المايك. */
+.room-screen .room-seats .seat.speaking .seat-ring {
+  border-color: rgba(255, 255, 255, 0.95);
+  box-shadow:
+    0 0 0 1.5px rgba(255, 255, 255, 0.5),
+    0 0 22px rgba(205, 240, 255, 0.65),
+    0 0 42px rgba(160, 218, 248, 0.4),
+    inset 0 1px 1px rgba(255, 255, 255, 0.85);
+}
+
+.room-screen .room-seats .seat.speaking .seat-glow {
+  background: radial-gradient(closest-side, rgba(228, 248, 255, 0.45), transparent 70%);
 }
 
 /* ------------------------------------------------------------- الرسائل */
