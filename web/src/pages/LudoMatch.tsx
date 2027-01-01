@@ -77,15 +77,16 @@ export default function LudoMatch() {
 
   const [fxOn, setFxOn] = useLudoEffects();
   const [rolling, setRolling] = useState(false);
-  const [diceFace, setDiceFace] = useState<number | null>(null);
+  /** Each colour's own last throw, so a die never shows another player's number. */
+  const [faces, setFaces] = useState<Partial<Record<LudoColor, number>>>({});
+  const [rollingColor, setRollingColor] = useState<LudoColor | null>(null);
   const [fx, setFx] = useState<LudoFxEvent[]>([]);
   const fxId = useRef(0);
   const playersRef = useRef<LudoPlayer[]>([]);
   const reactionId = useRef(0);
   const fxKey = useRef('');
   const fxSeen = useRef(false);
-  const shownDice = useRef(0);
-  const lastMoveKey = useRef('');
+  const seenRoll = useRef(0);
   const rollTimer = useRef<number | null>(null);
 
   const load = useCallback(async () => {
@@ -123,26 +124,25 @@ export default function LudoMatch() {
   }, []);
 
   // The die always settles on the number the server rolled — never a client guess.
-  // A roll and the move that follows can arrive in the same batch (the server's own
-  // turn loop does exactly that), so the value is read from the pending dice first
-  // and from the last server move otherwise.
+  // `state.rolls`/`state.rollBy` say who threw and how many times the table threw, so a
+  // repeated number (6 then 6 again) still tumbles, and each seat's die only ever shows
+  // its own throw instead of leaving the opponent's number sitting on it.
   useEffect(() => {
-    const move = state?.last;
-    const moveKey = move ? `${move.color}-${move.piece}-${move.from}-${move.to}-${move.dice}` : '';
-    const isNewMove = moveKey !== lastMoveKey.current;
-    lastMoveKey.current = moveKey;
-
-    const rolled = state?.dice ?? (isNewMove ? move?.dice ?? null : null);
-    if (rolled === null || rolled === shownDice.current) return;
-    shownDice.current = rolled;
-    setDiceFace(rolled);
-    if (rolling) return;
-    setRolling(true);
+    const rolls = state?.rolls ?? 0;
+    const rollBy = state?.rollBy ?? null;
+    if (!rollBy || !rolls || rolls === seenRoll.current) return;
+    const first = seenRoll.current === 0;
+    seenRoll.current = rolls;
+    const value = state?.dice ?? state?.last?.dice ?? null;
+    if (value === null) return;
+    setFaces((current) => ({ ...current, [rollBy]: value }));
+    if (first) return;
+    setRollingColor(rollBy);
     // The settle timer lives in a ref: a later render must not cancel it, or the
     // die would keep tumbling and never show its number.
     if (rollTimer.current) window.clearTimeout(rollTimer.current);
-    rollTimer.current = window.setTimeout(() => setRolling(false), 620);
-  }, [state?.dice, state?.last, rolling]);
+    rollTimer.current = window.setTimeout(() => setRollingColor(null), 620);
+  }, [state?.rolls, state?.rollBy, state?.dice, state?.last?.dice]);
 
   useEffect(
     () => () => {
@@ -336,9 +336,10 @@ export default function LudoMatch() {
   const opponents = players.filter((player) => player.userId !== me?.user.id);
   const rerollCost = detail?.match.rerollCost ?? 2;
   const rerollSpent = detail?.match.rerollSpent ?? 0;
-  const rerollCap = detail?.match.rerollCap ?? 100;
-  const rerollLeft = Math.max(0, rerollCap - rerollSpent);
-  const rerollLocked = rerollSpent + rerollCost > rerollCap;
+  const rerollCap = detail?.match.rerollCap ?? 6;
+  // The cap is a diamond budget: 3 paid re-rolls per match (the count is what the player sees).
+  const rerollLeft = Math.max(0, Math.round((rerollCap - rerollSpent) / Math.max(1, rerollCost)));
+  const rerollLocked = rerollLeft === 0;
 
   const voice = useLudoVoice({
     matchId: id,
@@ -369,19 +370,25 @@ export default function LudoMatch() {
     playDiceRoll();
     const startedAt = performance.now();
     try {
-      const result = await api<{ state: LudoState; passed: boolean; dice?: number }>(
-        `/ludo/matches/${id}/roll`,
-        { method: 'POST' }
-      );
+      const result = await api<{
+        state: LudoState;
+        passed: boolean;
+        reason?: 'three_sixes' | 'no_moves' | null;
+        dice?: number;
+      }>(`/ludo/matches/${id}/roll`, { method: 'POST' });
       setState(result.state);
       const landed = result.dice ?? result.state.dice ?? null;
+      const seat = myColor ?? result.state.rollBy ?? 'green';
       if (landed) {
-        shownDice.current = landed;
-        setDiceFace(landed);
+        setFaces((current) => ({ ...current, [seat]: landed }));
         const wait = Math.max(0, 640 - (performance.now() - startedAt));
         window.setTimeout(() => playDiceLand(landed), wait);
       }
-      if (result.passed) toast.push('لا توجد حركة بهذا الرقم — انتقل الدور', 'info');
+      if (result.reason === 'three_sixes') {
+        toast.push('ثلاث ستات — انتقل الدور للخصم', 'info');
+      } else if (result.reason === 'no_moves') {
+        toast.push('لا توجد حركة بهذا الرقم — انتقل الدور', 'info');
+      }
     } catch (error) {
       toast.push((error as Error).message, 'error');
       // The server refused (turn already passed or a dice was still pending):
@@ -403,16 +410,14 @@ export default function LudoMatch() {
       const result = await api<{
         state: LudoState;
         passed: boolean;
+        reason?: 'three_sixes' | 'no_moves' | null;
         dice?: number;
         diamonds?: number;
         rerollSpent?: number;
       }>(`/ludo/matches/${id}/reroll`, { method: 'POST' });
       setState(result.state);
       const landed = result.dice ?? result.state.dice ?? null;
-      if (landed) {
-        shownDice.current = landed;
-        setDiceFace(landed);
-      }
+      if (landed) setFaces((current) => ({ ...current, [myColor ?? 'green']: landed }));
       setDetail((current) =>
         current
           ? {
@@ -425,7 +430,11 @@ export default function LudoMatch() {
             }
           : current
       );
-      if (result.passed) toast.push('لا توجد حركة بهذا الرقم — انتقل الدور', 'info');
+      if (result.reason === 'three_sixes') {
+        toast.push('ثلاث ستات — انتقل الدور للخصم', 'info');
+      } else if (result.reason === 'no_moves') {
+        toast.push('لا توجد حركة بهذا الرقم — انتقل الدور', 'info');
+      }
     } catch (error) {
       toast.push((error as Error).message, 'error');
       void load();
@@ -551,7 +560,8 @@ export default function LudoMatch() {
           <span className="lt-rival-dice">
             <LudoDice3D
               mini
-              value={diceFace}
+              value={faces[player.color] ?? null}
+              rolling={rollingColor === player.color}
               art={player.skin.dice}
               seatColor={LUDO_COLOR_HEX[player.color]}
               size={30}
@@ -719,8 +729,14 @@ export default function LudoMatch() {
                   className="lt-reroll"
                   onClick={() => void reroll()}
                   disabled={!myTurn || dice === null || busy || rerollLocked}
-                  aria-label={rerollLocked ? 'انتهى حد الرمي' : `إعادة الرمي مقابل ${rerollCost} جواهر`}
-                  title={rerollLocked ? 'انتهى حد الرمي' : `إعادة الرمي — متبقي ${rerollLeft}`}
+                  aria-label={
+                    rerollLocked ? 'انتهى حد الرمي' : `إعادة الرمي مقابل ${rerollCost} جواهر — متبقي ${rerollLeft}`
+                  }
+                  title={
+                    rerollLocked
+                      ? 'انتهى حد الرمي (3 مرات لكل مباراة)'
+                      : `إعادة الرمي — متبقي ${rerollLeft} من 3`
+                  }
                 >
                   <Icon name="refresh" size={16} />
                   <b>{rerollCost}</b>
@@ -729,8 +745,8 @@ export default function LudoMatch() {
                 {isPlaying && myTurn ? (
                   <span className="lt-me-dice">
                     <LudoDice3D
-                      value={diceFace}
-                      rolling={rolling}
+                      value={faces[myColor ?? 'green'] ?? null}
+                      rolling={rolling || rollingColor === myColor}
                       art={diceSkin}
                       rollArt={turnPlayer?.skin.roll ?? mySkin.roll}
                       seatColor={LUDO_COLOR_HEX[myColor ?? 'green']}

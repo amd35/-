@@ -28,6 +28,10 @@ export interface LudoState {
   turn: LudoColor;
   dice: number | null;
   sixes: number;
+  /** How many throws the table has seen; every change re-animates the die. */
+  rolls?: number;
+  /** Colour that threw last, so each seat's die shows only its own throw. */
+  rollBy?: LudoColor | null;
   finished: LudoColor[];
   last: LudoLastMove | null;
 }

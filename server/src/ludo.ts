@@ -79,6 +79,10 @@ export interface LudoState {
   turn: LudoColor;
   dice: number | null;
   sixes: number;
+  /** How many throws the table has seen — the client re-animates the die on every change. */
+  rolls?: number;
+  /** Colour that threw last, so each player's die shows only their own throw. */
+  rollBy?: LudoColor | null;
   finished: LudoColor[];
   last: {
     color: LudoColor;
@@ -159,7 +163,17 @@ function freshState(colors: LudoColor[]): LudoState {
     blue: [-1, -1, -1, -1],
     yellow: [-1, -1, -1, -1],
   };
-  return { v: 1, pieces, turn: colors[0], dice: null, sixes: 0, finished: [], last: null };
+  return {
+    v: 1,
+    pieces,
+    turn: colors[0],
+    dice: null,
+    sixes: 0,
+    rolls: 0,
+    rollBy: null,
+    finished: [],
+    last: null,
+  };
 }
 
 /** Piece indexes the player may move with this dice value. */
@@ -1225,16 +1239,19 @@ export async function rollLudoDice(userId: string, matchId: string) {
     state.v += 1;
     state.dice = dice;
     state.sixes = dice === 6 ? state.sixes + 1 : 0;
+    state.rolls = (state.rolls ?? 0) + 1;
+    state.rollBy = state.turn;
 
     const moves = legalMoves(state, state.turn, dice);
-    let passed = false;
-    if (state.sixes >= 3 || moves.length === 0) {
-      // Three sixes in a row, or nothing can move: the turn passes.
+    // Three sixes in a row, or nothing can move: the turn passes.
+    const reason: 'three_sixes' | 'no_moves' | null =
+      state.sixes >= 3 ? 'three_sixes' : moves.length === 0 ? 'no_moves' : null;
+    const passed = reason !== null;
+    if (passed) {
       state.dice = null;
       state.sixes = 0;
       state.turn = nextColor(state, seats);
       state.v += 1;
-      passed = true;
     }
     const turnUserId = passed
       ? players.find((player) => player.color === state.turn)?.user_id ?? userId
@@ -1245,20 +1262,31 @@ export async function rollLudoDice(userId: string, matchId: string) {
       state,
       turnUserId,
       passed,
+      reason,
       dice,
       moves: passed ? [] : moves,
     };
   });
 
   emitUpdate(outcome.players, { id: matchId, status: 'playing', turnUserId: outcome.turnUserId }, outcome.state);
-  return { state: outcome.state, turnUserId: outcome.turnUserId, passed: outcome.passed, moves: outcome.moves };
+  return {
+    state: outcome.state,
+    turnUserId: outcome.turnUserId,
+    passed: outcome.passed,
+    reason: outcome.reason,
+    dice: outcome.dice,
+    moves: outcome.moves,
+  };
 }
 
 /** A paid re-roll costs this many diamonds, charged through the normal wallet ledger. */
 export const LUDO_REROLL_COST = 2;
 
-/** Diamonds one player may spend on re-rolls in a single match before the button locks. */
-export const LUDO_REROLL_MATCH_CAP = 100;
+/** Paid re-rolls one player gets in a single match before the button locks. */
+export const LUDO_REROLL_MATCH_LIMIT = 3;
+
+/** Diamond budget of those re-rolls (the ledger keeps the diamonds spent). */
+export const LUDO_REROLL_MATCH_CAP = LUDO_REROLL_COST * LUDO_REROLL_MATCH_LIMIT;
 
 /** How much this player already spent on re-rolls in this match (read from the ledger). */
 async function rerollSpent(matchId: string, userId: string): Promise<number> {
@@ -1290,7 +1318,7 @@ export async function rerollLudoDice(userId: string, matchId: string) {
     if (spent + LUDO_REROLL_COST > LUDO_REROLL_MATCH_CAP) {
       throw new HttpError(
         403,
-        `انتهى حد إعادة الرمي في هذه المباراة (${LUDO_REROLL_MATCH_CAP} ماسة)`,
+        `انتهى حد إعادة الرمي في هذه المباراة (${LUDO_REROLL_MATCH_LIMIT} مرات فقط)`,
         'reroll_limit'
       );
     }
@@ -1317,15 +1345,18 @@ export async function rerollLudoDice(userId: string, matchId: string) {
     state.v += 1;
     state.dice = dice;
     state.sixes = dice === 6 ? state.sixes + 1 : 0;
+    state.rolls = (state.rolls ?? 0) + 1;
+    state.rollBy = state.turn;
 
     const moves = legalMoves(state, state.turn, dice);
-    let passed = false;
-    if (state.sixes >= 3 || moves.length === 0) {
+    const reason: 'three_sixes' | 'no_moves' | null =
+      state.sixes >= 3 ? 'three_sixes' : moves.length === 0 ? 'no_moves' : null;
+    const passed = reason !== null;
+    if (passed) {
       state.dice = null;
       state.sixes = 0;
       state.turn = nextColor(state, seats);
       state.v += 1;
-      passed = true;
     }
     const turnUserId = passed
       ? players.find((player) => player.color === state.turn)?.user_id ?? userId
@@ -1336,6 +1367,7 @@ export async function rerollLudoDice(userId: string, matchId: string) {
       state,
       turnUserId,
       passed,
+      reason,
       dice,
       moves: passed ? [] : moves,
     };
@@ -1346,6 +1378,7 @@ export async function rerollLudoDice(userId: string, matchId: string) {
     state: outcome.state,
     turnUserId: outcome.turnUserId,
     passed: outcome.passed,
+    reason: outcome.reason,
     dice: outcome.dice,
     moves: outcome.moves,
     diamonds: await coinBalance(userId),
@@ -1607,6 +1640,8 @@ async function autoPlay(matchId: string) {
       dice = randomInt(1, 7);
       state.dice = dice;
       state.sixes = dice === 6 ? state.sixes + 1 : 0;
+      state.rolls = (state.rolls ?? 0) + 1;
+      state.rollBy = state.turn;
     }
     const moves = legalMoves(state, state.turn, dice);
     let finished = false;

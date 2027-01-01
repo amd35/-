@@ -576,6 +576,11 @@
 - **The server owns the game**: `POST /matches/:id/roll` picks the dice (`crypto.randomInt`),
   `POST /matches/:id/move` validates it against `legalMoves`. Six = extra turn, capture = extra turn, piece
   home = extra turn, three sixes in a row pass the turn, exact roll needed to finish.
+- Every throw is stamped on the board state (`state.rolls` counter + `state.rollBy` colour), and each seat's die
+  renders **its own** last throw from that stamp (`faces[color]` in `LudoMatch.tsx`), so an opponent's number is
+  never left sitting on the member's die and a repeated value (6 then 6 again) still tumbles instead of looking
+  like one roll counted twice. A passed throw reports why (`reason = 'three_sixes' | 'no_moves'`) and the client
+  toasts «ثلاث ستات — انتقل الدور للخصم».
 - Computer player («لاعب آلي»): `POST /api/ludo/bot` opens a free practice table, `POST /api/ludo/matches/:id/bot`
   seats bots in the free seats of a waiting table (host only, entry fee must be 0 — a bot has no wallet, so no
   gold ever moves). Three reserved `is_bot` accounts (`000901…000903`, excluded from the ladder) take the
@@ -588,9 +593,10 @@
   `LUDO_REROLL_COST = 2` diamonds (`transactions.type = 'ludo_reroll'`, fresh uuid `ref_id` so every re-roll is
   its own charge). It keeps the turn and passes it only when the new value has no legal move. While a round is
   live the client re-reads the board every 4 s, so a missed socket event cannot leave the dice stuck.
-  `LUDO_REROLL_MATCH_CAP = 100` is the diamond budget per player **per match**: spent is summed from the
-  `ludo_reroll` ledger rows by `meta->>'matchId'`, and the route answers `403 reroll_limit` once it is used up
-  (detail carries `rerollSpent`/`rerollCap`, and the client locks the button).
+  `LUDO_REROLL_MATCH_LIMIT = 3` paid re-rolls per player **per match** (`LUDO_REROLL_MATCH_CAP` is their
+  diamond budget, `LUDO_REROLL_COST × 3 = 6`): spent is summed from the `ludo_reroll` ledger rows by
+  `meta->>'matchId'`, and the route answers `403 reroll_limit` once it is used up (detail carries
+  `rerollSpent`/`rerollCap`, and the client shows the remaining count and locks the button).
 - Table voice: `web/src/lib/ludoVoice.ts` opens a WebRTC mesh between the match players; offers/answers/
   candidates and each player's mute state travel over `ludo:voice`, relayed by `wsHandlers.ts` to the players of
   that match only. Mic open/mute sits next to the dice, and a player's avatar opens «بيانات اللاعب»
