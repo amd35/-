@@ -643,8 +643,11 @@
   so free tables work out of the box.
 - Resume: the whole board lives in `ludo_matches.state`, so a dropped player reopens the same turn. Each turn
   has `turn_deadline`; `startLudoLoop()` (5 s) rolls and plays the first legal move for an expired turn, but
-  **only while at least one player of that match is connected** — an empty table freezes instead of playing
-  itself. Leaving a live round forfeits it (`result = 'left'`); the furthest remaining player wins.
+  **never for a member who is at the table**: the loop skips the match while the player whose turn it is is
+  connected, so the die always stays theirs (a 6 is never replaced by a roll the server made for them). Only a
+  seat whose player has left the table is played for, and a table with nobody connected freezes instead of
+  playing itself. The client says «٦ — دور إضافي، ارمِ النرد مرة أخرى» after a six, so the returning die is
+  never mistaken for a lost turn. Leaving a live round forfeits it (`result = 'left'`); the furthest remaining player wins.
 - Matchmaking (البحث التلقائي عن منافسين): `server/src/ludoMatchmaking.ts` + table `ludo_queue`
   (one row per account: `max_players`, `entry_fee`, `joined_at`, `last_seen_at`).
   `POST /api/ludo/queue` takes/keeps a place, `GET /api/ludo/queue` returns the status and **is the heartbeat**

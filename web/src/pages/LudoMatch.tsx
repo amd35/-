@@ -466,6 +466,10 @@ export default function LudoMatch() {
         body: { piece },
       });
       setState(result.state);
+      // A six keeps the turn: say it out loud so the returning die is never a surprise.
+      if (!result.finished && dice === 6 && result.state.turn === myColor) {
+        toast.push('٦ — دور إضافي، ارمِ النرد مرة أخرى', 'success');
+      }
       if (result.finished) await load();
     } catch (error) {
       toast.push((error as Error).message, 'error');

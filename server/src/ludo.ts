@@ -1774,6 +1774,11 @@ export function startLudoLoop(): ReturnType<typeof setInterval> {
         for (const match of due) {
           const players = await matchPlayers(match.id);
           if (!players.some((player) => online.has(player.user_id))) continue;
+          // The die belongs to whoever is at the table: an online member keeps the turn until
+          // they press it, so a six is never replaced by a roll the server made for them. Only a
+          // seat whose player has actually left the table is played for, so no match stalls.
+          const onTurn = players.find((player) => player.user_id === match.turn_user_id);
+          if (onTurn && online.has(onTurn.user_id)) continue;
           await autoPlay(match.id);
         }
       } catch (error) {
