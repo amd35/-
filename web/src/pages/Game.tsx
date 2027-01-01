@@ -6,6 +6,7 @@ import { useRealtime } from '../lib/realtime';
 import { Avatar, formatCoins, Icon, Sheet, Spinner, useToast } from '../lib/ui';
 import { AppShell } from '../components/AppShell';
 import { CurrencyIcon } from '../components/CurrencyIcon';
+import { GameProgressPanel } from '../components/game/GameProgressPanel';
 import type { GameSnapshot } from '../lib/gameTypes';
 
 /** «كيرم» (CARROM) lobby: black-and-gold stage, entry fee, real players only. */
@@ -214,6 +215,8 @@ export default function Game() {
               <span className="game-online-dot" aria-hidden="true" />
               {data?.online ?? 0} لاعب متصل الآن
             </div>
+
+            <GameProgressPanel game="carrom" />
 
             {data?.active ? (
               <section className="game-panel game-resume">

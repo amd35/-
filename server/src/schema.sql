@@ -4547,3 +4547,45 @@ CREATE TABLE IF NOT EXISTS webauthn_credentials (
   last_used_at timestamptz
 );
 CREATE INDEX IF NOT EXISTS webauthn_credentials_user_idx ON webauthn_credentials (user_id);
+
+-- «تقدّم الألعاب» (per-game progression: levels, missions, achievement points).
+-- One row per member and game; `xp` drives the level ladder
+-- (xpForGameLevel in server/src/gameProgress.ts) and `points` are the achievement
+-- points the game awards. Both are only ever written by `awardGameProgress`.
+CREATE TABLE IF NOT EXISTS game_progress (
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  game text NOT NULL,
+  xp integer NOT NULL DEFAULT 0,
+  points integer NOT NULL DEFAULT 0,
+  PRIMARY KEY (user_id, game)
+);
+
+-- Every game award ever made. The unique key is the anti-double-count guard, so a
+-- retried request, a replayed socket event or a repeated read can never award the
+-- same match, mission or achievement twice.
+CREATE TABLE IF NOT EXISTS game_xp_events (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  game text NOT NULL,
+  kind text NOT NULL,
+  ref_id text NOT NULL,
+  xp integer NOT NULL DEFAULT 0,
+  points integer NOT NULL DEFAULT 0,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (user_id, game, kind, ref_id)
+);
+CREATE INDEX IF NOT EXISTS game_xp_events_user_idx ON game_xp_events (user_id, game, created_at DESC);
+
+-- One claim per (member, game, mission, period). The primary key is the idempotency
+-- guard, so a double tap can never pay a mission twice (same pattern as
+-- `reward_task_claims`). The gold reward itself goes through the gold ledger.
+CREATE TABLE IF NOT EXISTS game_mission_claims (
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  game text NOT NULL,
+  mission_key text NOT NULL,
+  period_key text NOT NULL,
+  gold integer NOT NULL DEFAULT 0,
+  points integer NOT NULL DEFAULT 0,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (user_id, game, mission_key, period_key)
+);

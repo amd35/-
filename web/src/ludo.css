@@ -1442,3 +1442,30 @@
   height: 76%;
   object-fit: contain;
 }
+
+/* A table and a board are previewed the way they look on the real table, not as a
+   raw photo: the table keeps the match's own scrim over its artwork, and the board
+   sits inside the gold frame it is drawn in during play. */
+.ludo-shop-art.kind-table {
+  position: relative;
+}
+
+.ludo-shop-art.kind-table::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(180deg, rgba(28, 16, 44, 0.16), rgba(18, 10, 30, 0.42));
+}
+
+.ludo-shop-art.kind-board {
+  border-radius: 14px;
+  border: 2px solid #c9a227;
+  box-shadow:
+    0 0 0 5px #6b4a2a,
+    inset 0 0 22px rgba(0, 0, 0, 0.45);
+}
+
+.ludo-shop-art.kind-board img {
+  border-radius: 11px;
+}

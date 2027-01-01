@@ -1563,3 +1563,54 @@ Administrators rearrange a room's mic seats permanently, without touching the pe
   18/12/12/8 split, 5 tiers, 7 general keys and 6 presets; granting a preset is superadmin-only; `manage_host_agents`
   opens `/api/admin/agents/overview` while `female-earnings` stays closed without `manage_host_earnings`; the four
   new ranks exist with their bundles. Accounts and grants were deleted afterwards.
+
+## «مستوى كل لعبة ومهامها ونقاط إنجازاتها» (per-game progression)
+- One module, three games: `server/src/gameProgress.ts` + `server/src/routes/gameProgress.ts`
+  (`/api/game-progress/:game`, `POST /api/game-progress/:game/missions/:key/claim`), tables
+  `game_progress (user_id, game)`, `game_xp_events` (unique `(user_id, game, kind, ref_id)` — the idempotency
+  guard, exactly like `xp_events`), `game_mission_claims` (composite PK per period).
+- The game key is `ludo` | `jackaroo` | `carrom`. `xpForGameLevel(L) = 80*(L-1) + 12*(L-1)²`, cap 50.
+  A finished match awards 60 XP (win) / 20 XP (play) through `awardGameProgress`, called fire-and-forget from
+  `afterMatch()` in `ludo.ts` and `game.ts` and from `emitEnded()` in `jackaroo.ts`, so a progression failure
+  can never break a match.
+- `played`/`won`/mission progress are **read from the real rows** (`ludo_players`+`ludo_matches`,
+  `jackaroo_players`+`jackaroo_matches`, `game_players`+`game_matches`, plus the `ludo_reroll` ledger), never
+  stored and never sent by the client. Missions are 3 daily + 1 weekly per game; rewards are **gold**
+  (`moveGold`, `gold_transactions.type = 'game_mission'`) — gold is the games currency.
+- Six achievements per game (played 1/10/50, won 1/5/25) unlock automatically and are worth points; the points
+  are added once through `game_xp_events` (`kind = 'achievement'`), and `gameProgressOverview` awards any newly
+  deserved one on read, so no background loop is needed.
+- Client: `web/src/components/game/GameProgressPanel.tsx` + `web/src/gameProgress.css` (all classes `gp-*`,
+  scoped under `.gp-card`), mounted in the three lobbies (`Ludo.tsx`, `Jackaroo.tsx`, `Game.tsx`). It renders
+  nothing when the request fails, so an unmounted route can never show an empty card.
+
+## Ludo table cosmetics — what is actually visible in play
+- `.lt-screen` in `ludo-table.css` used to force **every** die to a white cube with black pips, which beat the
+  stone/lion styles on equal specificity because that file is imported last. Those rules are now scoped with
+  `:not(.style-gem):not(.style-lion):not(.style-crown):not(.has-face-art)`, so a bought die keeps its own face on
+  the table (that was the «النرد يطلع أبيض» complaint).
+- The die is **still**: the `ludoDiceReady` wobble and the shop's `ludoShopDiceIdle` sway are gone. Only a real
+  throw animates (tumble → landing).
+- Piece walk speed is `CELL_MS = 150` in `usePieceMotion.ts` (was 82); the base-exit hop is `1.6×` that.
+- An equipped table/board really shows: the table scrim in `ludo-table.css` is `0.16 → 0.42` (was `0.42 → 0.66`)
+  and the board cover is painted at `opacity 0.92` (was `0.4`) over the frame. The shop previews a table/board the
+  way it looks in the match (`.ludo-shop-art.kind-table/.kind-board`), not as a raw JPG.
+- «نرد التاج الأبيض» (`dice-crown`, 95000💎, `style: 'crown'`) carries `web/public/games/dice/crown-face.svg`;
+  `.ludo-dice3d.style-crown` in `ludo-dice-lux.css` paints it (white marble, gold crown, gold pips, no motion).
+- The shop recharges **inside itself**: `components/ludo/LudoDiamondSheet.tsx` lists the real
+  `recharge_packages` and creates the order through `POST /wallet/orders` (+ «أبلغ عن الدفع» →
+  `/wallet/orders/:id/mark-paid`), so buying a diamond die never sends the member out to `/agents`.
+
+## JACKAROO — fixed blockers
+- A **waiting** room stores `state = '{}'`, which is truthy but has no `marbles`; `jackarooMatchDetail()` read it
+  and threw, so `GET /api/jackaroo/matches/:id` answered **500** for every room that had not started — the whole
+  game was unplayable (the client bounced back to the lobby and the lobby then hid every play button). The state
+  is now only accepted when `Array.isArray(state.marbles)`.
+- A free seat is the lowest unused `seat` number (`[0,1,2,3].find(...)`), not `players.length`: after a
+  non-last seat left, the next joiner used to collide with the unique `(match_id, seat)` index and 500.
+- The lobby polls `GET /api/jackaroo` every 5 s (`visibleInterval`), because `jackaroo:update` only reaches the
+  players of a table — a room opened by someone else never appeared.
+- `startJackarooLoop()` skips the turn of a **connected** member (same rule as Ludo); only a bot or an absent
+  seat is played for.
+- A King leaving the base really walks its 13 steps (`applyMove`), as the rules sheet says, and a marble that
+  reached home (65) is drawn in the innermost home cell instead of jumping back into its base tray.

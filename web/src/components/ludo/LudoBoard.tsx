@@ -280,7 +280,7 @@ export function LudoBoard({
               width={17}
               height={17}
               preserveAspectRatio="xMidYMid slice"
-              opacity={0.4}
+              opacity={0.92}
               clipPath={`url(#frameClip${uid})`}
             />
           ) : null}

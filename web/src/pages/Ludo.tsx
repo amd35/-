@@ -7,6 +7,7 @@ import { Avatar, formatCoins, formatCoinsCompact, Icon, Sheet, Spinner, useToast
 import { AppShell } from '../components/AppShell';
 import { CurrencyIcon } from '../components/CurrencyIcon';
 import { LudoShop } from '../components/ludo/LudoShop';
+import { GameProgressPanel } from '../components/game/GameProgressPanel';
 import { LudoLogo } from '../components/ludo/LudoLogo';
 import { LudoMatchmaking } from '../components/ludo/LudoMatchmaking';
 import { useLudoEffects } from '../lib/ludoFx';
@@ -172,6 +173,8 @@ export default function Ludo() {
             </div>
           ) : (
             <>
+              <GameProgressPanel game="ludo" />
+
               {/* 4 players / 1 vs 1 */}
               <div className="lg-size" role="group" aria-label="عدد اللاعبين">
                 <button

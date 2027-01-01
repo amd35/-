@@ -111,8 +111,9 @@
   cursor: default;
 }
 
+/* the die stands still on the table — it only moves when it is actually thrown */
 .ludo-dice3d.ready {
-  animation: ludoDiceReady 1.6s ease-in-out infinite;
+  filter: drop-shadow(0 0 10px var(--dice-glow, #ffd166));
 }
 
 .ludo-dice3d-cube {

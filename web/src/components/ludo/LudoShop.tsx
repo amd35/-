@@ -6,6 +6,7 @@ import { moneyEntryPath } from '../../lib/moneyEntry';
 import { formatCoins, formatCoinsCompact, Sheet, useToast } from '../../lib/ui';
 import { CurrencyIcon } from '../CurrencyIcon';
 import { LudoDice3D } from './LudoDice3D';
+import { LudoDiamondSheet } from './LudoDiamondSheet';
 import type { LudoCosmetic } from '../../lib/ludoTypes';
 
 interface Props {
@@ -68,6 +69,7 @@ export function LudoShop({ open, onClose, cosmetics, diamonds, gold, onChanged }
   const navigate = useNavigate();
   const { me } = useAuth();
   const [busy, setBusy] = useState<string | null>(null);
+  const [topUp, setTopUp] = useState(false);
 
   const act = async (item: LudoCosmetic) => {
     if (busy) return;
@@ -106,12 +108,8 @@ export function LudoShop({ open, onClose, cosmetics, diamonds, gold, onChanged }
           <span>
             <CurrencyIcon code="DIAMOND" size={18} /> {formatCoinsCompact(diamonds)}
           </span>
-          <button
-            type="button"
-            className="btn btn-ghost btn-sm"
-            onClick={() => navigate(moneyEntryPath(me?.user.gender))}
-          >
-            شحن المحفظة
+          <button type="button" className="btn btn-ghost btn-sm" onClick={() => setTopUp(true)}>
+            شحن الماس
           </button>
         </div>
         <p className="tiny muted">
@@ -158,6 +156,7 @@ export function LudoShop({ open, onClose, cosmetics, diamonds, gold, onChanged }
           );
         })}
       </div>
+      <LudoDiamondSheet open={topUp} onClose={() => setTopUp(false)} />
     </Sheet>
   );
 }

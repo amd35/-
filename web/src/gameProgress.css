@@ -1,0 +1,492 @@
+/* ============================================================================
+   «مستوى اللعبة ومهامها» — the per-game progression card (level + XP, achievement
+   points, missions and the achievements strip). Shared by the Ludo, Jackaroo and
+   Carrom lobbies, so it is painted from the app palette only: every colour is a
+   theme token (var(--gold), var(--line), var(--muted)…) or a color-mix of one, and
+   the game's own accent arrives as --gp-accent from the API (fallback: gold).
+   Every class is prefixed `gp-` and scoped under `.gp-card`, so nothing leaks.
+   ========================================================================== */
+
+.gp-card {
+  --gp-accent: var(--gold);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 13px 12px 14px;
+  border-radius: 22px;
+  border: 1px solid color-mix(in srgb, var(--gp-accent) 30%, transparent);
+  background:
+    radial-gradient(120% 80% at 88% -22%, color-mix(in srgb, var(--gp-accent) 16%, transparent), transparent 62%),
+    linear-gradient(180deg, var(--card-2), color-mix(in srgb, var(--bg-2) 82%, transparent));
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--surface) 10%, transparent),
+    0 18px 40px -26px color-mix(in srgb, var(--gp-accent) 60%, transparent);
+  color: var(--text);
+  direction: rtl;
+  text-align: right;
+  overflow: hidden;
+  font-family: inherit;
+  line-height: 1.4;
+}
+
+/* ------------------------------------------------------------------- header */
+.gp-card .gp-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.gp-card .gp-medal {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  gap: 0;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 34% 26%, color-mix(in srgb, var(--gp-accent) 34%, var(--bg-2)), var(--bg-2) 74%);
+  border: 1px solid color-mix(in srgb, var(--gp-accent) 62%, transparent);
+  box-shadow:
+    inset 0 0 0 3px color-mix(in srgb, var(--gp-accent) 13%, transparent),
+    0 10px 22px -16px color-mix(in srgb, var(--gp-accent) 85%, transparent);
+}
+
+.gp-card .gp-medal b {
+  font-size: 21px;
+  font-weight: 900;
+  line-height: 1;
+  color: var(--gold-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.gp-card .gp-medal span {
+  font-size: 8.5px;
+  letter-spacing: 0.02em;
+  color: var(--muted);
+}
+
+.gp-card .gp-head-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.gp-card .gp-head-copy h3 {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--gold-soft);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.gp-card .gp-head-copy p {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0;
+  min-width: 0;
+  font-size: 10px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.gp-card .gp-game-name {
+  padding: 1px 7px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--gp-accent) 34%, transparent);
+  background: color-mix(in srgb, var(--gp-accent) 10%, transparent);
+  color: var(--gold-soft);
+  font-size: 9.5px;
+}
+
+.gp-card .gp-dot {
+  color: var(--muted-2);
+}
+
+.gp-card .gp-points {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  min-width: 66px;
+  padding: 6px 8px;
+  border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--gp-accent) 42%, transparent);
+  background: color-mix(in srgb, var(--gp-accent) 9%, transparent);
+  color: var(--gold-soft);
+}
+
+.gp-card .gp-points b {
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.15;
+  color: var(--gold-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.gp-card .gp-points i {
+  font-style: normal;
+  font-size: 8.5px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+/* ----------------------------------------------------------------- XP bar */
+.gp-card .gp-xp {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.gp-card .gp-xp-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 10.5px;
+  color: var(--muted);
+}
+
+.gp-card .gp-xp-row b {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--gold-soft);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.gp-card .gp-max {
+  font-size: 10px;
+  color: var(--gold-soft);
+}
+
+.gp-card .gp-bar {
+  position: relative;
+  height: 8px;
+  width: 100%;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--surface) 10%, transparent);
+  overflow: hidden;
+}
+
+.gp-card .gp-bar > i {
+  display: block;
+  height: 100%;
+  min-width: 0;
+  border-radius: inherit;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--gp-accent) 55%, transparent),
+    var(--gp-accent)
+  );
+  box-shadow: 0 0 10px color-mix(in srgb, var(--gp-accent) 60%, transparent);
+  transition: width 0.35s ease;
+}
+
+/* ------------------------------------------------------- section headings */
+.gp-card .gp-block {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+}
+
+.gp-card .gp-section-head {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--gold-soft);
+}
+
+.gp-card .gp-section-count {
+  margin-inline-start: auto;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------------------------------------------------------------- missions */
+.gp-card .gp-missions {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.gp-card .gp-mission {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+  padding: 9px 10px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--surface) 4%, transparent);
+}
+
+.gp-card .gp-mission.gp-ready {
+  border-color: color-mix(in srgb, var(--gp-accent) 48%, transparent);
+  background: color-mix(in srgb, var(--gp-accent) 9%, transparent);
+}
+
+.gp-card .gp-mission.gp-claimed {
+  border-color: color-mix(in srgb, var(--gp-accent) 26%, transparent);
+  background: color-mix(in srgb, var(--surface) 3%, transparent);
+  opacity: 0.85;
+}
+
+.gp-card .gp-mission-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  min-width: 0;
+}
+
+.gp-card .gp-mission-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.gp-card .gp-mission-copy b {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.gp-card .gp-mission-copy span {
+  font-size: 10px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.gp-card .gp-period {
+  flex: 0 0 auto;
+  font-style: normal;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 9px;
+  white-space: nowrap;
+  border: 1px solid color-mix(in srgb, var(--gp-accent) 34%, transparent);
+  background: color-mix(in srgb, var(--gp-accent) 10%, transparent);
+  color: var(--gold-soft);
+}
+
+.gp-card .gp-mission-progress {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.gp-card .gp-mission-progress .gp-bar {
+  flex: 1 1 auto;
+  min-width: 40px;
+}
+
+.gp-card .gp-progress-text {
+  flex: 0 0 auto;
+  font-size: 9.5px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.gp-card .gp-mission-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.gp-card .gp-reward {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10.5px;
+  color: var(--gold-soft);
+  white-space: nowrap;
+}
+
+.gp-card .gp-reward b {
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.gp-card .gp-reward em {
+  font-style: normal;
+  font-size: 9.5px;
+  color: var(--muted);
+}
+
+.gp-card .gp-claim {
+  margin-inline-start: auto;
+  min-height: 31px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--gold-bright) 65%, transparent);
+  background: linear-gradient(135deg, var(--gold-soft), var(--gold-bright));
+  color: var(--gold-ink);
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 800;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 10px 20px -14px color-mix(in srgb, var(--gp-accent) 90%, transparent);
+  transition: transform 0.12s ease, opacity 0.15s ease;
+}
+
+.gp-card .gp-claim:not(:disabled):active {
+  transform: scale(0.97);
+}
+
+.gp-card .gp-claim:disabled {
+  cursor: default;
+  box-shadow: none;
+  border-color: var(--line);
+  background: color-mix(in srgb, var(--surface) 7%, transparent);
+  color: var(--muted-2);
+}
+
+.gp-card .gp-claim.gp-claimed:disabled {
+  border-color: color-mix(in srgb, var(--gp-accent) 30%, transparent);
+  background: color-mix(in srgb, var(--gp-accent) 8%, transparent);
+  color: var(--gold-soft);
+}
+
+/* ----------------------------------------------------------- achievements */
+.gp-card .gp-achievements {
+  list-style: none;
+  display: flex;
+  gap: 7px;
+  margin: 0 -2px;
+  padding: 0 2px 3px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+.gp-card .gp-achievements::-webkit-scrollbar {
+  display: none;
+}
+
+.gp-card .gp-achievement {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  width: 104px;
+  padding: 7px 8px;
+  border-radius: 14px;
+  border: 1px dashed var(--line-strong);
+  background: color-mix(in srgb, var(--surface) 3%, transparent);
+  opacity: 0.6;
+}
+
+.gp-card .gp-achievement.gp-unlocked {
+  opacity: 1;
+  border-style: solid;
+  border-color: color-mix(in srgb, var(--gp-accent) 55%, transparent);
+  background: color-mix(in srgb, var(--gp-accent) 12%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gp-accent) 14%, transparent);
+}
+
+.gp-card .gp-achievement-glyph {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--surface) 6%, transparent);
+  color: var(--muted);
+}
+
+.gp-card .gp-achievement.gp-unlocked .gp-achievement-glyph {
+  border-color: color-mix(in srgb, var(--gp-accent) 55%, transparent);
+  background: color-mix(in srgb, var(--gp-accent) 18%, transparent);
+  color: var(--gold-soft);
+}
+
+.gp-card .gp-achievement b {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--text);
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  line-height: 1.3;
+}
+
+.gp-card .gp-achievement em {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-style: normal;
+  font-size: 9.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.gp-card .gp-achievement-points {
+  color: var(--gold-soft);
+  font-weight: 700;
+}
+
+.gp-card .gp-achievement-progress {
+  color: var(--muted);
+}
+
+/* ------------------------------------------------------- small phone polish */
+@media (max-width: 360px) {
+  .gp-card .gp-medal {
+    width: 48px;
+    height: 48px;
+  }
+
+  .gp-card .gp-medal b {
+    font-size: 18px;
+  }
+
+  .gp-card .gp-head-copy h3 {
+    font-size: 12.5px;
+  }
+
+  .gp-card .gp-achievement {
+    width: 96px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gp-card .gp-bar > i,
+  .gp-card .gp-claim {
+    transition: none;
+  }
+}

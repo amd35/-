@@ -7,7 +7,7 @@ export interface PiecePoint {
 }
 
 const COLORS: LudoColor[] = ['green', 'red', 'blue', 'yellow'];
-const CELL_MS = 82;
+const CELL_MS = 150;
 const HOP = 0.16;
 const BASE_HOP = 0.3;
 

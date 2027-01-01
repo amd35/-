@@ -20,7 +20,8 @@
 import { randomInt, randomUUID } from 'node:crypto';
 import type { PoolClient } from 'pg';
 import { one, q, tx } from './db';
-import { emitToUsers } from './realtime';
+import { emitToUsers, onlineUserIds } from './realtime';
+import { GAME_PLAY_XP, GAME_WIN_XP, awardGameProgress } from './gameProgress';
 import { HttpError } from './utils';
 import {
   JACKAROO_COLORS,
@@ -194,7 +195,8 @@ function refill(state: JackarooState, color: JackarooColor) {
 function applyMove(state: JackarooState, color: JackarooColor, marble: number, card: JackarooCard) {
   const steps = CARD_STEPS[card.rank];
   const from = state.marbles[color][marble];
-  const to = from < 0 ? 0 : from + steps;
+  // Leaving the base with a King really walks its 13 steps (the rules sheet promises it).
+  const to = from < 0 ? (card.rank === 'K' ? 13 : 0) : from + steps;
   state.marbles[color][marble] = to;
   const captured: { color: JackarooColor; marble: number }[] = [];
 
@@ -277,6 +279,33 @@ async function emitUpdate(playerIds: string[], matchId: string, status: string, 
 function emitEnded(playerIds: string[], matchId: string, winnerTeam: number | null) {
   if (!playerIds.length) return;
   emitToUsers(playerIds, 'jackaroo:ended', { matchId, winnerTeam });
+  // Per-game progression for the four seats of the finished table. Every finish
+  // path (marble home, leave, expired turn) ends here, the match id is the
+  // reference so a replay can never award the same round twice, and a failure
+  // here can never break the match.
+  awardJackarooProgress(matchId, winnerTeam);
+}
+
+function awardJackarooProgress(matchId: string, winnerTeam: number | null) {
+  void q<{ user_id: string; team: number }>(
+    'SELECT user_id, team FROM jackaroo_players WHERE match_id = $1',
+    [matchId]
+  )
+    .then((rows) =>
+      Promise.all(
+        rows.map((row) => {
+          const won = winnerTeam !== null && Number(row.team) === Number(winnerTeam);
+          return awardGameProgress(
+            row.user_id,
+            'jackaroo',
+            won ? 'game_win' : 'game_play',
+            matchId,
+            won ? GAME_WIN_XP : GAME_PLAY_XP
+          );
+        })
+      )
+    )
+    .catch(() => undefined);
 }
 
 /* ------------------------------------------------------------------ create */
@@ -325,7 +354,10 @@ export async function joinJackarooRoom(userId: string, matchId: string) {
     }
     if (match.status !== 'waiting') throw new HttpError(409, 'الغرفة بدأت بالفعل', 'match_started');
     if (players.length >= 4) throw new HttpError(409, 'الغرفة مكتملة', 'match_full');
-    const seat = players.length;
+    // Reuse the lowest free seat: a player who left a waiting room leaves a hole, and
+    // `players.length` would then collide with the unique (match_id, seat) index.
+    const taken = new Set(players.map((player) => Number(player.seat)));
+    const seat = [0, 1, 2, 3].find((value) => !taken.has(value)) ?? players.length;
     const color = SEAT_ORDER[seat];
     await c.query(
       `INSERT INTO jackaroo_players (match_id, user_id, color, seat, team) VALUES ($1, $2, $3, $4, $5)`,
@@ -426,7 +458,12 @@ export async function jackarooMatchDetail(matchId: string, userId: string) {
   const players = await matchPlayers(matchId);
   const me = players.find((player) => player.user_id === userId);
   if (!me) throw new HttpError(403, 'أنت لست لاعباً في هذه الغرفة', 'not_a_player');
-  const state = (match.state as JackarooState) ?? null;
+  // A room that has not started still holds the column default `{}`, which is truthy
+  // but has no marbles — reading it used to throw and answer 500 for every waiting room.
+  const state =
+    match.state && Array.isArray((match.state as JackarooState).marbles)
+      ? (match.state as JackarooState)
+      : null;
   const playing = match.status === 'playing' || match.status === 'finished';
 
   return {
@@ -739,10 +776,14 @@ export function startJackarooLoop(): ReturnType<typeof setInterval> {
             ORDER BY m.turn_deadline NULLS LAST
             LIMIT 20`
         );
+        const online = new Set(onlineUserIds());
         for (const match of due) {
           const state = match.state as JackarooState;
           // A bot plays a card and then its marble on the next tick, so the table shows both.
           if (!state || state.winnerTeam !== null) continue;
+          // The member whose turn it is keeps it while they are at the table, exactly like
+          // Ludo: only a seat whose player has left is played for.
+          if (match.turn_user_id && online.has(match.turn_user_id)) continue;
           await autoPlay(match.id);
         }
         await q(

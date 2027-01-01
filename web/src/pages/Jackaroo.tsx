@@ -2,9 +2,11 @@ import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../lib/api';
 import { useRealtime } from '../lib/realtime';
+import { visibleInterval } from '../lib/timers';
 import { Avatar, Icon, Sheet, Spinner, useToast } from '../lib/ui';
 import { AppShell } from '../components/AppShell';
 import { JackarooBoard } from '../components/jackaroo/JackarooBoard';
+import { GameProgressPanel } from '../components/game/GameProgressPanel';
 import type { JackarooLobby } from '../lib/jackarooTypes';
 
 const RULES: { title: string; body: string }[] = [
@@ -43,6 +45,10 @@ export default function Jackaroo() {
   }, [load]);
 
   useEffect(() => on('jackaroo:update', () => void load()), [on, load]);
+
+  // The lobby event only reaches the players of a table, so a member waiting in the
+  // lobby polls the list — otherwise a room opened by someone else never appears.
+  useEffect(() => visibleInterval(() => void load(), 5000), [load]);
 
   const start = async (mode: 'bot' | 'public' | 'private') => {
     if (busy) return;
@@ -136,6 +142,8 @@ export default function Jackaroo() {
                 <i>غرف مفتوحة</i>
               </span>
             </div>
+
+            <GameProgressPanel game="jackaroo" />
 
             <div className="jkr-actions">
               {data.active ? (

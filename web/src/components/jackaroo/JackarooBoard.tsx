@@ -19,7 +19,9 @@ export function marblePoint(
 ): { x: number; y: number } {
   if (position >= 0 && position < RING) return board.ring[(board.start[color] + position) % RING];
   if (position >= RING && position < MAX_STEP) return board.homes[color][position - RING];
-  // In the base (-1) and home (65) both sit in the player's own tray slot.
+  // A finished marble (65) stays in the innermost home cell, so it never jumps back
+  // into its base tray; only a marble still in the base (-1) sits in the tray.
+  if (position >= MAX_STEP) return board.homes[color][board.homes[color].length - 1];
   return board.bases[color][index] ?? board.bases[color][0];
 }
 

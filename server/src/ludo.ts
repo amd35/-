@@ -17,6 +17,7 @@ import type { PoolClient } from 'pg';
 import { one, q, tx } from './db';
 import { emitToUsers, onlineUserIds } from './realtime';
 import { notify } from './notify';
+import { GAME_PLAY_XP, GAME_WIN_XP, awardGameProgress } from './gameProgress';
 import { moveCoins, moveGold } from './wallet';
 import { moderateTextForUser } from './security/service';
 import { HttpError } from './utils';
@@ -562,6 +563,9 @@ const STARTER_COSMETICS: {
   // «نرد الأسد الملكي»: a real gold lion face on every side, with a pulsing royal glow.
   { slug: 'dice-lion', name: 'نرد الأسد الملكي', kind: 'dice', price: 150000, currency: 'diamond', sort_order: 20,
     art: { light: '#3a2410', dark: '#0b0703', glow: '#ffcf40', style: 'lion', image: '/games/dice/lion-face.jpg' } },
+  // «نرد التاج الأبيض»: white marble stone with a gold crown, standing still on the table.
+  { slug: 'dice-crown', name: 'نرد التاج الأبيض', kind: 'dice', price: 95000, currency: 'diamond', sort_order: 21,
+    art: { light: '#ffffff', dark: '#bcc7dd', glow: '#dfe9ff', style: 'crown', image: '/games/dice/crown-face.svg' } },
 
   // ---- تأثيرات الفوز ------------------------------------------------------
   { slug: 'effect-gold', name: 'انفجار ذهبي', kind: 'effect', price: 0, currency: 'diamond', sort_order: 13,
@@ -1559,6 +1563,16 @@ async function afterMatch(playerIds: string[], matchId: string, winnerId: string
       won ? 'فوز في TON LUDO GOLD 🏆' : 'انتهت مباراة TON LUDO GOLD',
       won ? `فزت بالمباراة وحصلت على ${prize} ذهب.` : 'حظاً أوفر في المباراة القادمة!',
       { matchId, won }
+    ).catch(() => undefined);
+    // Per-game progression (level, missions, achievements). The match id is the
+    // reference, so a replayed finish can never award the same round twice, and a
+    // failure here can never break the match.
+    void awardGameProgress(
+      userId,
+      'ludo',
+      won ? 'game_win' : 'game_play',
+      matchId,
+      won ? GAME_WIN_XP : GAME_PLAY_XP
     ).catch(() => undefined);
   }
 }

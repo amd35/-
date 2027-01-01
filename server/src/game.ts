@@ -17,6 +17,7 @@ import { emitToAdmins, emitToUser, emitToUsers, onlineUserIds, onSocketEvent } f
 import { notify } from './notify';
 import { moveGold } from './wallet';
 import { awardXpSafe, getXpSettings } from './progression';
+import { GAME_PLAY_XP, GAME_WIN_XP, awardGameProgress } from './gameProgress';
 import { moderateTextForUser } from './security/service';
 import { HttpError } from './utils';
 import {
@@ -712,6 +713,16 @@ async function afterMatch(playerIds: string[], matchId: string, winnerId: string
       refId: matchId,
       xp: won ? xpSettings.game_win ?? 0 : xpSettings.game_play ?? 0,
     });
+    // Per-game progression (level, missions, achievements). The match id is the
+    // reference, so a replayed finish can never award the same round twice, and a
+    // failure here can never break the match.
+    void awardGameProgress(
+      userId,
+      'carrom',
+      won ? 'game_win' : 'game_play',
+      matchId,
+      won ? GAME_WIN_XP : GAME_PLAY_XP
+    ).catch(() => undefined);
   }
   emitToAdmins('game:finished', { matchId, winnerId });
 }
