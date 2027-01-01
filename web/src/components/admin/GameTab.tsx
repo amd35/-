@@ -176,9 +176,9 @@ export default function GameTab() {
 
       <div className="stat-grid">
         <Stat label="مباريات منتهية" value={formatCoins(data.totals.matches)} />
-        <Stat label="ذهب الدخول" value={formatCoins(data.totals.entries)} accent="#ffd75e" />
-        <Stat label="جوائز الفائزين" value={formatCoins(data.totals.prizes)} accent="#7ff0b0" />
-        <Stat label="أرباح التطبيق" value={formatCoins(data.totals.appCut)} accent="#ff9d9d" />
+        <Stat label="ذهب الدخول" value={formatCoins(data.totals.entries)} accent="#8abbd3" />
+        <Stat label="جوائز الفائزين" value={formatCoins(data.totals.prizes)} accent="#92c2dd" />
+        <Stat label="أرباح التطبيق" value={formatCoins(data.totals.appCut)} accent="#ecb0b8" />
       </div>
 
       <AdminCard title="المباريات الجارية" subtitle="مباشرة الآن بين لاعبين حقيقيين">
@@ -228,7 +228,7 @@ export default function GameTab() {
               <tr key={entry.id}>
                 <td>{entry.display_name}</td>
                 <td>{TYPE_LABEL[entry.type] ?? entry.type}</td>
-                <td style={{ color: entry.amount < 0 ? '#ff9d9d' : '#7ff0b0' }}>
+                <td style={{ color: entry.amount < 0 ? '#ecb0b8' : '#92c2dd' }}>
                   {entry.amount > 0 ? '+' : ''}
                   {formatCoins(entry.amount)}
                 </td>

@@ -195,9 +195,9 @@ export default function AgentsTab() {
     <div className="stack">
       <div className="grid stats">
         <Stat label="الوكلاء" value={formatCoins(totals?.agents ?? 0)} hint={`${totals?.active ?? 0} نشط`} />
-        <Stat label="رصيد الماس لدى الوكلاء" value={formatCoins(totals?.coins ?? 0)} accent="#ffd75e" />
-        <Stat label="رصيد الذهب" value={formatCoins(totals?.gold ?? 0)} accent="#ffb347" />
-        <Stat label="أرباح مستحقة" value={formatCoins(totals?.due ?? 0)} accent="#ff6178" />
+        <Stat label="رصيد الماس لدى الوكلاء" value={formatCoins(totals?.coins ?? 0)} accent="#8abbd3" />
+        <Stat label="رصيد الذهب" value={formatCoins(totals?.gold ?? 0)} accent="#70abd6" />
+        <Stat label="أرباح مستحقة" value={formatCoins(totals?.due ?? 0)} accent="#e17f8c" />
         <Stat label="أرباح مدفوعة" value={formatCoins(totals?.paid ?? 0)} />
       </div>
 
@@ -282,7 +282,7 @@ export default function AgentsTab() {
                 <td dir="ltr">{formatCoins(agent.totalSales)}</td>
                 <td dir="ltr">{formatCoins(agent.recharges)}</td>
                 <td dir="ltr">{agent.pendingRequests > 0 ? `⚠ ${agent.pendingRequests}` : '0'}</td>
-                <td dir="ltr" style={{ color: '#ffd75e' }}>
+                <td dir="ltr" style={{ color: '#8abbd3' }}>
                   {formatCoins(agent.dueCommission)}
                 </td>
                 <td>
@@ -573,7 +573,7 @@ export default function AgentsTab() {
                   <tr key={row.id}>
                     <td>{KIND_LABEL[row.kind] ?? row.kind}</td>
                     <td>{row.currency === 'gold' ? 'ذهب' : 'ماس'}</td>
-                    <td dir="ltr" style={{ color: row.amount < 0 ? '#ff8a9a' : '#7ee0a1' }}>
+                    <td dir="ltr" style={{ color: row.amount < 0 ? '#e9a0aa' : '#8fb8cf' }}>
                       {row.amount > 0 ? '+' : ''}
                       {formatCoins(row.amount)}
                     </td>

@@ -112,10 +112,10 @@ export default function BetGamesTab() {
               key={row.game}
               label={`${row.label} · جولات`}
               value={`${formatCoins(row.rounds)} · صافي ${formatCoins(row.net)}`}
-              accent={row.net >= 0 ? '#7ff0b0' : '#ff9d9d'}
+              accent={row.net >= 0 ? '#92c2dd' : '#ecb0b8'}
             />
           ))}
-          <Stat label="جولات صاروخ مفتوحة" value={formatCoins(data.openRockets)} accent="#ffd75e" />
+          <Stat label="جولات صاروخ مفتوحة" value={formatCoins(data.openRockets)} accent="#8abbd3" />
         </div>
       </AdminCard>
 
@@ -305,7 +305,7 @@ export default function BetGamesTab() {
                 <td>{round.game === 'jackpot' ? 'مكينة' : round.game === 'roulette' ? 'روليت' : 'صاروخ'}</td>
                 <td>{formatCoins(round.bet)}</td>
                 <td>×{Number(round.multiplier).toFixed(2)}</td>
-                <td style={{ color: round.payout > round.bet ? '#7ff0b0' : '#ff9d9d' }}>
+                <td style={{ color: round.payout > round.bet ? '#92c2dd' : '#ecb0b8' }}>
                   {formatCoins(round.payout)}
                 </td>
                 <td>{round.status === 'playing' ? 'جارية' : round.status === 'lost' ? 'خسارة' : 'مسوّاة'}</td>

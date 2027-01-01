@@ -76,11 +76,11 @@
 }
 
 .game-hero-stone.white {
-  background: radial-gradient(circle at 34% 28%, #ffffff, #efeef6 55%, #a9a9b8);
+  background: radial-gradient(circle at 34% 28%, #ffffff, #eef1f6 55%, #a9aeb8);
 }
 
 .game-hero-stone.black {
-  background: radial-gradient(circle at 34% 28%, #6a6a78, #2a2a34 55%, #050508);
+  background: radial-gradient(circle at 34% 28%, #6a6a78, #2a2d34 55%, #050608);
 }
 
 .game-hero-stone.gold {
@@ -177,8 +177,8 @@
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #35e08a;
-  box-shadow: 0 0 10px rgba(53, 224, 138, 0.8);
+  background: #529ac3;
+  box-shadow: 0 0 10px rgba(82, 154, 195, 0.8);
 }
 
 .game-panel {
@@ -250,7 +250,7 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  color: #7ff0b0;
+  color: #92c2dd;
   font-size: 13px;
 }
 
@@ -403,9 +403,9 @@
 }
 
 .game-history-badge.won {
-  color: #7ff0b0;
-  background: rgba(53, 224, 138, 0.14);
-  border: 1px solid rgba(53, 224, 138, 0.4);
+  color: #92c2dd;
+  background: rgba(82, 154, 195, 0.14);
+  border: 1px solid rgba(82, 154, 195, 0.4);
 }
 
 .game-history-badge.lost {
@@ -422,7 +422,7 @@
 }
 
 .game-history-gold.won {
-  color: #7ff0b0;
+  color: #92c2dd;
 }
 
 .game-rank {
@@ -563,8 +563,8 @@
   position: absolute;
   inset: -4px;
   border-radius: 50%;
-  border: 2px solid #35e08a;
-  box-shadow: 0 0 12px rgba(53, 224, 138, 0.8);
+  border: 2px solid #529ac3;
+  box-shadow: 0 0 12px rgba(82, 154, 195, 0.8);
   animation: gmSpeak 1s ease-in-out infinite;
 }
 
@@ -684,9 +684,9 @@
 }
 
 .gm-ctrl.on {
-  border-color: rgba(53, 224, 138, 0.55);
-  color: #b8ffd6;
-  background: rgba(53, 224, 138, 0.12);
+  border-color: rgba(82, 154, 195, 0.55);
+  color: #c7e1f0;
+  background: rgba(82, 154, 195, 0.12);
 }
 
 .gm-ctrl.danger {
@@ -1110,13 +1110,13 @@
 .games-tile-stone.white {
   inset-block-start: 12px;
   inset-inline-start: 12px;
-  background: radial-gradient(circle at 34% 28%, #ffffff, #efeef6 55%, #a9a9b8);
+  background: radial-gradient(circle at 34% 28%, #ffffff, #eef1f6 55%, #a9aeb8);
 }
 
 .games-tile-stone.black {
   inset-block-start: 38px;
   inset-inline-start: 34px;
-  background: radial-gradient(circle at 34% 28%, #4a4a55, #16161c 60%, #000000);
+  background: radial-gradient(circle at 34% 28%, #4a4a55, #16181c 60%, #000000);
 }
 
 .games-tile-stone.gold {

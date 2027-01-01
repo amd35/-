@@ -28,17 +28,17 @@ export function LudoLogo({ className = '' }: { className?: string }) {
     >
       <defs>
         <linearGradient id={`gold${uid}`} x1="0" y1="0" x2="0.25" y2="1">
-          <stop offset="0%" stopColor="#fffbe6" />
-          <stop offset="18%" stopColor="#ffe27a" />
-          <stop offset="42%" stopColor="#f6c445" />
-          <stop offset="62%" stopColor="#b9791a" />
-          <stop offset="78%" stopColor="#ffd75e" />
-          <stop offset="100%" stopColor="#8a5410" />
+          <stop offset="0%" stopColor="#e5f0f5" />
+          <stop offset="18%" stopColor="#9fc6da" />
+          <stop offset="42%" stopColor="#6da6ce" />
+          <stop offset="62%" stopColor="#3e7195" />
+          <stop offset="78%" stopColor="#8abbd3" />
+          <stop offset="100%" stopColor="#2b536f" />
         </linearGradient>
         <linearGradient id={`edge${uid}`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#ffe9a8" />
-          <stop offset="55%" stopColor="#a86c11" />
-          <stop offset="100%" stopColor="#5d3a06" />
+          <stop offset="0%" stopColor="#bcd7eb" />
+          <stop offset="55%" stopColor="#336386" />
+          <stop offset="100%" stopColor="#1a3549" />
         </linearGradient>
         <linearGradient id={`shine${uid}`} x1="0" y1="0" x2="1" y2="0">
           <stop offset="0%" stopColor="#ffffff" stopOpacity="0" />
@@ -50,10 +50,10 @@ export function LudoLogo({ className = '' }: { className?: string }) {
           <stop offset="60%" stopColor="#ffffff" stopOpacity="0" />
         </linearGradient>
         <radialGradient id={`burst${uid}`} cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stopColor="#ffe9a8" stopOpacity="0.95" />
-          <stop offset="38%" stopColor="#ffb733" stopOpacity="0.55" />
-          <stop offset="72%" stopColor="#b45cff" stopOpacity="0.18" />
-          <stop offset="100%" stopColor="#3a0f5e" stopOpacity="0" />
+          <stop offset="0%" stopColor="#bcd7eb" stopOpacity="0.95" />
+          <stop offset="38%" stopColor="#61a2d1" stopOpacity="0.55" />
+          <stop offset="72%" stopColor="#73b7e8" stopOpacity="0.18" />
+          <stop offset="100%" stopColor="#0f3d5e" stopOpacity="0" />
         </radialGradient>
         <filter id={`glow${uid}`} x="-30%" y="-60%" width="160%" height="240%">
           <feGaussianBlur stdDeviation="6" result="blur" />
@@ -83,7 +83,7 @@ export function LudoLogo({ className = '' }: { className?: string }) {
               width="4"
               height="70"
               rx="2"
-              fill="#ffd166"
+              fill="#88badd"
               opacity="0.55"
               style={{ animationDelay: `${(index % 6) * 0.22}s` }}
               transform={`rotate(${angle} 330 120)`}
@@ -115,7 +115,7 @@ export function LudoLogo({ className = '' }: { className?: string }) {
         fontWeight="900"
         letterSpacing="3.5"
         fill={`url(#gold${uid})`}
-        stroke="#fff4c6"
+        stroke="#d6e7ef"
         strokeWidth="1.6"
         paintOrder="stroke"
         filter={`url(#glow${uid})`}
@@ -148,7 +148,7 @@ export function LudoLogo({ className = '' }: { className?: string }) {
           cx={cx}
           cy={cy}
           r={r}
-          fill="#ffe9a8"
+          fill="#bcd7eb"
           style={{ animationDelay: `${(index % 7) * 0.4}s` }}
         />
       ))}

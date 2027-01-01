@@ -177,7 +177,7 @@
 
 .rc-off {
   font-size: 10px;
-  color: #fca5a5;
+  color: #edb4bb;
   font-style: normal;
 }
 
@@ -239,7 +239,7 @@
   border: 1px solid color-mix(in srgb, var(--red) 35%, transparent);
   background: color-mix(in srgb, var(--red) 12%, transparent);
   font-size: 12px;
-  color: #fecaca;
+  color: #f5d3d8;
 }
 
 .rc-link {
@@ -367,5 +367,5 @@
 
 .call-safety button.danger {
   border-color: color-mix(in srgb, var(--red) 45%, transparent);
-  color: #fecaca;
+  color: #f5d3d8;
 }

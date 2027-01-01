@@ -7,31 +7,24 @@ import { authError } from '../lib/authErrors';
 import { googleCredential } from '../lib/google';
 import { useToast } from '../lib/ui';
 import { assertDevice, enrollDevice, platformAuthenticatorAvailable } from '../lib/webauthn';
-import { FingerIcon, GuestIcon, KeyHelpIcon } from '../components/login/LoginArt';
+import { FingerIcon, GuestIcon } from '../components/login/LoginArt';
 import YallaLogo from '../components/login/YallaLogo';
 import LoginSheet, { type SheetMode } from '../components/login/LoginSheet';
-import {
-  CheckGlyph,
-  FacebookGlyph,
-  MailTileGlyph,
-  PhoneGlyph,
-  XTileGlyph,
-  YallaBubbleGlyph,
-} from '../components/login/loginGlyphs';
+import { CheckGlyph, EnvelopeGlyph, LockGlyph } from '../components/login/loginGlyphs';
 
 /**
- * «شاشة تسجيل الدخول الرئيسية» — the reference design, wired to the real API.
+ * «شاشة تسجيل الدخول» — DEEP ICE BLUE.
  *
- * Three doors in: «Login with Yalla Phone» (account ID / e-mail / phone + password),
- * «Login with Phone» (mobile number + password) and «Email» — all of them through the
- * same real `POST /auth/login`. «More Options» adds guest access, fingerprint
- * (device WebAuthn) and Google. Facebook and X have no provider configured on the
- * server, so their buttons say so instead of faking a sign-in.
+ * A frozen-glass card on an ice-blue gradient: e-mail + password sign in through the
+ * real `POST /auth/login`, with «إنشاء حساب» and «استعادة كلمة المرور» in the same
+ * identity, plus the app's other real doors (phone, account ID, Google, guest,
+ * fingerprint). Facebook and X have no provider on the server, so they report that
+ * instead of faking a sign-in.
  */
 
-const SOCIAL_MISSING = 'This sign-in method is not configured yet — use your phone number, e-mail or the Yalla Phone account.';
-const NEED_AGREEMENT = 'Please agree to the Terms and Privacy Policy first.';
-const NEED_BOTH = 'Enter your account and your password.';
+const SOCIAL_MISSING = 'هذه الطريقة غير مهيّأة على التطبيق بعد — استخدم بريدك أو رقم هاتفك.';
+const NEED_AGREEMENT = 'يرجى الموافقة على الشروط وسياسة الخصوصية أولاً.';
+const NEED_BOTH = 'أدخل بريدك الإلكتروني وكلمة المرور.';
 
 export default function LoginGate() {
   const { login, applyAuth, token } = useAuth();
@@ -39,6 +32,10 @@ export default function LoginGate() {
   const toast = useToast();
   const [params] = useSearchParams();
 
+  const [email, setEmail] = useState(params.get('email') ?? '');
+  const [password, setPassword] = useState('');
+  const [show, setShow] = useState(false);
+  const [agreed, setAgreed] = useState(true);
   const [sheet, setSheet] = useState<SheetMode | null>(() => {
     const wanted = params.get('method');
     if (wanted === 'password' || wanted === 'email' || wanted === 'guest' || wanted === 'fingerprint') {
@@ -47,7 +44,6 @@ export default function LoginGate() {
     return null;
   });
   const [moreOpen, setMoreOpen] = useState(false);
-  const [agreed, setAgreed] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -65,14 +61,12 @@ export default function LoginGate() {
     void platformAuthenticatorAvailable().then(setBioSupported);
   }, []);
 
-  // Google stays available from the new screen (it is a real configured provider).
   useEffect(() => {
     void api<{ google: boolean; googleClientId: string | null }>('/auth/providers')
       .then((res) => setGoogleReady(res.google && res.googleClientId ? res.googleClientId : null))
       .catch(() => setGoogleReady(null));
   }, []);
 
-  /** Runs the enrolment offer after a successful sign-in, then leaves the screen. */
   const finishLogin = useCallback(async () => {
     try {
       if (bioSupported) {
@@ -83,24 +77,24 @@ export default function LoginGate() {
         }
       }
     } catch {
-      /* the offer is optional — a failure just skips it */
+      /* the offer is optional */
     }
     navigate('/', { replace: true });
   }, [bioSupported, navigate]);
 
-  const submitLogin = async (value: string, password: string) => {
+  const submitLogin = async (value: string, pass: string) => {
     if (!agreed) {
       setError(NEED_AGREEMENT);
       return;
     }
-    if (!value || !password) {
+    if (!value || !pass) {
       setError(NEED_BOTH);
       return;
     }
     setBusy(true);
     setError(null);
     try {
-      await login(value, password);
+      await login(value, pass);
       handledLoginRef.current = true;
       await finishLogin();
     } catch (err) {
@@ -121,7 +115,7 @@ export default function LoginGate() {
       const response = await api<Parameters<typeof applyAuth>[0]>('/auth/guest', { method: 'POST' });
       handledLoginRef.current = true;
       applyAuth(response);
-      toast.push('You are browsing as a guest', 'info');
+      toast.push('دخلت كزائر — التصفح فقط', 'info');
       navigate('/', { replace: true });
     } catch (err) {
       setError(authError(err));
@@ -135,7 +129,7 @@ export default function LoginGate() {
     const supported = bioSupported ?? (await platformAuthenticatorAvailable());
     setBioSupported(supported);
     if (!supported) {
-      setNotice('This device has no fingerprint support — use your password or e-mail.');
+      setNotice('جهازك لا يدعم البصمة — استخدم كلمة المرور.');
       return;
     }
     setBusy(true);
@@ -154,7 +148,7 @@ export default function LoginGate() {
       navigate('/', { replace: true });
     } catch (err) {
       const name = (err as { name?: string }).name;
-      setError(name === 'NotAllowedError' ? 'Fingerprint verification was cancelled.' : authError(err));
+      setError(name === 'NotAllowedError' ? 'تم إلغاء التحقق بالبصمة.' : authError(err));
     } finally {
       setBusy(false);
     }
@@ -177,9 +171,9 @@ export default function LoginGate() {
           label: navigator.userAgent.slice(0, 50),
         },
       });
-      toast.push('Fingerprint sign-in is enabled on this device', 'success');
+      toast.push('تم تفعيل الدخول بالبصمة على هذا الجهاز', 'success');
     } catch {
-      toast.push('Could not enable the fingerprint on this device', 'error');
+      toast.push('تعذر تفعيل البصمة على هذا الجهاز', 'error');
     } finally {
       setBusy(false);
       navigate('/', { replace: true });
@@ -206,27 +200,22 @@ export default function LoginGate() {
     }
   };
 
-  const openSheet = (mode: SheetMode) => {
-    setError(null);
-    setNotice(null);
-    setMoreOpen(false);
-    setSheet(mode);
-  };
-
   const socialMissing = (label: string) => {
     setError(null);
     setNotice(`${label}: ${SOCIAL_MISSING}`);
   };
 
   return (
-    <div className="yl-shell" dir="ltr">
+    <div className="yl-shell" dir="rtl">
       <div className="yl-bg" aria-hidden="true">
-        <span className="yl-rays" />
+        <span className="yl-aurora" />
         <span className="yl-glow yl-glow-a" />
         <span className="yl-glow yl-glow-b" />
-        <span className="yl-spark yl-spark-a" />
-        <span className="yl-spark yl-spark-b" />
-        <span className="yl-spark yl-spark-c" />
+        <span className="yl-snow">
+          {Array.from({ length: 14 }, (_, i) => (
+            <i key={i} style={{ left: `${(i * 7.3) % 100}%`, animationDelay: `${(i % 7) * 0.9}s`, animationDuration: `${7 + (i % 5)}s` }} />
+          ))}
+        </span>
       </div>
 
       <div className="yl-scroll">
@@ -236,96 +225,147 @@ export default function LoginGate() {
 
         <header className="yl-head">
           <YallaLogo />
+          <p className="yl-tagline">دردشة · اتصالات · ألعاب</p>
         </header>
 
-        <div className="yl-actions">
-          <button type="button" className="yl-btn is-yalla" onClick={() => openSheet('id')}>
-            <span className="yl-btn-badge">
-              <YallaBubbleGlyph />
-            </span>
-            <span className="yl-btn-label">Login with Yalla Phone</span>
-          </button>
+        <section className="yl-card">
+          <h1 className="yl-title">تسجيل الدخول</h1>
+          <p className="yl-sub">أدخل بياناتك للمتابعة إلى حسابك</p>
 
-          <button type="button" className="yl-btn is-facebook" onClick={() => socialMissing('Facebook')}>
-            <span className="yl-btn-badge">
-              <FacebookGlyph />
+          <label className="yl-field">
+            <span className="yl-field-ico">
+              <EnvelopeGlyph />
             </span>
-            <span className="yl-btn-label">Login with Facebook</span>
-          </button>
+            <input
+              className="yl-input"
+              type="email"
+              inputMode="email"
+              autoComplete="email"
+              dir="ltr"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              placeholder="البريد الإلكتروني"
+              aria-label="البريد الإلكتروني"
+            />
+          </label>
 
-          <div className="yl-phone-row">
-            <button type="button" className="yl-btn is-phone" onClick={() => openSheet('phone')}>
-              <span className="yl-btn-badge">
-                <PhoneGlyph />
-              </span>
-              <span className="yl-btn-label">Login with Phone</span>
-            </button>
+          <label className="yl-field">
+            <span className="yl-field-ico">
+              <LockGlyph />
+            </span>
+            <input
+              className="yl-input"
+              dir="ltr"
+              type={show ? 'text' : 'password'}
+              autoComplete="current-password"
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              placeholder="كلمة المرور"
+              aria-label="كلمة المرور"
+            />
             <button
               type="button"
-              className={`yl-more-bubble ${moreOpen ? 'is-open' : ''}`}
-              onClick={() => {
-                setMoreOpen((open) => !open);
-                setNotice(null);
-              }}
-              aria-expanded={moreOpen}
+              className="yl-eye"
+              onClick={() => setShow((on) => !on)}
+              aria-label={show ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'}
             >
-              More Options
+              {show ? '🙈' : '👁'}
             </button>
-          </div>
+          </label>
 
-          {moreOpen ? (
-            <div className="yl-more">
-              {googleReady ? (
-                <button type="button" className="yl-more-row" onClick={() => void googleLogin()} disabled={busy}>
-                  <span className="yl-more-ico">G</span>
-                  <span>Continue with Google</span>
-                </button>
-              ) : null}
-              <button type="button" className="yl-more-row" onClick={() => void guestLogin()} disabled={busy}>
-                <GuestIcon />
-                <span>Browse as a guest</span>
-              </button>
-              <button type="button" className="yl-more-row" onClick={() => void fingerprintLogin()} disabled={busy}>
-                <FingerIcon />
-                <span>Sign in with fingerprint</span>
-              </button>
-              <button type="button" className="yl-more-row" onClick={() => navigate('/forgot')}>
-                <KeyHelpIcon />
-                <span>Forgot password</span>
-              </button>
-            </div>
-          ) : null}
-
-          {error && !sheet ? (
+          {error ? (
             <p className="yl-error" role="alert">
               {error}
             </p>
           ) : null}
           {notice ? <p className="yl-notice">{notice}</p> : null}
 
-          <div className="yl-minis">
-            <button type="button" className="yl-mini" onClick={() => openSheet('email')}>
-              <MailTileGlyph />
-              <span>Email</span>
+          <button
+            type="button"
+            className="yl-primary"
+            onClick={() => void submitLogin(email.trim(), password)}
+            disabled={busy}
+          >
+            {busy ? <span className="yl-spinner" /> : 'تسجيل الدخول'}
+          </button>
+
+          <div className="yl-secondary-row">
+            <button type="button" className="yl-secondary" onClick={() => navigate('/register')}>
+              إنشاء حساب
             </button>
-            <button type="button" className="yl-mini" onClick={() => socialMissing('X')}>
-              <XTileGlyph />
-              <span>X</span>
+            <button type="button" className="yl-secondary" onClick={() => navigate('/forgot')}>
+              استعادة كلمة المرور
             </button>
           </div>
+        </section>
+
+        <div className="yl-alt">
+          <button type="button" className="yl-alt-btn" onClick={() => setSheet('phone')}>
+            <span className="yl-alt-ico">📱</span>
+            <span>رقم الهاتف</span>
+          </button>
+          <button type="button" className="yl-alt-btn" onClick={() => setSheet('id')}>
+            <span className="yl-alt-ico">🆔</span>
+            <span>معرّف يلا</span>
+          </button>
+          {googleReady ? (
+            <button type="button" className="yl-alt-btn" onClick={() => void googleLogin()} disabled={busy}>
+              <span className="yl-alt-ico yl-alt-google">G</span>
+              <span>Google</span>
+            </button>
+          ) : null}
+          <button type="button" className="yl-alt-btn" onClick={() => void guestLogin()} disabled={busy}>
+            <span className="yl-alt-ico">
+              <GuestIcon />
+            </span>
+            <span>دخول زائر</span>
+          </button>
+          <button type="button" className="yl-alt-btn" onClick={() => void fingerprintLogin()} disabled={busy}>
+            <span className="yl-alt-ico">
+              <FingerIcon />
+            </span>
+            <span>البصمة</span>
+          </button>
+          <button
+            type="button"
+            className={`yl-alt-btn ${moreOpen ? 'is-open' : ''}`}
+            onClick={() => {
+              setMoreOpen((open) => !open);
+              setNotice(null);
+            }}
+            aria-expanded={moreOpen}
+          >
+            <span className="yl-alt-ico">＋</span>
+            <span>المزيد</span>
+          </button>
         </div>
+
+        {moreOpen ? (
+          <div className="yl-more">
+            <button type="button" className="yl-more-row" onClick={() => socialMissing('Facebook')}>
+              <span className="yl-more-ico">f</span>
+              <span>الدخول بحساب Facebook</span>
+            </button>
+            <button type="button" className="yl-more-row" onClick={() => socialMissing('X')}>
+              <span className="yl-more-ico">𝕏</span>
+              <span>الدخول بحساب X</span>
+            </button>
+            <button type="button" className="yl-more-row" onClick={() => setSheet('email')}>
+              <span className="yl-more-ico">✉</span>
+              <span>الدخول بالبريد الإلكتروني فقط</span>
+            </button>
+          </div>
+        ) : null}
 
         <footer className="yl-terms">
           <p>
-            By continuing, you agree to the <b>Terms</b>{' '}
-            <br />
-            and <b>Privacy Policy</b>.
+            بالمتابعة أنت توافق على <b>شروط الاستخدام</b> و<b>سياسة الخصوصية</b>.
           </p>
           <button
             type="button"
             role="checkbox"
             aria-checked={agreed}
-            aria-label="I agree to the Terms and Privacy Policy"
+            aria-label="أوافق على الشروط وسياسة الخصوصية"
             className={`yl-check ${agreed ? 'is-on' : ''}`}
             onClick={() => {
               setAgreed((on) => !on);
@@ -335,7 +375,6 @@ export default function LoginGate() {
             {agreed ? <CheckGlyph /> : null}
           </button>
         </footer>
-
       </div>
 
       {sheet ? (
@@ -347,7 +386,7 @@ export default function LoginGate() {
             setSheet(null);
             setError(null);
           }}
-          onSubmit={(value, password) => void submitLogin(value, password)}
+          onSubmit={(value, pass) => void submitLogin(value, pass)}
           onRegister={() => navigate('/register')}
           onForgot={() => navigate('/forgot')}
         />
@@ -356,14 +395,14 @@ export default function LoginGate() {
       {stage === 'enroll' ? (
         <div className="yl-sheet-layer" role="dialog" aria-modal="true">
           <div className="yl-modal">
-            <h2>Enable fingerprint sign-in</h2>
-            <p>Next time use your device fingerprint instead of typing a password.</p>
+            <h2>تفعيل الدخول بالبصمة</h2>
+            <p>ادخل في المرة القادمة ببصمة جهازك بدل كتابة كلمة المرور.</p>
             <div className="yl-modal-actions">
-              <button type="button" className="yl-sheet-go" onClick={() => void enroll()} disabled={busy}>
-                Enable fingerprint
+              <button type="button" className="yl-primary" onClick={() => void enroll()} disabled={busy}>
+                تفعيل البصمة
               </button>
               <button type="button" className="yl-modal-later" onClick={() => navigate('/', { replace: true })}>
-                Later
+                لاحقاً
               </button>
             </div>
           </div>

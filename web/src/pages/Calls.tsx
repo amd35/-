@@ -190,14 +190,14 @@ export default function Calls() {
                 <div key={call.id} className="row" onClick={() => navigate(`/u/${call.peer.id}`)}>
                   <Avatar user={call.peer} />
                   <div className="row-main">
-                    <div className="row-title" style={{ color: missed ? '#fca5a5' : undefined }}>
+                    <div className="row-title" style={{ color: missed ? '#edb4bc' : undefined }}>
                       {call.peer.displayName}
                     </div>
                     <div className="row-sub inline" style={{ gap: 6 }}>
                       <Icon
                         name={call.direction === 'outgoing' ? 'phoneOut' : 'phoneIn'}
                         size={12}
-                        style={{ color: missed ? '#f87171' : '#86efac' }}
+                        style={{ color: missed ? '#e38693' : '#98c4dd' }}
                       />
                       <span>{t(call.direction)}</span>
                       <span>•</span>

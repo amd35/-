@@ -1059,29 +1059,29 @@
   `ThemeTab.tsx` renders them as cards (`.theme-presets` / `.theme-preset` in `styles.css`); the applied one keeps
   a gold ring. A light template sets `surface` to a **dark** colour on purpose — `--card`/`--line` are mixed from
   `--surface`, so a white screen needs dark overlays.
-- **The login screen keeps its own emerald board.** `web/src/loginGate.css` was rebuilt to the reference artwork
-  (`.yl-*`, imported by `main.tsx`), so it no longer follows the admin palette — like the Ludo and games screens it
-  paints its own greens and golds. The screen is `dir="ltr"` with the reference's English labels on purpose.
+- **The login screen follows the palette too.** `web/src/loginGate.css` (`.yl-*`, imported by `main.tsx`)
+  paints the frozen-glass card, the fields and the glowing ice button **from the tokens**
+  (`var(--pink)`, `var(--gold)`, `var(--bg-2)`…), so the admin board recolours it like every other screen.
+  It is `dir="rtl"` with Arabic labels.
 
-## «شاشة تسجيل الدخول» (the reference login screen)
+## «شاشة تسجيل الدخول» (the DEEP ICE BLUE login)
 - `web/src/pages/LoginGate.tsx` is the app's real `/login` route (`/` redirects here when signed out). Order:
-  `SupportBar` → the vector wordmark `components/login/YallaLogo.tsx` (crown, headphone band, gold ring,
-  equalizer bars — inline SVG, no bitmap) → the three pills → Email/X tiles → the Terms row with its checkbox.
-- **Every button does something real.** «Login with Yalla Phone» opens the card with an account ID / e-mail /
-  phone field, «Login with Phone» the same card with a mobile number (+964 chip), «Email» with an e-mail field —
-  all three submit through the one `login(identifier, password)` of `lib/auth` → `POST /auth/login`.
-  «More Options» expands Google (`/auth/google`, only when `/auth/providers` reports a client id), guest
-  (`/auth/guest`), fingerprint (`/auth/webauthn/*`) and the password-reset link.
-- **Facebook and X have no provider on the server**, so their buttons show a notice saying the method is not
-  configured yet — never a fake signed-in state. Wire a real provider before changing that message.
-- The Terms checkbox starts checked and is enforced by the client (`Please agree to the Terms and Privacy Policy
-  first.`); it does not gate any server route.
-- Components: `components/login/LoginSheet.tsx` (the login card, own field state per open) and
-  `components/login/loginGlyphs.tsx` (the glossy glyphs). The old option cards, language pill, gold submit button
-  and inline `lg-*` panels were removed with the redesign.
-- Verified in the preview at 400px: the layout matches the reference with no horizontal overflow, a wrong password
-  answers the server's own «كلمة المرور غير صحيحة» and stays on `/login`, the phone card shows `+964 🇮🇶`, and
-  More Options lists the four real entries.
+  `SupportBar` → the crystal-lit wordmark `components/login/YallaLogo.tsx` (ice/silver words, frosted crown,
+  headphone band, equalizer bars — inline SVG, no bitmap) → the frozen-glass card with **e-mail + password**
+  fields → «تسجيل الدخول» → «إنشاء حساب» / «استعادة كلمة المرور» → the other doors as chips → the Terms row.
+- **Every control does something real.** The card submits the one `login(identifier, password)` of `lib/auth`
+  → `POST /auth/login`; «إنشاء حساب» opens `/register`, «استعادة كلمة المرور» `/forgot`. The chips open the
+  phone card (`+964`), the account-ID card, Google (`/auth/google`, only when `/auth/providers` reports a client
+  id), guest (`/auth/guest`) and fingerprint (`/auth/webauthn/*`). «المزيد» lists Facebook and X, which have **no
+  provider on the server**, so they report that the method is not configured — never a fake signed-in state.
+- The Terms checkbox starts checked and is enforced by the client (`يرجى الموافقة على الشروط…`); it does not gate
+  any server route.
+- Components: `components/login/LoginSheet.tsx` (the account-ID / phone / e-mail card, own field state per open)
+  and `components/login/loginGlyphs.tsx` (the silver glyphs). The background is the ice gradient plus drifting
+  snow in `.yl-snow` (14 flakes, `prefers-reduced-motion` stops them).
+- Verified in the preview at 400px: no horizontal overflow, a real sign-in with a throwaway account landed on `/`
+  (the login-reward sheet then opened in the same palette), the phone/ID cards open with `+964 🇮🇶`, and a wrong
+  password answers the server's own message and stays on `/login`. The throwaway account was deleted afterwards.
 - Derived colours stay derived: `--card`/`--card-2`/`--line`/`--line-strong` are `color-mix()` over `--surface`
   (so the surface picker moves every glass card and border), `--grad`/`--grad-soft`/`--shadow` are built from
   `--pink`/`--violet`/`--blue`. Stylesheets must not hardcode the brand families — use the tokens
@@ -1091,13 +1091,27 @@
 - Verified in the preview at 400px: saving `--gold = #22d3ee` from the panel recoloured the seat ring, borders
   and glows of the live room and `/api/theme` served the new value; «الألوان الافتراضية» restored `#ffd75e` in
   the DOM and the API; the board renders 25 swatches in three groups with no console errors.
-- **The shipped palette is snow / ice blue.** `THEME_TOKENS` defaults and the `:root` fallbacks map the warm
-  brand families (pink, magenta, violet, gold) to hues 196–215° and the dark backgrounds to navy
-  (`--bg #060b10`, `--bg-2 #0b1622`, `--bg-3 #121c28`); every hardcoded warm colour in `web/src/*.css` was
-  repainted with the same rule, so a screen that still hardcodes a brand hex follows the snow theme too.
-  `ludo.css`/`ludo-fx.css`/`ludo-gold.css` and the danger reds (`--red`, `#ef4444`, `#b91c1c`…) keep their own
-  colours on purpose (board colours and error meaning). A stored `app_settings.app_theme` row still wins over
-  these defaults — delete it (or press «الألوان الافتراضية») to fall back to the snow palette.
+- **The shipped palette is DEEP ICE BLUE (أزرق ثلجي عميق).** The official identity is exactly
+  `#79bde0` (الأزرق الثلجي العميق = `--pink`), `#367fa8` (الجليدي الداكن = `--magenta`/`--violet-deep`),
+  `#a9ddf5` (السماوي المتجمد = `--pink-bright`), `#ddf4ff` (الأزرق الشفاف = `--pink-soft`),
+  `#f8fcff` (الأبيض الثلجي = `--text`/`--surface`), `#ffffff` (الكريستالي) and `#c9d5df`
+  (الفضي الجليدي = `--gold`); backgrounds are the same family deepened (`--bg #071a26`, `--bg-2 #0b2a3c`,
+  `--bg-3 #103a52`), `--green` is the icy teal `#2fb3c4` (success/online) and `--red` the cool `#e4636f`.
+  `THEME_TOKENS` defaults and the `:root` fallbacks in `web/src/styles.css` are the single source of it.
+- **Every screen was repainted, not just the home page.** All warm/teal literals in `web/src/**/*.css`,
+  in the UI `.tsx`/`.ts` files (inline styles, SVG scenes, admin tabs) and in the authored scenes
+  `web/public/games/bg-space.svg` + `bg-palace.svg` were remapped by hue onto the ice window (195–215°);
+  a DOM audit of `/games` and `/ludo` now reports only hues 195 and 210. The boot splash inside
+  `web/index.html` carries the same colours.
+- **What deliberately keeps its own colours**: functional game colours (`lib/ludoTypes.ts`,
+  `lib/jackarooTypes.ts`, `lib/gameTypes.ts`, `lib/billiards.ts`, `components/game/GameBoard.tsx` — the
+  carrom table, Ludo seat colours come from the server), bought cosmetic artwork
+  (`AvatarFrame.tsx`, `VipEagleFrame.tsx`, `frames/PremiumAnimatedFrame.tsx`, `games/GameArt.tsx`) and the
+  Android channel colours in `lib/push.ts`/`lib/appNotify.ts`. The six hub cover photographs
+  (`web/public/games/covers/*.jpg`) are real photos and keep their own tones.
+- A stored `app_settings.app_theme` row still wins over these defaults — delete it (or press
+  «الألوان الافتراضية») to fall back to the shipped deep-ice palette. The `ice` preset in `THEME_PRESETS`
+  is that palette.
 - An admin-uploaded `app_main` background image (`BackgroundsProvider` → `--app-bg-image`) is content, not
   theme: a purple/gold artwork keeps the app looking purple until it is replaced from the panel.
 

@@ -106,7 +106,7 @@ export default function ActivitiesTab({ section }: { section: SectionKey }) {
   const { data, loading, reload } = useAdminData<Overview>('/admin/activities');
   const [busy, setBusy] = useState(false);
   const [drafts, setDrafts] = useState<Record<string, Partial<Chest>>>({});
-  const [creating, setCreating] = useState({ name: '', subtitle: '', threshold: '1000000', accent: '#ff4fa3' });
+  const [creating, setCreating] = useState({ name: '', subtitle: '', threshold: '1000000', accent: '#68b2e6' });
   const [rewardForm, setRewardForm] = useState({ chestId: '', kind: 'frame', name: '', imageUrl: '', frameId: '' });
   const [config, setConfig] = useState<{
     title: string;
@@ -231,7 +231,7 @@ export default function ActivitiesTab({ section }: { section: SectionKey }) {
           sortOrder: (chests.length + 1) * 10,
         },
       });
-      setCreating({ name: '', subtitle: '', threshold: '1000000', accent: '#ff4fa3' });
+      setCreating({ name: '', subtitle: '', threshold: '1000000', accent: '#68b2e6' });
       toast.push('تمت إضافة الصندوق', 'success');
       void reload();
     } catch (error) {
@@ -455,7 +455,7 @@ export default function ActivitiesTab({ section }: { section: SectionKey }) {
                     />
                   </Field>
                   <Field label="لون الصندوق">
-                    <input value={draft.accent ?? '#ff4fa3'} onChange={(event) => patch(chest.id, { accent: event.target.value })} />
+                    <input value={draft.accent ?? '#68b2e6'} onChange={(event) => patch(chest.id, { accent: event.target.value })} />
                   </Field>
                   <Field label="الترتيب">
                     <input

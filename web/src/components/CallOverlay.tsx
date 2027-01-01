@@ -255,7 +255,7 @@ export function CallOverlay() {
             </div>
           ) : null}
           {mediaError ? (
-            <div className="tiny" style={{ color: '#fca5a5', maxWidth: 280, textAlign: 'center' }}>
+            <div className="tiny" style={{ color: '#edb4bc', maxWidth: 280, textAlign: 'center' }}>
               {mediaError}
             </div>
           ) : null}

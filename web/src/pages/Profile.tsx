@@ -865,7 +865,7 @@ export function UserProfile() {
         {data.earnings ? (
           <section className="card">
             <div className="tiny muted">{t('earnings')}</div>
-            <div style={{ fontSize: 24, fontWeight: 800, color: '#ffd75e' }}>
+            <div style={{ fontSize: 24, fontWeight: 800, color: '#8abbd3' }}>
               {formatCoins(data.earnings.total)} {t('coins')}
             </div>
             <div className="tiny muted">

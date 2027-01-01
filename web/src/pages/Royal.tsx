@@ -252,7 +252,7 @@ export default function Royal() {
     );
   }
 
-  const color = state.current?.color ?? '#ffd75e';
+  const color = state.current?.color ?? '#8abbd3';
   const unlocked = state.privileges.filter((item) => item.unlocked);
   const locked = state.privileges.filter((item) => !item.unlocked);
   const rewardMap = new Map(state.levelRewards.map((row) => [row.level, row.rewards]));

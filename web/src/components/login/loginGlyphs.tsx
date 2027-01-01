@@ -43,9 +43,9 @@ export function PhoneGlyph() {
 export function MailTileGlyph() {
   return (
     <svg viewBox="0 0 48 48" width="46" height="46" aria-hidden="true">
-      <rect x="2" y="2" width="44" height="44" rx="11" fill="#ff8a1f" stroke="#b34a00" strokeWidth="3" />
+      <rect x="2" y="2" width="44" height="44" rx="11" fill="#5199cd" stroke="#28628b" strokeWidth="3" />
       <rect x="8" y="13" width="32" height="22" rx="4" fill="#ffffff" />
-      <path d="M9.5 15.5 24 26.5l14.5-11" fill="none" stroke="#ff8a1f" strokeWidth="3.4" strokeLinecap="round" />
+      <path d="M9.5 15.5 24 26.5l14.5-11" fill="none" stroke="#5199cd" strokeWidth="3.4" strokeLinecap="round" />
     </svg>
   );
 }

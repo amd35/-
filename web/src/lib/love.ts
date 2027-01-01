@@ -9,12 +9,12 @@ export interface LoveLevelInfo {
 }
 
 export const LOVE_STAGES: LoveLevelInfo[] = [
-  { key: 'intro', nameAr: 'بداية التعارف', color: '#8a7bff', from: 0, to: 19 },
-  { key: 'like', nameAr: 'الإعجاب', color: '#b06bff', from: 20, to: 39 },
-  { key: 'closer', nameAr: 'التقارب', color: '#ff4fa3', from: 40, to: 59 },
-  { key: 'harmony', nameAr: 'الانسجام', color: '#ff3d6e', from: 60, to: 79 },
-  { key: 'royal', nameAr: 'الحب الملكي', color: '#ff5d8f', from: 80, to: 99 },
-  { key: 'double', nameAr: 'الحب المزدوج المكتمل', color: '#ffd75e', from: 100, to: 100 },
+  { key: 'intro', nameAr: 'بداية التعارف', color: '#7ba7ff', from: 0, to: 19 },
+  { key: 'like', nameAr: 'الإعجاب', color: '#80beea', from: 20, to: 39 },
+  { key: 'closer', nameAr: 'التقارب', color: '#68b2e6', from: 40, to: 59 },
+  { key: 'harmony', nameAr: 'الانسجام', color: '#da6272', from: 60, to: 79 },
+  { key: 'royal', nameAr: 'الحب الملكي', color: '#e07c89', from: 80, to: 99 },
+  { key: 'double', nameAr: 'الحب المزدوج المكتمل', color: '#8abbd3', from: 100, to: 100 },
 ];
 
 export interface LovePartnerInfo {

@@ -327,7 +327,7 @@ export default function LevelsVipTab() {
     <div className="stack">
       <div className="stat-grid">
         <Stat label="مستويات مفعّلة" value={data.levels.filter((row) => row.isActive).length} />
-        <Stat label="مشتركو VIP الفعّالون" value={data.totalVip} accent="#ffd75e" />
+        <Stat label="مشتركو VIP الفعّالون" value={data.totalVip} accent="#8abbd3" />
         <Stat
           label="أكثر مستوى ازدحاماً"
           value={topLevels[0] ? `Lv ${topLevels[0].level} (${topLevels[0].users})` : '—'}

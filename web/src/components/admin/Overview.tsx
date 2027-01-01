@@ -82,25 +82,25 @@ export default function Overview() {
     <div className="stack">
       <div className="stat-grid">
         <Stat label="مكالمات اليوم" value={formatCoins(s.calls_today)} hint={`${s.voice_today} صوتية • ${s.video_today} فيديو`} />
-        <Stat label="الماس المستهلكة اليوم" value={formatCoins(s.coins_today)} accent="#ffd75e" hint={`الإجمالي ${formatCoins(s.coins_total)}`} />
-        <Stat label="أرباح الإدارة اليوم" value={formatCoins(s.admin_profit_today)} accent="#86efac" hint={`الإجمالي ${formatCoins(s.admin_profit_total)}`} />
+        <Stat label="الماس المستهلكة اليوم" value={formatCoins(s.coins_today)} accent="#8abbd3" hint={`الإجمالي ${formatCoins(s.coins_total)}`} />
+        <Stat label="أرباح الإدارة اليوم" value={formatCoins(s.admin_profit_today)} accent="#98c4dd" hint={`الإجمالي ${formatCoins(s.admin_profit_total)}`} />
         <Stat label="أرباح المستضيفين اليوم" value={formatCoins(s.host_profit_today)} />
         <Stat label="الإيرادات اليوم (دينار)" value={formatCoins(s.revenue_iqd_today)} />
         <Stat label="الماس المبيعة اليوم" value={formatCoins(s.coins_sold_today)} />
-        <Stat label="المكالمات النشطة" value={s.active_calls} accent="#c4b5fd" />
+        <Stat label="المكالمات النشطة" value={s.active_calls} accent="#b5cdfd" />
         <Stat label="المستخدمون" value={formatCoins(s.total_users)} hint={`${data.onlineUsers} متصل • ${s.banned_users} محظور`} />
         <Stat label="المحاولات المجانية المستخدمة اليوم" value={formatCoins(s.free_used_today)} hint={`الحد ${data.settings.free_calls_per_day} لكل مستخدم`} />
         <Stat label="الرسائل اليوم" value={formatCoins(s.messages_today)} />
-        <Stat label="بلاغات مفتوحة" value={s.open_reports} accent="#fca5a5" />
-        <Stat label="طلبات سحب معلّقة" value={s.pending_withdrawals} accent="#ffd75e" />
+        <Stat label="بلاغات مفتوحة" value={s.open_reports} accent="#edb4bc" />
+        <Stat label="طلبات سحب معلّقة" value={s.pending_withdrawals} accent="#8abbd3" />
       </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(300px,1fr))', gap: 12 }}>
         <AdminCard title="الماس المستهلكة — آخر 7 أيام" subtitle="حسب يوم بغداد">
-          <AreaChart data={data.series} valueKey="coins" color="#d63384" />
+          <AreaChart data={data.series} valueKey="coins" color="#3392d6" />
         </AdminCard>
         <AdminCard title="المكالمات — آخر 7 أيام" subtitle="جميع محاولات الاتصال">
-          <AreaChart data={data.series} valueKey="calls" color="#8b5cf6" />
+          <AreaChart data={data.series} valueKey="calls" color="#5c8ff6" />
         </AdminCard>
       </div>
 

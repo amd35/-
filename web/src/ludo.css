@@ -17,9 +17,9 @@
   border-radius: 24px;
   border: 1px solid color-mix(in srgb, var(--gold) 34%, transparent);
   background:
-    radial-gradient(120% 90% at 0% 0%, rgba(255, 199, 92, 0.18), transparent 62%),
+    radial-gradient(120% 90% at 0% 0%, rgba(129, 181, 218, 0.18), transparent 62%),
     radial-gradient(90% 90% at 100% 100%, color-mix(in srgb, var(--violet) 26%, transparent), transparent 65%),
-    linear-gradient(180deg, #171029, #0a0712);
+    linear-gradient(180deg, #101829, #070b12);
   box-shadow: 0 18px 40px -26px rgba(0, 0, 0, 0.9);
   overflow: hidden;
 }
@@ -61,8 +61,8 @@
   font-size: 9px;
   letter-spacing: 0.22em;
   font-weight: 800;
-  color: #1a1206;
-  background: linear-gradient(135deg, var(--gold-soft), var(--gold-bright) 55%, #c98f11);
+  color: #0b1116;
+  background: linear-gradient(135deg, var(--gold-soft), var(--gold-bright) 55%, #3a75a0);
   border-radius: 999px;
   padding: 2px 8px;
 }
@@ -71,7 +71,7 @@
   margin: 0;
   font-size: 19px;
   letter-spacing: 0.03em;
-  background: linear-gradient(120deg, #fff4cf, var(--gold-bright) 45%, var(--gold-soft));
+  background: linear-gradient(120deg, #dcebf2, var(--gold-bright) 45%, var(--gold-soft));
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -89,14 +89,14 @@
   align-items: center;
   gap: 6px;
   font-size: 11px;
-  color: #9df5c0;
+  color: #acd1e6;
 }
 
 .ludo-online-dot {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: #22c55e;
+  background: #3d82aa;
   box-shadow: 0 0 0 0 color-mix(in srgb, var(--green) 60%, transparent);
   animation: ludoPulse 1.8s infinite;
 }
@@ -115,7 +115,7 @@
   padding: 14px;
   border-radius: 20px;
   border: 1px solid var(--line);
-  background: linear-gradient(180deg, rgba(28, 20, 46, 0.92), rgba(12, 8, 20, 0.94));
+  background: linear-gradient(180deg, rgba(20, 29, 46, 0.92), rgba(8, 15, 20, 0.94));
 }
 
 .ludo-panel-title {
@@ -128,7 +128,7 @@
 .ludo-offline {
   margin: 0;
   font-size: 13px;
-  color: #ffb4b4;
+  color: #f1c2c8;
   text-align: center;
 }
 
@@ -147,7 +147,7 @@
   padding: 8px 4px;
   border-radius: 15px;
   border: 1px solid color-mix(in srgb, var(--gold) 22%, transparent);
-  background: linear-gradient(180deg, rgba(31, 22, 10, 0.92), rgba(10, 7, 3, 0.92));
+  background: linear-gradient(180deg, rgba(15, 21, 26, 0.92), rgba(5, 7, 8, 0.92));
   font-size: 10.5px;
   color: var(--muted);
 }
@@ -171,7 +171,7 @@
   border-radius: 15px;
   border: 1px solid color-mix(in srgb, var(--pink) 45%, transparent);
   background: linear-gradient(135deg, color-mix(in srgb, var(--pink) 28%, transparent), color-mix(in srgb, var(--blue) 30%, transparent));
-  color: #ffd7f0;
+  color: #ddedf9;
   font: inherit;
   font-size: 11px;
   cursor: pointer;
@@ -235,7 +235,7 @@
 
 .ludo-seat-option.on {
   border-color: color-mix(in srgb, var(--gold) 75%, transparent);
-  background: linear-gradient(180deg, rgba(255, 199, 92, 0.22), rgba(255, 199, 92, 0.06));
+  background: linear-gradient(180deg, rgba(129, 181, 218, 0.22), rgba(129, 181, 218, 0.06));
   color: var(--gold-soft);
 }
 
@@ -257,7 +257,7 @@
   height: 30px;
   border-radius: 50%;
   border: 1px solid color-mix(in srgb, var(--gold) 40%, transparent);
-  background: rgba(255, 199, 92, 0.12);
+  background: rgba(129, 181, 218, 0.12);
   color: var(--gold-soft);
   font-size: 17px;
   line-height: 1;
@@ -282,7 +282,7 @@
   padding: 8px 12px;
   border-radius: 13px;
   border: 1px dashed color-mix(in srgb, var(--gold) 35%, transparent);
-  background: rgba(255, 199, 92, 0.07);
+  background: rgba(129, 181, 218, 0.07);
   font-size: 12px;
   color: var(--muted);
 }
@@ -299,8 +299,8 @@
   padding: 13px;
   border: 0;
   border-radius: 16px;
-  background: linear-gradient(135deg, var(--gold-soft), var(--gold-bright) 45%, #c98f11);
-  color: #21160a;
+  background: linear-gradient(135deg, var(--gold-soft), var(--gold-bright) 45%, #3a75a0);
+  color: #0f171c;
   font: inherit;
   font-size: 15px;
   font-weight: 800;
@@ -328,7 +328,7 @@
   border-radius: 13px;
   border: 1px solid var(--line);
   background: color-mix(in srgb, var(--surface) 5%, transparent);
-  color: #e9e3ff;
+  color: #e3ecff;
   font: inherit;
   font-size: 10.5px;
   cursor: pointer;
@@ -382,12 +382,12 @@
 
 .ludo-history-badge.won {
   background: color-mix(in srgb, var(--green) 18%, transparent);
-  color: #7ef0a8;
+  color: #91c1dd;
 }
 
 .ludo-history-badge.lost {
   background: color-mix(in srgb, var(--red) 16%, transparent);
-  color: #ff9c9c;
+  color: #ecafb7;
 }
 
 .ludo-history-gold {
@@ -397,7 +397,7 @@
 }
 
 .ludo-history-gold.won {
-  color: #7ef0a8;
+  color: #91c1dd;
 }
 
 .ludo-rank {
@@ -410,7 +410,7 @@
 
 .ludo-wins {
   font-size: 11px;
-  color: #9df5c0;
+  color: #acd1e6;
 }
 
 .ludo-me {
@@ -443,7 +443,7 @@
   padding: 10px 12px;
   border-radius: 14px;
   border: 1px solid color-mix(in srgb, var(--gold) 30%, transparent);
-  background: rgba(255, 199, 92, 0.08);
+  background: rgba(129, 181, 218, 0.08);
   font-size: 13px;
   font-weight: 700;
 }
@@ -514,9 +514,9 @@
   overflow-y: auto;
   color: #fff;
   background:
-    radial-gradient(120% 70% at 50% -18%, rgba(255, 178, 44, 0.16), transparent 62%),
+    radial-gradient(120% 70% at 50% -18%, rgba(91, 159, 208, 0.16), transparent 62%),
     radial-gradient(90% 60% at 50% 118%, color-mix(in srgb, var(--violet) 22%, transparent), transparent 70%),
-    linear-gradient(180deg, #0b0714, #05030a 55%, #08040d);
+    linear-gradient(180deg, #070b14, #03050a 55%, #04090d);
 }
 
 .lm-top {
@@ -581,7 +581,7 @@
 }
 
 .lm-turn.mine {
-  color: #7ef0a8;
+  color: #91c1dd;
   font-weight: 700;
 }
 
@@ -618,7 +618,7 @@
 
 .lm-me .lm-player {
   border-color: color-mix(in srgb, var(--gold) 45%, transparent);
-  background: rgba(255, 199, 92, 0.1);
+  background: rgba(129, 181, 218, 0.1);
 }
 
 .lm-player {
@@ -635,7 +635,7 @@
 }
 
 .lm-player.live {
-  background: rgba(255, 199, 92, 0.12);
+  background: rgba(129, 181, 218, 0.12);
   border-color: color-mix(in srgb, var(--gold) 45%, transparent);
 }
 
@@ -679,7 +679,7 @@
   padding: 10px;
   border-radius: 16px;
   border: 1px solid color-mix(in srgb, var(--gold) 25%, transparent);
-  background: rgba(255, 199, 92, 0.06);
+  background: rgba(129, 181, 218, 0.06);
   text-align: center;
 }
 
@@ -739,8 +739,8 @@
   padding: 6px;
   border-radius: 26px;
   background:
-    radial-gradient(120% 120% at 50% 0%, rgba(255, 199, 92, 0.14), transparent 62%),
-    linear-gradient(180deg, rgba(24, 16, 34, 0.9), rgba(8, 5, 14, 0.9));
+    radial-gradient(120% 120% at 50% 0%, rgba(129, 181, 218, 0.14), transparent 62%),
+    linear-gradient(180deg, rgba(16, 27, 34, 0.9), rgba(5, 10, 14, 0.9));
   box-shadow: 0 22px 46px -28px rgba(0, 0, 0, 0.95);
 }
 
@@ -757,7 +757,7 @@
 }
 
 .ludo-piece .ludo-piece-halo {
-  fill: rgba(255, 214, 102, 0.18);
+  fill: rgba(136, 186, 221, 0.18);
   stroke: var(--gold);
   stroke-width: 0.06;
   animation: ludoHalo 1.4s ease-in-out infinite;
@@ -808,7 +808,7 @@
 
 .lm-player-mute {
   display: inline-flex;
-  color: #ff9a9a;
+  color: #ecadb6;
 }
 
 .lm-mic {
@@ -817,9 +817,9 @@
   gap: 5px;
   padding: 8px 11px;
   border-radius: 14px;
-  border: 1px solid rgba(160, 160, 190, 0.4);
-  background: rgba(40, 40, 60, 0.35);
-  color: #e6e6f2;
+  border: 1px solid rgba(160, 170, 190, 0.4);
+  background: rgba(40, 47, 60, 0.35);
+  color: #e6eaf2;
   font: inherit;
   font-size: 11px;
   font-weight: 700;
@@ -827,15 +827,15 @@
 }
 
 .lm-mic.on {
-  border-color: rgba(120, 235, 160, 0.5);
-  background: rgba(20, 80, 50, 0.4);
-  color: #c9ffdd;
+  border-color: rgba(139, 188, 216, 0.5);
+  background: rgba(30, 55, 70, 0.4);
+  color: #d5e8f3;
 }
 
 .lm-mic.off {
-  border-color: rgba(255, 140, 140, 0.5);
-  background: rgba(90, 25, 30, 0.4);
-  color: #ffd0d0;
+  border-color: rgba(233, 162, 171, 0.5);
+  background: rgba(90, 25, 34, 0.4);
+  color: #f6d9dd;
 }
 
 .lm-profile {
@@ -868,9 +868,9 @@
   gap: 5px;
   padding: 8px 11px;
   border-radius: 14px;
-  border: 1px solid rgba(120, 226, 255, 0.42);
+  border: 1px solid rgba(139, 200, 236, 0.42);
   background: rgba(20, 60, 90, 0.35);
-  color: #d8f6ff;
+  color: #ddeffa;
   font: inherit;
   font-size: 11px;
   font-weight: 700;
@@ -881,7 +881,7 @@
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  color: #8fe6ff;
+  color: #9fd2ef;
 }
 
 .lm-reroll:disabled {
@@ -973,7 +973,7 @@
   padding: 2px 9px;
   border-radius: 999px;
   border: 1px solid color-mix(in srgb, var(--gold) 40%, transparent);
-  background: rgba(255, 199, 92, 0.1);
+  background: rgba(129, 181, 218, 0.1);
   color: var(--gold);
   font: inherit;
   font-size: 10px;
@@ -987,15 +987,15 @@
   align-items: center;
   gap: 3px;
   font-variant-numeric: tabular-nums;
-  color: #7ef0a8;
+  color: #91c1dd;
 }
 
 .lm-eye-live i {
   width: 5px;
   height: 5px;
   border-radius: 50%;
-  background: #7ef0a8;
-  box-shadow: 0 0 6px rgba(126, 240, 168, 0.85);
+  background: #91c1dd;
+  box-shadow: 0 0 6px rgba(145, 193, 221, 0.85);
   animation: lmLivePulse 1.6s ease-in-out infinite;
 }
 
@@ -1064,7 +1064,7 @@
   padding: 2px 7px;
   border-radius: 999px;
   background: linear-gradient(135deg, var(--gold-soft), var(--gold-bright));
-  color: #1a1206;
+  color: #0b1116;
 }
 
 /* the mic sits inside my own name bar */
@@ -1083,8 +1083,8 @@
   border-radius: 20px;
   border: 1px solid color-mix(in srgb, var(--gold) 40%, transparent);
   background:
-    radial-gradient(120% 120% at 50% 0%, rgba(255, 199, 92, 0.2), transparent 62%),
-    linear-gradient(180deg, rgba(30, 21, 10, 0.94), rgba(10, 7, 4, 0.96));
+    radial-gradient(120% 120% at 50% 0%, rgba(129, 181, 218, 0.2), transparent 62%),
+    linear-gradient(180deg, rgba(14, 21, 26, 0.94), rgba(5, 7, 9, 0.96));
   text-align: center;
 }
 
@@ -1169,7 +1169,7 @@
   border-color: color-mix(in srgb, var(--violet) 45%, transparent);
   background:
     radial-gradient(120% 100% at 0% 0%, color-mix(in srgb, var(--violet) 20%, transparent), transparent 62%),
-    linear-gradient(180deg, #150f24, #07050c);
+    linear-gradient(180deg, #0f1624, #05070c);
 }
 
 .games-tile-cover {
@@ -1198,7 +1198,7 @@
   padding: 1px 5px;
   border-radius: 999px;
   background: linear-gradient(135deg, var(--gold-soft), var(--gold-bright));
-  color: #1a1206;
+  color: #0b1116;
 }
 
 /* table bar: mic, chat and emojis — plain glass, no gold frame -------------- */
@@ -1225,7 +1225,7 @@
   border-radius: 50%;
   border: 1px solid color-mix(in srgb, var(--surface) 14%, transparent);
   background: color-mix(in srgb, var(--surface) 6%, transparent);
-  color: #eae7f6;
+  color: #e7ecf6;
   font: inherit;
   cursor: pointer;
   transition: transform 0.14s ease, background 0.18s ease, border-color 0.18s ease;
@@ -1236,20 +1236,20 @@
 }
 
 .lm-act.mic-on {
-  border-color: rgba(120, 235, 160, 0.45);
-  background: rgba(20, 80, 50, 0.42);
-  color: #c9ffdd;
+  border-color: rgba(139, 188, 216, 0.45);
+  background: rgba(30, 55, 70, 0.42);
+  color: #d5e8f3;
 }
 
 .lm-act.mic-off {
-  border-color: rgba(255, 140, 140, 0.45);
-  background: rgba(90, 25, 30, 0.42);
-  color: #ffd0d0;
+  border-color: rgba(233, 162, 171, 0.45);
+  background: rgba(90, 25, 34, 0.42);
+  color: #f6d9dd;
 }
 
 .lm-act.on {
-  border-color: rgba(255, 214, 102, 0.5);
-  background: rgba(255, 199, 92, 0.16);
+  border-color: rgba(136, 186, 221, 0.5);
+  background: rgba(129, 181, 218, 0.16);
   color: var(--gold-soft);
 }
 
@@ -1269,8 +1269,8 @@
   gap: 6px;
   padding: 8px;
   border-radius: 18px;
-  border: 1px solid rgba(255, 214, 102, 0.28);
-  background: rgba(12, 8, 20, 0.95);
+  border: 1px solid rgba(136, 186, 221, 0.28);
+  background: rgba(8, 15, 20, 0.95);
   box-shadow: 0 18px 40px -22px rgba(0, 0, 0, 0.95);
   animation: lmTrayIn 0.2s ease-out;
 }
@@ -1292,7 +1292,7 @@
 
 .lm-react-chip:active {
   transform: scale(0.88) rotate(-6deg);
-  background: rgba(255, 199, 92, 0.2);
+  background: rgba(129, 181, 218, 0.2);
 }
 
 @keyframes lmTrayIn {
@@ -1331,8 +1331,8 @@
   max-width: 44vw;
   padding: 2px 9px;
   border-radius: 999px;
-  border: 1px solid rgba(255, 214, 102, 0.4);
-  background: rgba(8, 5, 14, 0.78);
+  border: 1px solid rgba(136, 186, 221, 0.4);
+  background: rgba(5, 10, 14, 0.78);
   color: var(--gold-soft);
   font-size: 10px;
   font-weight: 800;
@@ -1343,8 +1343,8 @@
 }
 
 .lm-react.mine .lm-react-name {
-  border-color: rgba(255, 120, 200, 0.5);
-  color: #ffc4ea;
+  border-color: rgba(139, 196, 236, 0.5);
+  color: #cce5f7;
 }
 
 .lm-react-burst {
@@ -1355,7 +1355,7 @@
   height: 14px;
   margin: -7px 0 0 -7px;
   border-radius: 50%;
-  border: 2px solid rgba(255, 214, 102, 0.9);
+  border: 2px solid rgba(136, 186, 221, 0.9);
   opacity: 0;
   animation: lmReactBurst 2.1s ease-out forwards;
 }
@@ -1366,7 +1366,7 @@
 }
 
 .lm-react.splash .lm-react-burst {
-  border-color: rgba(255, 140, 120, 0.95);
+  border-color: rgba(229, 146, 157, 0.95);
 }
 
 @keyframes lmReactFly {
@@ -1401,8 +1401,8 @@
 /* equipped table background: a real artwork behind the whole stage ------------- */
 .ludo-match-screen.has-table-art {
   background-image:
-    radial-gradient(120% 70% at 50% -18%, rgba(255, 178, 44, 0.14), transparent 62%),
-    linear-gradient(180deg, rgba(6, 4, 12, 0.26), rgba(5, 3, 10, 0.52) 58%, rgba(4, 3, 9, 0.74)),
+    radial-gradient(120% 70% at 50% -18%, rgba(91, 159, 208, 0.14), transparent 62%),
+    linear-gradient(180deg, rgba(4, 7, 12, 0.26), rgba(3, 5, 10, 0.52) 58%, rgba(3, 5, 9, 0.74)),
     var(--ludo-table);
   background-size: auto, auto, cover;
   background-position: center top, center, center;
@@ -1434,7 +1434,7 @@
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background: radial-gradient(circle at 50% 38%, #2c1c40, #120b1c 70%);
+  background: radial-gradient(circle at 50% 38%, #1c3140, #0b151c 70%);
 }
 
 .ludo-shop-art.piece img {
@@ -1455,14 +1455,14 @@
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  background: linear-gradient(180deg, rgba(28, 16, 44, 0.16), rgba(18, 10, 30, 0.42));
+  background: linear-gradient(180deg, rgba(16, 32, 44, 0.16), rgba(10, 22, 30, 0.42));
 }
 
 .ludo-shop-art.kind-board {
   border-radius: 14px;
-  border: 2px solid #c9a227;
+  border: 2px solid #54849c;
   box-shadow:
-    0 0 0 5px #6b4a2a,
+    0 0 0 5px #394d5c,
     inset 0 0 22px rgba(0, 0, 0, 0.45);
 }
 

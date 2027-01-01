@@ -19,11 +19,11 @@
 .room-seats .seat-ring {
   width: clamp(46px, 13.4vw, 58px);
   height: clamp(46px, 13.4vw, 58px);
-  border: 1px solid rgba(255, 236, 190, 0.42);
+  border: 1px solid rgba(205, 225, 240, 0.42);
   background: radial-gradient(
     circle at 50% 42%,
     rgba(255, 255, 255, 0.09),
-    rgba(20, 12, 4, 0.12) 68%,
+    rgba(8, 13, 16, 0.12) 68%,
     rgba(0, 0, 0, 0.18)
   );
   box-shadow:
@@ -45,24 +45,24 @@
 }
 
 .room-seats .seat.taken .seat-ring {
-  border-color: rgba(255, 226, 160, 0.75);
+  border-color: rgba(181, 212, 234, 0.75);
   box-shadow:
-    0 0 12px rgba(255, 196, 92, 0.35),
-    inset 0 0 14px rgba(255, 214, 122, 0.12);
+    0 0 12px rgba(129, 181, 218, 0.35),
+    inset 0 0 14px rgba(152, 195, 225, 0.12);
 }
 
 .room-seats .seat.speaking .seat-ring {
-  border-color: #ffd67a;
+  border-color: #98c3e1;
   box-shadow:
-    0 0 0 2px rgba(255, 214, 122, 0.65),
-    0 0 22px rgba(255, 186, 64, 0.55);
+    0 0 0 2px rgba(152, 195, 225, 0.65),
+    0 0 22px rgba(107, 168, 212, 0.55);
 }
 
 .room-seats .seat.mine .seat-ring {
-  border-color: #ffd67a;
+  border-color: #98c3e1;
   box-shadow:
-    0 0 0 2px rgba(255, 214, 122, 0.7),
-    0 0 18px rgba(255, 186, 64, 0.45);
+    0 0 0 2px rgba(152, 195, 225, 0.7),
+    0 0 18px rgba(107, 168, 212, 0.45);
 }
 
 /* الرقم أسفل الدائرة كما في المرجع. */
@@ -92,22 +92,22 @@
 }
 
 .room-seats .seat-title {
-  color: #ffd67a;
+  color: #98c3e1;
   font-size: 9px;
 }
 
 /* ------------------------------------------------------- متجر الهدايا */
 .gift-store {
-  --gs-gold: #ffd67a;
-  --gs-gold-deep: #e09b2d;
-  --gs-purple: #a855f7;
-  --gs-purple-deep: #5b21b6;
+  --gs-gold: #98c3e1;
+  --gs-gold-deep: #558fb8;
+  --gs-purple: #66b1e6;
+  --gs-purple-deep: #2178b6;
   display: flex;
   flex-direction: column;
   gap: 10px;
   margin: -4px -2px 0;
   padding: 4px 2px 0;
-  color: #f7eefb;
+  color: #eef6fb;
 }
 
 .gift-store .gs-hero {
@@ -124,7 +124,7 @@
   inset: -10px 10% auto;
   height: 64px;
   border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(168, 85, 247, 0.35), transparent 70%);
+  background: radial-gradient(closest-side, rgba(102, 177, 230, 0.35), transparent 70%);
   pointer-events: none;
 }
 
@@ -134,9 +134,9 @@
   width: 52px;
   height: 40px;
   border-radius: 12px;
-  border: 1px solid rgba(255, 214, 122, 0.6);
-  background: linear-gradient(160deg, rgba(168, 85, 247, 0.5), rgba(24, 10, 40, 0.9));
-  box-shadow: 0 0 18px rgba(168, 85, 247, 0.45);
+  border: 1px solid rgba(152, 195, 225, 0.6);
+  background: linear-gradient(160deg, rgba(102, 177, 230, 0.5), rgba(10, 28, 40, 0.9));
+  box-shadow: 0 0 18px rgba(102, 177, 230, 0.45);
   color: var(--gs-gold);
   position: relative;
   z-index: 1;
@@ -145,7 +145,7 @@
 .gift-store .gs-hero-title {
   font-size: 19px;
   font-weight: 800;
-  background: linear-gradient(180deg, #fff3cf, #ffd67a 45%, #d98d1e);
+  background: linear-gradient(180deg, #dae9f4, #98c3e1 45%, #4884af);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -179,18 +179,18 @@
   flex: 0 0 auto;
   padding: 7px 12px;
   border-radius: 999px;
-  border: 1px solid rgba(255, 214, 122, 0.28);
-  background: rgba(18, 10, 26, 0.7);
+  border: 1px solid rgba(152, 195, 225, 0.28);
+  background: rgba(10, 19, 26, 0.7);
   color: rgba(255, 255, 255, 0.75);
   font-size: 12px;
   font-weight: 600;
 }
 
 .gift-store .gs-tab.active {
-  border-color: rgba(255, 214, 122, 0.9);
-  background: linear-gradient(180deg, rgba(255, 214, 122, 0.24), rgba(168, 85, 247, 0.28));
-  color: #fff6dd;
-  box-shadow: 0 0 14px rgba(255, 196, 92, 0.28);
+  border-color: rgba(152, 195, 225, 0.9);
+  background: linear-gradient(180deg, rgba(152, 195, 225, 0.24), rgba(102, 177, 230, 0.28));
+  color: #e5f0f7;
+  box-shadow: 0 0 14px rgba(129, 181, 218, 0.28);
 }
 
 /* البحث */
@@ -201,8 +201,8 @@
   padding: 0 12px;
   height: 38px;
   border-radius: 999px;
-  border: 1px solid rgba(255, 214, 122, 0.35);
-  background: rgba(12, 7, 18, 0.72);
+  border: 1px solid rgba(152, 195, 225, 0.35);
+  background: rgba(7, 13, 18, 0.72);
   color: rgba(255, 255, 255, 0.65);
 }
 
@@ -238,17 +238,17 @@
   flex: 0 0 auto;
   padding: 5px 11px;
   border-radius: 999px;
-  border: 1px solid rgba(168, 85, 247, 0.45);
-  background: rgba(24, 12, 36, 0.7);
+  border: 1px solid rgba(102, 177, 230, 0.45);
+  background: rgba(12, 26, 36, 0.7);
   color: rgba(255, 255, 255, 0.72);
   font-size: 11px;
   font-weight: 600;
 }
 
 .gift-store .gs-cat.active {
-  border-color: rgba(255, 214, 122, 0.85);
-  color: #fff3cf;
-  background: rgba(88, 40, 120, 0.8);
+  border-color: rgba(152, 195, 225, 0.85);
+  color: #dae9f4;
+  background: rgba(40, 87, 120, 0.8);
 }
 
 /* الشخص المستلم */
@@ -261,14 +261,14 @@
 
 .gift-store .room-gift-person {
   flex: 0 0 auto;
-  border: 1px solid rgba(255, 214, 122, 0.25);
-  background: rgba(16, 9, 24, 0.7);
+  border: 1px solid rgba(152, 195, 225, 0.25);
+  background: rgba(9, 18, 24, 0.7);
   color: rgba(255, 255, 255, 0.8);
 }
 
 .gift-store .room-gift-person.active {
   border-color: var(--gs-gold);
-  background: linear-gradient(180deg, rgba(255, 214, 122, 0.2), rgba(168, 85, 247, 0.25));
+  background: linear-gradient(180deg, rgba(152, 195, 225, 0.2), rgba(102, 177, 230, 0.25));
   color: #fff;
 }
 
@@ -293,8 +293,8 @@
   gap: 2px;
   padding: 6px 3px 7px;
   border-radius: 12px;
-  border: 1px solid rgba(255, 214, 122, 0.22);
-  background: linear-gradient(180deg, rgba(30, 16, 44, 0.85), rgba(10, 6, 16, 0.9));
+  border: 1px solid rgba(152, 195, 225, 0.22);
+  background: linear-gradient(180deg, rgba(16, 32, 44, 0.85), rgba(6, 12, 16, 0.9));
   color: #fff;
   position: relative;
   overflow: hidden;
@@ -303,8 +303,8 @@
 .gift-store .gift-card.selected {
   border-color: var(--gs-gold);
   box-shadow:
-    0 0 0 1px rgba(255, 214, 122, 0.7),
-    0 0 16px rgba(168, 85, 247, 0.45);
+    0 0 0 1px rgba(152, 195, 225, 0.7),
+    0 0 16px rgba(102, 177, 230, 0.45);
 }
 
 .gift-store .gift-card.locked {
@@ -349,7 +349,7 @@
   border-radius: 6px;
   font-size: 8px;
   font-weight: 700;
-  background: rgba(168, 85, 247, 0.8);
+  background: rgba(102, 177, 230, 0.8);
   color: #fff;
 }
 
@@ -366,7 +366,7 @@
   gap: 8px;
   padding: 10px 0 4px;
   margin-top: 4px;
-  background: linear-gradient(180deg, rgba(8, 4, 12, 0), rgba(8, 4, 12, 0.92) 40%);
+  background: linear-gradient(180deg, rgba(4, 9, 12, 0), rgba(4, 9, 12, 0.92) 40%);
 }
 
 .gift-store .gs-qty {
@@ -397,8 +397,8 @@
   min-width: 34px;
   padding: 5px 8px;
   border-radius: 999px;
-  border: 1px solid rgba(255, 214, 122, 0.3);
-  background: rgba(20, 11, 30, 0.85);
+  border: 1px solid rgba(152, 195, 225, 0.3);
+  background: rgba(11, 22, 30, 0.85);
   color: rgba(255, 255, 255, 0.78);
   font-size: 11px;
   font-weight: 700;
@@ -406,8 +406,8 @@
 
 .gift-store .gs-qty-chip.active {
   border-color: var(--gs-gold);
-  background: rgba(255, 214, 122, 0.22);
-  color: #fff6dd;
+  background: rgba(152, 195, 225, 0.22);
+  color: #e5f0f7;
 }
 
 .gift-store .gs-qty-input {
@@ -415,8 +415,8 @@
   height: 34px;
   padding: 0 8px;
   border-radius: 10px;
-  border: 1px solid rgba(255, 214, 122, 0.45);
-  background: rgba(10, 6, 16, 0.9);
+  border: 1px solid rgba(152, 195, 225, 0.45);
+  background: rgba(6, 12, 16, 0.9);
   color: #fff;
   font-size: 13px;
   font-weight: 700;
@@ -429,8 +429,8 @@
   height: 40px;
   padding: 0 12px;
   border-radius: 999px;
-  border: 1px solid rgba(255, 214, 122, 0.5);
-  background: rgba(20, 11, 30, 0.9);
+  border: 1px solid rgba(152, 195, 225, 0.5);
+  background: rgba(11, 22, 30, 0.9);
   color: var(--gs-gold);
   font-size: 13px;
   font-weight: 800;
@@ -444,13 +444,13 @@
   gap: 8px;
   height: 44px;
   border-radius: 999px;
-  border: 1px solid #ffe6a8;
-  background: linear-gradient(180deg, #ffcf6b, #f0a72c 55%, #c47a13);
-  color: #3a1d00;
+  border: 1px solid #bcd7eb;
+  background: linear-gradient(180deg, #8cbcde, #5897c4 55%, #3b749c);
+  color: #0d202d;
   font-size: 15px;
   font-weight: 800;
   box-shadow:
-    0 6px 18px rgba(240, 167, 44, 0.35),
+    0 6px 18px rgba(88, 151, 196, 0.35),
     inset 0 1px 0 rgba(255, 255, 255, 0.65);
 }
 
@@ -465,7 +465,7 @@
   height: 40px;
   border-radius: 999px;
   border: 1px solid rgba(255, 255, 255, 0.35);
-  background: rgba(10, 6, 16, 0.9);
+  background: rgba(6, 12, 16, 0.9);
   color: #fff;
   font-size: 16px;
   font-weight: 700;
@@ -478,10 +478,10 @@
   gap: 10px;
   padding: 10px;
   border-radius: 16px;
-  border: 1px solid rgba(255, 214, 122, 0.35);
+  border: 1px solid rgba(152, 195, 225, 0.35);
   background:
-    radial-gradient(circle at 50% 0%, rgba(168, 85, 247, 0.3), transparent 62%),
-    linear-gradient(180deg, rgba(24, 12, 34, 0.92), rgba(8, 4, 12, 0.95));
+    radial-gradient(circle at 50% 0%, rgba(102, 177, 230, 0.3), transparent 62%),
+    linear-gradient(180deg, rgba(12, 25, 34, 0.92), rgba(4, 9, 12, 0.95));
   position: relative;
   overflow: hidden;
 }
@@ -498,8 +498,8 @@
   width: 34px;
   height: 42px;
   border-radius: 50% 50% 48% 48%;
-  background: radial-gradient(circle at 32% 28%, #fff3c4, #ffd67a 38%, #d98d1e 78%);
-  box-shadow: 0 6px 14px rgba(255, 186, 64, 0.35);
+  background: radial-gradient(circle at 32% 28%, #d4e6ef, #98c3e1 38%, #4884af 78%);
+  box-shadow: 0 6px 14px rgba(107, 168, 212, 0.35);
   position: relative;
   animation: gs-float 3.2s ease-in-out infinite;
 }
@@ -511,7 +511,7 @@
   top: 100%;
   width: 1px;
   height: 22px;
-  background: rgba(255, 214, 122, 0.6);
+  background: rgba(152, 195, 225, 0.6);
 }
 
 .gift-store .gs-balloon:nth-child(2) {
@@ -537,7 +537,7 @@
   text-align: center;
   font-size: 16px;
   font-weight: 800;
-  color: #ffd67a;
+  color: #98c3e1;
 }
 
 .gift-store .gs-lucky-note {
@@ -559,9 +559,9 @@
   gap: 4px;
   padding: 4px 9px;
   border-radius: 999px;
-  border: 1px solid rgba(255, 214, 122, 0.4);
-  background: rgba(255, 214, 122, 0.12);
-  color: #fff3cf;
+  border: 1px solid rgba(152, 195, 225, 0.4);
+  background: rgba(152, 195, 225, 0.12);
+  color: #dae9f4;
   font-size: 11px;
   font-weight: 700;
 }
@@ -575,9 +575,9 @@
 .gift-store .gs-lucky-spin {
   height: 46px;
   border-radius: 999px;
-  border: 1px solid #ffe6a8;
-  background: linear-gradient(180deg, #ffcf6b, #f0a72c 55%, #c47a13);
-  color: #3a1d00;
+  border: 1px solid #bcd7eb;
+  background: linear-gradient(180deg, #8cbcde, #5897c4 55%, #3b749c);
+  color: #0d202d;
   font-size: 15px;
   font-weight: 800;
 }
@@ -609,7 +609,7 @@
 }
 
 .gift-store .gs-history-win {
-  color: #ffd67a;
+  color: #98c3e1;
   font-weight: 700;
 }
 

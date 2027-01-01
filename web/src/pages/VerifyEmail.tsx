@@ -92,7 +92,7 @@ export default function VerifyEmail() {
 
         {state === 'busy' ? <Spinner /> : null}
         {message ? (
-          <div className={state === 'error' ? 'error-text' : 'hint'} style={state === 'done' ? { color: '#86efac' } : undefined}>
+          <div className={state === 'error' ? 'error-text' : 'hint'} style={state === 'done' ? { color: '#98c4dd' } : undefined}>
             {message}
           </div>
         ) : null}

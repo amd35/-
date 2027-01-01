@@ -253,8 +253,8 @@ export default function RoomCupTab() {
 
       <div className="stat-grid" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(180px,1fr))' }}>
         <Stat label="إجمالي الذهب المصروف في الغرف" value={formatCoins(data?.totals.coins ?? 0)} />
-        <Stat label="أرباح مالكي الغرف" value={formatCoins(data?.totals.ownerCoins ?? 0)} accent="#ffd24a" />
-        <Stat label="حصة الإدارة العامة" value={formatCoins(data?.totals.adminCoins ?? 0)} accent="#35e08a" />
+        <Stat label="أرباح مالكي الغرف" value={formatCoins(data?.totals.ownerCoins ?? 0)} accent="#7cb2cd" />
+        <Stat label="حصة الإدارة العامة" value={formatCoins(data?.totals.adminCoins ?? 0)} accent="#529ac3" />
         <Stat label="عدد عمليات الهدايا" value={formatCoins(data?.totals.gifts ?? 0)} />
       </div>
 
@@ -268,8 +268,8 @@ export default function RoomCupTab() {
                 <td>{room.name}</td>
                 <td>{room.ownerName}</td>
                 <td>{formatCoins(room.coins)}</td>
-                <td style={{ color: '#ffd24a' }}>{formatCoins(room.ownerCoins)}</td>
-                <td style={{ color: '#35e08a' }}>{formatCoins(room.adminCoins)}</td>
+                <td style={{ color: '#7cb2cd' }}>{formatCoins(room.ownerCoins)}</td>
+                <td style={{ color: '#529ac3' }}>{formatCoins(room.adminCoins)}</td>
                 <td>{formatCoins(room.giftCount)}</td>
                 <td className="tiny">
                   {room.competitionEndsAt
@@ -315,11 +315,11 @@ export default function RoomCupTab() {
                 <td>{entry.senderName ?? '—'}</td>
                 <td>{entry.recipientName ?? '—'}</td>
                 <td>{formatCoins(entry.coins)}</td>
-                <td style={{ color: '#ffd24a' }}>
+                <td style={{ color: '#7cb2cd' }}>
                   {formatCoins(entry.ownerCoins)}
                   <span className="tiny muted"> ({entry.ownerPercent}%)</span>
                 </td>
-                <td style={{ color: '#35e08a' }}>
+                <td style={{ color: '#529ac3' }}>
                   {formatCoins(entry.adminCoins)}
                   <span className="tiny muted"> ({entry.adminPercent}%)</span>
                 </td>

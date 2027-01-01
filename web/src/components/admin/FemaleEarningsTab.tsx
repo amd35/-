@@ -324,8 +324,8 @@ export default function FemaleEarningsTab() {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
       <div className="grid-4">
         <Stat label="طلبات توثيق معلّقة" value={overview.counts.pendingVerifications} accent="var(--gold)" />
-        <Stat label="حسابات موثّقة" value={overview.counts.verifiedAccounts} accent="#7ef0b4" />
-        <Stat label="طلبات سحب معلّقة" value={overview.counts.pendingWithdrawals} accent="#ffb4b4" />
+        <Stat label="حسابات موثّقة" value={overview.counts.verifiedAccounts} accent="#91c1dd" />
+        <Stat label="طلبات سحب معلّقة" value={overview.counts.pendingWithdrawals} accent="#f1c2c8" />
         <Stat label="أرباح متاحة" value={formatCoins(overview.counts.availableTotal)} />
         <Stat label="أرباح معلّقة في طلبات" value={formatCoins(overview.counts.pendingTotal)} />
         <Stat label="إجمالي أرباح الرسائل" value={formatCoins(overview.counts.messageTotal)} />
@@ -536,7 +536,7 @@ export default function FemaleEarningsTab() {
                         رسائل {formatCoins(row.messageEarned)} · هدايا {formatCoins(row.giftEarned)} · مسحوب{' '}
                         {row.withdrawnUsd}$
                       </em>
-                      {row.paused ? <em style={{ color: '#ffb4b4' }}>معلّق: {row.pausedReason}</em> : null}
+                      {row.paused ? <em style={{ color: '#f1c2c8' }}>معلّق: {row.pausedReason}</em> : null}
                     </div>
                   </div>
                   <div className="fe-admin-actions">

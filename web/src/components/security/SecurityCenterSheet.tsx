@@ -122,7 +122,7 @@ export function SecurityCenterSheet({ open, onClose }: { open: boolean; onClose:
         {loading && !status ? <div className="skeleton" style={{ height: 120 }} /> : null}
 
         {status?.banned ? (
-          <div className="card" style={{ borderColor: 'rgba(255,80,120,0.45)' }}>
+          <div className="card" style={{ borderColor: 'rgba(222, 113, 128, 0.45)' }}>
             <div className="row-title" style={{ color: 'var(--neon-pink)' }}>
               <Icon name="shield" size={16} /> الحساب محظور نهائياً
             </div>
@@ -131,7 +131,7 @@ export function SecurityCenterSheet({ open, onClose }: { open: boolean; onClose:
             </div>
           </div>
         ) : status?.suspended ? (
-          <div className="card" style={{ borderColor: 'rgba(240,196,106,0.45)' }}>
+          <div className="card" style={{ borderColor: 'rgba(136, 179, 210, 0.45)' }}>
             <div className="row-title" style={{ color: 'var(--gold)' }}>
               <Icon name="clock" size={16} /> الحساب موقوف مؤقتاً
             </div>

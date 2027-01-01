@@ -380,7 +380,7 @@ export default function FamiliesTab() {
               <tr key={tx.id}>
                 <td>{tx.userName}</td>
                 <td>{TX_LABEL[tx.type] ?? tx.type}</td>
-                <td style={{ color: tx.amount >= 0 ? '#4ade80' : '#f87171' }}>{formatCoins(tx.amount)}</td>
+                <td style={{ color: tx.amount >= 0 ? '#63a1c5' : '#e38693' }}>{formatCoins(tx.amount)}</td>
                 <td>{formatCoins(tx.balanceAfter)}</td>
                 <td className="tiny muted">{new Date(tx.createdAt).toLocaleString('ar-IQ')}</td>
               </tr>

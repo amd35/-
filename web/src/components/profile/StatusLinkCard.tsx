@@ -84,7 +84,7 @@ export function StatusLinkCard() {
 
       <div className="inline" style={{ gap: 8, justifyContent: 'space-between' }}>
         <span className="tiny muted">{ar ? 'كود حالتك' : 'Your code'}</span>
-        <b dir="ltr" style={{ letterSpacing: 2, fontSize: 18, color: '#ffd75e' }}>
+        <b dir="ltr" style={{ letterSpacing: 2, fontSize: 18, color: '#8abbd3' }}>
           {stats.code}
         </b>
       </div>
@@ -110,11 +110,11 @@ export function StatusLinkCard() {
 
       <div className="inline" style={{ gap: 18, justifyContent: 'center' }}>
         <div className="tiny muted center">
-          <b style={{ display: 'block', fontSize: 16, color: '#ffd75e' }}>{formatCoins(stats.joins)}</b>
+          <b style={{ display: 'block', fontSize: 16, color: '#8abbd3' }}>{formatCoins(stats.joins)}</b>
           {ar ? 'دخلوا من رابطك' : 'Joined through it'}
         </div>
         <div className="tiny muted center">
-          <b style={{ display: 'block', fontSize: 16, color: '#ffd75e' }}>{formatCoins(stats.earned)}</b>
+          <b style={{ display: 'block', fontSize: 16, color: '#8abbd3' }}>{formatCoins(stats.earned)}</b>
           {ar ? 'ماسات مكسوبة' : 'Diamonds earned'}
         </div>
       </div>

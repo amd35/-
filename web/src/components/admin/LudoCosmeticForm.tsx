@@ -220,7 +220,7 @@ export default function LudoCosmeticForm({
               <input
                 className="input"
                 dir="ltr"
-                placeholder="#ffd166"
+                placeholder="#88badd"
                 value={art[key] ?? ''}
                 onChange={(event) => setArt((current) => ({ ...current, [key]: event.target.value }))}
               />

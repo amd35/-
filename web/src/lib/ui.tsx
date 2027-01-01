@@ -460,12 +460,12 @@ export function useToast() {
 
 /* ------------------------------------------------------------------ avatar */
 const GRADIENTS = [
-  'linear-gradient(135deg,#d63384,#7c3aed)',
-  'linear-gradient(135deg,#8b5cf6,#4f46e5)',
-  'linear-gradient(135deg,#e0399a,#f59e0b)',
-  'linear-gradient(135deg,#4f46e5,#06b6d4)',
-  'linear-gradient(135deg,#f43f5e,#8b5cf6)',
-  'linear-gradient(135deg,#10b981,#4f46e5)',
+  'linear-gradient(135deg,#3392d6,#46a0e1)',
+  'linear-gradient(135deg,#5c8ff6,#467be5)',
+  'linear-gradient(135deg,#3a9adf,#408bc0)',
+  'linear-gradient(135deg,#467be5,#1f82bb)',
+  'linear-gradient(135deg,#d85b6c,#5c8ff6)',
+  'linear-gradient(135deg,#2c749d,#467be5)',
 ];
 
 export function Avatar({

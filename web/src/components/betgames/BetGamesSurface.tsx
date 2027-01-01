@@ -21,34 +21,34 @@ function SlotArt() {
     <svg viewBox="0 0 200 132" aria-hidden="true">
       <defs>
         <linearGradient id="bgSlotGold" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#ffe9a8" />
-          <stop offset="55%" stopColor="#f0a92b" />
-          <stop offset="100%" stopColor="#8a4b06" />
+          <stop offset="0%" stopColor="#bcd7eb" />
+          <stop offset="55%" stopColor="#5797c4" />
+          <stop offset="100%" stopColor="#244e6c" />
         </linearGradient>
       </defs>
-      <ellipse cx="100" cy="120" rx="66" ry="8" fill="rgba(255,200,60,0.18)" />
-      <rect x="34" y="16" width="118" height="98" rx="16" fill="url(#bgSlotGold)" stroke="#7a3f05" strokeWidth="2" />
-      <rect x="44" y="32" width="98" height="52" rx="9" fill="#260d1c" stroke="#7a3f05" />
+      <ellipse cx="100" cy="120" rx="66" ry="8" fill="rgba(104, 166, 211, 0.18)" />
+      <rect x="34" y="16" width="118" height="98" rx="16" fill="url(#bgSlotGold)" stroke="#1f4560" strokeWidth="2" />
+      <rect x="44" y="32" width="98" height="52" rx="9" fill="#0d1c26" stroke="#1f4560" />
       {[0, 1, 2].map((index) => (
         <g key={index}>
-          <rect x={50 + index * 30} y="37" width="26" height="42" rx="6" fill="#fff6df" />
+          <rect x={50 + index * 30} y="37" width="26" height="42" rx="6" fill="#e6f0f8" />
           <text
             x={63 + index * 30}
             y="66"
             textAnchor="middle"
             fontSize="24"
             fontWeight="900"
-            fill="#c0192f"
+            fill="#b0293b"
             fontFamily="Arial, sans-serif"
           >
             7
           </text>
         </g>
       ))}
-      <rect x="44" y="90" width="98" height="14" rx="7" fill="#7a3f05" opacity="0.55" />
-      <rect x="150" y="42" width="7" height="34" rx="3.5" fill="#d8d8e4" />
-      <circle cx="153" cy="38" r="9" fill="url(#bgSlotGold)" stroke="#7a3f05" strokeWidth="1.5" />
-      <text x="100" y="14" textAnchor="middle" fontSize="13" fill="#ffe9a8">
+      <rect x="44" y="90" width="98" height="14" rx="7" fill="#1f4560" opacity="0.55" />
+      <rect x="150" y="42" width="7" height="34" rx="3.5" fill="#d8dce4" />
+      <circle cx="153" cy="38" r="9" fill="url(#bgSlotGold)" stroke="#1f4560" strokeWidth="1.5" />
+      <text x="100" y="14" textAnchor="middle" fontSize="13" fill="#bcd7eb">
         👑
       </text>
     </svg>
@@ -59,8 +59,8 @@ function WheelArt() {
   const segments = 12;
   return (
     <svg viewBox="0 0 200 132" aria-hidden="true">
-      <ellipse cx="100" cy="122" rx="62" ry="7" fill="rgba(255,200,60,0.16)" />
-      <circle cx="100" cy="68" r="52" fill="#2a0f2f" stroke="#ffd75e" strokeWidth="4" />
+      <ellipse cx="100" cy="122" rx="62" ry="7" fill="rgba(104, 166, 211, 0.16)" />
+      <circle cx="100" cy="68" r="52" fill="#0f222f" stroke="#8abbd3" strokeWidth="4" />
       {Array.from({ length: segments }, (_, index) => {
         const a0 = ((index * 360) / segments - 90) * (Math.PI / 180);
         const a1 = (((index + 1) * 360) / segments - 90) * (Math.PI / 180);
@@ -71,13 +71,13 @@ function WheelArt() {
             d={`M 100 68 L ${100 + r * Math.cos(a0)} ${68 + r * Math.sin(a0)} A ${r} ${r} 0 0 1 ${
               100 + r * Math.cos(a1)
             } ${68 + r * Math.sin(a1)} Z`}
-            fill={index % 2 === 0 ? '#b8182f' : '#170f21'}
-            stroke="rgba(255,215,94,0.5)"
+            fill={index % 2 === 0 ? '#a82839' : '#0f1a21'}
+            stroke="rgba(138, 187, 211, 0.5)"
             strokeWidth="0.8"
           />
         );
       })}
-      <circle cx="100" cy="68" r="15" fill="#ffe9a8" stroke="#b8730d" strokeWidth="2" />
+      <circle cx="100" cy="68" r="15" fill="#bcd7eb" stroke="#336a92" strokeWidth="2" />
       <circle cx="100" cy="22" r="4" fill="#fff" />
     </svg>
   );
@@ -88,23 +88,23 @@ function RocketArt() {
     <svg viewBox="0 0 200 132" aria-hidden="true">
       <defs>
         <linearGradient id="bgRocketFlame" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#ffd75e" />
-          <stop offset="100%" stopColor="#ff3d00" stopOpacity="0" />
+          <stop offset="0%" stopColor="#8abbd3" />
+          <stop offset="100%" stopColor="#cf3046" stopOpacity="0" />
         </linearGradient>
       </defs>
-      <path d="M24 108 L60 96 L92 74 L126 52 L170 24" stroke="#5eead4" strokeWidth="2.5" fill="none" />
+      <path d="M24 108 L60 96 L92 74 L126 52 L170 24" stroke="#62b5e6" strokeWidth="2.5" fill="none" />
       {[60, 92, 126, 170].map((x, index) => (
-        <circle key={x} cx={x} cy={[96, 74, 52, 24][index]} r="3" fill="#5eead4" />
+        <circle key={x} cx={x} cy={[96, 74, 52, 24][index]} r="3" fill="#62b5e6" />
       ))}
       <g transform="rotate(38 118 62)">
-        <path d="M118 26 C132 40 134 62 126 82 L110 82 C102 62 104 40 118 26 Z" fill="#f4f6ff" stroke="#c9cbe8" />
+        <path d="M118 26 C132 40 134 62 126 82 L110 82 C102 62 104 40 118 26 Z" fill="#f4f8ff" stroke="#c9d3e8" />
         <circle cx="118" cy="52" r="7" fill="#3b82f6" stroke="#93c5fd" strokeWidth="2" />
         <path d="M110 82 L118 100 L126 82 Z" fill="url(#bgRocketFlame)" />
-        <path d="M104 70 L96 84 L110 78 Z" fill="#b8182f" />
-        <path d="M132 70 L140 84 L126 78 Z" fill="#b8182f" />
+        <path d="M104 70 L96 84 L110 78 Z" fill="#a82839" />
+        <path d="M132 70 L140 84 L126 78 Z" fill="#a82839" />
       </g>
-      <rect x="118" y="14" width="66" height="24" rx="12" fill="rgba(16,185,129,0.25)" stroke="#34d399" />
-      <text x="151" y="31" textAnchor="middle" fontSize="13" fontWeight="800" fill="#6ee7b7">
+      <rect x="118" y="14" width="66" height="24" rx="12" fill="rgba(44, 116, 157, 0.25)" stroke="#4f92b8" />
+      <text x="151" y="31" textAnchor="middle" fontSize="13" fontWeight="800" fill="#82b5d3">
         x12.45
       </text>
     </svg>

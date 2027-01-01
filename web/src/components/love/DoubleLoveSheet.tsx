@@ -337,7 +337,7 @@ export function DoubleLoveSheet({
 
                 {data.challenge.challenge.kind === 'question' ? (
                   <div className="stack">
-                    <div className="tiny" style={{ color: '#ffd75e', fontWeight: 800 }}>
+                    <div className="tiny" style={{ color: '#8abbd3', fontWeight: 800 }}>
                       سؤال اليوم: {data.challenge.question}
                     </div>
                     {data.challenge.myAnswer ? (
@@ -376,7 +376,7 @@ export function DoubleLoveSheet({
                 ) : null}
 
                 {data.challenge.claimed ? (
-                  <div className="tiny" style={{ color: '#7dffb2', fontWeight: 800 }}>
+                  <div className="tiny" style={{ color: '#99c8e3', fontWeight: 800 }}>
                     تم استلام مكافأة اليوم (+{data.challenge.heartsGranted} قلب)
                   </div>
                 ) : (

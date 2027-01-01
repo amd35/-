@@ -17,7 +17,7 @@ export interface GiftVisual {
   currency?: string | null;
 }
 
-const GOLD = '#ffd75e';
+const GOLD = '#8abbd3';
 
 /**
  * Renders a gift: an uploaded MP4/WebM clip when the admin supplied one, otherwise
@@ -134,7 +134,7 @@ function sparkles(uid: string, count = 6): ReactNode {
         cx={left}
         cy={top}
         r={index % 2 ? 2 : 3}
-        fill="#fff6c9"
+        fill="#d8e8f0"
         className="gift-sparkle"
         style={{ animationDelay: `${(index % 5) * 0.4}s` }}
       />
@@ -154,9 +154,9 @@ function renderScene(design: string, uid: string): ReactNode {
         <svg viewBox="0 0 220 170" className="gift-svg">
           <defs>
             <linearGradient id={gold} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor={isGold ? '#ffe89a' : '#ff6178'} />
-              <stop offset="0.55" stopColor={isGold ? '#f5b400' : '#d21f45'} />
-              <stop offset="1" stopColor={isGold ? '#8a5a00' : '#7d0f28'} />
+              <stop offset="0" stopColor={isGold ? '#b6d4e3' : '#e17f8c'} />
+              <stop offset="0.55" stopColor={isGold ? '#3786be' : '#c32e42'} />
+              <stop offset="1" stopColor={isGold ? '#1f4b6b' : '#711b26'} />
             </linearGradient>
             <radialGradient id={dark}>
               <stop offset="0" stopColor={GOLD} stopOpacity="0.55" />
@@ -171,14 +171,14 @@ function renderScene(design: string, uid: string): ReactNode {
               stroke="rgba(255,255,255,.28)"
               strokeWidth="1.5"
             />
-            <path d="M91 74l17-14c8-6 19-7 29-3l20 9-66 8Z" fill="#160c26" opacity=".82" />
+            <path d="M91 74l17-14c8-6 19-7 29-3l20 9-66 8Z" fill="#0c1b26" opacity=".82" />
             <path d="M20 100h32M10 113h26" stroke={GOLD} strokeWidth="3.5" className="gift-speed" />
             <g className="gift-wheel">
-              <circle cx="65" cy="125" r="17" fill="#120a1e" stroke={GOLD} strokeWidth="3" />
+              <circle cx="65" cy="125" r="17" fill="#0a161e" stroke={GOLD} strokeWidth="3" />
               <path d="M65 112v26M52 125h26" stroke={GOLD} strokeWidth="2" />
             </g>
             <g className="gift-wheel">
-              <circle cx="171" cy="125" r="17" fill="#120a1e" stroke={GOLD} strokeWidth="3" />
+              <circle cx="171" cy="125" r="17" fill="#0a161e" stroke={GOLD} strokeWidth="3" />
               <path d="M171 112v26M158 125h26" stroke={GOLD} strokeWidth="2" />
             </g>
             <path
@@ -199,8 +199,8 @@ function renderScene(design: string, uid: string): ReactNode {
           <defs>
             <linearGradient id={gold} x1="0" y1="0" x2="1" y2="1">
               <stop offset="0" stopColor="#ffffff" />
-              <stop offset="0.6" stopColor="#d9d4f5" />
-              <stop offset="1" stopColor="#9b8fd4" />
+              <stop offset="0.6" stopColor="#d4dff5" />
+              <stop offset="1" stopColor="#8fa6d4" />
             </linearGradient>
           </defs>
           <g className="gift-drift">
@@ -219,9 +219,9 @@ function renderScene(design: string, uid: string): ReactNode {
               stroke={GOLD}
               strokeWidth="1.5"
             />
-            <path d="M96 78l14-30c2-5 7-5 9 0l12 27-35 3Z" fill="#c9c2ec" />
-            <path d="M120 96l34 34 12-2-22-38-24 6Z" fill="#a99ee0" />
-            <path d="M58 96l-26 26 10 3 30-22-14-7Z" fill="#a99ee0" />
+            <path d="M96 78l14-30c2-5 7-5 9 0l12 27-35 3Z" fill="#c2d0ec" />
+            <path d="M120 96l34 34 12-2-22-38-24 6Z" fill="#9eb4e0" />
+            <path d="M58 96l-26 26 10 3 30-22-14-7Z" fill="#9eb4e0" />
             <circle cx="82" cy="90" r="3" fill={GOLD} className="gift-blink" />
             <circle cx="94" cy="88" r="3" fill={GOLD} className="gift-blink" />
             <path d="M6 118h44M0 128h30" stroke={GOLD} strokeWidth="3" className="gift-speed" />
@@ -234,28 +234,28 @@ function renderScene(design: string, uid: string): ReactNode {
         <svg viewBox="0 0 220 170" className="gift-svg">
           <defs>
             <linearGradient id={gold} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="#fff4c9" />
-              <stop offset="0.5" stopColor="#f3c445" />
-              <stop offset="1" stopColor="#9c6a05" />
+              <stop offset="0" stopColor="#d8e8f0" />
+              <stop offset="0.5" stopColor="#6ca4cc" />
+              <stop offset="1" stopColor="#27577a" />
             </linearGradient>
             <linearGradient id={dark} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="#f8f5ff" />
-              <stop offset="1" stopColor="#b9a9e8" />
+              <stop offset="0" stopColor="#f5f8ff" />
+              <stop offset="1" stopColor="#a9bee8" />
             </linearGradient>
           </defs>
           <g className="gift-float">
             <path d="M34 104h152l-16 26c-4 6-10 9-17 9H70c-8 0-15-4-19-11l-17-24Z" fill={`url(#${dark})`} stroke={GOLD} strokeWidth="2.5" />
-            <path d="M66 82h72l18 20H54l12-20Z" fill="#efeaff" stroke={GOLD} strokeWidth="2" />
-            <rect x="84" y="64" width="38" height="18" rx="4" fill="#dcd3fb" stroke={GOLD} strokeWidth="2" />
+            <path d="M66 82h72l18 20H54l12-20Z" fill="#eaf1ff" stroke={GOLD} strokeWidth="2" />
+            <rect x="84" y="64" width="38" height="18" rx="4" fill="#d3e0fb" stroke={GOLD} strokeWidth="2" />
             <path d="M103 44v20" stroke={GOLD} strokeWidth="3" />
             <path d="M105 46l18 8-18 8V46Z" fill={GOLD} />
-            <circle cx="76" cy="93" r="2.4" fill="#7c3aed" className="gift-blink" />
-            <circle cx="92" cy="93" r="2.4" fill="#7c3aed" className="gift-blink" />
-            <circle cx="108" cy="93" r="2.4" fill="#7c3aed" className="gift-blink" />
-            <circle cx="124" cy="93" r="2.4" fill="#7c3aed" className="gift-blink" />
+            <circle cx="76" cy="93" r="2.4" fill="#46a0e1" className="gift-blink" />
+            <circle cx="92" cy="93" r="2.4" fill="#46a0e1" className="gift-blink" />
+            <circle cx="108" cy="93" r="2.4" fill="#46a0e1" className="gift-blink" />
+            <circle cx="124" cy="93" r="2.4" fill="#46a0e1" className="gift-blink" />
           </g>
           <path d="M6 140c18-9 34-9 52 0s34 9 52 0 34-9 52 0 34 9 52 0" fill="none" stroke="#7dd3fc" strokeWidth="3" className="gift-wave" />
-          <path d="M6 152c18-9 34-9 52 0s34 9 52 0 34-9 52 0 34 9 52 0" fill="none" stroke="#4f46e5" strokeWidth="2.5" className="gift-wave slow" />
+          <path d="M6 152c18-9 34-9 52 0s34 9 52 0 34-9 52 0 34 9 52 0" fill="none" stroke="#467be5" strokeWidth="2.5" className="gift-wave slow" />
           {sparkles(uid, 5)}
         </svg>
       );
@@ -264,13 +264,13 @@ function renderScene(design: string, uid: string): ReactNode {
         <svg viewBox="0 0 220 170" className="gift-svg">
           <defs>
             <linearGradient id={gold} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="#fff3b0" />
-              <stop offset="0.5" stopColor="#f7c948" />
-              <stop offset="1" stopColor="#a06d05" />
+              <stop offset="0" stopColor="#c6dde9" />
+              <stop offset="0.5" stopColor="#6fa8d0" />
+              <stop offset="1" stopColor="#285a7d" />
             </linearGradient>
             <linearGradient id={dark} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="#ff6fb5" />
-              <stop offset="1" stopColor="#8b5cf6" />
+              <stop offset="0" stopColor="#83c0eb" />
+              <stop offset="1" stopColor="#5c8ff6" />
             </linearGradient>
           </defs>
           <ellipse cx="110" cy="140" rx="70" ry="14" fill={GOLD} opacity=".18" />
@@ -278,16 +278,16 @@ function renderScene(design: string, uid: string): ReactNode {
             <path
               d="M42 122l-10-58 34 24 24-44 24 44 34-24-10 58H42Z"
               fill={`url(#${gold})`}
-              stroke="#7a5100"
+              stroke="#1b435f"
               strokeWidth="2"
             />
-            <rect x="42" y="120" width="116" height="16" rx="6" fill={`url(#${gold})`} stroke="#7a5100" strokeWidth="2" />
+            <rect x="42" y="120" width="116" height="16" rx="6" fill={`url(#${gold})`} stroke="#1b435f" strokeWidth="2" />
             <circle cx="110" cy="94" r="9" fill={`url(#${dark})`} className="gift-pulse" />
             <circle cx="72" cy="108" r="6" fill="#7dd3fc" />
             <circle cx="148" cy="108" r="6" fill="#7dd3fc" />
-            <circle cx="66" cy="64" r="5" fill="#fff6c9" className="gift-pulse" />
-            <circle cx="110" cy="40" r="5" fill="#fff6c9" className="gift-pulse" />
-            <circle cx="154" cy="64" r="5" fill="#fff6c9" className="gift-pulse" />
+            <circle cx="66" cy="64" r="5" fill="#d8e8f0" className="gift-pulse" />
+            <circle cx="110" cy="40" r="5" fill="#d8e8f0" className="gift-pulse" />
+            <circle cx="154" cy="64" r="5" fill="#d8e8f0" className="gift-pulse" />
             <path d="M50 128h100" stroke="#fff" strokeOpacity=".65" strokeWidth="2" className="gift-shine-line" />
           </g>
           {sparkles(uid, 7)}
@@ -298,35 +298,35 @@ function renderScene(design: string, uid: string): ReactNode {
         <svg viewBox="0 0 220 170" className="gift-svg">
           <defs>
             <radialGradient id={dark}>
-              <stop offset="0" stopColor="#ff8ec4" />
-              <stop offset="1" stopColor="#b31245" />
+              <stop offset="0" stopColor="#9ecdef" />
+              <stop offset="1" stopColor="#a02536" />
             </radialGradient>
             <linearGradient id={gold} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="#9ef0a8" />
-              <stop offset="1" stopColor="#1f8a4c" />
+              <stop offset="0" stopColor="#abcee3" />
+              <stop offset="1" stopColor="#315e78" />
             </linearGradient>
           </defs>
           <g className="gift-float">
             <path d="M110 148c-8-28-22-44-44-54M110 148c2-32 10-50 28-62M110 148c-2-26-2-44 0-64" stroke={`url(#${gold})`} strokeWidth="5" fill="none" />
-            <path d="M78 100c-14-6-24-2-30 8 12 6 24 4 30-8ZM136 104c14-6 24-2 30 8-12 6-24 4-30-8Z" fill="#2fa35c" />
+            <path d="M78 100c-14-6-24-2-30 8 12 6 24 4 30-8ZM136 104c14-6 24-2 30 8-12 6-24 4-30-8Z" fill="#427390" />
             <g className="gift-sway">
               <circle cx="62" cy="78" r="20" fill={`url(#${dark})`} />
-              <path d="M52 72c4-8 16-8 20 0-2 8-16 10-20 0Z" fill="#ffc2da" opacity=".7" />
+              <path d="M52 72c4-8 16-8 20 0-2 8-16 10-20 0Z" fill="#cbe4f6" opacity=".7" />
             </g>
             <g className="gift-sway slow">
               <circle cx="110" cy="58" r="24" fill={`url(#${dark})`} />
-              <path d="M98 51c5-9 19-9 24 0-2 10-20 12-24 0Z" fill="#ffc2da" opacity=".7" />
+              <path d="M98 51c5-9 19-9 24 0-2 10-20 12-24 0Z" fill="#cbe4f6" opacity=".7" />
             </g>
             <g className="gift-sway">
               <circle cx="160" cy="80" r="19" fill={`url(#${dark})`} />
-              <path d="M151 74c4-7 15-7 18 0-2 8-14 9-18 0Z" fill="#ffc2da" opacity=".7" />
+              <path d="M151 74c4-7 15-7 18 0-2 8-14 9-18 0Z" fill="#cbe4f6" opacity=".7" />
             </g>
           </g>
           {Array.from({ length: 7 }).map((_, index) => (
             <path
               key={index}
               d="M0 0c3 5 8 5 10 0-2-5-7-5-10 0Z"
-              fill="#ff7ab8"
+              fill="#8dc4ec"
               className="gift-petal"
               style={{
                 transform: `translate(${40 + index * 22}px, ${120 - (index % 3) * 14}px)`,
@@ -342,13 +342,13 @@ function renderScene(design: string, uid: string): ReactNode {
         <svg viewBox="0 0 220 170" className="gift-svg">
           <defs>
             <radialGradient id={gold}>
-              <stop offset="0" stopColor="#fff3b0" />
-              <stop offset="0.6" stopColor="#f2b705" />
-              <stop offset="1" stopColor="#8f5a00" />
+              <stop offset="0" stopColor="#c6dde9" />
+              <stop offset="0.6" stopColor="#468db1" />
+              <stop offset="1" stopColor="#204e6f" />
             </radialGradient>
             <radialGradient id={dark}>
-              <stop offset="0" stopColor="#3a2205" />
-              <stop offset="1" stopColor="#120a1e" />
+              <stop offset="0" stopColor="#11222e" />
+              <stop offset="1" stopColor="#0a161e" />
             </radialGradient>
           </defs>
           <g className="gift-float">
@@ -374,7 +374,7 @@ function renderScene(design: string, uid: string): ReactNode {
             <path d="M92 82l10-6 4 8-14-2ZM128 82l-10-6-4 8 14-2Z" fill={GOLD} className="gift-blink" />
             <circle cx="97" cy="83" r="2.6" fill="#fff" />
             <circle cx="123" cy="83" r="2.6" fill="#fff" />
-            <path d="M110 92l-7 8h14l-7-8Z" fill="#e0a100" />
+            <path d="M110 92l-7 8h14l-7-8Z" fill="#327aae" />
             <path d="M98 110c7 6 17 6 24 0" stroke={GOLD} strokeWidth="2.5" fill="none" />
           </g>
           {sparkles(uid, 6)}
@@ -385,25 +385,25 @@ function renderScene(design: string, uid: string): ReactNode {
         <svg viewBox="0 0 220 170" className="gift-svg">
           <defs>
             <linearGradient id={gold} x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0" stopColor="#fff4bf" />
-              <stop offset="0.55" stopColor="#f3b70b" />
-              <stop offset="1" stopColor="#8f5a00" />
+              <stop offset="0" stopColor="#d1e4ed" />
+              <stop offset="0.55" stopColor="#3f8abf" />
+              <stop offset="1" stopColor="#204e6f" />
             </linearGradient>
           </defs>
           <circle cx="110" cy="84" r="52" fill={GOLD} opacity=".12" className="gift-pulse-slow" />
           <g className="gift-float">
             <g className="gift-wing left">
-              <path d="M104 86c-18-22-40-34-66-36 10 18 26 34 48 44l18-8Z" fill={`url(#${gold})`} stroke="#7a5100" strokeWidth="1.5" />
-              <path d="M52 62l18 18M64 56l20 22" stroke="#7a5100" strokeWidth="1.6" opacity=".7" />
+              <path d="M104 86c-18-22-40-34-66-36 10 18 26 34 48 44l18-8Z" fill={`url(#${gold})`} stroke="#1b435f" strokeWidth="1.5" />
+              <path d="M52 62l18 18M64 56l20 22" stroke="#1b435f" strokeWidth="1.6" opacity=".7" />
             </g>
             <g className="gift-wing right">
-              <path d="M116 86c18-22 40-34 66-36-10 18-26 34-48 44l-18-8Z" fill={`url(#${gold})`} stroke="#7a5100" strokeWidth="1.5" />
-              <path d="M168 62l-18 18M156 56l-20 22" stroke="#7a5100" strokeWidth="1.6" opacity=".7" />
+              <path d="M116 86c18-22 40-34 66-36-10 18-26 34-48 44l-18-8Z" fill={`url(#${gold})`} stroke="#1b435f" strokeWidth="1.5" />
+              <path d="M168 62l-18 18M156 56l-20 22" stroke="#1b435f" strokeWidth="1.6" opacity=".7" />
             </g>
-            <path d="M110 58c12 0 20 10 20 24 0 18-8 32-20 40-12-8-20-22-20-40 0-14 8-24 20-24Z" fill={`url(#${gold})`} stroke="#7a5100" strokeWidth="1.5" />
-            <circle cx="103" cy="78" r="2.6" fill="#2b1700" />
-            <circle cx="117" cy="78" r="2.6" fill="#2b1700" />
-            <path d="M110 84l-5 6h10l-5-6Z" fill="#8f5a00" />
+            <path d="M110 58c12 0 20 10 20 24 0 18-8 32-20 40-12-8-20-22-20-40 0-14 8-24 20-24Z" fill={`url(#${gold})`} stroke="#1b435f" strokeWidth="1.5" />
+            <circle cx="103" cy="78" r="2.6" fill="#0a1721" />
+            <circle cx="117" cy="78" r="2.6" fill="#0a1721" />
+            <path d="M110 84l-5 6h10l-5-6Z" fill="#204e6f" />
           </g>
           {sparkles(uid, 6)}
         </svg>
@@ -413,18 +413,18 @@ function renderScene(design: string, uid: string): ReactNode {
         <svg viewBox="0 0 220 170" className="gift-svg">
           <defs>
             <linearGradient id={gold} x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0" stopColor="#e0f7ff" />
+              <stop offset="0" stopColor="#e4f2fb" />
               <stop offset="0.5" stopColor="#7dd3fc" />
-              <stop offset="1" stopColor="#6d28d9" />
+              <stop offset="1" stopColor="#288fd9" />
             </linearGradient>
             <linearGradient id={dark} x1="0" y1="0" x2="1" y2="0">
               <stop offset="0" stopColor="#ffffff" stopOpacity=".9" />
-              <stop offset="1" stopColor="#c4b5fd" stopOpacity=".5" />
+              <stop offset="1" stopColor="#b5cdfd" stopOpacity=".5" />
             </linearGradient>
           </defs>
           <ellipse cx="110" cy="142" rx="58" ry="12" fill="#7dd3fc" opacity=".2" />
           <g className="gift-diamond">
-            <path d="M110 36l52 30-24 62H82L58 66l52-30Z" fill={`url(#${gold})`} stroke="#e0f7ff" strokeWidth="1.6" />
+            <path d="M110 36l52 30-24 62H82L58 66l52-30Z" fill={`url(#${gold})`} stroke="#e4f2fb" strokeWidth="1.6" />
             <path d="M110 36l22 30-22 62-22-62 22-30Z" fill={`url(#${dark})`} opacity=".55" />
             <path d="M58 66h104M110 36v92" stroke="#ffffff" strokeOpacity=".55" strokeWidth="1.4" />
             <path d="M58 66l24 62M162 66l-24 62" stroke="#ffffff" strokeOpacity=".4" strokeWidth="1.2" />
@@ -437,12 +437,12 @@ function renderScene(design: string, uid: string): ReactNode {
         <svg viewBox="0 0 220 170" className="gift-svg">
           <defs>
             <linearGradient id={gold} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="#ffe89a" />
-              <stop offset="1" stopColor="#a86b00" />
+              <stop offset="0" stopColor="#b6d4e3" />
+              <stop offset="1" stopColor="#265c82" />
             </linearGradient>
             <linearGradient id={dark} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="#8a4b1f" />
-              <stop offset="1" stopColor="#4a240c" />
+              <stop offset="0" stopColor="#375972" />
+              <stop offset="1" stopColor="#1a2e3c" />
             </linearGradient>
           </defs>
           <g className="gift-rays">
@@ -462,7 +462,7 @@ function renderScene(design: string, uid: string): ReactNode {
               <path d="M50 96c0-22 18-34 60-34s60 12 60 34H50Z" fill={`url(#${dark})`} stroke={GOLD} strokeWidth="3" />
             </g>
             <rect x="98" y="96" width="24" height="26" rx="4" fill={GOLD} />
-            <circle cx="110" cy="106" r="4" fill="#4a240c" />
+            <circle cx="110" cy="106" r="4" fill="#1a2e3c" />
             <circle cx="74" cy="112" r="5" fill={GOLD} className="gift-pulse" />
             <circle cx="146" cy="112" r="5" fill={GOLD} className="gift-pulse" />
           </g>
@@ -474,18 +474,18 @@ function renderScene(design: string, uid: string): ReactNode {
         <svg viewBox="0 0 220 170" className="gift-svg">
           <defs>
             <linearGradient id={gold} x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0" stopColor="#ff9ec7" />
-              <stop offset="1" stopColor="#d63384" />
+              <stop offset="0" stopColor="#acd4f1" />
+              <stop offset="1" stopColor="#3392d6" />
             </linearGradient>
           </defs>
           <g className="gift-float">
-            <path d="M110 146C70 120 44 98 44 72c0-18 14-30 30-30 14 0 26 8 36 24 10-16 22-24 36-24 16 0 30 12 30 30 0 26-26 48-66 74Z" fill={`url(#${gold})`} stroke="#ffd0e4" strokeWidth="2" />
+            <path d="M110 146C70 120 44 98 44 72c0-18 14-30 30-30 14 0 26 8 36 24 10-16 22-24 36-24 16 0 30 12 30 30 0 26-26 48-66 74Z" fill={`url(#${gold})`} stroke="#d7eaf8" strokeWidth="2" />
           </g>
           {Array.from({ length: 9 }).map((_, index) => (
             <path
               key={index}
               d="M0 0c4 6 10 6 14 0-4-6-10-6-14 0Z"
-              fill={index % 2 ? '#ff8ec4' : '#a78bfa'}
+              fill={index % 2 ? '#9ecdef' : '#8bb0fa'}
               className="gift-heart"
               style={{ animationDelay: `${index * 0.35}s`, transform: `translate(${26 + index * 20}px, 150px)` }}
             />
@@ -498,28 +498,28 @@ function renderScene(design: string, uid: string): ReactNode {
         <svg viewBox="0 0 220 170" className="gift-svg">
           <defs>
             <linearGradient id={gold} x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0" stopColor="#e9d5ff" />
-              <stop offset="0.5" stopColor="#8b5cf6" />
-              <stop offset="1" stopColor="#3b0764" />
+              <stop offset="0" stopColor="#dbedf9" />
+              <stop offset="0.5" stopColor="#5c8ff6" />
+              <stop offset="1" stopColor="#0f3c5c" />
             </linearGradient>
             <radialGradient id={dark}>
-              <stop offset="0" stopColor="#f0abfc" stopOpacity=".8" />
-              <stop offset="1" stopColor="#7c3aed" stopOpacity="0" />
+              <stop offset="0" stopColor="#b4d9f3" stopOpacity=".8" />
+              <stop offset="1" stopColor="#46a0e1" stopOpacity="0" />
             </radialGradient>
           </defs>
           <circle cx="110" cy="86" r="60" fill={`url(#${dark})`} className="gift-pulse-slow" />
           <g className="gift-float">
-            <path d="M64 60c18-18 44-22 64-12 16 8 26 24 26 42 0 20-12 36-30 44-8 4-18 4-26 0l-14-8 16-12-20-6 12-16-22-2 14-14-20-6Z" fill={`url(#${gold})`} stroke="#c4b5fd" strokeWidth="1.6" />
-            <path d="M120 54l16-22 6 26M96 48L82 24l-4 28" fill="#a78bfa" stroke="#c4b5fd" strokeWidth="1.4" />
-            <path d="M138 84c8 2 14 8 16 16-10 2-18-2-22-10l6-6Z" fill="#f0abfc" className="gift-blink" />
-            <circle cx="126" cy="80" r="4" fill="#fff6c9" />
-            <circle cx="126" cy="80" r="1.8" fill="#2b1700" />
-            <path d="M142 108c8 4 16 4 24 0" stroke="#f0abfc" strokeWidth="2" fill="none" />
+            <path d="M64 60c18-18 44-22 64-12 16 8 26 24 26 42 0 20-12 36-30 44-8 4-18 4-26 0l-14-8 16-12-20-6 12-16-22-2 14-14-20-6Z" fill={`url(#${gold})`} stroke="#b5cdfd" strokeWidth="1.6" />
+            <path d="M120 54l16-22 6 26M96 48L82 24l-4 28" fill="#8bb0fa" stroke="#b5cdfd" strokeWidth="1.4" />
+            <path d="M138 84c8 2 14 8 16 16-10 2-18-2-22-10l6-6Z" fill="#b4d9f3" className="gift-blink" />
+            <circle cx="126" cy="80" r="4" fill="#d8e8f0" />
+            <circle cx="126" cy="80" r="1.8" fill="#0a1721" />
+            <path d="M142 108c8 4 16 4 24 0" stroke="#b4d9f3" strokeWidth="2" fill="none" />
           </g>
           <g className="gift-fire">
-            <circle cx="58" cy="118" r="12" fill="#f0abfc" opacity=".55" />
-            <circle cx="48" cy="104" r="7" fill="#c084fc" opacity=".6" />
-            <circle cx="68" cy="100" r="5" fill="#e9d5ff" opacity=".6" />
+            <circle cx="58" cy="118" r="12" fill="#b4d9f3" opacity=".55" />
+            <circle cx="48" cy="104" r="7" fill="#93c8ed" opacity=".6" />
+            <circle cx="68" cy="100" r="5" fill="#dbedf9" opacity=".6" />
           </g>
           {sparkles(uid, 8)}
         </svg>
@@ -529,15 +529,15 @@ function renderScene(design: string, uid: string): ReactNode {
         <svg viewBox="0 0 220 170" className="gift-svg">
           <defs>
             <linearGradient id={gold} x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0" stopColor="#ffd1e6" />
-              <stop offset="1" stopColor="#d63384" />
+              <stop offset="0" stopColor="#d7ebf9" />
+              <stop offset="1" stopColor="#3392d6" />
             </linearGradient>
           </defs>
           <g className="gift-float">
             <rect x="58" y="82" width="104" height="62" rx="10" fill={`url(#${gold})`} />
-            <rect x="50" y="66" width="120" height="24" rx="8" fill="#ff8ec4" />
+            <rect x="50" y="66" width="120" height="24" rx="8" fill="#9ecdef" />
             <path d="M110 66v78" stroke="#fff" strokeWidth="8" opacity=".8" />
-            <path d="M110 66c-16 0-26-8-26-18s16-12 26 4c10-16 26-14 26-4s-10 18-26 18Z" fill="#ffd75e" />
+            <path d="M110 66c-16 0-26-8-26-18s16-12 26 4c10-16 26-14 26-4s-10 18-26 18Z" fill="#8abbd3" />
           </g>
           {sparkles(uid, 6)}
         </svg>

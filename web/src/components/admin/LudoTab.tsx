@@ -50,7 +50,7 @@ function ArtPreview({ cosmetic }: { cosmetic: LudoCosmetic }) {
         height: 46,
         borderRadius: 10,
         border: '1px solid rgba(255,255,255,.12)',
-        background: `linear-gradient(135deg, ${cosmetic.art.light || '#fff6d8'}, ${cosmetic.art.dark || '#3a1d55'})`,
+        background: `linear-gradient(135deg, ${cosmetic.art.light || '#e3eef4'}, ${cosmetic.art.dark || '#1d3e55'})`,
         boxShadow: cosmetic.art.glow ? `0 0 14px ${cosmetic.art.glow}` : undefined,
       }}
     />
@@ -221,8 +221,8 @@ export default function LudoTab() {
 
       <div className="stat-grid">
         <Stat label="حسابات اللعبة" value={data.stats.members.toLocaleString('ar-IQ')} hint="حسابات حقيقية" />
-        <Stat label="حسابات جاهزة" value={data.stats.bots} hint="تكمل المقاعد" accent="#ffd75e" />
-        <Stat label="طاولات مباشرة" value={data.stats.live} accent="#7ff0b0" />
+        <Stat label="حسابات جاهزة" value={data.stats.bots} hint="تكمل المقاعد" accent="#8abbd3" />
+        <Stat label="طاولات مباشرة" value={data.stats.live} accent="#92c2dd" />
         <Stat label="لاعبون آخر 24 ساعة" value={data.stats.playersToday} accent="#9ad8ff" />
       </div>
 

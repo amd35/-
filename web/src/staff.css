@@ -291,13 +291,13 @@
 
 .staff-pill.on {
   background: color-mix(in srgb, var(--green) 16%, transparent);
-  color: #4ade80;
+  color: #63a1c5;
   border-color: color-mix(in srgb, var(--green) 35%, transparent);
 }
 
 .staff-pill.danger {
   background: color-mix(in srgb, var(--red) 16%, transparent);
-  color: #f87171;
+  color: #e38693;
   border-color: color-mix(in srgb, var(--red) 35%, transparent);
 }
 
@@ -309,14 +309,14 @@
 
 .staff-pill.status-paid {
   background: color-mix(in srgb, var(--green) 16%, transparent);
-  color: #4ade80;
+  color: #63a1c5;
   border-color: color-mix(in srgb, var(--green) 35%, transparent);
 }
 
 .staff-pill.status-failed,
 .staff-pill.status-cancelled {
   background: color-mix(in srgb, var(--red) 14%, transparent);
-  color: #f87171;
+  color: #e38693;
   border-color: color-mix(in srgb, var(--red) 30%, transparent);
 }
 
@@ -329,8 +329,8 @@
 }
 
 .staff-dot.on {
-  background: #4ade80;
-  box-shadow: 0 0 8px rgba(74, 222, 128, 0.8);
+  background: #63a1c5;
+  box-shadow: 0 0 8px rgba(99, 161, 197, 0.8);
 }
 
 /* ------------------------------------------------------------- thread view */
@@ -470,7 +470,7 @@
   font-size: 12px;
   background: color-mix(in srgb, var(--red) 12%, transparent);
   border: 1px solid color-mix(in srgb, var(--red) 32%, transparent);
-  color: #fca5a5;
+  color: #edb4bb;
 }
 
 .staff-notice {

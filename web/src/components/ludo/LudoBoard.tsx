@@ -218,10 +218,10 @@ export function LudoBoard({
         <defs>
           {/* the wooden table frame */}
           <linearGradient id={`wood${uid}`} x1="0" y1="0" x2="0.55" y2="1">
-            <stop offset="0%" stopColor="#9c6538" />
-            <stop offset="35%" stopColor="#7d4a28" />
-            <stop offset="70%" stopColor="#6a3c1e" />
-            <stop offset="100%" stopColor="#54301a" />
+            <stop offset="0%" stopColor="#4f6f86" />
+            <stop offset="35%" stopColor="#3b566a" />
+            <stop offset="70%" stopColor="#2f4759" />
+            <stop offset="100%" stopColor="#273a47" />
           </linearGradient>
           <linearGradient id={`woodSheen${uid}`} x1="0" y1="0" x2="0.4" y2="1">
             <stop offset="0%" stopColor="#ffffff" stopOpacity="0.26" />
@@ -246,16 +246,16 @@ export function LudoBoard({
             </radialGradient>
           ))}
           <radialGradient id={`coin${uid}`} cx="34%" cy="26%" r="82%">
-            <stop offset="0%" stopColor="#fff8d8" />
-            <stop offset="42%" stopColor="#f2c249" />
-            <stop offset="100%" stopColor="#a3701a" />
+            <stop offset="0%" stopColor="#e3eef4" />
+            <stop offset="42%" stopColor="#6fa5cc" />
+            <stop offset="100%" stopColor="#396584" />
           </radialGradient>
           <radialGradient id={`coinFace${uid}`} cx="38%" cy="30%" r="76%">
-            <stop offset="0%" stopColor="#ffe9a6" />
-            <stop offset="100%" stopColor="#d9a22c" />
+            <stop offset="0%" stopColor="#bed9e7" />
+            <stop offset="100%" stopColor="#538ab2" />
           </radialGradient>
           <filter id={`boardShadow${uid}`} x="-25%" y="-25%" width="150%" height="150%">
-            <feDropShadow dx="0" dy="0.34" stdDeviation="0.3" floodColor="#160a20" floodOpacity="0.65" />
+            <feDropShadow dx="0" dy="0.34" stdDeviation="0.3" floodColor="#0a1720" floodOpacity="0.65" />
           </filter>
           <clipPath id={`frameClip${uid}`}>
             <rect x={-1} y={-1} width={17} height={17} rx={1.1} />
@@ -292,7 +292,7 @@ export function LudoBoard({
           height={16.8}
           rx={1.02}
           fill="none"
-          stroke="#e6b981"
+          stroke="#98b8cf"
           strokeOpacity={0.4}
           strokeWidth={0.06}
         />
@@ -303,7 +303,7 @@ export function LudoBoard({
           height={15.48}
           rx={0.4}
           fill="none"
-          stroke="#3d2110"
+          stroke="#1a2933"
           strokeOpacity={0.7}
           strokeWidth={0.1}
         />
@@ -461,7 +461,7 @@ export function LudoBoard({
                         strokeWidth={0.025}
                       />
                       <circle r={PIECE_R * 0.68} fill={`url(#coinFace${uid})`} />
-                      <path d={CROWN} fill="#8a5a10" opacity={0.9} transform="scale(0.92)" />
+                      <path d={CROWN} fill="#2b536f" opacity={0.9} transform="scale(0.92)" />
                       <ellipse cx={-0.1} cy={-0.16} rx={0.09} ry={0.055} fill="#ffffff" opacity={0.75} transform="rotate(-28 -0.1 -0.16)" />
                     </>
                   )}

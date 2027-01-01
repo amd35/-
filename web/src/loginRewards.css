@@ -70,7 +70,7 @@
   font-size: 19px;
   font-weight: 800;
   letter-spacing: 0.2px;
-  background: linear-gradient(100deg, var(--gold-soft), var(--gold) 40%, #9fd6fa 75%, #b7e9fb);
+  background: linear-gradient(100deg, var(--gold-soft), var(--gold) 40%, #9fd6fa 75%, #bee0f4);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -78,7 +78,7 @@
 
 .lr-week {
   font-size: 12px;
-  color: #e1f1f7;
+  color: #e2eff6;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -137,7 +137,7 @@
 .lr-streak-label {
   margin-inline-start: 6px;
   font-size: 10.5px;
-  color: #9cb4bd;
+  color: #9db1bc;
 }
 
 .lr-grid {
@@ -182,7 +182,7 @@
 }
 
 .lr-day.is-claimed .lr-day-num {
-  color: #7ee2a4;
+  color: #8fb9d1;
 }
 
 .lr-today-pill {
@@ -235,7 +235,7 @@
 }
 
 .lr-item-gift {
-  color: #def0f7;
+  color: #dfeef6;
 }
 
 .lr-item-gift.rar-legendary,
@@ -280,7 +280,7 @@
 
 .lr-grand-top > svg {
   margin-inline-start: auto;
-  color: #7ee2a4;
+  color: #8fb9d1;
 }
 
 .lr-grand-crown {
@@ -348,7 +348,7 @@
 .lr-later {
   background: none;
   border: none;
-  color: #9cb4bd;
+  color: #9db1bc;
   font-size: 12px;
   padding: 4px;
   cursor: pointer;
@@ -358,7 +358,7 @@
   margin-top: 14px;
   padding: 12px;
   border-radius: 18px;
-  border: 1px solid rgba(126, 226, 164, 0.4);
+  border: 1px solid rgba(143, 185, 209, 0.4);
   background: radial-gradient(110% 100% at 50% -20%, color-mix(in srgb, var(--green) 22%, transparent), transparent 65%),
     linear-gradient(180deg, color-mix(in srgb, var(--surface) 6%, transparent), color-mix(in srgb, var(--surface) 2%, transparent));
   display: flex;
@@ -371,7 +371,7 @@
   text-align: center;
   font-size: 14px;
   font-weight: 800;
-  color: #b6f3cd;
+  color: #c0dae9;
 }
 
 .lr-celebrate-items {

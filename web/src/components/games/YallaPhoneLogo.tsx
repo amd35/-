@@ -16,29 +16,29 @@ export function YallaPhoneLogo({ className = '' }: { className?: string }) {
     <svg className={`gh-logo ${className}`} viewBox="0 0 360 220" role="img" aria-label="يلا فون — YALLA PHONE">
       <defs>
         <linearGradient id={`lgGold${uid}`} x1="0" y1="0" x2="0.15" y2="1">
-          <stop offset="0%" stopColor="#fffdf0" />
-          <stop offset="24%" stopColor="#ffe66a" />
-          <stop offset="52%" stopColor="#ffc21f" />
-          <stop offset="76%" stopColor="#f29a06" />
-          <stop offset="100%" stopColor="#b96b04" />
+          <stop offset="0%" stopColor="#e5f0f5" />
+          <stop offset="24%" stopColor="#93c0d6" />
+          <stop offset="52%" stopColor="#5199cd" />
+          <stop offset="76%" stopColor="#3b87bd" />
+          <stop offset="100%" stopColor="#2d6790" />
         </linearGradient>
         <linearGradient id={`lgEdge${uid}`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#8a4a05" />
-          <stop offset="100%" stopColor="#3f2103" />
+          <stop offset="0%" stopColor="#234e6c" />
+          <stop offset="100%" stopColor="#112431" />
         </linearGradient>
         <linearGradient id={`lgCrown${uid}`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#fff8d0" />
-          <stop offset="45%" stopColor="#ffd447" />
-          <stop offset="100%" stopColor="#b3760a" />
+          <stop offset="0%" stopColor="#ddebf2" />
+          <stop offset="45%" stopColor="#7ab1cc" />
+          <stop offset="100%" stopColor="#30668d" />
         </linearGradient>
         <linearGradient id={`lgRibbon${uid}`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#1fa552" />
-          <stop offset="100%" stopColor="#0a6a2f" />
+          <stop offset="0%" stopColor="#356e8f" />
+          <stop offset="100%" stopColor="#1a435a" />
         </linearGradient>
         <radialGradient id={`lgGlow${uid}`} cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stopColor="#9dffc4" stopOpacity="0.55" />
-          <stop offset="55%" stopColor="#37e07a" stopOpacity="0.22" />
-          <stop offset="100%" stopColor="#0e7a3c" stopOpacity="0" />
+          <stop offset="0%" stopColor="#b2d5ea" stopOpacity="0.55" />
+          <stop offset="55%" stopColor="#539bc4" stopOpacity="0.22" />
+          <stop offset="100%" stopColor="#204e68" stopOpacity="0" />
         </radialGradient>
         <filter id={`lgSoft${uid}`} x="-40%" y="-60%" width="180%" height="240%">
           <feGaussianBlur stdDeviation="7" result="b" />
@@ -57,13 +57,13 @@ export function YallaPhoneLogo({ className = '' }: { className?: string }) {
         <path
           d="M-44 18 -30 -22 -12 -4 0 -30 12 -4 30 -22 44 18z"
           fill={`url(#lgCrown${uid})`}
-          stroke="#7d4a05"
+          stroke="#204762"
           strokeWidth="3"
           strokeLinejoin="round"
         />
-        <rect x="-44" y="14" width="88" height="15" rx="6" fill={`url(#lgCrown${uid})`} stroke="#7d4a05" strokeWidth="3" />
-        <circle cx="-30" cy="-24" r="5.5" fill="#7ff3a6" stroke="#0d6c2f" strokeWidth="2" />
-        <circle cx="0" cy="-33" r="6" fill="#ff6b6b" stroke="#9c1f14" strokeWidth="2" />
+        <rect x="-44" y="14" width="88" height="15" rx="6" fill={`url(#lgCrown${uid})`} stroke="#204762" strokeWidth="3" />
+        <circle cx="-30" cy="-24" r="5.5" fill="#92c3e0" stroke="#1d455c" strokeWidth="2" />
+        <circle cx="0" cy="-33" r="6" fill="#e38793" stroke="#8f2130" strokeWidth="2" />
         <circle cx="30" cy="-24" r="5.5" fill="#7fc4ff" stroke="#12457f" strokeWidth="2" />
       </g>
 
@@ -74,10 +74,10 @@ export function YallaPhoneLogo({ className = '' }: { className?: string }) {
             يلا فون
           </text>
         ))}
-        <text x="180" y="128" fontSize="86" fill={`url(#lgGold${uid})`} stroke="#8a4a05" strokeWidth="2.5" paintOrder="stroke">
+        <text x="180" y="128" fontSize="86" fill={`url(#lgGold${uid})`} stroke="#234e6c" strokeWidth="2.5" paintOrder="stroke">
           يلا فون
         </text>
-        <text x="180" y="128" fontSize="86" fill="none" stroke="#fffbe0" strokeWidth="0.8" opacity="0.55">
+        <text x="180" y="128" fontSize="86" fill="none" stroke="#e5f0f5" strokeWidth="0.8" opacity="0.55">
           يلا فون
         </text>
       </g>
@@ -87,7 +87,7 @@ export function YallaPhoneLogo({ className = '' }: { className?: string }) {
         <path
           d="M46 152h268l-16 17 16 17H46l16-17z"
           fill={`url(#lgRibbon${uid})`}
-          stroke="#ffd447"
+          stroke="#7ab1cc"
           strokeWidth="3"
           strokeLinejoin="round"
         />

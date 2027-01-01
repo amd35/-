@@ -1,10 +1,10 @@
 /*
- * «شاشة تسجيل الدخول الرئيسية» — the reference design: emerald board with light rays,
- * the big YALLA PHONE wordmark, three glossy 3D pills (Yalla Phone · Facebook · Phone),
- * the Email / X tiles, More Options and the Terms row.
+ * «شاشة تسجيل الدخول» — DEEP ICE BLUE.
  *
- * This screen keeps its own emerald/gold board on purpose (like the Ludo and games
- * screens), so the admin palette does not repaint it. Every class is prefixed `yl-`.
+ * A frozen-glass card on an ice-blue gradient: crystal-lit wordmark, glass fields,
+ * one glowing ice-blue action and the secondary doors in the same identity.
+ * Every colour comes from the app palette (`--pink…`, `--gold…`, `--bg…`), so the
+ * screen always follows the board the General Admin ships.
  */
 
 .yl-shell {
@@ -13,11 +13,12 @@
   width: 100%;
   overflow-x: hidden;
   overflow-y: auto;
-  color: #fff;
+  color: var(--text);
   font-family: inherit;
   background:
-    radial-gradient(118% 66% at 50% 0%, #45f183 0%, #1ecd5c 28%, #0b9440 54%, #056432 78%, #03441f 100%),
-    #03441f;
+    radial-gradient(120% 62% at 50% -8%, color-mix(in srgb, var(--pink) 42%, transparent) 0%, transparent 62%),
+    radial-gradient(90% 55% at 50% 112%, color-mix(in srgb, var(--magenta) 55%, transparent) 0%, transparent 70%),
+    linear-gradient(180deg, var(--bg-2) 0%, var(--bg) 58%, #04121b 100%);
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -25,18 +26,6 @@
 .yl-shell *::before,
 .yl-shell *::after {
   box-sizing: border-box;
-}
-
-/* the bright band the reference draws along the bottom of the board */
-.yl-shell::after {
-  content: '';
-  position: absolute;
-  right: -20%;
-  bottom: -8%;
-  left: -20%;
-  height: 34%;
-  background: radial-gradient(58% 100% at 50% 100%, rgba(150, 255, 172, 0.4), transparent 72%);
-  pointer-events: none;
 }
 
 /* ---------------------------------------------------------------- background */
@@ -47,71 +36,84 @@
   pointer-events: none;
 }
 
-.yl-rays {
+.yl-aurora {
   position: absolute;
-  inset: -14% -45% auto;
-  height: 78%;
-  background: repeating-conic-gradient(
-    from -16deg at 50% 0%,
-    rgba(255, 255, 255, 0.2) 0deg 4deg,
-    rgba(255, 255, 255, 0) 4deg 15deg
-  );
-  filter: blur(7px);
-  opacity: 0.55;
-  -webkit-mask-image: radial-gradient(62% 72% at 50% 0%, #000 20%, transparent 82%);
-  mask-image: radial-gradient(62% 72% at 50% 0%, #000 20%, transparent 82%);
+  inset: -10% -30% auto;
+  height: 70%;
+  background:
+    conic-gradient(from 200deg at 50% 0%, transparent 0deg, color-mix(in srgb, var(--pink-bright) 26%, transparent) 40deg, transparent 90deg),
+    radial-gradient(60% 60% at 50% 0%, color-mix(in srgb, var(--pink) 30%, transparent), transparent 72%);
+  filter: blur(10px);
+  opacity: 0.85;
 }
 
 .yl-glow {
   position: absolute;
   border-radius: 50%;
-  filter: blur(46px);
-  opacity: 0.55;
+  filter: blur(52px);
+  opacity: 0.5;
 }
 
 .yl-glow-a {
-  width: 260px;
-  height: 260px;
-  top: 14%;
-  left: -90px;
-  background: radial-gradient(circle, rgba(120, 255, 150, 0.75), transparent 70%);
-  animation: yl-drift 13s ease-in-out infinite;
+  width: 280px;
+  height: 280px;
+  top: 8%;
+  right: -110px;
+  background: radial-gradient(circle, color-mix(in srgb, var(--pink-bright) 70%, transparent), transparent 70%);
+  animation: yl-drift 15s ease-in-out infinite;
 }
 
 .yl-glow-b {
-  width: 240px;
-  height: 240px;
-  bottom: 6%;
-  right: -80px;
-  background: radial-gradient(circle, rgba(255, 214, 64, 0.5), transparent 70%);
-  animation: yl-drift 17s ease-in-out infinite reverse;
+  width: 260px;
+  height: 260px;
+  bottom: 4%;
+  left: -100px;
+  background: radial-gradient(circle, color-mix(in srgb, var(--gold) 45%, transparent), transparent 70%);
+  animation: yl-drift 19s ease-in-out infinite reverse;
 }
 
-.yl-spark {
+/* light snow */
+.yl-snow {
   position: absolute;
-  width: 7px;
-  height: 7px;
+  inset: 0;
+}
+
+.yl-snow i {
+  position: absolute;
+  top: -12px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
-  background: #f2fff2;
-  box-shadow: 0 0 12px 3px rgba(190, 255, 200, 0.85);
-  animation: yl-twinkle 4.4s ease-in-out infinite;
+  background: color-mix(in srgb, var(--gold-bright) 92%, transparent);
+  box-shadow: 0 0 8px 2px color-mix(in srgb, var(--pink-bright) 55%, transparent);
+  opacity: 0.7;
+  animation-name: yl-fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
 }
 
-.yl-spark-a {
-  top: 22%;
-  left: 9%;
+.yl-snow i:nth-child(3n) {
+  width: 4px;
+  height: 4px;
+  opacity: 0.5;
 }
 
-.yl-spark-b {
-  top: 48%;
-  right: 8%;
-  animation-delay: 1.4s;
+.yl-snow i:nth-child(4n) {
+  width: 8px;
+  height: 8px;
+  opacity: 0.35;
 }
 
-.yl-spark-c {
-  bottom: 18%;
-  left: 16%;
-  animation-delay: 2.6s;
+@keyframes yl-fall {
+  0% {
+    transform: translate3d(0, -20px, 0);
+  }
+  50% {
+    transform: translate3d(14px, 50vh, 0);
+  }
+  100% {
+    transform: translate3d(-10px, 104vh, 0);
+  }
 }
 
 @keyframes yl-drift {
@@ -120,19 +122,7 @@
     transform: translate3d(0, 0, 0) scale(1);
   }
   50% {
-    transform: translate3d(16px, -22px, 0) scale(1.08);
-  }
-}
-
-@keyframes yl-twinkle {
-  0%,
-  100% {
-    opacity: 0.25;
-    transform: scale(0.8);
-  }
-  50% {
-    opacity: 1;
-    transform: scale(1.15);
+    transform: translate3d(14px, -20px, 0) scale(1.07);
   }
 }
 
@@ -142,12 +132,12 @@
   z-index: 1;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 12px;
   width: 100%;
   max-width: 470px;
   min-height: 100dvh;
   margin: 0 auto;
-  padding: 8px 16px 14px;
+  padding: 10px 16px 18px;
 }
 
 .yl-support {
@@ -156,428 +146,105 @@
 
 .yl-head {
   display: flex;
-  justify-content: center;
-  padding: 2px 0 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding-top: 2px;
 }
 
 .yl-logo {
   display: block;
-  width: min(100%, 360px);
+  width: min(100%, 330px);
   height: auto;
-  filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.45));
+  filter: drop-shadow(0 0 22px color-mix(in srgb, var(--pink-bright) 45%, transparent))
+    drop-shadow(0 12px 22px rgba(0, 0, 0, 0.5));
 }
 
-/* ------------------------------------------------------------------- buttons */
-.yl-actions {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  margin-top: 2px;
-}
-
-.yl-btn {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  min-height: 60px;
-  padding: 8px 20px 8px 10px;
-  border: 3px solid rgba(0, 0, 0, 0.35);
-  border-radius: 34px;
-  color: #fff;
-  font-size: 19px;
-  font-weight: 900;
-  letter-spacing: 0.1px;
-  line-height: 1.15;
-  text-align: left;
-  text-shadow:
-    0 2px 0 rgba(0, 0, 0, 0.5),
-    0 0 10px rgba(0, 0, 0, 0.35);
-  cursor: pointer;
-  transition: transform 0.12s ease, box-shadow 0.12s ease;
-  -webkit-text-stroke: 0.4px rgba(0, 0, 0, 0.35);
-}
-
-.yl-btn:active {
-  transform: translateY(3px);
-}
-
-.yl-btn-badge {
-  display: grid;
-  place-items: center;
-  flex: 0 0 auto;
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 50% 30%, #ffffff, #e8f6ee 70%, #cfe8da);
-  box-shadow:
-    inset 0 -2px 4px rgba(0, 0, 0, 0.18),
-    0 2px 4px rgba(0, 0, 0, 0.3);
-}
-
-.yl-btn-label {
-  flex: 1 1 auto;
-  text-align: center;
-  padding-right: 6px;
-}
-
-.yl-btn.is-yalla {
-  background: linear-gradient(180deg, #6cf46c 0%, #2ecb32 46%, #109c1c 100%);
-  border-color: #056b12;
-  box-shadow:
-    inset 0 4px 0 rgba(255, 255, 255, 0.55),
-    inset 0 -8px 14px rgba(0, 0, 0, 0.28),
-    0 7px 0 #056b12,
-    0 14px 26px rgba(0, 0, 0, 0.42),
-    0 0 24px rgba(86, 255, 110, 0.35);
-}
-
-.yl-btn.is-yalla .yl-btn-badge {
-  color: #1fbe45;
-}
-
-.yl-btn.is-facebook {
-  background: linear-gradient(180deg, #74b3ff 0%, #2f74f2 46%, #1340c4 100%);
-  border-color: #0a2a86;
-  box-shadow:
-    inset 0 4px 0 rgba(255, 255, 255, 0.45),
-    inset 0 -8px 14px rgba(0, 0, 0, 0.3),
-    0 7px 0 #0a2a86,
-    0 14px 26px rgba(0, 0, 0, 0.42),
-    0 0 22px rgba(90, 160, 255, 0.32);
-}
-
-.yl-btn.is-facebook .yl-btn-badge {
-  color: #1a63e0;
-}
-
-.yl-btn.is-phone {
-  background: linear-gradient(180deg, #ffe98a 0%, #ffc21f 46%, #f39500 100%);
-  border-color: #a55c00;
-  box-shadow:
-    inset 0 4px 0 rgba(255, 255, 255, 0.65),
-    inset 0 -8px 14px rgba(0, 0, 0, 0.24),
-    0 7px 0 #a55c00,
-    0 14px 26px rgba(0, 0, 0, 0.42),
-    0 0 24px rgba(255, 200, 40, 0.35);
-}
-
-.yl-btn.is-phone .yl-btn-badge {
-  color: #f0a000;
-}
-
-.yl-phone-row {
-  position: relative;
-  padding-top: 8px;
-}
-
-.yl-more-bubble {
-  position: absolute;
-  top: -16px;
-  right: -6px;
-  z-index: 3;
-  padding: 7px 13px;
-  border: 3px solid #1a6fd0;
-  border-radius: 20px;
-  background: linear-gradient(180deg, #f4fbff 0%, #d3eaff 100%);
-  color: #0d3f7a;
-  font-size: 15px;
-  font-weight: 900;
-  line-height: 1.05;
-  box-shadow:
-    inset 0 2px 0 rgba(255, 255, 255, 0.9),
-    0 5px 0 #12518f,
-    0 10px 16px rgba(0, 0, 0, 0.35);
-  cursor: pointer;
-}
-
-.yl-more-bubble::after {
-  content: '';
-  position: absolute;
-  left: 12px;
-  bottom: -11px;
-  width: 0;
-  height: 0;
-  border-left: 7px solid transparent;
-  border-right: 7px solid transparent;
-  border-top: 11px solid #1a6fd0;
-}
-
-.yl-more-bubble:active,
-.yl-more-bubble.is-open {
-  transform: translateY(3px);
-  box-shadow:
-    inset 0 2px 0 rgba(255, 255, 255, 0.9),
-    0 2px 0 #12518f,
-    0 6px 12px rgba(0, 0, 0, 0.35);
-}
-
-.yl-more {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-top: 8px;
-  padding: 10px;
-  border: 2px solid rgba(255, 255, 255, 0.35);
-  border-radius: 18px;
-  background: rgba(3, 46, 22, 0.62);
-  backdrop-filter: blur(6px);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
-}
-
-.yl-more-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  padding: 10px 12px;
-  border: 2px solid rgba(255, 255, 255, 0.22);
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.12);
-  color: #fff;
-  font-size: 15px;
-  font-weight: 800;
-  text-align: left;
-  cursor: pointer;
-}
-
-.yl-more-row:disabled {
-  opacity: 0.6;
-}
-
-.yl-more-ico {
-  display: grid;
-  place-items: center;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  background: #fff;
-  color: #1a63e0;
-  font-size: 13px;
-  font-weight: 900;
-}
-
-.yl-error,
-.yl-notice {
-  margin: 4px 0 0;
-  padding: 9px 12px;
-  border-radius: 12px;
+.yl-tagline {
+  margin: 0;
+  color: var(--muted);
   font-size: 13px;
   font-weight: 700;
-  line-height: 1.4;
-  text-align: center;
+  letter-spacing: 0.4px;
 }
 
-.yl-error {
-  background: rgba(120, 6, 6, 0.75);
-  border: 1px solid rgba(255, 170, 170, 0.55);
-  color: #ffe6e6;
-}
-
-.yl-notice {
-  background: rgba(2, 52, 24, 0.7);
-  border: 1px solid rgba(160, 255, 190, 0.5);
-  color: #d9ffe4;
-}
-
-/* -------------------------------------------------------------- email / X row */
-.yl-minis {
-  display: flex;
-  justify-content: center;
-  gap: 34px;
-  margin-top: 6px;
-}
-
-.yl-mini {
+/* ------------------------------------------------------------- frozen card */
+.yl-card {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 5px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: #fff;
-  font-size: 16px;
-  font-weight: 900;
-  text-shadow:
-    0 2px 0 rgba(0, 0, 0, 0.5),
-    0 0 8px rgba(0, 0, 0, 0.4);
-  cursor: pointer;
-  transition: transform 0.12s ease;
-}
-
-.yl-mini:active {
-  transform: translateY(2px) scale(0.97);
-}
-
-/* --------------------------------------------------------------------- terms */
-.yl-terms {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  margin-top: auto;
-  padding: 14px 0 4px;
-}
-
-.yl-terms p {
-  margin: 0;
-  color: #fff;
-  font-size: 14px;
-  font-weight: 800;
-  line-height: 1.35;
-  text-align: center;
-  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.5);
-}
-
-.yl-terms b {
-  font-weight: 900;
-}
-
-.yl-check {
-  display: grid;
-  place-items: center;
-  flex: 0 0 auto;
-  width: 40px;
-  height: 40px;
-  padding: 0;
-  border: 3px solid #eafff0;
-  border-radius: 10px;
-  background: linear-gradient(180deg, #34a853 0%, #176b32 100%);
-  color: #b6ffc4;
-  box-shadow:
-    inset 0 2px 0 rgba(255, 255, 255, 0.45),
-    0 4px 0 #0a4a20;
-  cursor: pointer;
-}
-
-.yl-check:not(.is-on) {
-  background: rgba(4, 40, 20, 0.85);
-  color: transparent;
-}
-
-/* ------------------------------------------------------------ login card (sheet) */
-.yl-sheet-layer {
-  position: fixed;
-  inset: 0;
-  z-index: 90;
-  display: grid;
-  place-items: center;
-  padding: 16px;
-  background: rgba(2, 22, 11, 0.66);
-  backdrop-filter: blur(5px);
-  animation: yl-fade 0.16s ease;
-}
-
-.yl-sheet {
-  width: 100%;
-  max-width: 380px;
-  overflow: hidden;
-  border: 3px solid #0c7a3a;
+  gap: 10px;
+  padding: 16px 14px 14px;
+  border: 1px solid color-mix(in srgb, var(--gold) 45%, transparent);
   border-radius: 22px;
-  background: #d9f6e4;
+  background:
+    linear-gradient(158deg, color-mix(in srgb, var(--gold-bright) 16%, transparent) 0%, color-mix(in srgb, var(--gold-bright) 5%, transparent) 46%, color-mix(in srgb, var(--pink) 10%, transparent) 100%);
+  backdrop-filter: blur(16px) saturate(1.15);
   box-shadow:
-    0 20px 44px rgba(0, 0, 0, 0.55),
-    0 0 0 4px rgba(255, 255, 255, 0.14);
-  animation: yl-pop 0.18s ease;
+    0 20px 44px -22px rgba(0, 0, 0, 0.75),
+    inset 0 1px 0 color-mix(in srgb, var(--gold-bright) 40%, transparent);
 }
 
-.yl-sheet-head {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 10px 44px;
-  background: linear-gradient(180deg, #9df0bd 0%, #4ec47f 100%);
-  border-bottom: 2px solid #0c7a3a;
-}
-
-.yl-sheet-title {
-  color: #064a24;
-  font-size: 20px;
+.yl-title {
+  margin: 0;
+  color: var(--text);
+  font-size: 21px;
   font-weight: 900;
+  text-align: center;
   letter-spacing: 0.2px;
 }
 
-.yl-sheet-x {
-  position: absolute;
-  top: 50%;
-  left: 10px;
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  transform: translateY(-50%);
-  border: 0;
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.35);
-  color: #064a24;
-  cursor: pointer;
-}
-
-.yl-sheet-body {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 14px;
+.yl-sub {
+  margin: -4px 0 4px;
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 600;
+  text-align: center;
 }
 
 .yl-field {
   display: flex;
   align-items: center;
-  gap: 8px;
-  min-height: 46px;
-  padding: 6px 10px;
-  border: 2px solid #b3d9c3;
-  border-radius: 12px;
-  background: #fff;
+  gap: 10px;
+  min-height: 54px;
+  padding: 0 14px;
+  border: 1px solid color-mix(in srgb, var(--gold) 42%, transparent);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--gold-bright) 9%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--gold-bright) 22%, transparent);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.yl-field:focus-within {
+  border-color: color-mix(in srgb, var(--pink-bright) 80%, transparent);
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--pink) 22%, transparent),
+    inset 0 1px 0 color-mix(in srgb, var(--gold-bright) 30%, transparent);
 }
 
 .yl-field-ico {
   display: grid;
   place-items: center;
   flex: 0 0 auto;
-  color: #8fa79a;
+  color: var(--gold);
 }
 
+.yl-input,
 .yl-field-input {
   flex: 1 1 auto;
   min-width: 0;
   border: 0;
   outline: 0;
   background: none;
-  color: #10261a;
+  color: var(--text);
+  font-family: inherit;
   font-size: 15px;
   font-weight: 600;
 }
 
+.yl-input::placeholder,
 .yl-field-input::placeholder {
-  color: #7d8f85;
-  font-weight: 700;
-}
-
-.yl-country {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  flex: 0 0 auto;
-  padding: 3px 7px;
-  border-radius: 8px;
-  background: #eafaf0;
-  color: #0b5d2f;
-  font-size: 13px;
-  font-weight: 900;
-}
-
-.yl-country-flag {
-  font-size: 14px;
-  line-height: 1;
-}
-
-.yl-country-caret {
-  font-size: 10px;
-  color: #4b8a63;
+  color: var(--muted-2);
+  font-weight: 600;
 }
 
 .yl-eye {
@@ -589,18 +256,343 @@
   cursor: pointer;
 }
 
+.yl-error,
+.yl-notice {
+  margin: 0;
+  padding: 9px 12px;
+  border-radius: 12px;
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.4;
+  text-align: center;
+}
+
+.yl-error {
+  background: color-mix(in srgb, var(--red) 18%, transparent);
+  border: 1px solid color-mix(in srgb, var(--red) 55%, transparent);
+  color: color-mix(in srgb, var(--gold-bright) 88%, var(--red));
+}
+
+.yl-notice {
+  background: color-mix(in srgb, var(--pink) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--pink-bright) 45%, transparent);
+  color: var(--gold-bright);
+}
+
+/* ---------------------------------------------------------------- buttons */
+.yl-primary {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: 54px;
+  margin-top: 2px;
+  border: 1px solid color-mix(in srgb, var(--pink-bright) 70%, transparent);
+  border-radius: 18px;
+  background: linear-gradient(180deg, var(--pink-bright) 0%, var(--pink) 46%, var(--magenta) 100%);
+  color: var(--gold-ink);
+  font-family: inherit;
+  font-size: 17px;
+  font-weight: 900;
+  letter-spacing: 0.2px;
+  cursor: pointer;
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--gold-bright) 70%, transparent),
+    0 12px 26px -12px color-mix(in srgb, var(--pink) 90%, transparent),
+    0 0 26px color-mix(in srgb, var(--pink) 40%, transparent);
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+.yl-primary:active {
+  transform: translateY(2px);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--gold-bright) 55%, transparent),
+    0 6px 16px -10px color-mix(in srgb, var(--pink) 90%, transparent);
+}
+
+.yl-primary:disabled {
+  opacity: 0.72;
+}
+
+.yl-secondary-row {
+  display: flex;
+  gap: 8px;
+}
+
+.yl-secondary {
+  flex: 1 1 0;
+  min-height: 46px;
+  border: 1px solid color-mix(in srgb, var(--gold) 45%, transparent);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--gold-bright) 8%, transparent);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.12s ease;
+}
+
+.yl-secondary:active {
+  transform: translateY(1px);
+  background: color-mix(in srgb, var(--pink) 18%, transparent);
+}
+
+.yl-spinner {
+  width: 18px;
+  height: 18px;
+  border: 2.5px solid color-mix(in srgb, var(--gold-ink) 25%, transparent);
+  border-top-color: var(--gold-ink);
+  border-radius: 50%;
+  animation: yl-spin 0.7s linear infinite;
+}
+
+@keyframes yl-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ------------------------------------------------------ other real doors */
+.yl-alt {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.yl-alt-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border: 1px solid color-mix(in srgb, var(--gold) 38%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--gold-bright) 7%, transparent);
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.yl-alt-btn:active,
+.yl-alt-btn.is-open {
+  background: color-mix(in srgb, var(--pink) 20%, transparent);
+  color: var(--gold-bright);
+}
+
+.yl-alt-btn:disabled {
+  opacity: 0.6;
+}
+
+.yl-alt-ico {
+  display: grid;
+  place-items: center;
+  min-width: 18px;
+  font-size: 13px;
+  line-height: 1;
+  color: var(--pink-bright);
+}
+
+.yl-alt-google {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--gold-bright);
+  color: var(--magenta);
+  font-weight: 900;
+}
+
+.yl-more {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid color-mix(in srgb, var(--gold) 32%, transparent);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--bg-3) 72%, transparent);
+  backdrop-filter: blur(10px);
+}
+
+.yl-more-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--gold) 30%, transparent);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--gold-bright) 6%, transparent);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 700;
+  text-align: right;
+  cursor: pointer;
+}
+
+.yl-more-ico {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--pink) 30%, transparent);
+  color: var(--gold-bright);
+  font-size: 12px;
+  font-weight: 900;
+}
+
+/* --------------------------------------------------------------------- terms */
+.yl-terms {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-top: auto;
+  padding: 10px 0 4px;
+}
+
+.yl-terms p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.yl-terms b {
+  color: var(--gold-bright);
+  font-weight: 900;
+}
+
+.yl-check {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--gold-bright) 65%, transparent);
+  border-radius: 10px;
+  background: linear-gradient(180deg, var(--pink-bright), var(--pink));
+  color: var(--gold-ink);
+  box-shadow: 0 0 18px color-mix(in srgb, var(--pink) 45%, transparent);
+  cursor: pointer;
+}
+
+.yl-check:not(.is-on) {
+  background: color-mix(in srgb, var(--bg-3) 80%, transparent);
+  color: transparent;
+  box-shadow: none;
+}
+
+/* -------------------------------------------------------- login card (sheet) */
+.yl-sheet-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: color-mix(in srgb, var(--bg) 78%, transparent);
+  backdrop-filter: blur(6px);
+  animation: yl-fade 0.16s ease;
+}
+
+.yl-sheet {
+  width: 100%;
+  max-width: 380px;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--gold) 50%, transparent);
+  border-radius: 22px;
+  background:
+    linear-gradient(160deg, color-mix(in srgb, var(--pink) 18%, var(--bg-2)) 0%, var(--bg-2) 60%, var(--bg) 100%);
+  box-shadow:
+    0 22px 48px rgba(0, 0, 0, 0.6),
+    inset 0 1px 0 color-mix(in srgb, var(--gold-bright) 30%, transparent);
+  animation: yl-pop 0.18s ease;
+}
+
+.yl-sheet-head {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 48px;
+  border-bottom: 1px solid color-mix(in srgb, var(--gold) 30%, transparent);
+  background: color-mix(in srgb, var(--pink) 16%, transparent);
+}
+
+.yl-sheet-title {
+  color: var(--text);
+  font-size: 17px;
+  font-weight: 900;
+}
+
+.yl-sheet-x {
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  transform: translateY(-50%);
+  border: 1px solid color-mix(in srgb, var(--gold) 40%, transparent);
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--gold-bright) 8%, transparent);
+  color: var(--gold);
+  cursor: pointer;
+}
+
+.yl-sheet-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+}
+
+.yl-sheet-body .yl-field {
+  min-height: 50px;
+}
+
+.yl-country {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: 0 0 auto;
+  padding: 3px 7px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--pink) 22%, transparent);
+  color: var(--gold-bright);
+  font-size: 12.5px;
+  font-weight: 900;
+}
+
+.yl-country-flag {
+  font-size: 14px;
+  line-height: 1;
+}
+
+.yl-country-caret {
+  font-size: 10px;
+  color: var(--muted);
+}
+
 .yl-sheet-hint {
   margin: -2px 2px 0;
-  color: #2c6a45;
+  color: var(--muted-2);
   font-size: 11.5px;
   font-weight: 700;
-  line-height: 1.35;
+  line-height: 1.4;
   text-align: center;
 }
 
 .yl-sheet-terms {
   margin: 0;
-  color: #123f27;
+  color: var(--muted);
   font-size: 11px;
   font-weight: 700;
   line-height: 1.4;
@@ -609,10 +601,11 @@
 
 .yl-sheet-err {
   margin: 0;
-  padding: 7px 9px;
-  border-radius: 9px;
-  background: #ffe2e2;
-  color: #8d1414;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--red) 18%, transparent);
+  border: 1px solid color-mix(in srgb, var(--red) 50%, transparent);
+  color: color-mix(in srgb, var(--gold-bright) 85%, var(--red));
   font-size: 12px;
   font-weight: 800;
   text-align: center;
@@ -622,17 +615,18 @@
   display: grid;
   place-items: center;
   width: 100%;
-  min-height: 48px;
-  border: 2px solid #6f6f6f;
-  border-radius: 12px;
-  background: linear-gradient(180deg, #f6f6f6 0%, #c9c9c9 100%);
-  color: #16241c;
-  font-size: 18px;
+  min-height: 50px;
+  border: 1px solid color-mix(in srgb, var(--pink-bright) 70%, transparent);
+  border-radius: 16px;
+  background: linear-gradient(180deg, var(--pink-bright) 0%, var(--pink) 48%, var(--magenta) 100%);
+  color: var(--gold-ink);
+  font-family: inherit;
+  font-size: 16.5px;
   font-weight: 900;
-  box-shadow:
-    inset 0 2px 0 #ffffff,
-    0 4px 0 #8a8a8a;
   cursor: pointer;
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--gold-bright) 65%, transparent),
+    0 10px 22px -12px color-mix(in srgb, var(--pink) 90%, transparent);
 }
 
 .yl-sheet-go:disabled {
@@ -650,39 +644,12 @@
   padding: 2px 0;
   border: 0;
   background: none;
-  color: #0a4c28;
-  font-size: 13px;
-  font-weight: 900;
+  color: var(--gold);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 800;
   text-decoration: underline;
   cursor: pointer;
-}
-
-.yl-spinner {
-  width: 18px;
-  height: 18px;
-  border: 2.5px solid rgba(0, 0, 0, 0.2);
-  border-top-color: #0a4c28;
-  border-radius: 50%;
-  animation: yl-spin 0.7s linear infinite;
-}
-
-@keyframes yl-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-@keyframes yl-fade {
-  from {
-    opacity: 0;
-  }
-}
-
-@keyframes yl-pop {
-  from {
-    opacity: 0;
-    transform: translateY(12px) scale(0.97);
-  }
 }
 
 /* --------------------------------------------------------------- enroll modal */
@@ -690,12 +657,12 @@
   width: 100%;
   max-width: 340px;
   padding: 20px 18px;
-  border: 3px solid #0c7a3a;
+  border: 1px solid color-mix(in srgb, var(--gold) 45%, transparent);
   border-radius: 20px;
-  background: #d9f6e4;
-  color: #0f3320;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--pink) 18%, var(--bg-2)), var(--bg-2));
+  color: var(--text);
   text-align: center;
-  box-shadow: 0 20px 44px rgba(0, 0, 0, 0.55);
+  box-shadow: 0 22px 48px rgba(0, 0, 0, 0.6);
 }
 
 .yl-modal h2 {
@@ -706,6 +673,7 @@
 
 .yl-modal p {
   margin: 0 0 14px;
+  color: var(--muted);
   font-size: 13px;
   font-weight: 600;
   line-height: 1.5;
@@ -721,31 +689,50 @@
   padding: 8px;
   border: 0;
   background: none;
-  color: #0a4c28;
+  color: var(--gold);
+  font-family: inherit;
   font-size: 14px;
   font-weight: 800;
   text-decoration: underline;
   cursor: pointer;
 }
 
+@keyframes yl-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes yl-pop {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.97);
+  }
+}
+
 /* ------------------------------------------------------------------ responsive */
-@media (max-height: 720px) {
+@media (max-height: 730px) {
   .yl-logo {
-    width: min(78%, 280px);
+    width: min(72%, 250px);
   }
 
-  .yl-btn {
-    min-height: 54px;
-    font-size: 17px;
+  .yl-card {
+    gap: 8px;
+    padding: 13px 12px 12px;
   }
 
-  .yl-btn-badge {
-    width: 38px;
-    height: 38px;
+  .yl-field {
+    min-height: 48px;
   }
 
-  .yl-actions {
-    gap: 9px;
+  .yl-primary {
+    min-height: 48px;
+    font-size: 16px;
+  }
+
+  .yl-alt-btn {
+    padding: 6px 10px;
+    font-size: 12px;
   }
 }
 
@@ -754,25 +741,18 @@
     padding: 8px 10px 12px;
   }
 
-  .yl-btn {
-    font-size: 16px;
-    padding-right: 14px;
+  .yl-secondary {
+    font-size: 12.5px;
   }
 
-  .yl-btn-badge {
-    width: 38px;
-    height: 38px;
-  }
-
-  .yl-more-bubble {
-    font-size: 13px;
-    padding: 6px 10px;
+  .yl-alt-btn {
+    font-size: 11.5px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .yl-glow,
-  .yl-spark {
+  .yl-snow i {
     animation: none;
   }
 }

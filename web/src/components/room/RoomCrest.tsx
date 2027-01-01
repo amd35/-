@@ -26,18 +26,18 @@ export function RoomCrest({ className }: { className?: string }) {
     >
       <defs>
         <linearGradient id={gold} x1="0" y1="1" x2="0" y2="0">
-          <stop offset="0%" stopColor="#8a5206" />
-          <stop offset="38%" stopColor="#ffd24a" />
-          <stop offset="70%" stopColor="#fff3c2" />
-          <stop offset="100%" stopColor="#e0a92a" />
+          <stop offset="0%" stopColor="#244e6c" />
+          <stop offset="38%" stopColor="#7cb2cd" />
+          <stop offset="70%" stopColor="#d3e5ee" />
+          <stop offset="100%" stopColor="#538db7" />
         </linearGradient>
         <linearGradient id={deep} x1="0" y1="1" x2="0" y2="0">
-          <stop offset="0%" stopColor="#5c1a04" />
-          <stop offset="100%" stopColor="#c8102e" />
+          <stop offset="0%" stopColor="#4e121a" />
+          <stop offset="100%" stopColor="#af293b" />
         </linearGradient>
         <radialGradient id={glow} cx="50%" cy="60%" r="60%">
-          <stop offset="0%" stopColor="rgba(255,150,40,0.55)" />
-          <stop offset="100%" stopColor="rgba(255,150,40,0)" />
+          <stop offset="0%" stopColor="rgba(88, 157, 207, 0.55)" />
+          <stop offset="100%" stopColor="rgba(88, 157, 207, 0)" />
         </radialGradient>
       </defs>
 
@@ -49,7 +49,7 @@ export function RoomCrest({ className }: { className?: string }) {
           className="room-crest-wing"
           transform={side ? 'translate(220 0) scale(-1 1)' : undefined}
           fill={`url(#${gold})`}
-          stroke="#7a4d0a"
+          stroke="#234761"
           strokeWidth="0.6"
         >
           {feathers.map((d) => (
@@ -58,14 +58,14 @@ export function RoomCrest({ className }: { className?: string }) {
         </g>
       ))}
 
-      <g fill={`url(#${gold})`} stroke="#7a4d0a" strokeWidth="0.8">
+      <g fill={`url(#${gold})`} stroke="#234761" strokeWidth="0.8">
         <path d="M92 52 L92 33 L101 44 L110 23 L119 44 L128 33 L128 52 Z" />
         <path d="M89 52 H131 V57 H89 Z" />
       </g>
       <circle cx="110" cy="40" r="2.6" fill={`url(#${deep})`} />
-      <circle cx="97" cy="48" r="1.6" fill="#ffe9a0" />
-      <circle cx="123" cy="48" r="1.6" fill="#ffe9a0" />
-      <path d="M104 30 L110 20 L116 30 Z" fill="#fff6cf" opacity="0.85" />
+      <circle cx="97" cy="48" r="1.6" fill="#bad7e5" />
+      <circle cx="123" cy="48" r="1.6" fill="#bad7e5" />
+      <path d="M104 30 L110 20 L116 30 Z" fill="#dcebf2" opacity="0.85" />
     </svg>
   );
 }

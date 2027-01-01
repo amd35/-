@@ -66,11 +66,11 @@ interface MyBet {
 }
 
 export const GAME_ART: Record<string, { art: string; glow: string }> = {
-  jackpot: { art: '🎰', glow: 'rgba(255, 210, 74, 0.4)' },
-  roulette: { art: '🎡', glow: 'rgba(214, 51, 132, 0.4)' },
-  dice: { art: '🎲', glow: 'rgba(139, 92, 246, 0.4)' },
-  lucky_box: { art: '🎁', glow: 'rgba(34, 197, 94, 0.35)' },
-  cards: { art: '🃏', glow: 'rgba(79, 70, 229, 0.4)' },
+  jackpot: { art: '🎰', glow: 'rgba(124, 178, 205, 0.4)' },
+  roulette: { art: '🎡', glow: 'rgba(51, 146, 214, 0.4)' },
+  dice: { art: '🎲', glow: 'rgba(92, 143, 246, 0.4)' },
+  lucky_box: { art: '🎁', glow: 'rgba(61, 130, 170, 0.35)' },
+  cards: { art: '🃏', glow: 'rgba(70, 123, 229, 0.4)' },
 };
 
 const JACKPOT_SYMBOLS = ['🍒', '🍋', '🔔', '⭐', '💎', '7️⃣'];
@@ -309,7 +309,7 @@ export function RoomBettingGames({
                     setBet(String(item.minBet));
                     setPick('');
                   }}
-                  style={{ '--bet-glow': GAME_ART[item.key]?.glow ?? 'rgba(139,92,246,0.4)' } as CSSProperties}
+                  style={{ '--bet-glow': GAME_ART[item.key]?.glow ?? 'rgba(92, 143, 246, 0.4)' } as CSSProperties}
                 >
                   <span className="bet-art">{GAME_ART[item.key]?.art ?? '🎮'}</span>
                   <span className="bet-card-name">{item.nameAr}</span>

@@ -65,8 +65,8 @@
   width: 32px;
   height: 32px;
   border-radius: 11px;
-  background: color-mix(in srgb, var(--pink, #ff3e78) 18%, transparent);
-  color: var(--pink-soft, #ff7aa4);
+  background: color-mix(in srgb, var(--pink, #da6373) 18%, transparent);
+  color: var(--pink-soft, #e6939e);
   flex: 0 0 auto;
 }
 
@@ -120,8 +120,8 @@
   width: 38px;
   height: 38px;
   border-radius: 13px;
-  background: color-mix(in srgb, var(--pink, #ff3e78) 20%, transparent);
-  color: var(--pink-soft, #ff7aa4);
+  background: color-mix(in srgb, var(--pink, #da6373) 20%, transparent);
+  color: var(--pink-soft, #e6939e);
   flex: 0 0 auto;
 }
 

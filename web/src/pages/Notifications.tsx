@@ -124,7 +124,7 @@ export default function Notifications() {
                 key={item.id}
                 className="row static"
                 style={{
-                  background: item.readAt ? undefined : 'rgba(214,51,132,0.09)',
+                  background: item.readAt ? undefined : 'rgba(51, 146, 214, 0.09)',
                   cursor: 'pointer',
                 }}
                 onClick={() => open(item)}

@@ -57,19 +57,19 @@ function Wheel({ rotation }: { rotation: number }) {
 
   return (
     <svg className="bg-wheel" viewBox="0 0 220 220" style={{ transform: `rotate(${rotation}deg)` }}>
-      <circle cx="110" cy="110" r="106" fill="#1a0d2e" stroke="#ffd75e" strokeWidth="3" />
+      <circle cx="110" cy="110" r="106" fill="#0d202e" stroke="#8abbd3" strokeWidth="3" />
       {segments.map((segment) => (
         <g key={segment.number}>
           <path
             d={segment.path}
-            fill={segment.color === 'red' ? '#b8182f' : segment.color === 'black' ? '#140d1f' : '#0f7a45'}
-            stroke="rgba(255,215,94,0.35)"
+            fill={segment.color === 'red' ? '#a82839' : segment.color === 'black' ? '#0d181f' : '#214e68'}
+            stroke="rgba(138, 187, 211, 0.35)"
             strokeWidth="0.5"
           />
           <text
             x={segment.tx}
             y={segment.ty}
-            fill="#fff6dd"
+            fill="#e5f0f7"
             fontSize="7"
             fontWeight="700"
             textAnchor="middle"
@@ -79,11 +79,11 @@ function Wheel({ rotation }: { rotation: number }) {
           </text>
         </g>
       ))}
-      <circle cx="110" cy="110" r="24" fill="url(#bg-hub)" stroke="#ffd75e" strokeWidth="2" />
+      <circle cx="110" cy="110" r="24" fill="url(#bg-hub)" stroke="#8abbd3" strokeWidth="2" />
       <defs>
         <radialGradient id="bg-hub" cx="35%" cy="30%">
-          <stop offset="0%" stopColor="#fff3c4" />
-          <stop offset="100%" stopColor="#b8730d" />
+          <stop offset="0%" stopColor="#d4e6ef" />
+          <stop offset="100%" stopColor="#336a92" />
         </radialGradient>
       </defs>
     </svg>
@@ -169,7 +169,7 @@ export function RouletteGame({
               {result.multiplier > 0 ? `ربحت ${formatCoins(result.payout)} ذهب` : 'لا فوز'}
             </span>
           </div>
-          {result.multiplier > 0 ? <span style={{ color: '#a9ffc6' }}>×{result.multiplier}</span> : null}
+          {result.multiplier > 0 ? <span style={{ color: '#bbdbed' }}>×{result.multiplier}</span> : null}
         </div>
       ) : (
         <div className="bg-note">

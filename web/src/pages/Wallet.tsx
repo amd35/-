@@ -415,7 +415,7 @@ export default function Wallet() {
                     key={method.id}
                     className={`row ${provider === method.id ? '' : 'static'}`}
                     style={{
-                      borderColor: provider === method.id ? 'rgba(214,51,132,0.6)' : undefined,
+                      borderColor: provider === method.id ? 'rgba(51, 146, 214, 0.6)' : undefined,
                       opacity: method.enabled ? 1 : 0.45,
                       background: 'transparent',
                       textAlign: 'start',

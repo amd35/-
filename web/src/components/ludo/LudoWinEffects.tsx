@@ -7,8 +7,8 @@ import type { LudoArt } from '../../lib/ludoTypes';
  */
 export function LudoWinEffects({ art }: { art?: LudoArt }) {
   const style = art?.style ?? 'gold';
-  const glow = art?.glow ?? '#ffd166';
-  const light = art?.light ?? '#ffe9a8';
+  const glow = art?.glow ?? '#88badd';
+  const light = art?.light ?? '#bcd7eb';
 
   return (
     <div

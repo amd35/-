@@ -38,7 +38,7 @@ export function LoveCelebration({
         </span>
       ))}
       <div className="rl-celebrate-inner">
-        <LoveHeart size={168} color="#ffd75e" />
+        <LoveHeart size={168} color="#8abbd3" />
         <h2>اكتمل الحب المزدوج ❤️</h2>
         <p className="tiny" style={{ color: 'rgba(255,255,255,.72)' }}>
           وصلتم إلى 100 قلب{partnerName ? ` أنت و${partnerName}` : ''} — صار بإمكانكم إرسال طلب

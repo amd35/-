@@ -51,27 +51,27 @@ export function JackarooBoard({ board, state, players, myColor, legal = [], onMa
     <svg className="jkr-board" viewBox="0 0 100 100" role="img" aria-label="طاولة جاكارو">
       <defs>
         <linearGradient id="jkr-felt" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#1d6b45" />
-          <stop offset="100%" stopColor="#0e4029" />
+          <stop offset="0%" stopColor="#2a4b5e" />
+          <stop offset="100%" stopColor="#172c38" />
         </linearGradient>
         <linearGradient id="jkr-plate" x1="0.2" y1="0" x2="0.8" y2="1">
-          <stop offset="0%" stopColor="#f7e9c6" />
-          <stop offset="55%" stopColor="#efdcae" />
-          <stop offset="100%" stopColor="#dfc491" />
+          <stop offset="0%" stopColor="#d1e1ec" />
+          <stop offset="55%" stopColor="#bdd1e0" />
+          <stop offset="100%" stopColor="#a3bccd" />
         </linearGradient>
         <linearGradient id="jkr-gold" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#fff2c2" />
-          <stop offset="35%" stopColor="#e8b64a" />
-          <stop offset="65%" stopColor="#b8860b" />
-          <stop offset="100%" stopColor="#f6d67e" />
+          <stop offset="0%" stopColor="#d3e5ee" />
+          <stop offset="35%" stopColor="#6ea0c4" />
+          <stop offset="65%" stopColor="#326991" />
+          <stop offset="100%" stopColor="#99c0db" />
         </linearGradient>
         <linearGradient id="jkr-gold-soft" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#ffe9a8" />
-          <stop offset="100%" stopColor="#c9962c" />
+          <stop offset="0%" stopColor="#bcd7eb" />
+          <stop offset="100%" stopColor="#4f82a6" />
         </linearGradient>
         <radialGradient id="jkr-dot" cx="0.35" cy="0.3" r="0.8">
-          <stop offset="0%" stopColor="#a9793f" />
-          <stop offset="100%" stopColor="#6d451f" />
+          <stop offset="0%" stopColor="#577991" />
+          <stop offset="100%" stopColor="#314a5b" />
         </radialGradient>
         {(['blue', 'yellow', 'green', 'red'] as JackarooColor[]).map((color) => (
           <radialGradient key={color} id={`jkr-marble-${color}`} cx="0.33" cy="0.28" r="0.85">
@@ -81,7 +81,7 @@ export function JackarooBoard({ board, state, players, myColor, legal = [], onMa
           </radialGradient>
         ))}
         <filter id="jkr-shadow" x="-20%" y="-20%" width="140%" height="140%">
-          <feDropShadow dx="0" dy="1.4" stdDeviation="1.4" floodColor="#062415" floodOpacity="0.55" />
+          <feDropShadow dx="0" dy="1.4" stdDeviation="1.4" floodColor="#0b171e" floodOpacity="0.55" />
         </filter>
       </defs>
 
@@ -107,8 +107,8 @@ export function JackarooBoard({ board, state, players, myColor, legal = [], onMa
             cx={cell.x}
             cy={cell.y}
             r={1.5}
-            fill="#f6e7c2"
-            stroke="#c9a24a"
+            fill="#cedeea"
+            stroke="#678fac"
             strokeWidth={0.45}
             opacity={seated.has(color) ? 1 : 0.35}
           />
@@ -133,7 +133,7 @@ export function JackarooBoard({ board, state, players, myColor, legal = [], onMa
               height={11.2}
               rx={2.2}
               transform="rotate(45)"
-              fill="#14110c"
+              fill="#0e1012"
               stroke="url(#jkr-gold)"
               strokeWidth={1}
             />
@@ -142,7 +142,7 @@ export function JackarooBoard({ board, state, players, myColor, legal = [], onMa
               y={2.1}
               textAnchor="middle"
               fontSize={5.6}
-              fill={suit === 'hearts' || suit === 'diamonds' ? '#e8402f' : '#f3e9d2'}
+              fill={suit === 'hearts' || suit === 'diamonds' ? '#d34457' : '#d9e4ec'}
               fontWeight={700}
             >
               {SUIT_GLYPH[suit]}
@@ -159,8 +159,8 @@ export function JackarooBoard({ board, state, players, myColor, legal = [], onMa
             cx={slot.x}
             cy={slot.y}
             r={2.3}
-            fill="#c8ab74"
-            stroke="#8f6f36"
+            fill="#87a2b5"
+            stroke="#4a677b"
             strokeWidth={0.35}
             opacity={seated.has(color) ? 1 : 0.35}
           />
@@ -170,14 +170,14 @@ export function JackarooBoard({ board, state, players, myColor, legal = [], onMa
       {/* the JACKAROO plate */}
       <g>
         <polygon points={hub} fill="url(#jkr-gold)" />
-        <polygon points={hubInner} fill="#0d0b0a" />
-        <text x={50} y={44.4} textAnchor="middle" fontSize={2.4} fill="#e8b64a">
+        <polygon points={hubInner} fill="#0b0c0c" />
+        <text x={50} y={44.4} textAnchor="middle" fontSize={2.4} fill="#6ea0c4">
           ♛
         </text>
         <text x={50} y={49.6} textAnchor="middle" fontSize={6.4} fontWeight={800} fill="url(#jkr-gold-soft)">
           جاكارو
         </text>
-        <text x={50} y={54.4} textAnchor="middle" fontSize={3.4} fontWeight={700} fill="#f3e9d2">
+        <text x={50} y={54.4} textAnchor="middle" fontSize={3.4} fontWeight={700} fill="#d9e4ec">
           Jackaroo
         </text>
       </g>
@@ -208,12 +208,12 @@ export function JackarooBoard({ board, state, players, myColor, legal = [], onMa
                     cy={point.y}
                     r={2.15}
                     fill={`url(#jkr-marble-${color})`}
-                    stroke={home ? '#ffd75e' : '#0b3b26'}
+                    stroke={home ? '#8abbd3' : '#132733'}
                     strokeWidth={home ? 0.7 : 0.3}
                   />
                   <circle cx={point.x - 0.6} cy={point.y - 0.75} r={0.62} fill="#ffffff" opacity={0.85} />
                   {home ? (
-                    <text x={point.x} y={point.y + 0.85} textAnchor="middle" fontSize={1.9} fill="#3b2a09">
+                    <text x={point.x} y={point.y + 0.85} textAnchor="middle" fontSize={1.9} fill="#142430">
                       ★
                     </text>
                   ) : null}

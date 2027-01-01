@@ -303,7 +303,7 @@ export function Register() {
                   </button>
                 </div>
                 {devCode ? <span className="hint">Demo code: {devCode}</span> : null}
-                {phoneToken ? <span className="hint" style={{ color: '#86efac' }}>✓ {t('verify')}</span> : null}
+                {phoneToken ? <span className="hint" style={{ color: '#98c4dd' }}>✓ {t('verify')}</span> : null}
               </div>
             ) : null}
           </div>

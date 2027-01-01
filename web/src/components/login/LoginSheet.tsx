@@ -5,22 +5,22 @@ export type SheetMode = 'id' | 'phone' | 'email';
 
 const FIELDS: Record<SheetMode, { label: string; placeholder: string; icon: 'user' | 'phone' | 'mail'; hint: string }> = {
   id: {
-    label: 'Enter Your Account ID',
-    placeholder: 'Account ID',
+    label: 'معرّف الحساب',
+    placeholder: 'معرّف الحساب',
     icon: 'user',
-    hint: 'Your numeric account ID, e-mail or phone number',
+    hint: 'رقم حسابك أو بريدك الإلكتروني أو رقم هاتفك',
   },
   phone: {
-    label: 'Enter Mobile Number',
+    label: 'رقم الهاتف',
     placeholder: '7XX XXX XXXX',
     icon: 'phone',
-    hint: 'The mobile number saved on your Yalla Phone account',
+    hint: 'الرقم المسجّل على حسابك في يلا فون',
   },
   email: {
-    label: 'Enter Your Email',
+    label: 'البريد الإلكتروني',
     placeholder: 'you@example.com',
     icon: 'mail',
-    hint: 'The e-mail address saved on your account',
+    hint: 'البريد المسجّل على حسابك',
   },
 };
 
@@ -55,10 +55,10 @@ export default function LoginSheet({
     <div className="yl-sheet-layer" role="dialog" aria-modal="true" onClick={onClose}>
       <div className="yl-sheet" onClick={(event) => event.stopPropagation()}>
         <div className="yl-sheet-head">
-          <button type="button" className="yl-sheet-x" onClick={onClose} aria-label="Close">
+          <button type="button" className="yl-sheet-x" onClick={onClose} aria-label="إغلاق">
             <CloseGlyph />
           </button>
-          <span className="yl-sheet-title">Login</span>
+          <span className="yl-sheet-title">تسجيل الدخول</span>
         </div>
 
         <form
@@ -74,7 +74,7 @@ export default function LoginSheet({
             </span>
             <input
               className="yl-field-input"
-              dir="ltr"
+              dir={mode === 'email' || mode === 'phone' ? 'ltr' : 'rtl'}
               autoComplete={mode === 'email' ? 'email' : 'username'}
               inputMode={mode === 'email' ? 'email' : mode === 'phone' ? 'tel' : 'text'}
               value={value}
@@ -102,14 +102,14 @@ export default function LoginSheet({
               autoComplete="current-password"
               value={password}
               onChange={(event) => setPassword(event.target.value)}
-              placeholder="Enter Password"
-              aria-label="Enter Password"
+              placeholder="كلمة المرور"
+              aria-label="كلمة المرور"
             />
             <button
               type="button"
               className="yl-eye"
               onClick={() => setShow((on) => !on)}
-              aria-label={show ? 'Hide password' : 'Show password'}
+              aria-label={show ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'}
             >
               {show ? '🙈' : '👁'}
             </button>
@@ -117,7 +117,7 @@ export default function LoginSheet({
 
           <p className="yl-sheet-hint">{field.hint}</p>
           <p className="yl-sheet-terms">
-            By continuing, you agree to the <b>Terms</b> and <b>Privacy Policy</b>.
+            بالمتابعة أنت توافق على <b>شروط الاستخدام</b> و<b>سياسة الخصوصية</b>.
           </p>
 
           {error ? (
@@ -127,15 +127,15 @@ export default function LoginSheet({
           ) : null}
 
           <button type="submit" className="yl-sheet-go" disabled={busy}>
-            {busy ? <span className="yl-spinner" /> : 'Login'}
+            {busy ? <span className="yl-spinner" /> : 'دخول'}
           </button>
 
           <div className="yl-sheet-links">
             <button type="button" onClick={onRegister}>
-              Create Account
+              إنشاء حساب
             </button>
             <button type="button" onClick={onForgot}>
-              Forgot Password?
+              استعادة كلمة المرور
             </button>
           </div>
         </form>

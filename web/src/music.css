@@ -7,10 +7,10 @@
   z-index: 100;
   display: flex;
   flex-direction: column;
-  color: #eafff3;
+  color: #eef6fb;
   font-family: inherit;
   background:
-    radial-gradient(120% 80% at 50% -12%, #35936a 0%, #176b46 34%, #0b3d29 68%, #06251a 100%);
+    radial-gradient(120% 80% at 50% -12%, #456c83 0%, #25485d 34%, #132935 68%, #0c181f 100%);
   animation: fadeIn 0.18s ease both;
 }
 
@@ -64,7 +64,7 @@
   flex: 0 0 auto;
   font-size: 11px;
   font-weight: 800;
-  color: #d8ffe9;
+  color: #e1eef6;
   background: color-mix(in srgb, var(--surface) 12%, transparent);
   border: 1px solid color-mix(in srgb, var(--surface) 18%, transparent);
   border-radius: 999px;
@@ -140,7 +140,7 @@
 
 .ms-now-body small {
   font-size: 11px;
-  color: rgba(226, 255, 240, 0.75);
+  color: rgba(232, 243, 249, 0.75);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -155,7 +155,7 @@
   border-radius: 12px;
   border: 1px solid color-mix(in srgb, var(--surface) 22%, transparent);
   background: rgba(0, 0, 0, 0.18);
-  color: #e9fff4;
+  color: #edf6fb;
   font-size: 10.5px;
   font-weight: 800;
   font-family: inherit;
@@ -169,9 +169,9 @@
   gap: 8px;
   padding: 10px 12px;
   border-radius: 16px;
-  background: rgba(3, 30, 20, 0.45);
+  background: rgba(7, 19, 26, 0.45);
   border: 1px solid color-mix(in srgb, var(--surface) 14%, transparent);
-  color: rgba(214, 255, 233, 0.8);
+  color: rgba(223, 238, 246, 0.8);
   box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.28);
 }
 
@@ -180,20 +180,20 @@
   min-width: 0;
   border: 0;
   background: transparent;
-  color: #f2fff8;
+  color: #f5f9fc;
   font-family: inherit;
   font-size: 13px;
   outline: none;
 }
 
 .ms-search input::placeholder {
-  color: rgba(198, 240, 219, 0.55);
+  color: rgba(205, 223, 233, 0.55);
 }
 
 .ms-search-clear {
   border: 0;
   background: color-mix(in srgb, var(--surface) 14%, transparent);
-  color: #eafff3;
+  color: #eef6fb;
   width: 22px;
   height: 22px;
   border-radius: 50%;
@@ -212,8 +212,8 @@
   padding: 13px 14px;
   border-radius: 18px;
   border: 1px solid color-mix(in srgb, var(--surface) 55%, transparent);
-  background: linear-gradient(180deg, #f1fcf4 0%, #d9f2e0 100%);
-  color: #0d3b26;
+  background: linear-gradient(180deg, #f3f7fa 0%, #dde8ee 100%);
+  color: #152833;
   font-family: inherit;
   text-align: right;
   cursor: pointer;
@@ -243,7 +243,7 @@
 .ms-song-body b {
   font-size: 14.5px;
   font-weight: 900;
-  color: #0b3321;
+  color: #12232c;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -253,7 +253,7 @@
 .ms-song-body small {
   font-size: 10.5px;
   font-weight: 700;
-  color: #4c7a61;
+  color: #546772;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -263,16 +263,16 @@
   flex: 0 0 auto;
   font-size: 10.5px;
   font-weight: 900;
-  color: #1c6b3f;
-  background: rgba(76, 175, 80, 0.16);
-  border: 1px solid rgba(47, 143, 67, 0.28);
+  color: #294a5e;
+  background: rgba(93, 134, 158, 0.16);
+  border: 1px solid rgba(63, 104, 127, 0.28);
   border-radius: 999px;
   padding: 4px 9px;
 }
 
 .ms-song.on {
   border-color: var(--gold);
-  background: linear-gradient(180deg, #edf5fb 0%, #e9f7cf 100%);
+  background: linear-gradient(180deg, #edf5fb 0%, #d6e7f0 100%);
   box-shadow: 0 8px 18px rgba(0, 0, 0, 0.28), 0 0 0 2px color-mix(in srgb, var(--gold) 55%, transparent);
 }
 
@@ -283,8 +283,8 @@
   height: 30px;
   flex: 0 0 auto;
   border-radius: 10px;
-  color: #1f7a48;
-  background: rgba(76, 175, 80, 0.16);
+  color: #2f546a;
+  background: rgba(93, 134, 158, 0.16);
 }
 
 /* ── checkbox ─────────────────────────────────────────── */
@@ -295,7 +295,7 @@
   width: 23px;
   height: 23px;
   border-radius: 50%;
-  border: 2px solid #7cb694;
+  border: 2px solid #869eac;
   background: color-mix(in srgb, var(--surface) 75%, transparent);
   color: var(--gold-ink);
   box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.12);
@@ -336,8 +336,8 @@
 }
 
 .ms-gold.off {
-  color: #55645b;
-  background: linear-gradient(180deg, #e3eae5 0%, #bcc9c0 100%);
+  color: #576062;
+  background: linear-gradient(180deg, #e4e7e9 0%, #bec6c7 100%);
   box-shadow: 0 4px 0 #8b9a90, 0 8px 16px rgba(0, 0, 0, 0.22), inset 0 1px 0 color-mix(in srgb, var(--surface) 70%, transparent);
 }
 
@@ -350,7 +350,7 @@
   border-radius: 14px;
   border: 1px solid color-mix(in srgb, var(--surface) 28%, transparent);
   background: color-mix(in srgb, var(--surface) 8%, transparent);
-  color: #eafff3;
+  color: #eef6fb;
   font-family: inherit;
   font-size: 12px;
   font-weight: 800;
@@ -364,7 +364,7 @@
   align-items: center;
   gap: 10px;
   padding: 10px 14px calc(12px + env(safe-area-inset-bottom));
-  background: linear-gradient(180deg, rgba(4, 28, 19, 0), rgba(4, 28, 19, 0.75) 45%, rgba(3, 22, 15, 0.92));
+  background: linear-gradient(180deg, rgba(8, 18, 24, 0), rgba(8, 18, 24, 0.75) 45%, rgba(6, 14, 19, 0.92));
 }
 
 .ms-all {
@@ -375,7 +375,7 @@
   border: 0;
   border-radius: 14px;
   background: color-mix(in srgb, var(--surface) 10%, transparent);
-  color: #eafff3;
+  color: #eef6fb;
   font-family: inherit;
   font-size: 12px;
   font-weight: 800;
@@ -433,7 +433,7 @@
   border-radius: 999px;
   border: 1px solid color-mix(in srgb, var(--surface) 20%, transparent);
   background: color-mix(in srgb, var(--surface) 7%, transparent);
-  color: #dcffee;
+  color: #e4f0f7;
   font-family: inherit;
   font-size: 11px;
   font-weight: 800;
@@ -459,9 +459,9 @@
   padding: 9px 10px;
   border-radius: 16px;
   border: 1px solid color-mix(in srgb, var(--surface) 50%, transparent);
-  background: linear-gradient(180deg, #eefaf1 0%, #d7f0de 100%);
+  background: linear-gradient(180deg, #f0f5f8 0%, #dbe6ec 100%);
   box-shadow: 0 6px 14px rgba(0, 0, 0, 0.22);
-  color: #0d3b26;
+  color: #152833;
 }
 
 .ms-track.playing {
@@ -477,8 +477,8 @@
   flex: 0 0 auto;
   border-radius: 11px;
   overflow: hidden;
-  color: #1f7a48;
-  background: rgba(76, 175, 80, 0.16);
+  color: #2f546a;
+  background: rgba(93, 134, 158, 0.16);
 }
 
 .ms-track-cover img {
@@ -498,7 +498,7 @@
 .ms-track-body b {
   font-size: 12.5px;
   font-weight: 900;
-  color: #0b3321;
+  color: #12232c;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -507,7 +507,7 @@
 .ms-track-body small {
   font-size: 10.5px;
   font-weight: 700;
-  color: #4c7a61;
+  color: #546772;
 }
 
 .ms-track-actions {
@@ -541,7 +541,7 @@
 
 .ms-lock {
   flex: 0 0 auto;
-  color: #4c7a61;
+  color: #546772;
 }
 
 /* ── link box ─────────────────────────────────────────── */
@@ -554,7 +554,7 @@
   border-radius: 12px;
   border: 1px dashed color-mix(in srgb, var(--surface) 30%, transparent);
   background: transparent;
-  color: #d8ffe9;
+  color: #e1eef6;
   font-family: inherit;
   font-size: 11.5px;
   font-weight: 800;
@@ -572,8 +572,8 @@
   padding: 11px 12px;
   border-radius: 14px;
   border: 1px solid color-mix(in srgb, var(--surface) 20%, transparent);
-  background: rgba(3, 30, 20, 0.5);
-  color: #f2fff8;
+  background: rgba(7, 19, 26, 0.5);
+  color: #f5f9fc;
   font-family: inherit;
   font-size: 12.5px;
   outline: none;
@@ -592,7 +592,7 @@
   padding: 12px;
   border-radius: 14px;
   background: rgba(0, 0, 0, 0.16);
-  color: rgba(226, 255, 240, 0.75);
+  color: rgba(232, 243, 249, 0.75);
   font-size: 11.5px;
   font-weight: 700;
   text-align: center;
@@ -628,7 +628,7 @@
   z-index: 3;
   display: flex;
   flex-direction: column;
-  background: radial-gradient(120% 80% at 50% -12%, #35936a 0%, #176b46 34%, #0b3d29 68%, #06251a 100%);
+  background: radial-gradient(120% 80% at 50% -12%, #456c83 0%, #25485d 34%, #132935 68%, #0c181f 100%);
   animation: fadeIn 0.16s ease both;
 }
 
@@ -653,7 +653,7 @@
   display: grid;
   place-items: center;
   padding: 22px;
-  background: radial-gradient(circle at 50% 18%, rgba(16, 96, 74, 0.82), rgba(3, 18, 13, 0.92));
+  background: radial-gradient(circle at 50% 18%, rgba(29, 63, 83, 0.82), rgba(5, 12, 16, 0.92));
   backdrop-filter: blur(6px);
 }
 
@@ -663,9 +663,9 @@
   padding: 22px 20px 16px;
   border-radius: 26px;
   text-align: center;
-  color: #eafff6;
-  background: linear-gradient(165deg, #2aa37e 0%, #14765a 38%, #0a4738 100%);
-  border: 1px solid rgba(140, 255, 220, 0.38);
+  color: #eef6fb;
+  background: linear-gradient(165deg, #3e718f 0%, #254e65 38%, #0c3045 100%);
+  border: 1px solid rgba(165, 206, 230, 0.38);
   box-shadow:
     0 26px 60px rgba(0, 0, 0, 0.55),
     inset 0 1px 0 color-mix(in srgb, var(--surface) 30%, transparent),
@@ -680,7 +680,7 @@
   height: 84px;
   margin: 0 auto 12px;
   border-radius: 50%;
-  background: radial-gradient(circle at 32% 26%, rgba(180, 255, 235, 0.55), rgba(6, 60, 46, 0.85));
+  background: radial-gradient(circle at 32% 26%, rgba(196, 223, 239, 0.55), rgba(15, 38, 51, 0.85));
   box-shadow: inset 0 2px 6px color-mix(in srgb, var(--surface) 35%, transparent), 0 10px 24px rgba(0, 0, 0, 0.4);
 }
 
@@ -696,7 +696,7 @@
   margin: 0 0 14px;
   font-size: 12px;
   line-height: 1.75;
-  color: rgba(230, 255, 245, 0.85);
+  color: rgba(235, 244, 250, 0.85);
 }
 
 .ms-perm-allow {
@@ -717,7 +717,7 @@
   margin-top: 10px;
   border: 0;
   background: transparent;
-  color: rgba(220, 255, 240, 0.65);
+  color: rgba(228, 240, 247, 0.65);
   font-family: inherit;
   font-size: 11.5px;
   font-weight: 700;

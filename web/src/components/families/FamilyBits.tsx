@@ -97,19 +97,19 @@ export function CrownMark({ size = 20 }: { size?: number }) {
     <svg viewBox="0 0 24 20" width={size} height={size} aria-hidden="true">
       <defs>
         <linearGradient id="family-crown" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#fff6cf" />
-          <stop offset="45%" stopColor="#ffd24a" />
-          <stop offset="100%" stopColor="#8a5206" />
+          <stop offset="0%" stopColor="#dcebf2" />
+          <stop offset="45%" stopColor="#7cb2cd" />
+          <stop offset="100%" stopColor="#244e6c" />
         </linearGradient>
       </defs>
       <path
         d="M2 5.5 7 9l5-6 5 6 5-3.5-2 11H4z"
         fill="url(#family-crown)"
-        stroke="#6b3f05"
+        stroke="#1c3d54"
         strokeWidth="0.6"
         strokeLinejoin="round"
       />
-      <circle cx="12" cy="15.2" r="1.5" fill="#fff6cf" opacity="0.9" />
+      <circle cx="12" cy="15.2" r="1.5" fill="#dcebf2" opacity="0.9" />
     </svg>
   );
 }
@@ -118,7 +118,7 @@ export function FamilyLogo({
   url,
   name,
   size = 48,
-  ring = 'rgba(255,215,94,0.55)',
+  ring = 'rgba(138, 187, 211, 0.55)',
 }: {
   url: string | null;
   name: string;

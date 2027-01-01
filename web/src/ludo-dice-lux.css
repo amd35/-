@@ -40,14 +40,14 @@
 /* gold pips read on every stone, whatever the seat colour is */
 .ludo-dice3d.style-gem .ludo-dice3d-pip.on,
 .ludo-dice3d.style-lion .ludo-dice3d-pip.on {
-  background: radial-gradient(circle at 34% 30%, #fff6cf 0%, #f2c445 48%, #7a4a08 100%);
+  background: radial-gradient(circle at 34% 30%, #dcebf2 0%, #6ca3cb 48%, #224660 100%);
   box-shadow: 0 0 6px color-mix(in srgb, var(--dice-glow) 70%, transparent);
 }
 
 .ludo-dice3d.style-gem .ludo-dice3d-pip::after,
 .ludo-dice3d.style-lion .ludo-dice3d-pip::after {
-  background: radial-gradient(circle at 35% 30%, #fff8d8 0%, #e8b93a 52%, #8a5a10 100%);
-  box-shadow: inset 0 -1px 2px rgba(80, 40, 0, 0.65), 0 0 6px rgba(255, 209, 102, 0.65);
+  background: radial-gradient(circle at 35% 30%, #e3eef4 0%, #6199c1 52%, #2b536f 100%);
+  box-shadow: inset 0 -1px 2px rgba(18, 44, 62, 0.65), 0 0 6px rgba(136, 186, 221, 0.65);
 }
 
 /* نرد الأسد الملكي: the real lion artwork on every side + a pulsing royal glow */
@@ -55,7 +55,7 @@
   background-image: var(--dice-art);
   background-size: cover;
   background-position: center;
-  background-color: #0b0703;
+  background-color: #050709;
   animation: ludoLionPulse 2.8s ease-in-out infinite;
 }
 
@@ -63,15 +63,15 @@
   0%,
   100% {
     box-shadow:
-      inset 0 0 0 2px rgba(255, 207, 64, 0.7),
+      inset 0 0 0 2px rgba(107, 168, 212, 0.7),
       inset 0 -8px 14px rgba(0, 0, 0, 0.6),
-      0 0 14px rgba(255, 176, 32, 0.45);
+      0 0 14px rgba(82, 154, 205, 0.45);
   }
   50% {
     box-shadow:
-      inset 0 0 0 2px rgba(255, 226, 122, 0.95),
+      inset 0 0 0 2px rgba(159, 198, 218, 0.95),
       inset 0 -8px 14px rgba(0, 0, 0, 0.6),
-      0 0 26px rgba(255, 196, 64, 0.85);
+      0 0 26px rgba(107, 168, 212, 0.85);
   }
 }
 
@@ -82,15 +82,15 @@
   background-position: center;
   background-color: #eef2fb;
   box-shadow:
-    inset 0 0 0 2px rgba(201, 162, 39, 0.75),
+    inset 0 0 0 2px rgba(84, 132, 156, 0.75),
     inset 0 -6px 12px rgba(120, 134, 160, 0.35),
-    0 0 12px rgba(223, 233, 255, 0.65);
+    0 0 12px rgba(223, 234, 255, 0.65);
 }
 
 .ludo-dice3d.style-crown .ludo-dice3d-pip.on,
 .ludo-dice3d.style-crown .ludo-dice3d-pip::after {
-  background: radial-gradient(circle at 34% 30%, #fff6cf 0%, #f2c445 48%, #7a4a08 100%);
-  box-shadow: inset 0 1px 2px rgba(80, 40, 0, 0.45);
+  background: radial-gradient(circle at 34% 30%, #dcebf2 0%, #6ca3cb 48%, #224660 100%);
+  box-shadow: inset 0 1px 2px rgba(18, 44, 62, 0.45);
 }
 
 /* the store shows a real die, standing still */

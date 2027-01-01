@@ -325,7 +325,7 @@ export function ProfileHero({
           </button>
           <div className="rpv2-tags">
             <span className="rpv2-tag is-level">
-              <LevelBadge level={level} size={18} color={me.level?.badgeColor ?? '#ffd75e'} />
+              <LevelBadge level={level} size={18} color={me.level?.badgeColor ?? '#8abbd3'} />
               Lv. {level}
             </span>
             <span className={`rpv2-tag is-vip${vip ? '' : ' is-empty'}`}>

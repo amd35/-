@@ -57,7 +57,7 @@
   margin: 0;
   font-size: 18px;
   letter-spacing: 0.2px;
-  background: linear-gradient(90deg, var(--gold-soft), #fff 55%, #c7edfc);
+  background: linear-gradient(90deg, var(--gold-soft), #fff 55%, #cce7f7);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -290,7 +290,7 @@
   display: grid;
   place-items: center;
   border-radius: 12px;
-  color: #cbe5ef;
+  color: #cce2ee;
   background: color-mix(in srgb, var(--surface) 6%, transparent);
   border: 1px solid var(--line-strong);
 }

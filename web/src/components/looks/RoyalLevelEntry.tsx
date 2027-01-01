@@ -9,12 +9,12 @@ import { useId } from 'react';
  * One vector scene, fifty looks, nothing to download.
  */
 const BANDS = [
-  { from: 1, tint: '#f0a04b', deep: '#5c2c08', crown: 1, label: 'برونزي' },
-  { from: 10, tint: '#35d07f', deep: '#073a24', crown: 2, label: 'زمردي' },
+  { from: 1, tint: '#70a5cb', deep: '#1b3649', crown: 1, label: 'برونزي' },
+  { from: 10, tint: '#4f90b6', deep: '#102531', crown: 2, label: 'زمردي' },
   { from: 20, tint: '#4aa3ff', deep: '#072a4d', crown: 3, label: 'ياقوتي' },
-  { from: 30, tint: '#b06bff', deep: '#2a0a4d', crown: 4, label: 'بنفسجي' },
-  { from: 40, tint: '#ff5fb0', deep: '#4d0726', crown: 5, label: 'نيون' },
-  { from: 50, tint: '#ffd75e', deep: '#4a3204', crown: 6, label: 'إمبراطوري' },
+  { from: 30, tint: '#80beea', deep: '#0c314b', crown: 4, label: 'بنفسجي' },
+  { from: 40, tint: '#75b9e9', deep: '#0c2f48', crown: 5, label: 'نيون' },
+  { from: 50, tint: '#8abbd3', deep: '#142a3a', crown: 6, label: 'إمبراطوري' },
 ];
 
 export function royalEntryBand(level: number) {
@@ -48,9 +48,9 @@ export function RoyalLevelEntry({
       <svg className="royal-entry-art" viewBox="0 0 420 860" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
         <defs>
           <linearGradient id={`re-gold-${uid}`} x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="#fff6d0" />
-            <stop offset="45%" stopColor="#ffcf40" />
-            <stop offset="100%" stopColor="#8a5206" />
+            <stop offset="0%" stopColor="#ddebf2" />
+            <stop offset="45%" stopColor="#6ba8d4" />
+            <stop offset="100%" stopColor="#244e6c" />
           </linearGradient>
           <linearGradient id={`re-tint-${uid}`} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor={band.tint} stopOpacity="0.95" />
@@ -61,8 +61,8 @@ export function RoyalLevelEntry({
             <stop offset="100%" stopColor={band.tint} stopOpacity="0" />
           </radialGradient>
           <linearGradient id={`re-carpet-${uid}`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#7d0d18" />
-            <stop offset="100%" stopColor="#42050c" />
+            <stop offset="0%" stopColor="#701a26" />
+            <stop offset="100%" stopColor="#3a0d13" />
           </linearGradient>
         </defs>
 
@@ -82,7 +82,7 @@ export function RoyalLevelEntry({
         <circle cx="210" cy="300" r="150" fill={`url(#re-glow-${uid})`} opacity="0.55" />
 
         {/* floor + royal carpet */}
-        <path d="M0 520 L420 520 L420 860 L0 860 Z" fill="#07040c" />
+        <path d="M0 520 L420 520 L420 860 L0 860 Z" fill="#04090c" />
         <polygon points="96,860 324,860 254,530 166,530" fill={`url(#re-carpet-${uid})`} />
         <polygon points="96,860 112,860 170,530 166,530" fill={`url(#re-gold-${uid})`} opacity="0.7" />
         <polygon points="324,860 308,860 250,530 254,530" fill={`url(#re-gold-${uid})`} opacity="0.7" />
@@ -93,7 +93,7 @@ export function RoyalLevelEntry({
             <rect x={x} y={330} width={32} height={420} rx={6} fill={`url(#re-gold-${uid})`} />
             <rect x={x - 8} y={314} width={48} height={18} rx={4} fill={`url(#re-tint-${uid})`} />
             <rect x={x - 10} y={732} width={52} height={18} rx={4} fill={`url(#re-tint-${uid})`} />
-            <rect x={x + 7} y={330} width={5} height={420} fill="#fff6d0" opacity="0.35" />
+            <rect x={x + 7} y={330} width={5} height={420} fill="#ddebf2" opacity="0.35" />
           </g>
         ))}
 
@@ -122,7 +122,7 @@ export function RoyalLevelEntry({
           <path
             d={`M-52 2 L-52 -18 L${-52 + 104 / (points + 1)} -40 L-26 -22 L0 -52 L26 -22 L${52 - 104 / (points + 1)} -40 L52 -18 L52 2 Z`}
             fill={`url(#re-gold-${uid})`}
-            stroke="#8a5206"
+            stroke="#244e6c"
             strokeWidth="1.4"
           />
           <rect x="-54" y="2" width="108" height="12" rx="4" fill={`url(#re-tint-${uid})`} />
@@ -134,7 +134,7 @@ export function RoyalLevelEntry({
                 cx={-52 + step * (index + 1)}
                 cy={8}
                 r={3.2}
-                fill={index % 2 ? '#fff6d0' : band.tint}
+                fill={index % 2 ? '#ddebf2' : band.tint}
                 className="royal-entry-gem"
                 style={{ animationDelay: `${index * 0.18}s` }}
               />
@@ -151,7 +151,7 @@ export function RoyalLevelEntry({
 
         {/* level medallion */}
         <g className="royal-entry-medal">
-          <circle cx="210" cy="330" r="66" fill="#0b0612" stroke={`url(#re-gold-${uid})`} strokeWidth="6" />
+          <circle cx="210" cy="330" r="66" fill="#060d12" stroke={`url(#re-gold-${uid})`} strokeWidth="6" />
           <circle cx="210" cy="330" r="55" fill="none" stroke={band.tint} strokeWidth="2" opacity="0.8" />
           <text
             x="210"
@@ -159,7 +159,7 @@ export function RoyalLevelEntry({
             textAnchor="middle"
             fontSize="17"
             fontWeight="800"
-            fill="#ffd75e"
+            fill="#8abbd3"
             letterSpacing="2"
           >
             LEVEL

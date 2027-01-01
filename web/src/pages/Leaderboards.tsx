@@ -65,26 +65,26 @@ const ROOM_SORTS: { key: RoomSort; label: string }[] = [
   { key: 'interaction', label: 'الأكثر تفاعلاً' },
 ];
 
-const MEDALS = ['#ffd75e', '#d9dee8', '#e0a35c'];
+const MEDALS = ['#8abbd3', '#d9dee8', '#7aa4c2'];
 
-function Crown({ size = 22, color = '#ffd75e' }: { size?: number; color?: string }) {
+function Crown({ size = 22, color = '#8abbd3' }: { size?: number; color?: string }) {
   return (
     <svg viewBox="0 0 24 20" width={size} height={size} aria-hidden="true">
       <defs>
         <linearGradient id={`lb-crown-${color.replace('#', '')}`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#fff6cf" />
+          <stop offset="0%" stopColor="#dcebf2" />
           <stop offset="45%" stopColor={color} />
-          <stop offset="100%" stopColor="#8a5206" />
+          <stop offset="100%" stopColor="#244e6c" />
         </linearGradient>
       </defs>
       <path
         d="M2 5.5 7 9l5-6 5 6 5-3.5-2 11H4z"
         fill={`url(#lb-crown-${color.replace('#', '')})`}
-        stroke="#6b3f05"
+        stroke="#1c3d54"
         strokeWidth="0.6"
         strokeLinejoin="round"
       />
-      <circle cx="12" cy="15.2" r="1.5" fill="#fff6cf" opacity="0.9" />
+      <circle cx="12" cy="15.2" r="1.5" fill="#dcebf2" opacity="0.9" />
     </svg>
   );
 }
@@ -94,17 +94,17 @@ function TrophyArt() {
     <svg viewBox="0 0 180 130" className="lb-hero-art" aria-hidden="true">
       <defs>
         <linearGradient id="lb-gold" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#fff3c2" />
-          <stop offset="40%" stopColor="#ffd24a" />
-          <stop offset="100%" stopColor="#9a6208" />
+          <stop offset="0%" stopColor="#d3e5ee" />
+          <stop offset="40%" stopColor="#7cb2cd" />
+          <stop offset="100%" stopColor="#295879" />
         </linearGradient>
         <radialGradient id="lb-glow" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stopColor="#ffd75e" stopOpacity="0.55" />
-          <stop offset="100%" stopColor="#ffd75e" stopOpacity="0" />
+          <stop offset="0%" stopColor="#8abbd3" stopOpacity="0.55" />
+          <stop offset="100%" stopColor="#8abbd3" stopOpacity="0" />
         </radialGradient>
       </defs>
       <ellipse cx="90" cy="66" rx="78" ry="58" fill="url(#lb-glow)" />
-      <g fill="url(#lb-gold)" stroke="#7a4d0a" strokeWidth="0.8">
+      <g fill="url(#lb-gold)" stroke="#234761" strokeWidth="0.8">
         <path d="M62 18h56v18c0 17-12 30-28 30s-28-13-28-30z" />
         <path d="M62 22h-14a14 14 0 0 0 14 14z" />
         <path d="M118 22h14a14 14 0 0 1-14 14z" />
@@ -112,8 +112,8 @@ function TrophyArt() {
         <path d="M70 82h40l-5 12H75z" />
         <rect x="64" y="94" width="52" height="9" rx="3" />
       </g>
-      <path d="M90 28l3.4 7.2 7.9 1-5.8 5.5 1.4 7.8L90 45.8l-6.9 3.7 1.4-7.8-5.8-5.5 7.9-1z" fill="#fff6cf" opacity="0.95" />
-      <g fill="#ffd75e" opacity="0.85">
+      <path d="M90 28l3.4 7.2 7.9 1-5.8 5.5 1.4 7.8L90 45.8l-6.9 3.7 1.4-7.8-5.8-5.5 7.9-1z" fill="#dcebf2" opacity="0.95" />
+      <g fill="#8abbd3" opacity="0.85">
         <path d="M24 30l2 4 4 2-4 2-2 4-2-4-4-2 4-2z" />
         <path d="M156 34l1.6 3.2 3.2 1.6-3.2 1.6L156 44l-1.6-3.2-3.2-1.6 3.2-1.6z" />
         <path d="M148 96l1.3 2.6 2.6 1.3-2.6 1.3-1.3 2.6-1.3-2.6-2.6-1.3 2.6-1.3z" />
@@ -127,27 +127,27 @@ function MicArt() {
     <svg viewBox="0 0 200 120" className="lb-hero-art" aria-hidden="true">
       <defs>
         <linearGradient id="lb-mic-gold" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#fff3c2" />
-          <stop offset="45%" stopColor="#ffd24a" />
-          <stop offset="100%" stopColor="#9a6208" />
+          <stop offset="0%" stopColor="#d3e5ee" />
+          <stop offset="45%" stopColor="#7cb2cd" />
+          <stop offset="100%" stopColor="#295879" />
         </linearGradient>
         <radialGradient id="lb-mic-glow" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stopColor="#c084fc" stopOpacity="0.6" />
-          <stop offset="100%" stopColor="#c084fc" stopOpacity="0" />
+          <stop offset="0%" stopColor="#93c8ed" stopOpacity="0.6" />
+          <stop offset="100%" stopColor="#93c8ed" stopOpacity="0" />
         </radialGradient>
       </defs>
       <ellipse cx="100" cy="60" rx="92" ry="54" fill="url(#lb-mic-glow)" />
-      <g fill="url(#lb-mic-gold)" stroke="#7a4d0a" strokeWidth="0.8">
+      <g fill="url(#lb-mic-gold)" stroke="#234761" strokeWidth="0.8">
         <rect x="88" y="18" width="24" height="42" rx="12" />
         <path d="M76 50a24 24 0 0 0 48 0" fill="none" strokeWidth="4" />
         <rect x="96" y="76" width="8" height="14" rx="2" />
         <rect x="80" y="90" width="40" height="8" rx="3" />
       </g>
-      <g fill="url(#lb-mic-gold)" stroke="#7a4d0a" strokeWidth="0.7">
+      <g fill="url(#lb-mic-gold)" stroke="#234761" strokeWidth="0.7">
         <path d="M44 46h16v34H44a6 6 0 0 1-6-6V52a6 6 0 0 1 6-6z" />
         <path d="M140 46h16a6 6 0 0 1 6 6v22a6 6 0 0 1-6 6h-16z" />
       </g>
-      <g fill="#ffd75e" opacity="0.9">
+      <g fill="#8abbd3" opacity="0.9">
         <path d="M100 2l2.4 5 5 2.4-5 2.4-2.4 5-2.4-5-5-2.4 5-2.4z" />
       </g>
     </svg>

@@ -134,7 +134,7 @@ const EMPTY_RANK = {
   description: '',
   dailyCoins: 0,
   commissionPercent: 0,
-  color: '#ffc107',
+  color: '#4b96bb',
   badgeImageUrl: '',
   permissions: [] as string[],
   durationDays: 0,
@@ -435,7 +435,7 @@ export default function RanksTab() {
         <Stat
           label="ماس وزّعتها البوكسات اليوم"
           value={formatCoins(overview.data?.coinsToday ?? 0)}
-          accent="#ffd75e"
+          accent="#8abbd3"
         />
       </div>
 

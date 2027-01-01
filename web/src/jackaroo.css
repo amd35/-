@@ -2,13 +2,13 @@
 
 .jkr-screen,
 .jkr-lobby {
-  --jkr-green-1: #1b6b45;
-  --jkr-green-2: #0d3f28;
-  --jkr-green-3: #062b1b;
-  --jkr-gold: #e8b64a;
-  --jkr-gold-soft: #ffe6a7;
-  --jkr-cream: #f4e7c8;
-  color: #f7f1e2;
+  --jkr-green-1: #284a5e;
+  --jkr-green-2: #152b37;
+  --jkr-green-3: #0d1c24;
+  --jkr-gold: #6ea0c4;
+  --jkr-gold-soft: #bbd7eb;
+  --jkr-cream: #d2e0ea;
+  color: #e7edf2;
 }
 
 .jkr-screen {
@@ -19,8 +19,8 @@
   min-height: 100dvh;
   padding: 10px 12px 12px;
   background:
-    radial-gradient(circle at 50% 0%, rgba(38, 122, 80, 0.9) 0%, transparent 55%),
-    radial-gradient(circle at 12% 88%, rgba(10, 60, 40, 0.85) 0%, transparent 60%),
+    radial-gradient(circle at 50% 0%, rgba(52, 87, 108, 0.9) 0%, transparent 55%),
+    radial-gradient(circle at 12% 88%, rgba(19, 40, 52, 0.85) 0%, transparent 60%),
     linear-gradient(180deg, var(--jkr-green-1) 0%, var(--jkr-green-2) 55%, var(--jkr-green-3) 100%);
   overflow: hidden;
 }
@@ -59,8 +59,8 @@
   width: 36px;
   height: 36px;
   border-radius: 12px;
-  border: 1px solid rgba(232, 182, 74, 0.45);
-  background: linear-gradient(180deg, rgba(9, 52, 34, 0.95), rgba(4, 32, 21, 0.95));
+  border: 1px solid rgba(110, 160, 196, 0.45);
+  background: linear-gradient(180deg, rgba(16, 34, 45, 0.95), rgba(9, 21, 27, 0.95));
   color: var(--jkr-gold-soft);
   cursor: pointer;
 }
@@ -76,9 +76,9 @@
   gap: 6px;
   padding: 6px 14px;
   border-radius: 999px;
-  border: 1px solid rgba(232, 182, 74, 0.35);
-  background: rgba(6, 40, 26, 0.85);
-  color: #eaf7ee;
+  border: 1px solid rgba(110, 160, 196, 0.35);
+  background: rgba(12, 26, 34, 0.85);
+  color: #ecf2f5;
   font-size: 12px;
 }
 
@@ -111,8 +111,8 @@
   transform: translateX(-50%);
   padding: 5px 14px;
   border-radius: 999px;
-  background: rgba(5, 34, 22, 0.9);
-  border: 1px solid rgba(232, 182, 74, 0.4);
+  background: rgba(10, 22, 29, 0.9);
+  border: 1px solid rgba(110, 160, 196, 0.4);
   color: var(--jkr-gold-soft);
   font-size: 11.5px;
   white-space: nowrap;
@@ -120,7 +120,7 @@
 
 .jkr-legal-ring {
   fill: none;
-  stroke: #ffe07a;
+  stroke: #9fc6da;
   stroke-width: 0.7;
   animation: jkr-pulse 1.1s ease-in-out infinite;
 }
@@ -171,8 +171,8 @@
   gap: 7px;
   padding: 5px 8px;
   border-radius: 14px;
-  border: 1px solid rgba(232, 182, 74, 0.22);
-  background: rgba(5, 33, 22, 0.72);
+  border: 1px solid rgba(110, 160, 196, 0.22);
+  background: rgba(10, 22, 28, 0.72);
   backdrop-filter: blur(6px);
 }
 
@@ -214,7 +214,7 @@
 
 .jkr-seat-info b {
   font-size: 11.5px;
-  color: #fdf6e6;
+  color: #ebf3f8;
   max-width: 92px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -245,7 +245,7 @@
 }
 
 .jkr-me-row .jkr-seat {
-  border-color: rgba(232, 182, 74, 0.5);
+  border-color: rgba(110, 160, 196, 0.5);
 }
 
 .jkr-piles {
@@ -264,7 +264,7 @@
 .jkr-pile i {
   font-style: normal;
   font-size: 9px;
-  color: rgba(244, 231, 200, 0.65);
+  color: rgba(210, 224, 234, 0.65);
 }
 
 .jkr-empty-pile {
@@ -272,7 +272,7 @@
   width: 34px;
   height: 48px;
   border-radius: 6px;
-  border: 1px dashed rgba(232, 182, 74, 0.4);
+  border: 1px dashed rgba(110, 160, 196, 0.4);
 }
 
 /* ------------------------------------------------------------------- hand */
@@ -287,7 +287,7 @@
 
 .jkr-hand-empty {
   font-size: 12px;
-  color: rgba(244, 231, 200, 0.6);
+  color: rgba(210, 224, 234, 0.6);
 }
 
 .jkr-card {
@@ -298,7 +298,7 @@
   padding: 5px 6px;
   border-radius: 9px;
   border: 1px solid rgba(0, 0, 0, 0.22);
-  background: linear-gradient(160deg, #ffffff 0%, #fbf7ee 55%, #efe6d4 100%);
+  background: linear-gradient(160deg, #ffffff 0%, #f1f5f8 55%, #dae3e9 100%);
   box-shadow:
     0 1px 0 rgba(255, 255, 255, 0.9) inset,
     0 6px 12px rgba(0, 0, 0, 0.35);
@@ -319,11 +319,11 @@
 }
 
 .jkr-card.is-red {
-  color: #cf2020;
+  color: #c22d41;
 }
 
 .jkr-card.is-black {
-  color: #14110f;
+  color: #101213;
 }
 
 .jkr-card:not(:disabled):hover {
@@ -406,7 +406,7 @@
 
 .jkr-court-crown {
   font-size: 13px;
-  color: #b8860b;
+  color: #326991;
 }
 
 .jkr-court-letter {
@@ -435,21 +435,21 @@
   height: 48px;
   border-radius: 6px;
   border: 1px solid rgba(255, 255, 255, 0.35);
-  background: repeating-linear-gradient(45deg, #a32121 0 4px, #7d1414 4px 8px);
+  background: repeating-linear-gradient(45deg, #9f2535 0 4px, #751c28 4px 8px);
   box-shadow: 0 4px 8px rgba(0, 0, 0, 0.35);
 }
 
 .jkr-card-back b {
   position: relative;
   font-size: 10px;
-  color: #ffe6a7;
+  color: #bbd7eb;
 }
 
 .jkr-card-back-inner {
   position: absolute;
   inset: 3px;
   border-radius: 4px;
-  border: 1px solid rgba(255, 230, 167, 0.55);
+  border: 1px solid rgba(187, 215, 235, 0.55);
 }
 
 /* -------------------------------------------------------------------- dock */
@@ -465,15 +465,15 @@
   width: 42px;
   height: 42px;
   border-radius: 14px;
-  border: 1px solid rgba(232, 182, 74, 0.5);
-  background: linear-gradient(180deg, #f0c65a, #cf9b28);
-  color: #2b1c02;
+  border: 1px solid rgba(110, 160, 196, 0.5);
+  background: linear-gradient(180deg, #7cacce, #4e83a9);
+  color: #0b1822;
   cursor: pointer;
 }
 
 .jkr-dock-btn:nth-child(1) {
-  background: linear-gradient(180deg, #d9d3c4, #a89e88);
-  color: #2a2418;
+  background: linear-gradient(180deg, #c9cfd4, #8f99a1);
+  color: #1c2226;
 }
 
 .jkr-dock-spacer {
@@ -486,9 +486,9 @@
   gap: 5px;
   padding: 6px 12px;
   border-radius: 999px;
-  border: 1px solid rgba(232, 182, 74, 0.5);
-  background: rgba(6, 40, 26, 0.9);
-  color: #eaf7ee;
+  border: 1px solid rgba(110, 160, 196, 0.5);
+  background: rgba(12, 26, 34, 0.9);
+  color: #ecf2f5;
   font-size: 12px;
 }
 
@@ -500,29 +500,29 @@
 .jkr-timer i {
   font-style: normal;
   font-size: 10px;
-  color: rgba(234, 247, 238, 0.7);
+  color: rgba(236, 242, 245, 0.7);
 }
 
 .jkr-timer.is-low {
-  border-color: #ff7a5c;
+  border-color: #e07b88;
   animation: jkr-low 1s ease-in-out infinite;
 }
 
 @keyframes jkr-low {
   0%,
   100% {
-    box-shadow: 0 0 0 rgba(255, 122, 92, 0);
+    box-shadow: 0 0 0 rgba(224, 123, 136, 0);
   }
   50% {
-    box-shadow: 0 0 12px rgba(255, 122, 92, 0.7);
+    box-shadow: 0 0 12px rgba(224, 123, 136, 0.7);
   }
 }
 
 .jkr-pass {
   padding: 9px 14px;
   border-radius: 999px;
-  border: 1px solid rgba(232, 182, 74, 0.6);
-  background: rgba(6, 40, 26, 0.9);
+  border: 1px solid rgba(110, 160, 196, 0.6);
+  background: rgba(12, 26, 34, 0.9);
   color: var(--jkr-gold-soft);
   font-size: 12px;
   cursor: pointer;
@@ -536,7 +536,7 @@
   display: grid;
   place-items: center;
   padding: 20px;
-  background: rgba(3, 18, 12, 0.72);
+  background: rgba(5, 12, 16, 0.72);
   backdrop-filter: blur(4px);
 }
 
@@ -548,9 +548,9 @@
   text-align: center;
   padding: 22px 18px;
   border-radius: 20px;
-  border: 1px solid rgba(232, 182, 74, 0.55);
-  background: linear-gradient(180deg, #10523a, #07301f);
-  color: #f7f1e2;
+  border: 1px solid rgba(110, 160, 196, 0.55);
+  background: linear-gradient(180deg, #1b3747, #0e1f29);
+  color: #e7edf2;
   box-shadow: 0 24px 48px rgba(0, 0, 0, 0.5);
 }
 
@@ -563,7 +563,7 @@
 .jkr-overlay-card p {
   margin: 0;
   font-size: 12.5px;
-  color: rgba(247, 241, 226, 0.8);
+  color: rgba(231, 237, 242, 0.8);
 }
 
 .jkr-code {
@@ -576,7 +576,7 @@
 
 .jkr-code span {
   font-size: 10px;
-  color: rgba(247, 241, 226, 0.6);
+  color: rgba(231, 237, 242, 0.6);
 }
 
 .jkr-code b {
@@ -597,15 +597,15 @@
 }
 
 .jkr-primary {
-  background: linear-gradient(180deg, #ffdf8a, #d8a52c);
-  color: #2b1c02;
+  background: linear-gradient(180deg, #a4cae5, #538ab1);
+  color: #0b1822;
   box-shadow: 0 8px 18px rgba(0, 0, 0, 0.3);
 }
 
 .jkr-ghost {
   background: rgba(255, 255, 255, 0.06);
-  border-color: rgba(232, 182, 74, 0.4);
-  color: #f4e7c8;
+  border-color: rgba(110, 160, 196, 0.4);
+  color: #d2e0ea;
 }
 
 .jkr-primary:disabled,
@@ -624,7 +624,7 @@
   padding: 10px 12px;
   border-radius: 12px;
   background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(232, 182, 74, 0.22);
+  border: 1px solid rgba(110, 160, 196, 0.22);
 }
 
 .jkr-rule b {
@@ -636,7 +636,7 @@
   margin: 4px 0 0;
   font-size: 12px;
   line-height: 1.6;
-  color: rgba(247, 241, 226, 0.85);
+  color: rgba(231, 237, 242, 0.85);
 }
 
 /* ------------------------------------------------------------------- lobby */
@@ -648,8 +648,8 @@
   padding: 12px 14px 24px;
   min-height: 100%;
   background:
-    radial-gradient(circle at 50% 0%, rgba(36, 118, 78, 0.85) 0%, transparent 60%),
-    linear-gradient(180deg, #17603f 0%, #0a3823 60%, #05271a 100%);
+    radial-gradient(circle at 50% 0%, rgba(49, 84, 105, 0.85) 0%, transparent 60%),
+    linear-gradient(180deg, #234254 0%, #122530 60%, #0b1921 100%);
 }
 
 .jkr-lobby-head {
@@ -672,7 +672,7 @@
 
 .jkr-lobby-title span {
   font-size: 10.5px;
-  color: rgba(247, 241, 226, 0.7);
+  color: rgba(231, 237, 242, 0.7);
 }
 
 .jkr-hero {
@@ -697,8 +697,8 @@
   gap: 2px;
   padding: 10px 6px;
   border-radius: 14px;
-  background: rgba(4, 32, 21, 0.7);
-  border: 1px solid rgba(232, 182, 74, 0.25);
+  background: rgba(9, 21, 27, 0.7);
+  border: 1px solid rgba(110, 160, 196, 0.25);
 }
 
 .jkr-stats b {
@@ -709,7 +709,7 @@
 .jkr-stats i {
   font-style: normal;
   font-size: 10px;
-  color: rgba(247, 241, 226, 0.7);
+  color: rgba(231, 237, 242, 0.7);
 }
 
 .jkr-actions {
@@ -734,9 +734,9 @@
   gap: 10px;
   padding: 9px 12px;
   border-radius: 14px;
-  border: 1px solid rgba(232, 182, 74, 0.25);
-  background: rgba(4, 32, 21, 0.65);
-  color: #f7f1e2;
+  border: 1px solid rgba(110, 160, 196, 0.25);
+  background: rgba(9, 21, 27, 0.65);
+  color: #e7edf2;
   cursor: pointer;
   text-align: start;
 }
@@ -754,7 +754,7 @@
 .jkr-room i {
   font-style: normal;
   font-size: 10.5px;
-  color: rgba(247, 241, 226, 0.65);
+  color: rgba(231, 237, 242, 0.65);
 }
 
 .jkr-room em {
@@ -766,7 +766,7 @@
 .jkr-empty {
   margin: 0;
   font-size: 12px;
-  color: rgba(247, 241, 226, 0.6);
+  color: rgba(231, 237, 242, 0.6);
 }
 
 .jkr-join {
@@ -778,7 +778,7 @@
 .games-tile-cover-jackaroo {
   display: grid;
   place-items: center;
-  background: radial-gradient(circle at 50% 30%, #1b6b45, #07301f);
+  background: radial-gradient(circle at 50% 30%, #284a5e, #0e1f29);
 }
 
 .games-tile-cover-jackaroo svg {
@@ -791,9 +791,9 @@
   width: 100%;
   padding: 13px 16px;
   border-radius: 14px;
-  border: 1px solid rgba(232, 182, 74, 0.4);
+  border: 1px solid rgba(110, 160, 196, 0.4);
   background: rgba(255, 255, 255, 0.08);
-  color: #f7f1e2;
+  color: #e7edf2;
   font-size: 18px;
   letter-spacing: 6px;
   text-align: center;

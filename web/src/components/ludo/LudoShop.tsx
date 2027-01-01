@@ -56,8 +56,8 @@ function CosmeticPreview({ item }: { item: LudoCosmetic }) {
     <span
       className={`ludo-shop-swatch kind-${item.kind} style-${item.art.style ?? 'classic'}`}
       style={{
-        background: `radial-gradient(circle at 35% 28%, ${item.art.light ?? '#fff'}, ${item.art.dark ?? '#c9a227'})`,
-        boxShadow: `0 0 16px ${item.art.glow ?? '#ffd166'}66`,
+        background: `radial-gradient(circle at 35% 28%, ${item.art.light ?? '#fff'}, ${item.art.dark ?? '#54849c'})`,
+        boxShadow: `0 0 16px ${item.art.glow ?? '#88badd'}66`,
       }}
     />
   );

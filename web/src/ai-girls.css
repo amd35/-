@@ -180,8 +180,8 @@
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #22c55e;
-  box-shadow: 0 0 8px #22c55e;
+  background: #3d82aa;
+  box-shadow: 0 0 8px #3d82aa;
 }
 
 .ai-card-body {
@@ -343,7 +343,7 @@
   position: relative;
   border-radius: 50%;
   padding: 6px;
-  background: conic-gradient(from 140deg, var(--pink), var(--violet), #4f46e5, var(--pink));
+  background: conic-gradient(from 140deg, var(--pink), var(--violet), #467be5, var(--pink));
   box-shadow: 0 24px 60px -28px color-mix(in srgb, var(--pink) 90%, transparent);
 }
 
@@ -463,7 +463,7 @@
 
 .ai-ctrl.end {
   border-color: transparent;
-  background: linear-gradient(135deg, #ef4444, #b91c1c);
+  background: linear-gradient(135deg, #d85b6b, #ad283a);
   color: #fff;
 }
 

@@ -42,14 +42,14 @@ interface Props {
 }
 
 const FALLBACK: Required<PersonaLook> = {
-  skin: '#f1c9ab',
-  hair: '#3b2416',
+  skin: '#bbd1e1',
+  hair: '#1e2a33',
   hairStyle: 1,
-  eyes: '#3a2a1f',
-  lips: '#c2557a',
-  outfit: '#7c3aed',
-  bg1: '#2a1140',
-  bg2: '#0f0a18',
+  eyes: '#252e34',
+  lips: '#5595c2',
+  outfit: '#46a0e1',
+  bg1: '#112c40',
+  bg2: '#0a1218',
   accessory: 1,
   blush: 0.2,
   seed: 0,
@@ -243,8 +243,8 @@ export function AiPortrait({ look, size = 220, motion, rounded = true, className
         <ellipse cx="143" cy="108" rx="7" ry="10" fill={merged.skin} />
         {merged.accessory === 1 ? (
           <>
-            <circle cx="56" cy="118" r="3.2" fill="#f6c453" />
-            <circle cx="144" cy="118" r="3.2" fill="#f6c453" />
+            <circle cx="56" cy="118" r="3.2" fill="#78acd1" />
+            <circle cx="144" cy="118" r="3.2" fill="#78acd1" />
           </>
         ) : null}
         {/* face */}
@@ -267,8 +267,8 @@ export function AiPortrait({ look, size = 220, motion, rounded = true, className
           <ellipse cx="117" cy="103" rx="10" ry="7" fill="#fdfdfd" />
           <circle cx="84" cy="103" r="5.4" fill={merged.eyes} />
           <circle cx="118" cy="103" r="5.4" fill={merged.eyes} />
-          <circle cx="84" cy="103" r="2.4" fill="#141014" />
-          <circle cx="118" cy="103" r="2.4" fill="#141014" />
+          <circle cx="84" cy="103" r="2.4" fill="#101214" />
+          <circle cx="118" cy="103" r="2.4" fill="#101214" />
           <circle cx="86" cy="101" r="1.5" fill="#ffffff" opacity="0.9" />
           <circle cx="120" cy="101" r="1.5" fill="#ffffff" opacity="0.9" />
         </g>
@@ -285,22 +285,22 @@ export function AiPortrait({ look, size = 220, motion, rounded = true, className
 
         {/* mouth */}
         <g ref={mouthRef}>
-          <ellipse ref={innerMouthRef} cx="100" cy="161" rx="11" ry="2" fill="#4a1526" opacity="0" />
+          <ellipse ref={innerMouthRef} cx="100" cy="161" rx="11" ry="2" fill="#4a151c" opacity="0" />
           <path d="M89 158c4-3 8-4 11-4s7 1 11 4c-4 2-7 3-11 3s-7-1-11-3Z" fill={merged.lips} />
           <path d="M89 159c4 3 8 4 11 4s7-1 11-4c-3 6-7 8-11 8s-8-2-11-8Z" fill={lipDark} />
         </g>
 
         {/* blush */}
         <g ref={blushRef} opacity={merged.blush ?? 0.2}>
-          <ellipse cx="71" cy="123" rx="9" ry="5" fill="#ff6b8b" />
-          <ellipse cx="129" cy="123" rx="9" ry="5" fill="#ff6b8b" />
+          <ellipse cx="71" cy="123" rx="9" ry="5" fill="#e38793" />
+          <ellipse cx="129" cy="123" rx="9" ry="5" fill="#e38793" />
         </g>
 
         {/* fringe */}
         <HairFront color={`url(#${gradId}-hair)`} style={merged.hairStyle} />
 
         {merged.accessory === 2 ? (
-          <path d="M86 150c4 6 24 6 28 0" stroke="#f6c453" strokeWidth="2" fill="none" strokeLinecap="round" />
+          <path d="M86 150c4 6 24 6 28 0" stroke="#78acd1" strokeWidth="2" fill="none" strokeLinecap="round" />
         ) : null}
       </g>
     </svg>

@@ -269,11 +269,11 @@ export default function LoveTab() {
   return (
     <div className="stack" style={{ gap: 14 }}>
       <div className="grid-4">
-        <Stat label="ارتباطات نشطة" value={formatCoins(data.counters.active)} accent="#ffd75e" />
+        <Stat label="ارتباطات نشطة" value={formatCoins(data.counters.active)} accent="#8abbd3" />
         <Stat label="ارتباطات منتهية" value={formatCoins(data.counters.ended)} />
         <Stat label="أزواج الحب" value={formatCoins(data.counters.pairs)} />
         <Stat label="مجموع القلوب" value={formatCoins(data.counters.hearts)} />
-        <Stat label="طلبات معلّقة" value={formatCoins(data.counters.pending)} accent="#ff8fc4" />
+        <Stat label="طلبات معلّقة" value={formatCoins(data.counters.pending)} accent="#9fceef" />
       </div>
 
       <AdminCard title="إعدادات الحب المزدوج" subtitle="تُطبّق فوراً على كل الأزواج">
@@ -609,7 +609,7 @@ export default function LoveTab() {
               <td>
                 {row.display_name ?? '—'} <span className="tiny muted">#{row.username ?? ''}</span>
               </td>
-              <td style={{ color: row.amount < 0 ? '#ff8fc4' : '#7dffb2' }}>{formatCoins(row.amount)}</td>
+              <td style={{ color: row.amount < 0 ? '#9fceef' : '#99c8e3' }}>{formatCoins(row.amount)}</td>
               <td>{new Date(row.created_at).toLocaleString('ar-IQ')}</td>
             </tr>
           ))}

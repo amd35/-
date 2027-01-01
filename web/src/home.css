@@ -8,7 +8,7 @@
   --hp-gold-deep: var(--violet);
   --hp-red: var(--pink);
   --hp-ink: #f5fafc;
-  --hp-muted: #9cb4bd;
+  --hp-muted: #9db1bc;
   padding: 10px 12px 8px;
   display: flex;
   flex-direction: column;
@@ -355,8 +355,8 @@
 }
 
 .hp-rank-num.is-1 { background: linear-gradient(135deg, var(--pink-pale), var(--pink-bright)); }
-.hp-rank-num.is-2 { background: linear-gradient(135deg, #f2f2f2, #b9bcc4); }
-.hp-rank-num.is-3 { background: linear-gradient(135deg, #baeafb, var(--violet-deep)); }
+.hp-rank-num.is-2 { background: linear-gradient(135deg, #f2f2f2, #b9bdc4); }
+.hp-rank-num.is-3 { background: linear-gradient(135deg, #c0e2f5, var(--violet-deep)); }
 
 .hp-rank-name {
   min-width: 0;
@@ -498,8 +498,8 @@
 }
 
 .hp-room-live.is-live i {
-  background: #22c55e;
-  box-shadow: 0 0 8px #22c55e;
+  background: #3d82aa;
+  box-shadow: 0 0 8px #3d82aa;
 }
 
 .hp-room-level {
@@ -552,7 +552,7 @@
 
 .hp-room-owner span {
   font-size: 11.5px;
-  color: #b8d9e6;
+  color: #b9d5e5;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;

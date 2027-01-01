@@ -27,35 +27,35 @@ export interface ThemeToken {
 
 export const THEME_TOKENS: ThemeToken[] = [
   // الهوية
-  { key: 'pink', label: 'الوردي الأساسي', group: 'هوية التطبيق', default: '#3d9fdd' },
-  { key: 'pink-bright', label: 'الوردي الفاتح', group: 'هوية التطبيق', default: '#6cc4f7' },
-  { key: 'pink-soft', label: 'الوردي الناعم', group: 'هوية التطبيق', default: '#a5daf9' },
-  { key: 'pink-pale', label: 'الوردي الباهت', group: 'هوية التطبيق', default: '#e3f2fb' },
-  { key: 'magenta', label: 'الماجنتا', group: 'هوية التطبيق', default: '#2f8ecb' },
-  { key: 'violet', label: 'البنفسجي', group: 'هوية التطبيق', default: '#4fb0e8' },
-  { key: 'violet-bright', label: 'البنفسجي الفاتح', group: 'هوية التطبيق', default: '#74c8f5' },
-  { key: 'violet-deep', label: 'البنفسجي الغامق', group: 'هوية التطبيق', default: '#2a74a8' },
-  { key: 'violet-soft', label: 'البنفسجي الناعم', group: 'هوية التطبيق', default: '#bfe6fa' },
-  { key: 'blue', label: 'الأزرق', group: 'هوية التطبيق', default: '#2f86c9' },
-  { key: 'gold', label: 'الذهبي', group: 'هوية التطبيق', default: '#8fd0f7' },
-  { key: 'gold-bright', label: 'الذهبي الساطع', group: 'هوية التطبيق', default: '#cdeeff' },
-  { key: 'gold-soft', label: 'الذهبي الفاتح', group: 'هوية التطبيق', default: '#b6dff5' },
-  { key: 'gold-pale', label: 'الذهبي الباهت', group: 'هوية التطبيق', default: '#eaf8ff' },
-  { key: 'gold-deep', label: 'الذهبي الغامق', group: 'هوية التطبيق', default: '#5aa5cc' },
-  { key: 'gold-ink', label: 'النص فوق الذهبي', group: 'هوية التطبيق', default: '#06202f' },
-  { key: 'green', label: 'الأخضر', group: 'هوية التطبيق', default: '#22c55e' },
-  { key: 'red', label: 'الأحمر', group: 'هوية التطبيق', default: '#ef4444' },
+  { key: 'pink', label: 'الأزرق الثلجي العميق', group: 'هوية التطبيق', default: '#79bde0' },
+  { key: 'pink-bright', label: 'الأزرق السماوي المتجمد', group: 'هوية التطبيق', default: '#a9ddf5' },
+  { key: 'pink-soft', label: 'الأزرق الشفاف', group: 'هوية التطبيق', default: '#ddf4ff' },
+  { key: 'pink-pale', label: 'الأزرق الثلجي الباهت', group: 'هوية التطبيق', default: '#eaf7ff' },
+  { key: 'magenta', label: 'الأزرق الجليدي الداكن', group: 'هوية التطبيق', default: '#367fa8' },
+  { key: 'violet', label: 'الأزرق الجليدي', group: 'هوية التطبيق', default: '#6bb2d6' },
+  { key: 'violet-bright', label: 'الأزرق الجليدي الفاتح', group: 'هوية التطبيق', default: '#a9ddf5' },
+  { key: 'violet-deep', label: 'الأزرق الجليدي الغامق', group: 'هوية التطبيق', default: '#367fa8' },
+  { key: 'violet-soft', label: 'الأزرق الجليدي الناعم', group: 'هوية التطبيق', default: '#cfe9f8' },
+  { key: 'blue', label: 'الأزرق المتوسط', group: 'هوية التطبيق', default: '#4e9bc4' },
+  { key: 'gold', label: 'الفضي الجليدي', group: 'هوية التطبيق', default: '#c9d5df' },
+  { key: 'gold-bright', label: 'الأبيض الثلجي', group: 'هوية التطبيق', default: '#f8fcff' },
+  { key: 'gold-soft', label: 'الفضي الناعم', group: 'هوية التطبيق', default: '#c9d5df' },
+  { key: 'gold-pale', label: 'الفضي الباهت', group: 'هوية التطبيق', default: '#eaf7ff' },
+  { key: 'gold-deep', label: 'الفضي الغامق', group: 'هوية التطبيق', default: '#8faec0' },
+  { key: 'gold-ink', label: 'النص فوق الفضي', group: 'هوية التطبيق', default: '#0a2637' },
+  { key: 'green', label: 'النجاح (فيروزي ثلجي)', group: 'هوية التطبيق', default: '#2fb3c4' },
+  { key: 'red', label: 'الخطأ (أحمر بارد)', group: 'هوية التطبيق', default: '#e4636f' },
 
   // الخلفيات والأسطح
-  { key: 'bg', label: 'خلفية التطبيق', group: 'الخلفيات والأسطح', default: '#060b10' },
-  { key: 'bg-2', label: 'الخلفية الثانية', group: 'الخلفيات والأسطح', default: '#0b1622' },
-  { key: 'bg-3', label: 'الخلفية الثالثة', group: 'الخلفيات والأسطح', default: '#121c28' },
-  { key: 'surface', label: 'البطاقات والحقول', group: 'الخلفيات والأسطح', default: '#ffffff' },
+  { key: 'bg', label: 'خلفية التطبيق', group: 'الخلفيات والأسطح', default: '#071a26' },
+  { key: 'bg-2', label: 'الخلفية الثانية', group: 'الخلفيات والأسطح', default: '#0b2a3c' },
+  { key: 'bg-3', label: 'الخلفية الثالثة', group: 'الخلفيات والأسطح', default: '#103a52' },
+  { key: 'surface', label: 'البطاقات والحقول', group: 'الخلفيات والأسطح', default: '#f8fcff' },
 
   // النصوص
-  { key: 'text', label: 'النص الأساسي', group: 'النصوص', default: '#f5fafc' },
-  { key: 'muted', label: 'النص الثانوي', group: 'النصوص', default: '#9cb4bd' },
-  { key: 'muted-2', label: 'النص الخافت', group: 'النصوص', default: '#708891' },
+  { key: 'text', label: 'النص الأساسي', group: 'النصوص', default: '#f8fcff' },
+  { key: 'muted', label: 'النص الثانوي', group: 'النصوص', default: '#a9c4d4' },
+  { key: 'muted-2', label: 'النص الخافت', group: 'النصوص', default: '#7c9caf' },
 ];
 
 export const THEME_DEFAULTS: Record<string, string> = Object.fromEntries(
@@ -82,9 +82,9 @@ export interface ThemePreset {
 export const THEME_PRESETS: ThemePreset[] = [
   {
     key: 'ice',
-    label: 'قالب تلجي',
+    label: 'قالب الأزرق الثلجي العميق',
     emoji: '❄️',
-    hint: 'أزرق ثلجي — هوية التطبيق الأصلية',
+    hint: 'DEEP ICE BLUE — هوية التطبيق الرسمية',
     colors: { ...THEME_DEFAULTS },
   },
   {

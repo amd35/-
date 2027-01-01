@@ -96,10 +96,10 @@ export function LudoDice3D({
   const style = {
     '--dice-size': `${size}px`,
     '--dice-half': `${size / 2}px`,
-    '--dice-light': art.light ?? '#fffdf5',
-    '--dice-dark': art.dark ?? '#c9a227',
-    '--dice-glow': art.glow ?? '#ffd166',
-    '--dice-seat': seatColor ?? '#ffd166',
+    '--dice-light': art.light ?? '#e5f0f5',
+    '--dice-dark': art.dark ?? '#54849c',
+    '--dice-glow': art.glow ?? '#88badd',
+    '--dice-seat': seatColor ?? '#88badd',
     // An admin-uploaded dice face is painted on every side; the pips still read on top.
     ...(art.image ? { ['--dice-art' as string]: `url(${assetUrl(art.image) ?? art.image})` } : {}),
   } as React.CSSProperties;
@@ -147,7 +147,7 @@ export function LudoDice3D({
       {tumbling ? (
         <span
           className={`ludo-dice3d-roll style-${rollArt?.style ?? 'classic'}`}
-          style={{ ['--roll-glow' as string]: rollArt?.glow ?? '#ffd166' }}
+          style={{ ['--roll-glow' as string]: rollArt?.glow ?? '#88badd' }}
           aria-hidden="true"
         >
           <i className="ludo-dice3d-roll-ring" />
