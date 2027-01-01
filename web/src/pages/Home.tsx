@@ -11,7 +11,6 @@ import { HomeBanners } from '../components/home/HomeBanners';
 import { HomeRankCards } from '../components/home/HomeRankCards';
 import { HomeFlags, countryCodeOf } from '../components/home/HomeFlags';
 import { HomeRoomCard } from '../components/home/HomeRoomCard';
-import { HomeMembersSheet } from '../components/home/HomeMembersSheet';
 import { MemberFeed } from '../components/home/MemberFeed';
 import { WelcomeGiftModal } from '../components/home/WelcomeGiftModal';
 import { DEFAULT_HOME_ORDER, type HomeBoard, type HomeBanner, type HomeLayout, type HomeRoom } from '../components/home/types';
@@ -44,7 +43,6 @@ export default function Home() {
 
   const [roomTab, setRoomTab] = useState<RoomTab>('popular');
   const [country, setCountry] = useState<string | null>(null);
-  const [membersOpen, setMembersOpen] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
   const [roomName, setRoomName] = useState('');
   const [roomDesc, setRoomDesc] = useState('');
@@ -241,6 +239,14 @@ export default function Home() {
             <button
               type="button"
               className="hp-icon"
+              onClick={() => navigate('/explore')}
+              aria-label="مركز الأقسام"
+            >
+              <Icon name="layers" size={18} />
+            </button>
+            <button
+              type="button"
+              className="hp-icon"
               onClick={() => navigate('/settings')}
               aria-label="الإعدادات"
             >
@@ -278,19 +284,20 @@ export default function Home() {
             <Icon name="plus" size={14} />
             إنشاء غرفة
           </button>
+          {/* زرّا البحث والمستخدمين كانا يفتحان نفس القائمة — لكل واحد الآن قسمه. */}
           <button
             type="button"
             className="hp-mini"
-            onClick={() => setMembersOpen(true)}
-            aria-label="بحث"
+            onClick={() => navigate('/search')}
+            aria-label="البحث الشامل"
           >
             <Icon name="search" size={16} />
           </button>
           <button
             type="button"
             className="hp-mini"
-            onClick={() => setMembersOpen(true)}
-            aria-label="المستخدمون"
+            onClick={() => navigate('/users')}
+            aria-label="قسم المستخدمين"
           >
             <Icon name="users" size={16} />
           </button>
@@ -305,7 +312,6 @@ export default function Home() {
         ))}
       </div>
 
-      <HomeMembersSheet open={membersOpen} onClose={() => setMembersOpen(false)} />
       <WelcomeGiftModal />
 
       <Sheet open={createOpen} onClose={() => setCreateOpen(false)} title="إنشاء غرفة">

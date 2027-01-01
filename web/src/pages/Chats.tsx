@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../lib/api';
 import { useAuth } from '../lib/auth';
@@ -14,6 +14,7 @@ import {
   useToast,
 } from '../lib/ui';
 import { AppShell } from '../components/AppShell';
+import { SectionShortcuts, SectionTabs } from '../components/SectionTabs';
 import type { UserCardData } from '../components/UserCard';
 import { LevelBadge, VipBadge, type VipInfo } from '../components/ProgressionBadges';
 import { GenderBadge } from '../components/GenderPicker';
@@ -52,6 +53,7 @@ export default function Chats() {
   const [sheetOpen, setSheetOpen] = useState(false);
   const [search, setSearch] = useState('');
   const [people, setPeople] = useState<UserCardData[]>([]);
+  const [tab, setTab] = useState<'all' | 'unread' | 'support' | 'bot'>('all');
 
   // A busy conversation sends many events per second; one reload per burst keeps
   // the list fresh without refetching it for every single message.
@@ -86,6 +88,21 @@ export default function Chats() {
 
   const conversations = data?.conversations ?? [];
 
+  /** تبويبات القسم: كل المحادثات · غير المقروءة · الدعم الرسمي · المساعد. */
+  const visible = useMemo(() => {
+    if (tab === 'unread') return conversations.filter((conversation) => conversation.unread > 0);
+    if (tab === 'support') return conversations.filter((conversation) => conversation.peer.isSupport);
+    if (tab === 'bot') return conversations.filter((conversation) => conversation.peer.isBot);
+    return conversations;
+  }, [conversations, tab]);
+
+  const CHAT_TABS = [
+    { key: 'all', label: 'الكل' },
+    { key: 'unread', label: 'غير مقروءة' },
+    { key: 'support', label: 'الدعم الفني' },
+    { key: 'bot', label: 'المساعد' },
+  ];
+
   return (
     <AppShell
       title={t('chats')}
@@ -97,16 +114,24 @@ export default function Chats() {
       }
     >
       <div className="page page-tight">
+        <SectionTabs tabs={CHAT_TABS} value={tab} onChange={(key) => setTab(key as typeof tab)} />
+        <SectionShortcuts
+          items={[
+            { label: 'الغرف الصوتية', hint: 'دردشة مباشرة', icon: 'mic', path: '/rooms' },
+            { label: 'قسم المستخدمين', hint: 'أصدقاء ومتابعون', icon: 'users', path: '/users' },
+            { label: 'الإشعارات', hint: 'كل ما وصلك', icon: 'bell', path: '/notifications' },
+          ]}
+        />
         {loading ? (
           <div className="stack">
             {[0, 1, 2].map((index) => (
               <div key={index} className="skeleton" />
             ))}
           </div>
-        ) : conversations.length === 0 ? (
+        ) : visible.length === 0 ? (
           <EmptyState
             icon="chat"
-            title={t('noChats')}
+            title={tab === 'all' ? t('noChats') : 'لا محادثات في هذا التبويب'}
             action={
               <button className="btn btn-primary btn-sm" onClick={() => setSheetOpen(true)}>
                 {t('message')}
@@ -115,7 +140,7 @@ export default function Chats() {
           />
         ) : (
           <div className="list">
-            {conversations.map((conversation) => (
+            {visible.map((conversation) => (
               <div
                 key={conversation.id}
                 className="row"

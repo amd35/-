@@ -1,9 +1,11 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api, assetUrl } from '../lib/api';
 import { useI18n } from '../lib/i18n';
 import { EmptyState, Icon, Sheet, Spinner, useToast } from '../lib/ui';
 import { AppShell } from '../components/AppShell';
+import { SectionShortcuts, SectionTabs } from '../components/SectionTabs';
+import '../sections.css';
 
 export interface RoomItem {
   id: string;
@@ -16,13 +18,27 @@ export interface RoomItem {
   /** Room level 1..100 (from real activity inside the room). */
   level: number;
   mine?: boolean;
+  /** Already walked into this room — the «غرفي» tab. */
+  member?: boolean;
+  members?: number;
+  createdAt?: string;
 }
+
+type RoomTab = 'popular' | 'new' | 'mine' | 'all';
+
+const ROOM_TABS: Array<{ key: RoomTab; label: string }> = [
+  { key: 'popular', label: 'الأكثر تفاعلاً' },
+  { key: 'new', label: 'غرف جديدة' },
+  { key: 'mine', label: 'غرفي' },
+  { key: 'all', label: 'كل الغرف' },
+];
 
 export default function Rooms() {
   const { t } = useI18n();
   const navigate = useNavigate();
   const toast = useToast();
   const [rooms, setRooms] = useState<RoomItem[]>([]);
+  const [tab, setTab] = useState<RoomTab>('popular');
   const [loading, setLoading] = useState(true);
   const [formOpen, setFormOpen] = useState(false);
   const [name, setName] = useState('');
@@ -47,6 +63,20 @@ export default function Rooms() {
   }, [load]);
 
   const mine = rooms.find((room) => room.mine) ?? null;
+
+  /** كل تبويب ترتيب حقيقي على نفس قائمة الغرف القادمة من الخادم. */
+  const visibleRooms = useMemo(() => {
+    const list = tab === 'mine' ? rooms.filter((room) => room.mine || room.member) : [...rooms];
+    if (tab === 'new') {
+      return list.sort(
+        (a, b) => new Date(b.createdAt ?? 0).getTime() - new Date(a.createdAt ?? 0).getTime()
+      );
+    }
+    if (tab === 'popular') {
+      return list.sort((a, b) => b.occupied - a.occupied || b.level - a.level);
+    }
+    return list.sort((a, b) => Number(Boolean(b.mine)) - Number(Boolean(a.mine)));
+  }, [rooms, tab]);
 
   const create = async () => {
     if (saving) return;
@@ -84,6 +114,14 @@ export default function Rooms() {
           <Spinner label={t('loading')} />
         ) : (
           <>
+            <SectionTabs tabs={ROOM_TABS} value={tab} onChange={(key) => setTab(key as RoomTab)} />
+            <SectionShortcuts
+              items={[
+                { label: 'البحث الشامل', hint: 'ابحث عن غرفة', icon: 'search', path: '/search' },
+                { label: 'ترتيب الغرف', hint: 'الأكثر تفاعلاً', icon: 'trophy', path: '/leaderboards' },
+                { label: 'العائلات', hint: 'عائلتك وأعضاؤها', icon: 'users', path: '/families' },
+              ]}
+            />
             {!mine ? (
               <button type="button" className="room-card room-create" onClick={() => setFormOpen(true)}>
                 <span className="room-cover">
@@ -97,11 +135,15 @@ export default function Rooms() {
               </button>
             ) : null}
 
-            {rooms.length === 0 ? (
-              <EmptyState icon="mic" title={t('roomsEmpty')} hint={t('roomsEmptyHint')} />
+            {visibleRooms.length === 0 ? (
+              <EmptyState
+                icon="mic"
+                title={tab === 'mine' ? 'لم تدخل أي غرفة بعد' : t('roomsEmpty')}
+                hint={tab === 'mine' ? 'ادخل أي غرفة من «كل الغرف» وستظهر هنا' : t('roomsEmptyHint')}
+              />
             ) : (
               <section className="stack">
-                {rooms.map((room) => {
+                {visibleRooms.map((room) => {
                   const picture = room.avatarUrl ?? room.coverUrl;
                   return (
                   <button

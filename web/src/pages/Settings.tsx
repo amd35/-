@@ -380,10 +380,29 @@ export default function Settings() {
             <Icon name="arrowLeft" size={17} />
           </div>
 
-          <div className="row" onClick={() => setSheet('support')}>
+          <div className="row" onClick={() => navigate('/support')}>
             <Icon name="chat" size={19} />
             <div className="row-main">
               <div className="row-title">{t('support')}</div>
+              <div className="row-sub">محادثة رسمية مع فريق الدعم</div>
+            </div>
+            <Icon name="arrowLeft" size={17} />
+          </div>
+
+          <div className="row" onClick={() => navigate('/explore')}>
+            <Icon name="layers" size={19} />
+            <div className="row-main">
+              <div className="row-title">مركز الأقسام</div>
+              <div className="row-sub">كل أقسام التطبيق في مكان واحد</div>
+            </div>
+            <Icon name="arrowLeft" size={17} />
+          </div>
+
+          <div className="row" onClick={() => navigate('/search')}>
+            <Icon name="search" size={19} />
+            <div className="row-main">
+              <div className="row-title">البحث الشامل</div>
+              <div className="row-sub">أعضاء · غرف · أقسام</div>
             </div>
             <Icon name="arrowLeft" size={17} />
           </div>
@@ -549,15 +568,6 @@ export default function Settings() {
       <Sheet open={sheet === 'privacy'} onClose={() => setSheet(null)} title={t('privacy')}>
         <p className="tiny muted" style={{ lineHeight: 1.9 }}>
           {t('privacyBody')}
-        </p>
-      </Sheet>
-
-      <Sheet open={sheet === 'support'} onClose={() => setSheet(null)} title={t('support')}>
-        <p className="tiny muted" style={{ lineHeight: 1.9 }}>
-          {t('supportBody')}
-        </p>
-        <p className="tiny" style={{ marginTop: 8 }} dir="ltr">
-          {me?.config.supportContact}
         </p>
       </Sheet>
 

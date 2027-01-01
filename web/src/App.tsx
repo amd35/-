@@ -72,6 +72,11 @@ const AiGirls = lazy(() => import('./pages/AiGirls'));
 const AiCall = lazy(() => import('./pages/AiCall'));
 const AiChat = lazy(() => import('./pages/AiChat'));
 const YouTube = lazy(() => import('./pages/YouTube'));
+// «الأقسام» — كل قسم صفحة مستقلة بتبويباته ومحتواه.
+const Users = lazy(() => import('./pages/Users'));
+const Search = lazy(() => import('./pages/Search'));
+const Support = lazy(() => import('./pages/Support'));
+const Explore = lazy(() => import('./pages/Explore'));
 
 function Protected({ children }: { children: ReactNode }) {
   const { token, me, bootError, retry } = useAuth();
@@ -142,6 +147,39 @@ export default function App() {
           element={
             <Protected>
               <ChatRoom />
+            </Protected>
+          }
+        />
+        {/* الأقسام: المستخدمون · البحث الشامل · الدعم الفني · مركز الأقسام */}
+        <Route
+          path="/users"
+          element={
+            <Protected>
+              <Users />
+            </Protected>
+          }
+        />
+        <Route
+          path="/search"
+          element={
+            <Protected>
+              <Search />
+            </Protected>
+          }
+        />
+        <Route
+          path="/support"
+          element={
+            <Protected>
+              <Support />
+            </Protected>
+          }
+        />
+        <Route
+          path="/explore"
+          element={
+            <Protected>
+              <Explore />
             </Protected>
           }
         />
