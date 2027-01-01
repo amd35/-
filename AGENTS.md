@@ -738,8 +738,11 @@
 - `web/src/pages/Games.tsx` is the reference board, in this order: member bar (picture + level, diamond and
   gold balances, «إضافة العملات» → `moneyEntryPath()`, store, settings) · contest bar (التصنيفات · أفضل
   اللاعبين · ترتيبك · بطولة الدوري) · the wordmark with its green light and the Baghdad-day countdown · the game
-  cards · the games pager (لودو · بلاعبين · ألعاب أخرى) with four page dots. `AppShell` is rendered `bare`, so
+  cards · the games pager (لودو · ألعاب أخرى · المتجر) with one dot per page. `AppShell` is rendered `bare`, so
   the page draws its own header; the app's bottom nav stays.
+- **One page per tab, in the same order** (`PAGES[i].tab === i`, `TABS[i]` opens page `i`): a tab always shows
+  its own page and no page is reachable only by a dot. Every card opens the screen it names; a game that has no
+  separate screen yet (VIP room, offline table) opens the Ludo lobby it belongs to, so no card is a dead end.
 - Styles: `web/src/gamesHome.css` (imported last by `main.tsx`), every class prefixed `gh-` and scoped to
   `.gh-page`. This screen keeps its own green board on purpose (like the Ludo screens), so the admin palette
   does not repaint it; nothing outside `.gh-page` inherits it.
@@ -750,8 +753,21 @@
 - Every card opens a real screen: مسابقات → `/activities/leaderboards`, لودو/VIP/طاولة خاصة → `/ludo`,
   تشكيل فريق → `/jackaroo`, كيرم → `/game`, ألعاب الرهان → `/bet-games`, plus the store, rewards, ranks,
   levels, families, wallet and profile on the later pages. The page only **reads** the account: the balances
-  come from `me.wallet` (`balance` = diamonds, `gold` = coins) and the two rank tiles read
-  `GET /api/leaderboards/supporters?period=all` (they show «—» while that ledger is empty).
+  come from `me.wallet` (`balance` = diamonds, `gold` = coins).
+- **The store button is labelled** (`.gh-store`, gold pill with «المتجر» beside the bag icon, not an icon-only
+  `.gh-ico`) and opens `/frames` — the same screen as the «المتجر» card. It shrinks to a 30px pill under 360px.
+- **The rank tiles are live counters.** `GET /api/leaderboards/supporters?period=all` answers `{ supporters,
+  total }`; «لاعب في التصنيف» shows `total` and «ترتيبك» shows `#<rank>` for the caller (`—` when the account is
+  not on the board). The page re-reads the board every 30 s through `visibleInterval` and on becoming visible,
+  so the numbers follow real gift spending instead of a snapshot from the first render.
+- **Sounds are synthesised, no audio files.** `web/src/lib/ludoSound.ts` serves Ludo **and** Jackaroo,
+  `web/src/lib/carromSound.ts` serves carrom. Every percussive sound is a short **filtered noise transient**
+  (the impact, band-passed and swept down as it decays) over a **pitched body** (the wood resonating), with
+  randomised timing and pitch, so dice clatter and pieces knock like real objects instead of beeping tones.
+  `playDiceRoll()` = cup rattle → tumbling hits that lose energy → the last die stops; `playDiceLand(value)` =
+  the solid knock of the die on its number. Keep the exported names (`playDiceRoll`, `playDiceLand`, `playMove`,
+  `playCapture`, `playHome`, `playWin`, `playTap`) — `LudoMatch.tsx` and `JackarooMatch.tsx` import them, and
+  everything still respects the effects switch (`ludoEffectsOn()`).
 
 ## JACKAROO (جاكارو) — the games section's card game
 - Engine `server/src/jackaroo.ts`, geometry `server/src/jackarooBoard.ts`, routes

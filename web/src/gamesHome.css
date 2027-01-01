@@ -74,6 +74,34 @@
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 1px 0 rgba(0, 0, 0, 0.34);
 }
 
+/* «المتجر» — the store button of the member bar: gold, labelled, always the same tap target */
+.gh-store {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: 0 0 auto;
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid #7d4a05;
+  border-radius: 11px;
+  color: #4a2a02;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 900;
+  line-height: 1;
+  white-space: nowrap;
+  background: linear-gradient(180deg, #ffe07a, #f0a415 58%, #c07a08);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.7),
+    0 3px 0 rgba(0, 0, 0, 0.34);
+  cursor: pointer;
+}
+
+.gh-store:active {
+  transform: translateY(2px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 1px 0 rgba(0, 0, 0, 0.34);
+}
+
 .gh-add {
   display: grid;
   place-items: center;
@@ -486,6 +514,12 @@
   .gh-ico {
     width: 30px;
     height: 30px;
+  }
+
+  .gh-store {
+    height: 30px;
+    padding: 0 7px;
+    font-size: 10px;
   }
 
   .gh-user {

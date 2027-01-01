@@ -36,12 +36,13 @@ type CardDef = {
 
 type PageDef = { tab: number; big: CardDef[]; small: CardDef[] };
 
+/** One page per tab, in the same order: a tab always shows its own page, and every card opens the screen it names. */
 const PAGES: PageDef[] = [
   {
     tab: 0,
     big: [
+      { to: '/ludo', tone: 'yellow', label: 'لودو أونلاين', art: <ArtTwoPlayers /> },
       { to: '/activities/leaderboards', tone: 'green', label: 'مسابقات', art: <ArtTournament /> },
-      { to: '/ludo', tone: 'yellow', label: '2 وجه لاعبين', art: <ArtTwoPlayers /> },
     ],
     small: [
       { to: '/ludo', tone: 'red', label: 'غرفة VIP', art: <ArtVip /> },
@@ -56,9 +57,9 @@ const PAGES: PageDef[] = [
       { to: '/jackaroo', tone: 'purple', label: 'جاكارو JACKAROO', glyph: 'layers' },
     ],
     small: [
-      { to: '/ludo', tone: 'yellow', label: 'لودو أونلاين', glyph: 'play' },
       { to: '/bet-games', tone: 'red', label: 'ألعاب الرهان', glyph: 'trophy' },
       { to: '/rooms', tone: 'blue', label: 'غرف صوتية', glyph: 'chat' },
+      { to: '/families', tone: 'yellow', label: 'العائلات', glyph: 'userCheck' },
     ],
   },
   {
@@ -70,27 +71,15 @@ const PAGES: PageDef[] = [
     small: [
       { to: '/ranks', tone: 'red', label: 'الرتب', glyph: 'crown' },
       { to: '/levels', tone: 'purple', label: 'المستويات', glyph: 'layers' },
-      { to: '/families', tone: 'blue', label: 'العائلات', glyph: 'userCheck' },
-    ],
-  },
-  {
-    tab: 2,
-    big: [
-      { to: '/leaderboards', tone: 'blue', label: 'لوحة التصنيفات', glyph: 'trophy' },
-      { to: '/activities/recharge', tone: 'green', label: 'بطولات النشاط', glyph: 'calendar' },
-    ],
-    small: [
-      { to: '/invite', tone: 'purple', label: 'الدعوات', glyph: 'package' },
-      { to: '/wallet', tone: 'red', label: 'المحفظة', glyph: 'card' },
-      { to: '/profile', tone: 'yellow', label: 'ملفي', glyph: 'userCheck' },
+      { to: '/wallet', tone: 'blue', label: 'المحفظة', glyph: 'card' },
     ],
   },
 ];
 
 const TABS = [
   { label: 'لودو', icon: 'game' },
-  { label: 'بلاعبين', icon: 'layers' },
-  { label: 'ألعاب أخرى', icon: 'play' },
+  { label: 'ألعاب أخرى', icon: 'layers' },
+  { label: 'المتجر', icon: 'shoppingBag' },
 ];
 
 /** Time left in the Baghdad day, the board's own contest countdown. */
@@ -144,17 +133,20 @@ export default function Games() {
   useEffect(() => visibleInterval(() => setLeft(dayLeft()), 1000), []);
 
   const loadRanks = useCallback(async () => {
-    const board = await api<{ supporters: { id: string; rank: number }[] }>(
+    const board = await api<{ supporters: { id: string; rank: number }[]; total: number }>(
       '/leaderboards/supporters?period=all'
     ).catch(() => null);
     if (!board) return;
     const mine = board.supporters.find((row) => row.id === me?.user.id);
-    setRanks({ mine: mine?.rank ?? null, total: board.supporters.length });
+    setRanks({ mine: mine?.rank ?? null, total: board.total || board.supporters.length });
   }, [me?.user.id]);
 
   useEffect(() => {
     void loadRanks();
   }, [loadRanks]);
+
+  // The two rank tiles are live counters: refresh them while the screen is open.
+  useEffect(() => visibleInterval(() => void loadRanks(), 30000), [loadRanks]);
 
   const diamonds = me?.wallet.balance ?? 0;
   const gold = me?.wallet.gold ?? 0;
@@ -188,8 +180,9 @@ export default function Games() {
             <Icon name="plus" size={13} />
           </button>
           <span className="gh-spacer" />
-          <button type="button" className="gh-ico" onClick={() => navigate('/frames')} aria-label="المتجر">
-            <Icon name="shoppingBag" size={18} />
+          <button type="button" className="gh-store" onClick={() => navigate('/frames')} aria-label="المتجر">
+            <Icon name="shoppingBag" size={16} />
+            <span>المتجر</span>
           </button>
           <button type="button" className="gh-ico" onClick={() => navigate('/settings')} aria-label="الإعدادات">
             <Icon name="settings" size={18} />
@@ -206,15 +199,15 @@ export default function Games() {
               <span>لوحة التصنيفات</span>
             </span>
           </button>
-          <button type="button" className="gh-tile" onClick={() => navigate('/activities/leaderboards')}>
+          <button type="button" className="gh-tile" onClick={() => navigate('/leaderboards')}>
             <span className="gh-tile-copy">
-              <b>{ranks.total > 0 ? `No.${ranks.total}` : '—'}</b>
-              <span>أفضل اللاعبين</span>
+              <b>{ranks.total > 0 ? ranks.total : '—'}</b>
+              <span>لاعب في التصنيف</span>
             </span>
           </button>
           <button type="button" className="gh-tile" onClick={() => navigate('/ranks')}>
             <span className="gh-tile-copy">
-              <b>{ranks.mine ? `No.${ranks.mine}` : ranks.total > 0 ? `No.${ranks.total}+` : '—'}</b>
+              <b>{ranks.mine ? `#${ranks.mine}` : '—'}</b>
               <span>ترتيبك</span>
             </span>
           </button>
