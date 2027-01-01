@@ -137,6 +137,29 @@ export default function Games() {
                 {ludo?.active ? 'متابعة' : t('gamesPlayNow')}
               </span>
             </button>
+
+            <button type="button" className="games-tile games-tile-ludo" onClick={() => navigate('/interactive')}>
+              <span className="games-tile-cover">
+                <img src="/games/ludo-board.jpg" alt="عالم يلا فون التفاعلي" loading="lazy" />
+                <span className="games-tile-cover-tag">تفاعلي</span>
+              </span>
+              <span className="games-tile-body">
+                <span className="games-tile-badge">
+                  <span className="game-online-dot" aria-hidden="true" />
+                  10,000 حساب افتراضي
+                </span>
+                <b className="games-tile-name">عالم يلا فون التفاعلي</b>
+                <span className="games-tile-sub">غرف · مهام · بطاقات مراسلة · ألعاب جماعية</span>
+                <span className="games-tile-meta">
+                  <span>حسابات افتراضية</span>
+                  <span>مهام ومكافآت</span>
+                </span>
+              </span>
+              <span className="games-tile-cta">
+                <Icon name="play" size={15} fill="currentColor" />
+                ادخل العالم
+              </span>
+            </button>
           </>
         )}
       </div>

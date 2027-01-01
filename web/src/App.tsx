@@ -65,6 +65,7 @@ const AiGirls = lazy(() => import('./pages/AiGirls'));
 const AiCall = lazy(() => import('./pages/AiCall'));
 const AiChat = lazy(() => import('./pages/AiChat'));
 const YouTube = lazy(() => import('./pages/YouTube'));
+const Interactive = lazy(() => import('./pages/Interactive'));
 
 function Protected({ children }: { children: ReactNode }) {
   const { token, me, bootError, retry } = useAuth();
@@ -364,6 +365,14 @@ export default function App() {
           element={
             <Protected>
               <BetGames />
+            </Protected>
+          }
+        />
+        <Route
+          path="/interactive"
+          element={
+            <Protected>
+              <Interactive />
             </Protected>
           }
         />

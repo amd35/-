@@ -53,6 +53,7 @@ import RoyalTab from '../components/admin/RoyalTab';
 import LoveTab from '../components/admin/LoveTab';
 import PermissionsTab from '../components/admin/PermissionsTab';
 import FemaleEarningsTab from '../components/admin/FemaleEarningsTab';
+import InteractiveTab from '../components/admin/InteractiveTab';
 
 const TABS = [
   { id: 'hub', label: 'اللوحة المركزية', icon: 'shield' },
@@ -93,6 +94,7 @@ const TABS = [
   { id: 'room-upgrades', label: 'متجر ترقيات الغرف', icon: 'package' },
   { id: 'game', label: 'لعبة أم الحجار', icon: 'play' },
   { id: 'bet-games', label: 'ألعاب الرهان 🎰', icon: 'game' },
+  { id: 'interactive', label: 'INTERACTIVE MANAGEMENT 🌐', icon: 'users' },
   { id: 'ludo', label: 'لعبة لودو 🎲', icon: 'game' },
   { id: 'room-cup', label: 'إدارة كأس الغرف والأرباح', icon: 'star' },
   { id: 'room-frames', label: 'إدارة الإطارات', icon: 'frame' },
@@ -416,6 +418,7 @@ export default function Admin() {
         {tab === 'room-upgrades' ? <RoomUpgradesTab /> : null}
         {tab === 'game' ? <GameTab /> : null}
         {tab === 'bet-games' ? <BetGamesTab /> : null}
+        {tab === 'interactive' ? <InteractiveTab /> : null}
         {tab === 'ludo' ? <LudoTab /> : null}
         {tab === 'room-cup' ? <RoomCupTab /> : null}
         {tab === 'room-frames' ? <RoomFramesTab /> : null}

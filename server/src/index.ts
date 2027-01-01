@@ -90,6 +90,9 @@ import adminBetGameRoutes from './routes/adminBetGames';
 import { ensureBetGameSettings, settleStaleRockets } from './bettingGames';
 import { ensureLudoBots, ensureLudoCosmetics, startLudoBotLoop, startLudoLoop } from './ludo';
 import { startRoomGameLoop } from './roomGames';
+import interactiveRoutes from './routes/interactive';
+import adminInteractiveRoutes from './routes/adminInteractive';
+import { ensureGames as ensureInteractiveGames, ensureInteractiveSeed } from './interactive';
 import { startLudoMatchmakingLoop } from './ludoMatchmaking';
 
 const PORT = Number(process.env.PORT || 4000);
@@ -198,6 +201,8 @@ app.use('/api/love', loveRoutes);
 app.use('/api/admin', adminLoveRoutes);
 app.use('/api/profile', profileRoutes);
 app.use('/api/admin', adminPermissionRoutes);
+app.use('/api/interactive', interactiveRoutes);
+app.use('/api/admin/interactive', adminInteractiveRoutes);
 app.use('/api/female-earnings', femaleEarningsRoutes);
 app.use('/api/admin/female-earnings', adminFemaleEarningsRoutes);
 
@@ -266,6 +271,12 @@ async function bootstrap(): Promise<void> {
   );
   await ensureFlagGifts().catch((error) =>
     console.error('[gifts] flag seed failed', (error as Error).message)
+  );
+  await ensureInteractiveGames().catch((error) =>
+    console.error('[interactive] games seed failed', (error as Error).message)
+  );
+  await ensureInteractiveSeed().catch((error) =>
+    console.error('[interactive] seed failed', (error as Error).message)
   );
   await ensureAiPersonas().catch((error) =>
     console.error('[ai] persona seed failed', (error as Error).message)

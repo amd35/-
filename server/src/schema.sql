@@ -4174,3 +4174,199 @@ CREATE TABLE IF NOT EXISTS bet_game_events (
   created_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS bet_game_events_idx ON bet_game_events (created_at DESC);
+
+-- ============================================================================
+-- INTERACTIVE SYSTEM (النظام التفاعلي) — virtual accounts, rooms, cards, tasks
+-- ============================================================================
+
+CREATE TABLE IF NOT EXISTS interactive_settings (
+  id integer PRIMARY KEY DEFAULT 1 CHECK (id = 1),
+  is_enabled boolean NOT NULL DEFAULT true,
+  account_target integer NOT NULL DEFAULT 10000,
+  room_target integer NOT NULL DEFAULT 12,
+  messages_per_card integer NOT NULL DEFAULT 10,
+  super_card_days integer NOT NULL DEFAULT 7,
+  super_card_messages integer NOT NULL DEFAULT 50,
+  daily_reply_cap integer NOT NULL DEFAULT 80,
+  min_seconds_between_messages integer NOT NULL DEFAULT 15,
+  auto_messages boolean NOT NULL DEFAULT true,
+  room_join_messages boolean NOT NULL DEFAULT true,
+  games_enabled boolean NOT NULL DEFAULT true,
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+INSERT INTO interactive_settings (id) VALUES (1) ON CONFLICT (id) DO NOTHING;
+
+CREATE TABLE IF NOT EXISTS interactive_rooms (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  slug text NOT NULL UNIQUE,
+  name text NOT NULL UNIQUE,
+  description text NOT NULL DEFAULT '',
+  cover_url text,
+  category text NOT NULL DEFAULT 'chat',
+  moderators jsonb NOT NULL DEFAULT '[]'::jsonb,
+  member_target integer NOT NULL DEFAULT 800,
+  members_count integer NOT NULL DEFAULT 0,
+  is_active boolean NOT NULL DEFAULT true,
+  sort_order integer NOT NULL DEFAULT 0,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS interactive_rooms_active_idx ON interactive_rooms (is_active, sort_order);
+
+CREATE TABLE IF NOT EXISTS interactive_accounts (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  code text NOT NULL UNIQUE,
+  name text NOT NULL,
+  gender text NOT NULL DEFAULT 'male' CHECK (gender IN ('male', 'female')),
+  age integer NOT NULL DEFAULT 24,
+  country text NOT NULL DEFAULT 'IQ',
+  city text,
+  style text NOT NULL DEFAULT 'friendly',
+  personality text NOT NULL DEFAULT 'ودود',
+  interests text[] NOT NULL DEFAULT '{}',
+  bio text NOT NULL DEFAULT '',
+  avatar_seed integer NOT NULL DEFAULT 0,
+  room_id uuid REFERENCES interactive_rooms(id) ON DELETE SET NULL,
+  is_active boolean NOT NULL DEFAULT true,
+  is_banned boolean NOT NULL DEFAULT false,
+  messages_sent bigint NOT NULL DEFAULT 0,
+  last_active_at timestamptz NOT NULL DEFAULT now(),
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS interactive_accounts_room_idx ON interactive_accounts (room_id);
+CREATE INDEX IF NOT EXISTS interactive_accounts_active_idx ON interactive_accounts (is_active, is_banned);
+CREATE INDEX IF NOT EXISTS interactive_accounts_name_idx ON interactive_accounts (name);
+
+CREATE TABLE IF NOT EXISTS interactive_profiles (
+  account_id uuid PRIMARY KEY REFERENCES interactive_accounts(id) ON DELETE CASCADE,
+  bio text NOT NULL DEFAULT '',
+  interests text[] NOT NULL DEFAULT '{}',
+  traits text[] NOT NULL DEFAULT '{}',
+  reply_style text NOT NULL DEFAULT 'friendly',
+  greeting text NOT NULL DEFAULT '',
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS messaging_cards (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  kind text NOT NULL DEFAULT 'normal' CHECK (kind IN ('normal', 'task', 'super')),
+  source text NOT NULL DEFAULT 'admin',
+  messages_total integer NOT NULL DEFAULT 10 CHECK (messages_total > 0),
+  messages_used integer NOT NULL DEFAULT 0 CHECK (messages_used >= 0),
+  recharge_id uuid,
+  activated_at timestamptz NOT NULL DEFAULT now(),
+  expires_at timestamptz,
+  is_active boolean NOT NULL DEFAULT true,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS messaging_cards_user_idx ON messaging_cards (user_id, is_active);
+CREATE UNIQUE INDEX IF NOT EXISTS messaging_cards_recharge_idx ON messaging_cards (recharge_id) WHERE recharge_id IS NOT NULL;
+
+CREATE TABLE IF NOT EXISTS card_transactions (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  card_id uuid REFERENCES messaging_cards(id) ON DELETE SET NULL,
+  kind text NOT NULL CHECK (kind IN ('grant', 'use', 'expire', 'reset')),
+  messages integer NOT NULL DEFAULT 0,
+  note text NOT NULL DEFAULT '',
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS card_transactions_user_idx ON card_transactions (user_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS user_wallets (
+  user_id uuid PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  messages_balance integer NOT NULL DEFAULT 0,
+  cards_normal integer NOT NULL DEFAULT 0,
+  cards_task integer NOT NULL DEFAULT 0,
+  cards_super integer NOT NULL DEFAULT 0,
+  total_messages_sent bigint NOT NULL DEFAULT 0,
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+ALTER TABLE user_wallets ADD COLUMN IF NOT EXISTS auto_messages boolean NOT NULL DEFAULT true;
+
+CREATE TABLE IF NOT EXISTS recharge_history (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  order_id uuid,
+  package_name text NOT NULL DEFAULT '',
+  coins integer NOT NULL DEFAULT 0,
+  amount numeric(12, 2) NOT NULL DEFAULT 0,
+  super_card_id uuid REFERENCES messaging_cards(id) ON DELETE SET NULL,
+  status text NOT NULL DEFAULT 'paid',
+  created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (user_id, order_id)
+);
+CREATE INDEX IF NOT EXISTS recharge_history_user_idx ON recharge_history (user_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS interactive_messages (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  account_id uuid NOT NULL REFERENCES interactive_accounts(id) ON DELETE CASCADE,
+  sender text NOT NULL CHECK (sender IN ('user', 'account', 'system')),
+  body text NOT NULL,
+  intent text,
+  card_id uuid REFERENCES messaging_cards(id) ON DELETE SET NULL,
+  reply_to uuid REFERENCES interactive_messages(id) ON DELETE SET NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE UNIQUE INDEX IF NOT EXISTS interactive_messages_reply_idx ON interactive_messages (account_id, user_id, reply_to);
+ALTER TABLE interactive_messages ADD COLUMN IF NOT EXISTS client_ref text;
+CREATE UNIQUE INDEX IF NOT EXISTS interactive_messages_client_ref_idx
+  ON interactive_messages (user_id, client_ref) WHERE client_ref IS NOT NULL;
+CREATE INDEX IF NOT EXISTS interactive_messages_thread_idx ON interactive_messages (user_id, account_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS interactive_games (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  key text NOT NULL UNIQUE,
+  name text NOT NULL,
+  description text NOT NULL DEFAULT '',
+  kind text NOT NULL DEFAULT 'quiz' CHECK (kind IN ('quiz', 'trivia', 'lucky', 'challenge', 'group', 'room')),
+  is_enabled boolean NOT NULL DEFAULT true,
+  players integer NOT NULL DEFAULT 5,
+  entry_messages integer NOT NULL DEFAULT 0,
+  config jsonb NOT NULL DEFAULT '{}'::jsonb,
+  sort_order integer NOT NULL DEFAULT 0,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS interactive_game_sessions (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  game_id uuid NOT NULL REFERENCES interactive_games(id) ON DELETE CASCADE,
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  question text NOT NULL,
+  options jsonb NOT NULL DEFAULT '[]'::jsonb,
+  correct_index integer NOT NULL DEFAULT 0,
+  user_index integer,
+  participants jsonb NOT NULL DEFAULT '[]'::jsonb,
+  scores jsonb NOT NULL DEFAULT '[]'::jsonb,
+  status text NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'answered', 'expired')),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  answered_at timestamptz
+);
+CREATE INDEX IF NOT EXISTS interactive_game_sessions_user_idx ON interactive_game_sessions (user_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS user_tasks (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  task_key text NOT NULL,
+  title text NOT NULL,
+  reward_messages integer NOT NULL DEFAULT 10,
+  reward_gold integer NOT NULL DEFAULT 0,
+  status text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'done')),
+  completed_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (user_id, task_key)
+);
+CREATE INDEX IF NOT EXISTS user_tasks_user_idx ON user_tasks (user_id, status);
+
+CREATE TABLE IF NOT EXISTS user_task_rewards (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  task_key text NOT NULL,
+  card_id uuid REFERENCES messaging_cards(id) ON DELETE SET NULL,
+  messages integer NOT NULL DEFAULT 0,
+  gold integer NOT NULL DEFAULT 0,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (user_id, task_key)
+);
