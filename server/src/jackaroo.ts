@@ -22,6 +22,7 @@ import type { PoolClient } from 'pg';
 import { one, q, tx } from './db';
 import { emitToUsers, onlineUserIds } from './realtime';
 import { GAME_PLAY_XP, GAME_WIN_XP, awardGameProgress } from './gameProgress';
+import { royalTierForUsers } from './royalTiers';
 import { HttpError } from './utils';
 import {
   JACKAROO_COLORS,
@@ -496,6 +497,7 @@ export async function jackarooMatchDetail(matchId: string, userId: string) {
       ? (match.state as JackarooState)
       : null;
   const playing = match.status === 'playing' || match.status === 'finished';
+  const royalTiers = await royalTierForUsers(players.map((player) => player.user_id));
 
   return {
     match: {
@@ -522,6 +524,8 @@ export async function jackarooMatchDetail(matchId: string, userId: string) {
       isHost: player.user_id === match.host_id,
       result: player.result,
       home: state ? state.marbles[player.color]?.filter((position) => position === MAX_STEP).length ?? 0 : 0,
+      /** The crown tier the player wears (0 = ROYAL 0 — no crown). */
+      royalTier: royalTiers.get(player.user_id) ?? 0,
     })),
     myColor: me.color,
     state: state && playing ? serializeState(state, me.color) : null,

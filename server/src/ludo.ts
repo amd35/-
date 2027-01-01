@@ -18,6 +18,7 @@ import { one, q, tx } from './db';
 import { emitToUsers, onlineUserIds } from './realtime';
 import { notify } from './notify';
 import { GAME_PLAY_XP, GAME_WIN_XP, awardGameProgress } from './gameProgress';
+import { royalTierForUsers } from './royalTiers';
 import { moveCoins, moveGold } from './wallet';
 import { moderateTextForUser } from './security/service';
 import { HttpError } from './utils';
@@ -1255,7 +1256,7 @@ export async function ludoMatchDetail(matchId: string, userId: string) {
   const players = await matchPlayers(matchId);
   const me = players.find((player) => player.user_id === userId);
   if (!me) throw new HttpError(403, 'أنت لست لاعباً في هذه المباراة', 'not_a_player');
-  const [messages, skins, gold, diamonds, settings] = await Promise.all([
+  const [messages, skins, gold, diamonds, settings, royalTiers] = await Promise.all([
     q<{ id: string; user_id: string; kind: string; body: string; created_at: string }>(
       `SELECT id, user_id, kind, body, created_at FROM ludo_messages
         WHERE match_id = $1 ORDER BY created_at ASC LIMIT 60`,
@@ -1265,6 +1266,7 @@ export async function ludoMatchDetail(matchId: string, userId: string) {
     goldBalance(userId),
     coinBalance(userId),
     getLudoSettings(),
+    royalTierForUsers(players.map((player) => player.user_id)),
   ]);
   return {
     match: {
@@ -1301,6 +1303,8 @@ export async function ludoMatchDetail(matchId: string, userId: string) {
       isBot: Boolean(player.is_bot),
       isHost: player.user_id === match.host_id,
       skin: skins[player.user_id] ?? {},
+      /** The crown tier the player wears (0 = ROYAL 0 — no crown). */
+      royalTier: royalTiers.get(player.user_id) ?? 0,
     })),
     myColor: me.color,
     messages: messages.map((row) => ({

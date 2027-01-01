@@ -8,6 +8,8 @@ import { Avatar, Icon, Sheet, Spinner, useToast } from '../lib/ui';
 import { JackarooBoard } from '../components/jackaroo/JackarooBoard';
 import { CardBack, PlayingCard } from '../components/jackaroo/PlayingCard';
 import { AutoPlayBadge } from '../components/game/AutoPlayBadge';
+import { RoyalCrown } from '../components/RoyalCrown';
+import { RoyalCrownSheet } from '../components/RoyalCrownSheet';
 import { useSmartAutoPlay } from '../lib/smartAutoPlay';
 import { playCapture, playMove, playWin } from '../lib/ludoSound';
 import { appLink, copyInvite } from '../lib/invite';
@@ -49,6 +51,8 @@ export default function JackarooMatch() {
   const [state, setState] = useState<JackarooState | null>(null);
   const [busy, setBusy] = useState(false);
   const [rulesOpen, setRulesOpen] = useState(false);
+  /** The crown panel opened from a player's crown (null = closed). */
+  const [crownTier, setCrownTier] = useState<number | null>(null);
   const [now, setNow] = useState(Date.now());
   const [ended, setEnded] = useState(false);
 
@@ -215,6 +219,13 @@ export default function JackarooMatch() {
       >
         <span className="jkr-seat-avatar">
           <Avatar user={{ displayName: player.displayName, avatarUrl: player.avatarUrl }} size={mine ? 54 : 40} />
+          {player.royalTier ? (
+            <RoyalCrown
+              tier={player.royalTier}
+              onClick={() => setCrownTier(player.royalTier ?? null)}
+              label={`تاج ${player.displayName}`}
+            />
+          ) : null}
           {active ? <span className="jkr-seat-ring" aria-hidden="true" /> : null}
         </span>
         <span className="jkr-seat-info">
@@ -397,6 +408,8 @@ export default function JackarooMatch() {
           </div>
         </div>
       </Sheet>
+
+      <RoyalCrownSheet tier={crownTier} onClose={() => setCrownTier(null)} />
     </div>
   );
 }

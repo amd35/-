@@ -42,6 +42,8 @@ export interface JackarooPlayer {
   isHost: boolean;
   result: string | null;
   home: number;
+  /** The crown tier the player wears (0 = ROYAL 0 — no crown). */
+  royalTier?: number;
 }
 
 export interface Point {

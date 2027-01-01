@@ -99,6 +99,8 @@ export interface LudoPlayer {
   isBot: boolean;
   isHost: boolean;
   skin: LudoSkin;
+  /** The crown tier the player wears (0 = ROYAL 0 — no crown). */
+  royalTier?: number;
 }
 
 export interface LudoMatchDetail {

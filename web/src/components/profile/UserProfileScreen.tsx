@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useRealtime } from '../../lib/realtime';
 import { Avatar, formatCoins, Icon, Spinner } from '../../lib/ui';
@@ -6,7 +7,8 @@ import { LevelBadge, VipBadge } from '../ProgressionBadges';
 import { isArtFrame } from '../AvatarFrame';
 import { GiftGallery } from './GiftGallery';
 import { GenderBadge } from '../GenderPicker';
-import { RoyalCrown, RoyalTierTag } from '../RoyalCrown';
+import { RoyalCrown } from '../RoyalCrown';
+import { RoyalCrownSheet } from '../RoyalCrownSheet';
 import { useUserProfile } from './useUserProfile';
 
 /**
@@ -19,6 +21,7 @@ export function UserProfileScreen({ userId, onClose }: { userId: string; onClose
   const { data, loading } = useUserProfile(userId);
   const user = data?.user;
   const isOnline = Boolean(user && (online.has(user.id) || user.online));
+  const [crownOpen, setCrownOpen] = useState(false);
 
   return createPortal(
     <div className="room-full-profile">
@@ -37,8 +40,12 @@ export function UserProfileScreen({ userId, onClose }: { userId: string; onClose
           <section className="room-full-profile-hero">
             <span className="room-full-profile-avatar">
               <Avatar user={{ ...user, online: true }} size={108} />
-              {/* تاج الرويال الأصلي فوق الصورة مباشرة */}
-              <RoyalCrown tier={user.royalTier} />
+              {/* تاج الرويال الأصلي أسفل الصورة — والضغط عليه يفتح خانه التاج */}
+              <RoyalCrown
+                tier={user.royalTier}
+                onClick={() => setCrownOpen(true)}
+                label={`تاج ${user.displayName}`}
+              />
               {isArtFrame(user.frame) ? (
                 <span className="room-profile-crown" aria-hidden="true">
                   👑
@@ -47,7 +54,6 @@ export function UserProfileScreen({ userId, onClose }: { userId: string; onClose
             </span>
             <h2>
               {user.displayName} <GenderBadge gender={user.gender} size={14} />
-              <RoyalTierTag tier={user.royalTier} />
             </h2>
             {user.rank ? <RankTag rank={user.rank} size={17} /> : null}
             <div className="inline" style={{ gap: 6 }}>
@@ -105,6 +111,11 @@ export function UserProfileScreen({ userId, onClose }: { userId: string; onClose
           <GiftGallery userId={user.id} />
         </div>
       )}
+
+      <RoyalCrownSheet
+        tier={crownOpen ? user?.royalTier ?? null : null}
+        onClose={() => setCrownOpen(false)}
+      />
     </div>,
     document.body
   );

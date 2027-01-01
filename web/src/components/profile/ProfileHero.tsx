@@ -21,7 +21,6 @@ import { GenderBadge } from '../GenderPicker';
 import { PrimaryBadgeChip } from '../badges/PrimaryBadgeChip';
 import { countryFlag, countryName } from '../../lib/countries';
 import { ProfileFunctions, type ProfileFunction } from './ProfileFunctions';
-import { RoyalCrown, RoyalTierTag } from '../RoyalCrown';
 import {
   CrownSvg,
   EditSvg,
@@ -297,8 +296,6 @@ export function ProfileHero({
               <img className="vip-avatar-frame" src={assetUrl(vip.frameImageUrl)} alt="" />
             ) : null}
           </span>
-          {/* تاج الرويال الأصلي فوق الصورة مباشرة — طبقة شفافة لا تغطي الوجه */}
-          <RoyalCrown className="rpv2-royal-crown" />
         </button>
 
         <div className="rpv2-id-info">
@@ -337,7 +334,6 @@ export function ProfileHero({
               <CrownSvg className="rpv2-tag-crown" />
               {vip ? `VIP ${vip.tier}` : t('noVip')}
             </span>
-            <RoyalTierTag />
             {position ? <span className="rpv2-tag is-rank">{position}</span> : null}
           </div>
           {wornTitle ? <span className="rpv2-title-tag">{wornTitle}</span> : null}

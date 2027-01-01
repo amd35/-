@@ -1,6 +1,7 @@
 /**
- * تاج الرويال وشارة مستواه — the member's ROYAL crown, worn **above** the photo,
- * and the tier badge beside the name (profile and voice rooms).
+ * تاج الرويال — the member's ROYAL crown, worn **below** the photo (its upper
+ * half resting on the bottom edge of the picture), only inside the rooms and
+ * the games. Tapping it opens the crown panel (`RoyalCrownSheet`).
  *
  * The artwork is the member's own original file (`/royal/royal-N.webp`), used
  * as-is: nothing is redrawn, recoloured or rescaled out of proportion. The crown
@@ -13,57 +14,46 @@
  */
 import { crownUrlForTier, useRoyalTiers } from '../lib/royalTiers';
 
-function useTierCrown(tier?: number) {
-  const view = useRoyalTiers();
-  const value = tier ?? view?.tier ?? 0;
-  return { tier: value, item: view?.tiers.find((entry) => entry.tier === value) ?? null };
-}
-
-/** The crown itself, as a transparent layer above a photo. */
-export function RoyalCrown({ tier, className }: { tier?: number; className?: string }) {
+/** The crown itself, as a transparent layer on the bottom edge of a photo. */
+export function RoyalCrown({
+  tier,
+  className,
+  onClick,
+  label,
+}: {
+  tier?: number;
+  className?: string;
+  /** Opens the crown panel; without it the crown is a plain decorative layer. */
+  onClick?: () => void;
+  label?: string;
+}) {
   const view = useRoyalTiers();
   const url = crownUrlForTier(view?.tiers ?? [], tier ?? view?.tier ?? 0);
   if (!url) return null;
+  const classes = `royal-crown${onClick ? ' is-tappable' : ''}${className ? ` ${className}` : ''}`;
+  const style = { backgroundImage: `url(${url})` };
+
+  if (!onClick) return <span className={classes} style={style} aria-hidden="true" />;
+
   return (
     <span
-      className={`royal-crown${className ? ` ${className}` : ''}`}
-      style={{ backgroundImage: `url(${url})` }}
-      aria-hidden="true"
+      className={classes}
+      style={style}
+      role="button"
+      tabIndex={0}
+      aria-label={label ?? 'تاج الرويال'}
+      onClick={(event) => {
+        // The crown sits inside a seat / avatar button: never open the profile too.
+        event.stopPropagation();
+        event.preventDefault();
+        onClick();
+      }}
+      onKeyDown={(event) => {
+        if (event.key !== 'Enter' && event.key !== ' ') return;
+        event.stopPropagation();
+        event.preventDefault();
+        onClick();
+      }}
     />
-  );
-}
-
-/** The tier badge beside the member's name on the profile. */
-export function RoyalTierTag({ tier, className }: { tier?: number; className?: string }) {
-  const { item } = useTierCrown(tier);
-  if (!item) return null;
-  return (
-    <span
-      className={`royal-name-badge${className ? ` ${className}` : ''}`}
-      title={`${item.nameAr} — المستوى الملكي ${item.minLevel}`}
-    >
-      <span
-        className="rt-tag-crown"
-        style={{ backgroundImage: `url(${item.crownUrl})` }}
-        aria-hidden="true"
-      />
-      {item.nameAr}
-    </span>
-  );
-}
-
-/** The compact tier badge beside a member's name on a room seat. */
-export function RoyalSeatBadge({ tier }: { tier?: number }) {
-  const { tier: value, item } = useTierCrown(tier);
-  if (!item) return null;
-  return (
-    <span className="seat-royal" title={`${item.nameAr} — المستوى الملكي ${item.minLevel}`}>
-      <span
-        className="rt-tag-crown"
-        style={{ backgroundImage: `url(${item.crownUrl})` }}
-        aria-hidden="true"
-      />
-      <b dir="ltr">{value}</b>
-    </span>
   );
 }

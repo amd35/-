@@ -374,7 +374,7 @@
   ornament grows by band: dots → laurel → wings → wings+crown → crown+rays → emperor crown) and the
   gifts it unlocks.
 
-## «مستوى الرويال» (تاج ROYAL 1–5 فوق الصورة وشارة المستوى)
+## «مستوى الرويال» (تاج ROYAL 1–5 أسفل الصورة داخل الغرف والألعاب + خانه التاج)
 - The five crown files are the member's **own original artwork**: `web/public/royal/royal-1…5.webp` are the
   `ROYAL_1…5.png` files of `YALLA_PHONE_ROYAL_ORIGINAL_IMAGES.zip` (they are WebP inside a `.png` name),
   copied byte-for-byte. Never redraw, recolour, crop-and-recompose or replace them — the member's rule is
@@ -396,24 +396,33 @@
   `royalTierView().tier` is `0` for it, and `royalTierSql('u')` (needs `LEFT JOIN user_royal_state s`)
   answers the same for seats and profiles.
 - **Where the crown appears** (the member's rule — this replaces the old five-card profile section):
-  above the member's **own profile picture** (`ProfileHero` → `.rpv2-royal-crown`), above a member's
-  picture **inside the room** (`MicSeat` → `.seat-ring .royal-crown`, `UserProfileScreen`), and the tier
-  badge **beside the name** (`.royal-name-badge` on the profile, `.seat-royal` on a mic seat).
-  There is **no** royal section, thumbnail grid, privileges sheet or rewards page in the profile — do not
-  add one back, and do not reorder the profile or change the room stage for it.
-- Components: `web/src/components/RoyalCrown.tsx` (`RoyalCrown`, `RoyalTierTag`, `RoyalSeatBadge`), one
-  shared `GET /api/royal/tiers` through `lib/royalTiers.ts` (module cache). `GET /api/users/:id` returns
-  `royalTier`, and every room mic carries `user.royalTier`.
+  **only inside the rooms and the games**, resting on the **bottom** of the picture (its upper half on the
+  photo, a little below its edge) — a mic seat (`MicSeat` → `.seat-ring .royal-crown`), the member profile
+  opened over a room (`UserProfileScreen`), and the player pictures of Ludo (`LudoMatch` → `.lt-avatar`) and
+  Jackaroo (`JackarooMatch` → `.jkr-seat-avatar`). **Tapping the crown opens «خانه التاج»**
+  (`components/RoyalCrownSheet.tsx`: the original artwork, the tier name, the level that opens it and its
+  privileges); the crown sits inside the seat/avatar button, so its own handler calls
+  `stopPropagation` and never opens the profile behind it.
+  **The profile page itself shows no crown and no tier chip** — there is no royal section, thumbnail grid,
+  rewards page or name badge anywhere; do not add one back, and do not reorder the profile or change the
+  room stage for it.
+- Components: `web/src/components/RoyalCrown.tsx` (`RoyalCrown`, with an optional `onClick` that turns it
+  into the tappable crown) + `RoyalCrownSheet.tsx`, one shared `GET /api/royal/tiers` through
+  `lib/royalTiers.ts` (module cache). `GET /api/users/:id` returns `royalTier`, every room mic carries
+  `user.royalTier`, and `ludoMatchDetail()` / `jackarooMatchDetail()` put it on every player
+  (`royalTierForUsers`), so a game seat wears the same real crown.
 - The artwork is cropped **only** by `background-size`/`background-position` + a radial mask
   (`web/src/royalTiers.css`); the crown band of the file sits at 10%–23% of its height, so
   `300% auto` / `50% 9%` shows exactly the crown. Never redraw, recolour or replace the files.
 - Admin tab: `/admin?tab=royal-tiers` → «مستويات الرويال 👑» (`components/admin/RoyalTiersTab.tsx`) —
   name, level, privileges (one per line) and the show switch per tier; there is no artwork upload on purpose.
-- Verified in the preview at 375px with a throwaway account (deleted afterwards): before a recharge
-  `GET /api/royal/tiers` answered `tier: 0` and no crown rendered; after one paid `payment_orders` row it
-  answered `tier: 1` with `/royal/royal-1.webp`, the profile showed the gold crown above the picture and
-  «رويال 1» beside the name, and a mic seat in a real room showed the same crown above the photo with the
-  tier chip beside the name.
+- Verified in the preview at 400px: `/profile` renders with **no** `.royal-crown` and no tier chip; in a real
+  room the seated member's crown sits on the lower edge of the seat photo (crown box 197→249px against a
+  ring 153→241px, `pointer-events: auto`), and tapping it opens «خانه التاج» with «رويال 1», «يفتح عند
+  المستوى الملكي 1» and the tier's three privileges. `GET /api/ludo/matches/:id` returned
+  `players[].royalTier` (1 for the member, 0 for the bot). The check used one temporary paid
+  `payment_orders` row to turn the crown on and it was deleted afterwards (the account is back at ROYAL 0),
+  and the throwaway practice table was removed.
 - `preview.member@yalaphone.app` / `YallaPreview123` is the preview test member, declared in
   `.base44/preview-login.json` (role `member`) so the sandbox QA can sign in and reach the profile/rooms.
   Signing in replaces any other session of that same account — «حساب واحد · جلسة نشطة واحدة».

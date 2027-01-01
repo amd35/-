@@ -14,6 +14,8 @@ import { LudoReactionLayer, LUDO_REACTIONS, type LudoReaction } from '../compone
 import { useLudoEffects } from '../lib/ludoFx';
 import { useSmartAutoPlay } from '../lib/smartAutoPlay';
 import { AutoPlayBadge } from '../components/game/AutoPlayBadge';
+import { RoyalCrown } from '../components/RoyalCrown';
+import { RoyalCrownSheet } from '../components/RoyalCrownSheet';
 import { appLink, copyInvite } from '../lib/invite';
 import { useLudoVoice } from '../lib/ludoVoice';
 import { playCapture, playDiceLand, playDiceRoll, playHome, playMove, playWin } from '../lib/ludoSound';
@@ -74,6 +76,8 @@ export default function LudoMatch() {
   const [rankOpen, setRankOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [profilePlayer, setProfilePlayer] = useState<LudoPlayer | null>(null);
+  /** The crown panel opened from a player's crown (null = closed). */
+  const [crownTier, setCrownTier] = useState<number | null>(null);
   const [draft, setDraft] = useState('');
   const [unread, setUnread] = useState(0);
   const [watchers, setWatchers] = useState(0);
@@ -637,6 +641,13 @@ export default function LudoMatch() {
           aria-label={`بيانات ${player.displayName}`}
         >
           <Avatar user={{ displayName: player.displayName, avatarUrl: player.avatarUrl }} size={46} />
+          {player.royalTier ? (
+            <RoyalCrown
+              tier={player.royalTier}
+              onClick={() => setCrownTier(player.royalTier ?? null)}
+              label={`تاج ${player.displayName}`}
+            />
+          ) : null}
           {live ? <span className="lt-ring" aria-hidden="true" /> : null}
           {muted ? (
             <span className="lt-mute-badge" title="المايك مكتوم">
@@ -805,6 +816,13 @@ export default function LudoMatch() {
                   aria-label="ملفي في الطاولة"
                 >
                   <Avatar user={{ displayName: myPlayer.displayName, avatarUrl: myPlayer.avatarUrl }} size={52} />
+                  {myPlayer.royalTier ? (
+                    <RoyalCrown
+                      tier={myPlayer.royalTier}
+                      onClick={() => setCrownTier(myPlayer.royalTier ?? null)}
+                      label="تاجك"
+                    />
+                  ) : null}
                   {myTurn ? <span className="lt-ring" aria-hidden="true" /> : null}
                 </button>
                 <button type="button" className="lt-crown" onClick={() => setRankOpen(true)} aria-label="تاج الطاولة">
@@ -1087,6 +1105,8 @@ export default function LudoMatch() {
           </div>
         </div>
       </Sheet>
+
+      <RoyalCrownSheet tier={crownTier} onClose={() => setCrownTier(null)} />
     </div>
   );
 }
