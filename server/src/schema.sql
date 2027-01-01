@@ -1759,6 +1759,19 @@ CREATE TABLE IF NOT EXISTS support_events (
 );
 CREATE INDEX IF NOT EXISTS support_events_created_idx ON support_events (created_at DESC);
 
+-- «مركز الدعم» على شاشات الدخول: a visitor who cannot sign in still needs to talk
+-- to the desk. The row maps the browser's secret key to a real guest account, so
+-- the conversation is an ordinary support ticket the team answers in the panel.
+CREATE TABLE IF NOT EXISTS support_guest_sessions (
+  key text PRIMARY KEY,
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  name text,
+  email text,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  last_seen_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS support_guest_sessions_user_idx ON support_guest_sessions (user_id);
+
 -- Deleting a frame from the admin panel must not erase the send/charge history,
 -- so the log keeps its own copy of the name and the catalog link may go away.
 ALTER TABLE room_frame_sends ADD COLUMN IF NOT EXISTS frame_name text NOT NULL DEFAULT '';

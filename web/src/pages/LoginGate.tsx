@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../lib/api';
+import SupportBar from '../components/support/SupportBar';
+import SupportCenter from '../components/support/SupportCenter';
 import { useAuth } from '../lib/auth';
 import { authError } from '../lib/authErrors';
 import { googleCredential } from '../lib/google';
@@ -67,9 +69,6 @@ interface Copy {
   passHint: string;
   showPassword: string;
   hidePassword: string;
-  helpTitle: string;
-  helpText: string;
-  helpOpenChat: string;
   close: string;
   enrollTitle: string;
   enrollText: string;
@@ -117,9 +116,6 @@ const COPY: Record<'ar' | 'en', Copy> = {
     passHint: 'بياناتك مشفّرة ولا تُخزَّن كلمة المرور في التطبيق',
     showPassword: 'إظهار',
     hidePassword: 'إخفاء',
-    helpTitle: 'المساعدة والدعم',
-    helpText: 'فريق يلا فون متاح لمساعدتك في تسجيل الدخول والحساب',
-    helpOpenChat: 'افتح محادثة الدعم',
     close: 'إغلاق',
     enrollTitle: 'تفعيل الدخول ببصمة الإصبع',
     enrollText: 'ادخل في المرة القادمة ببصمة جهازك بدل كتابة كلمة المرور',
@@ -165,9 +161,6 @@ const COPY: Record<'ar' | 'en', Copy> = {
     passHint: 'Your data is encrypted; the password is never stored in the app',
     showPassword: 'Show',
     hidePassword: 'Hide',
-    helpTitle: 'Help & support',
-    helpText: 'The Yalla Phone team can help with signing in and your account',
-    helpOpenChat: 'Open the support chat',
     close: 'Close',
     enrollTitle: 'Enable fingerprint sign-in',
     enrollText: 'Next time use your device fingerprint instead of typing a password',
@@ -184,7 +177,7 @@ const COPY: Record<'ar' | 'en', Copy> = {
 export default function LoginGate() {
   const { lang, setLang, dir } = useI18n();
   const copy = COPY[lang];
-  const { login, applyAuth, token, me } = useAuth();
+  const { login, applyAuth, token } = useAuth();
   const navigate = useNavigate();
   const toast = useToast();
   const [params] = useSearchParams();
@@ -203,7 +196,6 @@ export default function LoginGate() {
   const [notice, setNotice] = useState<string | null>(null);
   const [bioSupported, setBioSupported] = useState<boolean | null>(null);
   const [helpOpen, setHelpOpen] = useState(false);
-  const [support, setSupport] = useState('');
   const [stage, setStage] = useState<'form' | 'enroll'>('form');
   const [googleReady, setGoogleReady] = useState<string | null>(null);
 
@@ -224,15 +216,6 @@ export default function LoginGate() {
       .then((res) => setGoogleReady(res.google && res.googleClientId ? res.googleClientId : null))
       .catch(() => setGoogleReady(null));
   }, []);
-
-  const openHelp = useCallback(() => {
-    setHelpOpen(true);
-    if (!support) {
-      void api<{ contact: string }>('/auth/support')
-        .then((res) => setSupport(res.contact || ''))
-        .catch(() => setSupport(''));
-    }
-  }, [support]);
 
   /** Runs the enrolment offer after a successful sign-in, then leaves the screen. */
   const finishLogin = useCallback(async () => {
@@ -546,6 +529,10 @@ export default function LoginGate() {
       </button>
 
       <div className="lg-scroll">
+        <div className="lg-support">
+          <SupportBar />
+        </div>
+
         <header className="lg-head">
           <RoyalPhoneScene />
           <h1 className="lg-wordmark">Yalla Phone</h1>
@@ -618,7 +605,7 @@ export default function LoginGate() {
         </button>
 
         <footer className="lg-foot">
-          <button type="button" className="lg-foot-link" onClick={openHelp}>
+          <button type="button" className="lg-foot-link" onClick={() => setHelpOpen(true)}>
             <HelpIcon />
             <span>{copy.help}</span>
           </button>
@@ -632,29 +619,7 @@ export default function LoginGate() {
         </footer>
       </div>
 
-      {helpOpen ? (
-        <div className="lg-modal-layer" role="dialog" aria-modal="true" onClick={() => setHelpOpen(false)}>
-          <div className="lg-modal" onClick={(event) => event.stopPropagation()}>
-            <h2>{copy.helpTitle}</h2>
-            <p>{copy.helpText}</p>
-            {support ? (
-              <p className="lg-support-contact" dir="ltr">
-                {support}
-              </p>
-            ) : null}
-            <div className="lg-modal-actions">
-              {me ? (
-                <button type="button" className="lg-ghost" onClick={() => navigate('/chats')}>
-                  {copy.helpOpenChat}
-                </button>
-              ) : null}
-              <button type="button" className="lg-ghost is-quiet" onClick={() => setHelpOpen(false)}>
-                {copy.close}
-              </button>
-            </div>
-          </div>
-        </div>
-      ) : null}
+      <SupportCenter open={helpOpen} onClose={() => setHelpOpen(false)} />
 
       {stage === 'enroll' ? (
         <div className="lg-modal-layer" role="dialog" aria-modal="true">

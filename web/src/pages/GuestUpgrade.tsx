@@ -5,6 +5,7 @@ import { useAuth } from '../lib/auth';
 import { authError } from '../lib/authErrors';
 import { useToast } from '../lib/ui';
 import { GenderPicker, type Gender } from '../components/GenderPicker';
+import SupportBar from '../components/support/SupportBar';
 
 /**
  * «تحويل حساب الزائر إلى حساب دائم» — the same account (same chats, same wallet)
@@ -46,6 +47,7 @@ export default function GuestUpgrade() {
 
   return (
     <div className="auth-shell">
+      <SupportBar compact />
       <div className="stack">
         <button className="icon-btn" style={{ alignSelf: 'flex-start' }} onClick={() => navigate(-1)} aria-label="back">
           ←

@@ -6,6 +6,7 @@ import { useAuth } from '../lib/auth';
 import { useI18n } from '../lib/i18n';
 import { Icon, useToast } from '../lib/ui';
 import { CountryPicker } from '../components/CountryPicker';
+import SupportBar from '../components/support/SupportBar';
 import { GenderPicker, type Gender } from '../components/GenderPicker';
 import { clearStatusRef, getStatusRef } from '../lib/statusLink';
 
@@ -223,6 +224,7 @@ export function Register() {
 
   return (
     <div className="auth-shell">
+      <SupportBar compact />
       <AuthHeader title={t('createAccount')} subtitle={t('createSub')} />
       <form className="auth-card" onSubmit={submit}>
         <div className="seg">
@@ -416,6 +418,7 @@ export function ForgotPassword() {
 
   return (
     <div className="auth-shell">
+      <SupportBar compact />
       <AuthHeader title={t('resetPassword')} subtitle={t('forgotPassword')} />
       <div className="auth-card">
         {stage === 'request' ? (

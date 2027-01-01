@@ -1,0 +1,559 @@
+/* ==========================================================================
+   «مركز الدعم» — the support bar and window of the authentication screens.
+   Bright green, glossy and three-dimensional, like the sign-in artwork: the
+   bar is a dark-green glass pill with a neon rim, the window a deep green
+   sheet with gold accents. Every class is prefixed `sc-`.
+   ========================================================================== */
+
+.sc-bar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 7px 10px 7px 8px;
+  border: 1.5px solid rgba(140, 255, 170, 0.5);
+  border-radius: 999px;
+  background:
+    radial-gradient(120% 140% at 12% 0%, rgba(122, 255, 160, 0.28), transparent 60%),
+    linear-gradient(180deg, #1c8f47 0%, #0d6633 48%, #074222 100%);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.35) inset,
+    0 -8px 18px rgba(0, 0, 0, 0.35) inset,
+    0 10px 22px rgba(0, 0, 0, 0.38),
+    0 0 0 1px rgba(0, 0, 0, 0.28),
+    0 0 22px rgba(60, 255, 130, 0.28);
+  cursor: pointer;
+  text-align: left;
+  color: #fff;
+  font-family: inherit;
+  transition: transform 0.16s ease, box-shadow 0.16s ease, filter 0.16s ease;
+}
+
+.sc-bar::after {
+  content: '';
+  position: absolute;
+  inset: 2px 14px auto 14px;
+  height: 42%;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.34), rgba(255, 255, 255, 0));
+  pointer-events: none;
+}
+
+.sc-bar:hover {
+  filter: brightness(1.06);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.4) inset,
+    0 -8px 18px rgba(0, 0, 0, 0.35) inset,
+    0 12px 26px rgba(0, 0, 0, 0.4),
+    0 0 26px rgba(70, 255, 140, 0.4);
+}
+
+.sc-bar:active {
+  transform: translateY(1px) scale(0.995);
+}
+
+.sc-bar:focus-visible {
+  outline: 2px solid #a6ffbe;
+  outline-offset: 2px;
+}
+
+.sc-bar-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 32% 24%, #b7ffc9 0%, #35c46a 42%, #0a5c2c 100%);
+  border: 1.5px solid rgba(190, 255, 210, 0.7);
+  box-shadow:
+    0 2px 6px rgba(0, 0, 0, 0.45),
+    0 0 14px rgba(90, 255, 150, 0.45),
+    0 1px 0 rgba(255, 255, 255, 0.6) inset;
+}
+
+.sc-bar.is-compact .sc-bar-icon {
+  width: 34px;
+  height: 34px;
+}
+
+.sc-bar-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  flex: 1 1 auto;
+  line-height: 1.15;
+}
+
+.sc-bar-top {
+  font-size: 11px;
+  font-weight: 600;
+  color: #d9ffe4;
+  letter-spacing: 0.1px;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.6);
+}
+
+.sc-bar-main {
+  font-size: 15px;
+  font-weight: 900;
+  color: #ffffff;
+  letter-spacing: 0.2px;
+  text-shadow: 0 1px 0 #06351b, 0 2px 6px rgba(0, 0, 0, 0.6);
+}
+
+.sc-bar-arrow {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #ffffff, #c9ffd9);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4), 0 0 10px rgba(150, 255, 180, 0.55);
+}
+
+/* ------------------------------------------------------------------ window */
+
+.sc-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 9000;
+  display: grid;
+  place-items: center;
+  padding: 12px;
+  background: rgba(2, 18, 10, 0.72);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  animation: scFade 0.18s ease-out;
+}
+
+.sc-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(440px, 100%);
+  max-height: min(88dvh, 760px);
+  overflow: hidden;
+  direction: rtl;
+  color: #eafff0;
+  border: 1.5px solid rgba(120, 255, 160, 0.45);
+  border-radius: 26px;
+  background:
+    radial-gradient(120% 90% at 50% -12%, rgba(150, 255, 185, 0.34), transparent 62%),
+    linear-gradient(180deg, #12753c 0%, #0a5129 55%, #06331b 100%);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.18) inset,
+    0 24px 60px rgba(0, 0, 0, 0.6),
+    0 0 40px rgba(50, 255, 120, 0.18);
+  animation: scPop 0.2s ease-out;
+}
+
+.sc-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-bottom: 1px solid rgba(120, 255, 160, 0.18);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0));
+}
+
+.sc-head-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 24%, #b7ffc9 0%, #2fb863 45%, #084d26 100%);
+  border: 1.5px solid rgba(190, 255, 210, 0.65);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5), 0 0 16px rgba(90, 255, 150, 0.4);
+}
+
+.sc-head-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.sc-head-text b {
+  font-size: 16px;
+  font-weight: 900;
+  color: #ffffff;
+  text-shadow: 0 1px 0 #05301a, 0 2px 6px rgba(0, 0, 0, 0.5);
+}
+
+.sc-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  color: #b9ffd0;
+}
+
+.sc-status i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #fbbf24;
+  box-shadow: 0 0 8px currentColor;
+}
+
+.sc-status.is-online {
+  color: #7dffab;
+}
+
+.sc-status.is-online i {
+  background: #22e06a;
+  animation: scPulse 1.8s ease-in-out infinite;
+}
+
+.sc-status.is-offline {
+  color: #9fb8a8;
+}
+
+.sc-status.is-offline i {
+  background: #6b7f72;
+  box-shadow: none;
+}
+
+.sc-close {
+  flex: 0 0 auto;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.08);
+  color: #eafff0;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.sc-close:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.sc-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  padding: 10px 12px;
+}
+
+.sc-tab {
+  padding: 9px 6px;
+  border-radius: 14px;
+  border: 1px solid rgba(120, 255, 160, 0.24);
+  background: rgba(255, 255, 255, 0.05);
+  color: #cdf6d9;
+  font-size: 12px;
+  font-weight: 800;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.sc-tab.is-active {
+  color: #05301a;
+  border-color: rgba(255, 255, 255, 0.6);
+  background: linear-gradient(180deg, #c8ffd8, #52dd85 55%, #17a94d);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35), 0 1px 0 rgba(255, 255, 255, 0.8) inset;
+}
+
+.sc-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 0 12px 12px;
+  overflow-y: auto;
+}
+
+.sc-error {
+  padding: 8px 10px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 120, 120, 0.5);
+  background: rgba(120, 20, 20, 0.35);
+  color: #ffd6d6;
+  font-size: 12px;
+}
+
+.sc-hint {
+  color: #a9cdb7;
+  font-size: 12px;
+  line-height: 1.7;
+  text-align: center;
+  padding: 10px 4px;
+}
+
+.sc-thread {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 190px;
+  max-height: 42dvh;
+  overflow-y: auto;
+  padding: 10px;
+  border-radius: 18px;
+  border: 1px solid rgba(150, 255, 190, 0.28);
+  background: rgba(2, 30, 15, 0.42);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.12) inset;
+}
+
+.sc-msg {
+  max-width: 86%;
+  padding: 7px 10px;
+  border-radius: 14px 14px 14px 4px;
+  background: rgba(255, 255, 255, 0.15);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+}
+
+.sc-msg.is-mine {
+  align-self: flex-start;
+  border-radius: 14px 14px 4px 14px;
+  background: linear-gradient(180deg, #1f9e50, #0c6a33);
+  border-color: rgba(150, 255, 180, 0.4);
+}
+
+.sc-msg-who {
+  display: block;
+  font-size: 10px;
+  font-weight: 800;
+  color: #8effb2;
+  margin-bottom: 2px;
+}
+
+.sc-msg p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.sc-compose {
+  display: flex;
+  gap: 6px;
+}
+
+.sc-compose input {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 11px 12px;
+  border-radius: 14px;
+  border: 1px solid rgba(120, 255, 160, 0.28);
+  background: rgba(0, 0, 0, 0.32);
+  color: #ffffff;
+  font-size: 13px;
+  font-family: inherit;
+}
+
+.sc-compose input::placeholder {
+  color: #8fb7a0;
+}
+
+.sc-send {
+  flex: 0 0 auto;
+  padding: 0 16px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  background: linear-gradient(180deg, #b6ffcc, #35d472 55%, #0f8f42);
+  color: #05301a;
+  font-weight: 900;
+  font-size: 13px;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.sc-send:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.sc-note {
+  margin: 0;
+  font-size: 10.5px;
+  line-height: 1.6;
+  color: #94b9a2;
+  text-align: center;
+}
+
+.sc-cta {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: center;
+  padding: 16px 8px;
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.8;
+  color: #d9ffe4;
+}
+
+.sc-cta p {
+  margin: 0;
+}
+
+.sc-code {
+  font-family: ui-monospace, monospace;
+  letter-spacing: 1px;
+  color: #ffe6a1;
+}
+
+.sc-primary {
+  width: 100%;
+  padding: 12px 16px;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  background: linear-gradient(180deg, #d6ffd0, #4fe283 48%, #12a04b);
+  color: #05301a;
+  font-size: 14px;
+  font-weight: 900;
+  font-family: inherit;
+  cursor: pointer;
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.35), 0 1px 0 rgba(255, 255, 255, 0.8) inset;
+}
+
+.sc-primary:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.sc-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sc-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #b9ffd0;
+}
+
+.sc-field input,
+.sc-field textarea {
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(120, 255, 160, 0.26);
+  background: rgba(0, 0, 0, 0.32);
+  color: #ffffff;
+  font-size: 13px;
+  font-family: inherit;
+  resize: vertical;
+}
+
+.sc-field input::placeholder,
+.sc-field textarea::placeholder {
+  color: #86ad95;
+}
+
+.sc-faq {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sc-faq details {
+  border-radius: 14px;
+  border: 1px solid rgba(150, 255, 190, 0.3);
+  background: rgba(255, 255, 255, 0.1);
+  padding: 10px 12px;
+}
+
+.sc-faq summary {
+  cursor: pointer;
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #eafff0;
+  list-style: none;
+}
+
+.sc-faq summary::-webkit-details-marker {
+  display: none;
+}
+
+.sc-faq details[open] summary {
+  color: #8effb2;
+  margin-bottom: 6px;
+}
+
+.sc-faq p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.8;
+  color: #c6e8d2;
+}
+
+.sc-foot {
+  padding: 8px 14px 12px;
+  border-top: 1px solid rgba(120, 255, 160, 0.16);
+  font-size: 11px;
+  color: #9fd2b2;
+  text-align: center;
+  word-break: break-all;
+}
+
+/* On the login screen the bar sits above the artwork, with the same side gaps. */
+.lg-support {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  padding: 10px 14px 0;
+}
+
+/* The register / reset screens stack it above the card. */
+.auth-support {
+  width: 100%;
+  display: flex;
+}
+
+@keyframes scFade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes scPop {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+}
+
+@keyframes scPulse {
+  0%,
+  100% {
+    box-shadow: 0 0 6px rgba(34, 224, 106, 0.7);
+  }
+  50% {
+    box-shadow: 0 0 14px rgba(34, 224, 106, 1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sc-layer,
+  .sc-panel,
+  .sc-status.is-online i {
+    animation: none;
+  }
+}
+
+@media (max-width: 380px) {
+  .sc-bar-main {
+    font-size: 14px;
+  }
+  .sc-bar-top {
+    font-size: 10px;
+  }
+  .sc-tab {
+    font-size: 11px;
+  }
+}

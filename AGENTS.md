@@ -1401,6 +1401,34 @@ Administrators rearrange a room's mic seats permanently, without touching the pe
   both accounts deleted and the leftover conversation/messages removed afterwards. Preview at 400px:
   the «الدعم الفني» row with the «رسمي» badge sits first in the chat list.
 
+## «مركز الدعم» على شاشات المصادقة (support bar + window)
+- `web/src/components/support/SupportBar.tsx` is the green 3D bar («Having trouble logging in?» /
+  «Contact Support» + arrow, artwork in `SupportArt.tsx`, styles `web/src/supportCenter.css` — `sc-*`,
+  imported by `main.tsx`). **It is never hidden on an authentication screen**: it is mounted in
+  `pages/LoginGate.tsx`, `pages/Auth.tsx` (register + reset), `pages/VerifyEmail.tsx` and
+  `pages/GuestUpgrade.tsx`. `LoginGate`'s footer «مساعدة ودعم» opens the same window.
+- `SupportCenter.tsx` is the independent window: tabs **Live Chat / Submit a Ticket / FAQ** plus the live
+  desk status. It is one support system, not a second one:
+  - signed in → «Live Chat» opens the member's real ticket thread (`GET /api/support` → `/chats/:id`);
+  - signed out → a guest thread on the same desk. `support_guest_sessions` (`key` = 32 hex in
+    `localStorage` `yalal.support-guest`) maps the browser to a real `is_guest` `users` row, and
+    `ensureSupportTicket()` gives it an ordinary `support_tickets` row — so the admin/staff panel answers it
+    like any other ticket, `noteUserSupportMessage()` notifies the whole team and `scheduleSupportBotReply()`
+    acknowledges at once. The window polls `GET /api/support/guest/thread?key=` every 5 s (`visibleInterval`).
+- Public routes (`server/src/routes/support.ts`, no auth): `GET /api/support/center` (team status:
+  `online` when a team account was active in the app in the last 10 minutes or the desk replied in that
+  window, else `away`/`offline`, plus `support_contact`), `POST /api/support/guest/start`,
+  `GET /api/support/guest/thread`, `POST /api/support/guest/messages` (2000 chars, 12 per minute),
+  `POST /api/support/guest/ticket` (subject + details, answers the ticket id). An unknown key is
+  `404 guest_session_expired`; the client simply opens a new thread.
+- `web/src/lib/supportFaq.ts` holds `SUPPORT_FAQ`, shared by the window and `pages/Support.tsx` — edit the
+  answers in one place.
+- Verified against the running API (guest start → message → bot acknowledgement → ticket → bad key `404`,
+  empty body `400`) and in the preview at 400px on `/login` and `/register`: the bar renders, the window
+  opens with «فريق الدعم متصل الآن», a real guest message got the desk's reply, and «Submit a Ticket»
+  returned a ticket number. Test guest accounts and their tickets were deleted afterwards. The signed-in
+  «افتح محادثة الدعم» path was not driven (the preview was signed out).
+
 ## «أرباح الإناث الموثّقات» (verified female earnings)
 - **A separate money system**, never the diamond wallet (`wallets`) and never the beans wallet
   (`profit_wallets`). Tables: `female_verifications`, `female_earning_settings` (one row, id = 1),

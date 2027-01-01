@@ -5,6 +5,7 @@ import { useAuth } from '../lib/auth';
 import { Avatar, EmptyState, Icon, Spinner, useToast } from '../lib/ui';
 import { AppShell } from '../components/AppShell';
 import { SectionHeading, SectionShortcuts } from '../components/SectionTabs';
+import { SUPPORT_FAQ } from '../lib/supportFaq';
 import '../sections.css';
 
 interface SupportPayload {
@@ -14,32 +15,8 @@ interface SupportPayload {
   support: { id: string; username: string; displayName: string; avatarUrl: string | null } | null;
 }
 
-const FAQ: Array<{ q: string; a: string }> = [
-  {
-    q: 'كيف أتواصل مع الدعم؟',
-    a: 'من هذه الصفحة نفسها: زر «افتح محادثة الدعم» يفتح محادثتك الرسمية مع فريق الدعم، وهي أول محادثة في قائمة الدردشة دائماً.',
-  },
-  {
-    q: 'كيف أشحن الألماس؟',
-    a: 'من المحفظة أو من زر إضافة العملات في أعلى الشاشات. الشحن يتم عبر وكلاء الشحن المعتمدين أو صفحة الحزم، ولا يُضاف أي رصيد قبل تأكيد الدفع.',
-  },
-  {
-    q: 'لماذا لم يصلني رمز التحقق؟',
-    a: 'أعد إرسال الرمز من شاشة الدخول أو من الإعدادات. إذا كان القناة غير مهيّأة على الخادم فلن يُرسل رمز وهمي، وستظهر لك رسالة توضّح ذلك.',
-  },
-  {
-    q: 'كيف أبلّغ عن عضو أو مخالفة؟',
-    a: 'افتح ملف العضو واضغط زر الإبلاغ؛ يُسجّل البلاغ ويصل إلى فريق الإشراف. ويمكنك أيضاً إرسال التفاصيل في محادثة الدعم.',
-  },
-  {
-    q: 'كيف أغيّر صورتي أو بيانات ملفي؟',
-    a: 'من «أنا» → تعديل الملف. الاسم والصور والنبذة كلها تُفحص آلياً قبل الحفظ لحماية الأعضاء.',
-  },
-  {
-    q: 'لماذا تم إنهاء جلستي على جهاز آخر؟',
-    a: 'سياسة الحساب: حساب واحد وجلسة نشطة واحدة. تسجيل الدخول من جهاز جديد ينهي الجلسة السابقة تلقائياً.',
-  },
-];
+// The FAQ list is shared with the support window on the sign-in screens.
+const FAQ = SUPPORT_FAQ;
 
 /** الدعم الفني — واجهة العضو الحقيقية لمحادثة الدعم الرسمية (GET /api/support). */
 export default function Support() {
