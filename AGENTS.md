@@ -381,7 +381,8 @@
   copy & paste, 100% identical (pink/gold, silver/blue, gold/violet, gold/green, gold/red crowns).
 - `royal_tiers` (`schema.sql`, one row per tier 1…5) holds only what the admin curates: `name_ar`,
   `name_en`, `min_level` (the **real** royal level that opens the tier, default 1/10/20/35/50),
-  `privileges` (jsonb, one Arabic line per perk) and `is_active`. `crown_url` points at the shipped file.
+  `privileges` (jsonb, one Arabic line per perk), `reward_diamonds` (the once-only reward of that tier)
+  and `is_active`. `crown_url` points at the shipped file.
 - **The tier is derived, never stored on the member** — and it is derived from **recharge points**, not
   from the 50-level ladder (see «نقاط الرويال» below): `royalTierView()` (`server/src/royalTiers.ts`)
   takes the highest active tier whose points the account has earned. The legacy `syncRoyalLevel` still runs
@@ -414,12 +415,22 @@
   `user.royalTier`, and `ludoMatchDetail()` / `jackarooMatchDetail()` put it on every player
   (`royalTierForUsers`), so a game seat wears the same real crown.
 - **شارة ROYAL بجانب الاسم (نظام الرتبة كما في VIP).** `web/src/components/RoyalBadge.tsx` draws the tier
-  as one luxurious pill — the crown artwork + «ROYAL n» — next to the member's name, the same idea as
-  `VipBadge`. It is wired into the profile hero (`ProfileHero`), the mic seat name row (`MicSeat`), the room
-  chat bubble, the room eye list, the member cards (`UserCard`, `UserProfileCard`, `UserProfileScreen`),
-  the chat list and the chat header. Tapping it (or the crown on the picture) opens
+  as one **metallic royal badge** next to the member's name, the same idea as `VipBadge`. It is wired into
+  the profile hero (`ProfileHero`), the mic seat name row (`MicSeat`), the room chat bubble, the room eye
+  list, the member cards (`UserCard`, `UserProfileCard`, `UserProfileScreen`), the chat list and the chat
+  header. Tapping it (or the crown on the picture) opens
   `RoyalInfoCard` in `components/RoyalCrownSheet.tsx`: rank, the level that opens it, the caller's own
   level/progress and the privileges — **never** the raw artwork in an image window (only a 44px emblem).
+- **The five badges are `web/public/royal/badges/royal-1…5.svg`** — five separate designs in one language:
+  the same crown silhouette (pearl-tipped points, band, a gem per tier), the same serif «ROYAL n» wordmark
+  (`textLength` fixes its width, so all five align exactly), and one palette per tier — 1 rose gold/pink,
+  2 silver/sapphire, 3 gold/violet, 4 gold/emerald, 5 imperial gold/red. They are **transparent vector
+  artwork**: no card, no frame, no background, no image viewer — so a badge sits on any colour and stays
+  sharp from 17px (seat/chat rows) to 24px (profile). `RoyalBadge` renders only the image (`size` = its
+  height, width follows the 3:1 artwork) inside a borderless button; the old crown-pill and its `<b>` text
+  are gone. They are *new* files — `royal-1…5.webp` / `crown-1…5.webp` stay untouched for «خانه التاج».
+  Regenerate a badge by editing its SVG (keep the viewBox `0 0 300 100` and the `textLength="192"` so the
+  five stay identical in size and alignment).
   `royalTier` travels with the payload: room mics, `GET /users/:id`, room messages (`serializeRoomMessage`),
   room people (`roomPeople`), chat conversation peers and the discovery feed (`royalTierSql('u')` +
   `LEFT JOIN user_royal_state s`), and `toPublicUser()` reads it.
@@ -438,7 +449,9 @@
   by keeping the largest alpha component and dropping every component whose bbox is not inside that one's box
   (+22px): never redraw or recolour the crown.
 - Admin tab: `/admin?tab=royal-tiers` → «مستويات الرويال 👑» (`components/admin/RoyalTiersTab.tsx`) —
-  name, level, privileges (one per line) and the show switch per tier; there is no artwork upload on purpose.
+  the tier's badge, name, **مكافأة هذا الرويال (ماسات)**, level, privileges (one per line) and the show
+  switch; the card header shows the real badge and the points that open the tier. `PUT /api/admin/royal/tiers/:tier`
+  takes `rewardDiamonds` (0…1,000,000,000, else `400 invalid_reward`). There is no artwork upload on purpose.
 - Verified in the preview at 400px: `/profile` renders the bare crown on the avatar's lower edge (no chip, no
   card) and tapping it opens «خانه التاج»; in a real
   room the seated member's crown sits on the lower edge of the seat photo (crown box 197→249px against a
@@ -461,9 +474,13 @@
   and `syncRoyalPoints()` (the only writer). `royalPointsTierSql(alias)` is the SQL twin for lists; it must
   stay equal to the TS functions (`SUM(coins)` resolves to **numeric**, whose `/` keeps the fraction and whose
   `::int` cast rounds — both steps are floored on purpose, an earlier version handed ROYAL 5 at 34,750 points).
+- **«مكافأة كل رويال» is the admin's number.** `royal_tiers.reward_diamonds` holds the diamonds each tier
+  pays once; the admin edits it per tier in `/admin?tab=royal-tiers` (0 = no reward). The old default
+  `tier × 100,000` is only the fallback for a tier without a row, and `schema.sql` fills the column
+  (`UPDATE … WHERE reward_diamonds IS NULL`) so a number the admin saved survives every boot.
 - **Paid once, announced once.** `user_royal_state.points_tier` is the highest tier already paid, and
   `royal_tier_claims (user_id, tier)` is the payout ledger (a real `royal_tier_reward` diamond credit of
-  `tier × 100,000` through `moveCoins`). Crossing a tier writes a `royal_tier` notification
+  that tier's `reward_diamonds` through `moveCoins`, read inside the same transaction). Crossing a tier writes a `royal_tier` notification
   («مبروك رويال n 👑»), emits the realtime `royal:tier`, and is a no-op on every later read. `confirmOrder()`
   calls `syncRoyalPoints()` right after a confirmed recharge, so the tier opens at the moment of payment.
 - **The profile card** `web/src/components/profile/RoyalPointsCard.tsx` («رويال») sits with the counters in

@@ -1,15 +1,17 @@
 /**
  * «مستويات الرويال 👑» — the five original crown tiers.
  *
- * The admin only ever edits what the ladder needs: the name, the real royal
- * level that opens the tier, whether it is shown, and the privileges printed in
- * its details. The artwork is the member's own file in `web/public/royal/` and is
- * shown here exactly as it is — there is no upload and no replacement.
+ * The admin edits what the ladder needs: the name, the diamonds each tier pays
+ * once («مكافأة كل رويال»), the real royal level that opens the tier, whether it
+ * is shown, and the privileges printed in its details. The badge artwork is the
+ * shipped file in `web/public/royal/badges/` — there is no upload and no
+ * replacement.
  */
 import { useState } from 'react';
 import { api } from '../../lib/api';
 import { useToast } from '../../lib/ui';
 import type { RoyalTier } from '../../lib/royalTiers';
+import { royalBadgeArt } from '../RoyalBadge';
 import { AdminCard, Field, Toggle, useAdminData } from './shared';
 
 interface Payload {
@@ -21,6 +23,7 @@ function TierCard({ tier, onSaved }: { tier: RoyalTier; onSaved: () => void }) {
   const toast = useToast();
   const [nameAr, setNameAr] = useState(tier.nameAr);
   const [minLevel, setMinLevel] = useState(String(tier.minLevel));
+  const [reward, setReward] = useState(String(tier.rewardDiamonds));
   const [privileges, setPrivileges] = useState(tier.privileges.join('\n'));
   const [active, setActive] = useState(tier.isActive);
   const [saving, setSaving] = useState(false);
@@ -34,6 +37,7 @@ function TierCard({ tier, onSaved }: { tier: RoyalTier; onSaved: () => void }) {
         body: {
           nameAr,
           minLevel: Number(minLevel),
+          rewardDiamonds: Number(reward),
           isActive: active,
           privileges: privileges.split('\n'),
         },
@@ -50,28 +54,17 @@ function TierCard({ tier, onSaved }: { tier: RoyalTier; onSaved: () => void }) {
   return (
     <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
       <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
-        <span
-          style={{
-            width: 54,
-            height: 54,
-            flex: '0 0 auto',
-            borderRadius: 12,
-            overflow: 'hidden',
-            background: '#081c28',
-          }}
-        >
-          <img
-            src={tier.crownUrl}
-            alt={tier.nameAr}
-            loading="lazy"
-            decoding="async"
-            style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center 30%' }}
-          />
-        </span>
+        <img
+          src={royalBadgeArt(tier.tier) ?? tier.crownUrl}
+          alt={tier.nameAr}
+          loading="lazy"
+          decoding="async"
+          style={{ height: 30, width: 'auto', flex: '0 0 auto' }}
+        />
         <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <b style={{ fontSize: 14 }}>{tier.nameAr}</b>
           <span className="tiny muted">
-            {tier.nameEn || `ROYAL ${tier.tier}`} · يفتح عند المستوى {tier.minLevel} ·{' '}
+            {tier.nameEn || `ROYAL ${tier.tier}`} · {tier.points.toLocaleString('en-US')} نقطة ·{' '}
             {tier.isActive ? 'ظاهر' : 'مخفي'}
           </span>
         </div>
@@ -83,6 +76,20 @@ function TierCard({ tier, onSaved }: { tier: RoyalTier; onSaved: () => void }) {
           value={nameAr}
           maxLength={40}
           onChange={(event) => setNameAr(event.target.value)}
+        />
+      </Field>
+
+      <Field
+        label="مكافأة هذا الرويال (ماسات)"
+        hint="تُدفع مرة واحدة عند فتح المستوى — 0 يعني بلا مكافأة"
+      >
+        <input
+          className="input"
+          type="number"
+          min={0}
+          step={1000}
+          value={reward}
+          onChange={(event) => setReward(event.target.value)}
         />
       </Field>
 
@@ -128,7 +135,7 @@ export default function RoyalTiersTab() {
   return (
     <AdminCard
       title="مستويات الرويال 👑"
-      subtitle="الصور الخمس الأصلية تظهر كما هي في الملف الشخصي — تحكّم بالاسم والمستوى والامتيازات فقط"
+      subtitle="الشارات الخمس تظهر كما هي في الملف الشخصي — تحكّم بالاسم ومكافأة كل رويال والامتيازات"
     >
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         {data.tiers.map((tier) => (

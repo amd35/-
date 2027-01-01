@@ -52,9 +52,10 @@ interface TierRecord {
   min_level: number;
   privileges: unknown;
   is_active: boolean;
+  reward_diamonds: string | number;
 }
 
-const SELECT = `SELECT tier, name_ar, name_en, crown_url, min_level, privileges, is_active
+const SELECT = `SELECT tier, name_ar, name_en, crown_url, min_level, privileges, is_active, reward_diamonds
                   FROM royal_tiers ORDER BY tier`;
 
 function serialize(row: TierRecord): RoyalTierRow {
@@ -65,7 +66,8 @@ function serialize(row: TierRecord): RoyalTierRow {
     crownUrl: row.crown_url,
     minLevel: row.min_level,
     points: tierPoints(row.tier),
-    rewardDiamonds: tierRewardDiamonds(row.tier),
+    /* «مكافأة كل رويال» — the admin's own number, `tier × 100,000` only as a fallback. */
+    rewardDiamonds: Number(row.reward_diamonds ?? tierRewardDiamonds(row.tier)),
     privileges: Array.isArray(row.privileges)
       ? row.privileges.filter((line): line is string => typeof line === 'string' && line.trim() !== '')
       : [],
@@ -178,6 +180,8 @@ export interface RoyalTierInput {
   minLevel?: unknown;
   isActive?: unknown;
   privileges?: unknown;
+  /** «مكافأة كل رويال» — the diamonds the tier pays once. */
+  rewardDiamonds?: unknown;
 }
 
 const MAX_PRIVILEGES = 12;
@@ -225,13 +229,23 @@ export async function updateRoyalTier(tier: number, input: RoyalTierInput): Prom
 
   const isActive = input.isActive === undefined ? row.is_active : Boolean(input.isActive);
 
+  /* «مكافأة كل رويال» — the diamonds this tier pays once when it opens. */
+  let rewardDiamonds = Number(row.reward_diamonds ?? 0);
+  if (input.rewardDiamonds !== undefined) {
+    const parsed = Number(input.rewardDiamonds);
+    if (!Number.isFinite(parsed) || parsed < 0 || parsed > 1_000_000_000) {
+      throw new HttpError(400, 'The reward must be between 0 and 1,000,000,000', 'invalid_reward');
+    }
+    rewardDiamonds = Math.floor(parsed);
+  }
+
   await one(
     `UPDATE royal_tiers
         SET name_ar = $2, name_en = $3, min_level = $4, privileges = $5::jsonb,
-            is_active = $6, updated_at = now()
+            is_active = $6, reward_diamonds = $7, updated_at = now()
       WHERE tier = $1
       RETURNING tier`,
-    [tier, nameAr, nameEn, minLevel, JSON.stringify(privileges), isActive]
+    [tier, nameAr, nameEn, minLevel, JSON.stringify(privileges), isActive, rewardDiamonds]
   );
 
   return getRoyalTiers();

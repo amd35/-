@@ -457,7 +457,7 @@ export default function ChatRoom() {
             {peer?.rank ? <RankBadge rank={peer.rank} size={15} /> : null}
             <LevelBadge level={peer?.level ?? 1} size={14} />
             <VipBadge vip={peer?.vip} size={13} />
-            <RoyalBadge tier={peer?.royalTier} size={12} />
+            <RoyalBadge tier={peer?.royalTier} size={20} />
             <span>{peer?.displayName ?? t('loading')}</span>
             {peer?.isSupport ? <span className="official-badge">{t('officialBadge')}</span> : null}
             {lovePartner ? <span className="rl-badge">❤️ ROYAL LOVE</span> : null}

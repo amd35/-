@@ -162,7 +162,7 @@ export default function Chats() {
                   <div className="row-title name-with-rank">
                     <LevelBadge level={conversation.peer.level ?? 1} size={13} />
                     <VipBadge vip={conversation.peer.vip} size={12} />
-                    <RoyalBadge tier={conversation.peer.royalTier} size={11} />
+                    <RoyalBadge tier={conversation.peer.royalTier} size={18} />
                     <GenderBadge gender={conversation.peer.gender} size={11} />
                     <span>{conversation.peer.displayName}</span>
                     {conversation.peer.isSupport ? (

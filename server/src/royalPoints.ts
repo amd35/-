@@ -23,8 +23,22 @@ export const POINTS_PER_TIER = 7000;
 /** ROYAL 1…5. */
 export const MAX_ROYAL_POINTS_TIER = 5;
 
-/** The diamonds a tier pays once — the same scale as the royal level rewards. */
+/**
+ * The default diamonds a tier pays once — the same scale as the royal level
+ * rewards. The admin edits the real number per tier (`royal_tiers.reward_diamonds`,
+ * «مكافأة كل رويال»), and this is only the fallback for a tier without a row.
+ */
 export const tierRewardDiamonds = (tier: number): number => Math.max(0, Math.floor(tier)) * 100_000;
+
+/** The admin's per-tier rewards, read once per sync/read (`royal_tiers.reward_diamonds`). */
+export async function tierRewards(): Promise<Map<number, number>> {
+  const rows = await q<{ tier: number; reward_diamonds: string | number }>(
+    `SELECT tier, reward_diamonds FROM royal_tiers`
+  );
+  return new Map(
+    rows.map((row) => [Number(row.tier), Math.max(0, Number(row.reward_diamonds ?? 0))] as const)
+  );
+}
 /** Cumulative points a tier opens at. */
 export const tierPoints = (tier: number): number => Math.max(0, Math.floor(tier)) * POINTS_PER_TIER;
 
@@ -77,7 +91,8 @@ export interface RoyalPointsView {
 }
 
 /** The pure shape of the ladder for one recharge total. */
-export function pointsViewFor(recharged: number): RoyalPointsView {
+export function pointsViewFor(recharged: number, rewards?: Map<number, number>): RoyalPointsView {
+  const rewardOf = (tier: number): number => rewards?.get(tier) ?? tierRewardDiamonds(tier);
   const points = pointsForRecharge(recharged);
   const tier = tierForPoints(points);
   const tierStart = tierPoints(tier);
@@ -99,13 +114,13 @@ export function pointsViewFor(recharged: number): RoyalPointsView {
     nextPoints,
     pointsToNext: nextTier ? Math.max(0, nextPoints - points) : 0,
     percent,
-    rewardDiamonds: tierRewardDiamonds(tier),
-    nextRewardDiamonds: nextTier ? tierRewardDiamonds(nextTier) : 0,
+    rewardDiamonds: rewardOf(tier),
+    nextRewardDiamonds: nextTier ? rewardOf(nextTier) : 0,
   };
 }
 
 export async function royalPointsView(userId: string): Promise<RoyalPointsView> {
-  return pointsViewFor(await royalRechargeTotal(userId));
+  return pointsViewFor(await royalRechargeTotal(userId), await tierRewards());
 }
 
 export interface RoyalTierUnlock {
@@ -135,23 +150,31 @@ export async function syncRoyalPoints(
       [userId]
     );
     const previous = Number(rows[0]?.points_tier ?? 0);
-    if (view.tier <= previous) return [] as number[];
+    if (view.tier <= previous) return [] as { tier: number; reward: number }[];
 
     await c.query(
       `UPDATE user_royal_state SET points_tier = $2, updated_at = now() WHERE user_id = $1`,
       [userId, view.tier]
     );
 
-    const paid: number[] = [];
+    /* «مكافأة كل رويال» is the admin's own number per tier. */
+    const { rows: rewardRows } = await c.query<{ tier: number; reward_diamonds: string | number }>(
+      `SELECT tier, reward_diamonds FROM royal_tiers`
+    );
+    const rewards = new Map(
+      rewardRows.map((row) => [Number(row.tier), Math.max(0, Number(row.reward_diamonds ?? 0))] as const)
+    );
+
+    const paid: { tier: number; reward: number }[] = [];
     for (let tier = previous + 1; tier <= view.tier; tier += 1) {
+      const reward = rewards.get(tier) ?? tierRewardDiamonds(tier);
       // The claim row is the idempotency guard: a second payout cannot happen.
       const claimed = await c.query(
         `INSERT INTO royal_tier_claims (user_id, tier, reward_diamonds)
          VALUES ($1, $2, $3) ON CONFLICT (user_id, tier) DO NOTHING RETURNING tier`,
-        [userId, tier, tierRewardDiamonds(tier)]
+        [userId, tier, reward]
       );
       if (!claimed.rowCount) continue;
-      const reward = tierRewardDiamonds(tier);
       if (reward > 0) {
         await moveCoins(c, {
           userId,
@@ -162,7 +185,7 @@ export async function syncRoyalPoints(
           meta: { tier, source: 'royal_points' },
         });
       }
-      paid.push(tier);
+      paid.push({ tier, reward });
     }
     return paid;
   });
@@ -172,15 +195,16 @@ export async function syncRoyalPoints(
 
   const rows = await q<{ tier: number; name_ar: string; crown_url: string }>(
     `SELECT tier, name_ar, crown_url FROM royal_tiers WHERE tier = ANY($1::int[])`,
-    [crossed]
+    [crossed.map((entry) => entry.tier)]
   );
-  for (const tier of crossed) {
+  for (const entry of crossed) {
+    const tier = entry.tier;
     const row = rows.find((item) => Number(item.tier) === tier);
     const unlock: RoyalTierUnlock = {
       tier,
       nameAr: row?.name_ar ?? `رويال ${tier}`,
       crownUrl: row?.crown_url ?? `/royal/royal-${tier}.webp`,
-      rewardDiamonds: tierRewardDiamonds(tier),
+      rewardDiamonds: entry.reward,
     };
     unlocked.push(unlock);
     const reward = unlock.rewardDiamonds;

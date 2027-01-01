@@ -315,7 +315,7 @@ export function ProfileHero({
               {me.user.displayName}
             </b>
             {/* شارة ROYAL بجانب الاسم — بنفس فكرة شارة VIP */}
-            <RoyalBadge tier={royal?.tier} size={16} />
+            <RoyalBadge tier={royal?.tier} size={24} />
             <GenderBadge gender={me.user.gender} size={13} />
             <PrimaryBadgeChip userId={me.user.id} size={19} />
             {me.user.verified ? (

@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 100" width="300" height="100" role="img">
+  <defs>
+    <linearGradient id="g4-metal" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#e8fff5"/>
+      <stop offset="18%" stop-color="#9ef0c7"/>
+      <stop offset="38%" stop-color="#d9ffed"/>
+      <stop offset="56%" stop-color="#1f9e6b"/>
+      <stop offset="78%" stop-color="#80e6b7"/>
+      <stop offset="100%" stop-color="#0a4a30"/>
+    </linearGradient>
+    <linearGradient id="g4-shine" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity=".85"/>
+      <stop offset="46%" stop-color="#ffffff" stop-opacity=".12"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="g4-gem" cx="35%" cy="30%" r="75%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="45%" stop-color="#2fd88f"/>
+      <stop offset="100%" stop-color="#063021"/>
+    </radialGradient>
+    <linearGradient id="g4-crown" x1="0" y1="0" x2="0.35" y2="1">
+      <stop offset="0%" stop-color="#e8fff5"/>
+      <stop offset="30%" stop-color="#9ef0c7"/>
+      <stop offset="55%" stop-color="#1f9e6b"/>
+      <stop offset="80%" stop-color="#80e6b7"/>
+      <stop offset="100%" stop-color="#0a4a30"/>
+    </linearGradient>
+    <filter id="g4-drop" x="-25%" y="-25%" width="150%" height="160%">
+      <feDropShadow dx="0" dy="2.2" stdDeviation="2.2" flood-color="#000000" flood-opacity=".5"/>
+    </filter>
+  </defs>
+
+  <!-- التاج: نفس شكل المستوى الأول في كل المستويات، والجواهر تزيد مع الرتبة -->
+  <g filter="url(#g4-drop)" transform="translate(6,8) scale(0.84)">
+    <path d="M6 78 L6 30 L28 48 L50 12 L72 48 L94 30 L94 78 Z"
+          fill="url(#g4-crown)" stroke="#063021" stroke-width="2.6" stroke-linejoin="round"/>
+    <path d="M12 70 L12 40 L30 54 L50 22 L70 54 L88 40 L88 70 Z"
+          fill="#ffffff" opacity=".18"/>
+    <rect x="2" y="72" width="96" height="20" rx="7"
+          fill="url(#g4-crown)" stroke="#063021" stroke-width="2.6"/>
+    <rect x="8" y="75.5" width="84" height="2" rx="1" fill="#ffffff" opacity=".35"/>
+    <circle cx="6" cy="30" r="7" fill="url(#g4-crown)" stroke="#063021" stroke-width="2.4"/>
+    <circle cx="50" cy="12" r="7" fill="url(#g4-crown)" stroke="#063021" stroke-width="2.4"/>
+    <circle cx="94" cy="30" r="7" fill="url(#g4-crown)" stroke="#063021" stroke-width="2.4"/>
+    <circle cx="4.4" cy="27.8" r="2" fill="#ffffff" opacity=".75"/>
+    <circle cx="48.4" cy="9.8" r="2" fill="#ffffff" opacity=".75"/>
+    <circle cx="92.4" cy="27.8" r="2" fill="#ffffff" opacity=".75"/>
+    <circle cx="22" cy="82" r="4" fill="url(#g4-gem)" stroke="#063021" stroke-width="1"/><circle cx="20.8" cy="80.6" r="1.1" fill="#ffffff" opacity=".85"/>
+        <circle cx="40" cy="82" r="4" fill="url(#g4-gem)" stroke="#063021" stroke-width="1"/><circle cx="38.8" cy="80.6" r="1.1" fill="#ffffff" opacity=".85"/>
+        <circle cx="60" cy="82" r="4" fill="url(#g4-gem)" stroke="#063021" stroke-width="1"/><circle cx="58.8" cy="80.6" r="1.1" fill="#ffffff" opacity=".85"/>
+        <circle cx="78" cy="82" r="4" fill="url(#g4-gem)" stroke="#063021" stroke-width="1"/><circle cx="76.8" cy="80.6" r="1.1" fill="#ffffff" opacity=".85"/>
+  </g>
+
+  <!-- الاسم الملكي: نفس حرف ROYAL والرقم، بمعدن مصقول وحافة داكنة ولمعان زجاجي -->
+  <g filter="url(#g4-drop)">
+    <text x="100" y="75" font-family="Georgia, 'Times New Roman', 'DejaVu Serif', serif"
+          font-size="58" font-weight="900" letter-spacing="1"
+          textLength="192" lengthAdjust="spacingAndGlyphs"
+          fill="url(#g4-metal)" stroke="#063021" stroke-width="2.4"
+          paint-order="stroke" stroke-linejoin="round">ROYAL 4</text>
+    <text x="100" y="75" font-family="Georgia, 'Times New Roman', 'DejaVu Serif', serif"
+          font-size="58" font-weight="900" letter-spacing="1"
+          textLength="192" lengthAdjust="spacingAndGlyphs"
+          fill="url(#g4-shine)">ROYAL 4</text>
+  </g>
+</svg>

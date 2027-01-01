@@ -5018,6 +5018,14 @@ INSERT INTO royal_tiers (tier, name_ar, name_en, crown_url, min_level, privilege
    '["دخولية المستوى الملكي 50","قصر الملك في قاعة الشرف","عضوية VIP 5","طلب رقم ملكي دائم"]'::jsonb)
 ON CONFLICT (tier) DO NOTHING;
 
+-- «مكافأة كل رويال»: the diamonds each tier pays once, edited by the admin
+-- (`/admin?tab=royal-tiers`). The old default was `tier × 100,000`; it is only
+-- filled where the column is still NULL, so an admin's own number survives a boot.
+ALTER TABLE royal_tiers ADD COLUMN IF NOT EXISTS reward_diamonds bigint;
+UPDATE royal_tiers SET reward_diamonds = tier::bigint * 100000 WHERE reward_diamonds IS NULL;
+ALTER TABLE royal_tiers ALTER COLUMN reward_diamonds SET DEFAULT 0;
+ALTER TABLE royal_tiers ALTER COLUMN reward_diamonds SET NOT NULL;
+
 -- «نقاط الرويال»: ROYAL opens by **recharge only** — every 1,000,000 paid diamonds
 -- add 250 points and every 7,000 points open the next tier (`server/src/royalPoints.ts`).
 -- `points_tier` is the highest tier already paid and announced, so a tier can never

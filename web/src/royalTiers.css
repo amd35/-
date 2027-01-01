@@ -176,37 +176,27 @@
 /* ------------------------------------------- شارة ROYAL بجانب اسم العضو
    نفس فكرة شارة VIP: شعار التاج + «ROYAL n» في كبسولة واحدة فاخرة.
    `--royal-size` يكبّرها ويصغّرها حسب المكان (الملف، الغرفة، القوائم). */
+/* الشارة نفسها: الصورة المعدنية وحدها — بلا إطار ولا بطاقة ولا خلفية */
 .royal-badge {
   display: inline-flex;
   align-items: center;
-  gap: 2px;
   flex: none;
-  padding: 1px 7px 1px 4px;
-  border-radius: 999px;
-  border: 1px solid rgba(249, 212, 93, 0.85);
-  background: linear-gradient(120deg, #3a1f05 0%, #6b3d0c 55%, #241305 100%);
-  color: #ffe6a1;
-  font-size: calc(var(--royal-size, 15px) * 0.62);
-  font-weight: 900;
-  line-height: 1.4;
-  letter-spacing: 0.02em;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  line-height: 0;
   cursor: pointer;
-  box-shadow: 0 0 10px rgba(249, 212, 93, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.28);
   -webkit-tap-highlight-color: transparent;
   vertical-align: middle;
 }
 
-.royal-badge b {
-  font-size: 1em;
-  font-weight: 900;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
-}
-
 .royal-badge-art {
-  width: calc(var(--royal-size, 15px) * 1.45);
-  height: calc(var(--royal-size, 15px) * 1.45);
-  object-fit: contain;
-  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.5));
+  display: block;
+  height: var(--royal-size, 18px);
+  width: auto;
+  filter: drop-shadow(0 1px 2px rgba(4, 20, 32, 0.55));
 }
 
 .royal-badge:active {

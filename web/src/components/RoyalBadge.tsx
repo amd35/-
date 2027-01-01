@@ -1,6 +1,13 @@
 /**
  * شارة ROYAL — the member's royal tier drawn **next to the name**, exactly like
- * the VIP badge: the crown artwork of the tier + «ROYAL n» in one luxurious pill.
+ * the VIP badge.
+ *
+ * The five tiers are five separate badges in `web/public/royal/badges/`: one
+ * metallic royal badge per tier, all with the same crown silhouette, the same
+ * ROYAL lettering and the same size, and each with its own metal and jewels
+ * (ROYAL 1 rose gold → ROYAL 5 imperial red). They are transparent vector
+ * artwork — no card, no frame, no background — so the badge sits on any colour
+ * and stays sharp at every size.
  *
  * The tier is the account's **real** royal tier: the caller's own one comes from
  * `GET /api/royal/tiers` (cached once per session), another member's one comes
@@ -11,28 +18,35 @@
  * privileges — never the raw artwork in an image window.
  */
 import { useState, type CSSProperties } from 'react';
-import { crownArtForTier, useRoyalTiers } from '../lib/royalTiers';
+import { useRoyalTiers } from '../lib/royalTiers';
 import { RoyalInfoCard } from './RoyalCrownSheet';
+
+/** The badge artwork of a tier (0 → none). */
+export function royalBadgeArt(tier: number): string | null {
+  const n = Math.floor(Number(tier) || 0);
+  if (n < 1 || n > 5) return null;
+  return `/royal/badges/royal-${n}.svg`;
+}
 
 export function RoyalBadge({
   tier,
-  size = 15,
+  size = 18,
   className,
   label,
 }: {
   /** The worn tier (0 / undefined = ROYAL 0, no badge). */
   tier?: number | null;
-  /** Base size in px: the pill grows from it (name rows, seats, lists). */
+  /** The badge's height in px; its width follows the artwork's own ratio. */
   size?: number;
   className?: string;
   label?: string;
 }) {
   const view = useRoyalTiers();
   const [open, setOpen] = useState(false);
-  const n = Number(tier ?? view?.tier ?? 0);
-  if (!n) return null;
+  const n = Math.floor(Number(tier ?? view?.tier ?? 0)) || 0;
+  const art = royalBadgeArt(n);
+  if (!n || !art) return null;
   const item = view?.tiers.find((entry) => entry.tier === n) ?? null;
-  const art = crownArtForTier(view?.tiers ?? [], n) ?? `/royal/crown-${n}.webp`;
 
   return (
     <>
@@ -51,7 +65,6 @@ export function RoyalBadge({
         title={`${item?.nameAr ?? `ROYAL ${n}`} — اضغط لعرض الرتبة والامتيازات`}
       >
         <img className="royal-badge-art" src={art} alt="" loading="lazy" decoding="async" />
-        <b>ROYAL {n}</b>
       </button>
       <RoyalInfoCard tier={open ? n : null} onClose={() => setOpen(false)} />
     </>

@@ -54,7 +54,7 @@ export function RoomChatBubble({
           <b className="cb-name">{message.displayName}</b>
           {level > 0 ? <LevelBadge level={level} size={15} /> : null}
           {message.vip ? <VipBadge vip={message.vip} size={14} /> : null}
-          <RoyalBadge tier={message.royalTier} size={12} />
+          <RoyalBadge tier={message.royalTier} size={17} />
           {message.isAnnouncement ? <span className="admin-announce-tag">إعلان إداري</span> : null}
           <time className="cb-time">{formatClock(message.createdAt)}</time>
         </div>
