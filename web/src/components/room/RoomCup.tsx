@@ -20,6 +20,16 @@ interface CupWinner extends CupStanding {
   prize: number;
 }
 
+/** A member's real activity inside the room: chat lines and gifts, last 7 days. */
+export interface CupActivity {
+  userId: string;
+  displayName: string;
+  avatarUrl: string | null;
+  messages: number;
+  gifts: number;
+  coins: number;
+}
+
 interface CupSnapshot {
   enabled: boolean;
   period: CupPeriod;
@@ -40,6 +50,8 @@ interface CupSnapshot {
   totalGifts: number;
   /** Diamonds spent inside the room, all time. */
   diamondsSpent: number;
+  /** The room's most active members (chat + gifts), independent of the cup. */
+  activity: CupActivity[];
   history: { id: string; period: CupPeriod; startsAt: string; endsAt: string; winners: CupWinner[] }[];
 }
 
@@ -123,8 +135,19 @@ export function RoomCup({
     onSummary?.(data ? { enabled: data.enabled, diamondsSpent: data.diamondsSpent } : null);
   }, [data, onSummary]);
 
-  if (!data?.enabled) return null;
+  // The header cup must always open something: the panel shows the room's real
+  // activity even when the cup competition itself is switched off.
+  if (!data) {
+    return open ? (
+      <Sheet open onClose={() => onOpenChange(false)} title="🏆 كأس الغرفة">
+        <div className="cup-panel" dir="rtl">
+          <p className="cup-empty">جارٍ تحميل بيانات الكأس…</p>
+        </div>
+      </Sheet>
+    ) : null;
+  }
 
+  const competitionOn = data.enabled;
   const remaining = remainingLabel(data.competition?.endsAt, now);
   const podium = data.standings.slice(0, 3);
 
@@ -166,84 +189,120 @@ export function RoomCup({
                   )}
                 </span>
               </span>
-              <span className="cup-hero-split">
-                {data.ownerPercent}% لصاحب الغرفة • {data.adminPercent}% للإدارة العامة
-              </span>
-              <span className="cup-hero-stats">
-                <span>
-                  إجمالي الماس <b>{formatCoins(data.totalCoins)}</b>
-                </span>
-                <span>
-                  الهدايا <b>{formatCoins(data.totalGifts)}</b>
-                </span>
-              </span>
-              {data.competition ? (
-                <span className="cup-hero-countdown">
-                  ⏳ ينتهي خلال <b>{remaining}</b>
-                </span>
+              {competitionOn ? (
+                <>
+                  <span className="cup-hero-split">
+                    {data.ownerPercent}% لصاحب الغرفة • {data.adminPercent}% للإدارة العامة
+                  </span>
+                  <span className="cup-hero-stats">
+                    <span>
+                      إجمالي الماس <b>{formatCoins(data.totalCoins)}</b>
+                    </span>
+                    <span>
+                      الهدايا <b>{formatCoins(data.totalGifts)}</b>
+                    </span>
+                  </span>
+                  {data.competition ? (
+                    <span className="cup-hero-countdown">
+                      ⏳ ينتهي خلال <b>{remaining}</b>
+                    </span>
+                  ) : null}
+                </>
               ) : null}
             </div>
           </div>
 
-          <div className="cup-prizes">
-            {[0, 1, 2].map((index) => (
-              <div key={index} className={`cup-prize cup-prize-${index + 1}`}>
-                <span className="cup-prize-art">{RANK_ART[index]}</span>
-                <span className="cup-prize-label">المركز {['الأول', 'الثاني', 'الثالث'][index]}</span>
-                <span className="cup-prize-value">{formatCoins(data.prizes[index] ?? 0)} ماسة</span>
-              </div>
-            ))}
-          </div>
-
-          <div className="cup-podium">
-            {[1, 0, 2].map((slot) => {
-              const entry = podium[slot];
-              return (
-                <div
-                  key={slot}
-                  className={`cup-podium-item cup-podium-${slot + 1} ${entry ? '' : 'empty'}`}
-                >
-                  <span className="cup-podium-art">{RANK_ART[slot]}</span>
-                  {entry ? (
-                    <>
-                      <Avatar user={entry} size={44} />
-                      <span className="cup-podium-name">{entry.displayName}</span>
-                      <span className="cup-podium-coins">{formatCoins(entry.coins)} ماسة</span>
-                    </>
-                  ) : (
-                    <span className="cup-podium-empty">بانتظار المتسابقين</span>
-                  )}
+          {competitionOn ? (
+            <div className="cup-prizes">
+              {[0, 1, 2].map((index) => (
+                <div key={index} className={`cup-prize cup-prize-${index + 1}`}>
+                  <span className="cup-prize-art">{RANK_ART[index]}</span>
+                  <span className="cup-prize-label">المركز {['الأول', 'الثاني', 'الثالث'][index]}</span>
+                  <span className="cup-prize-value">{formatCoins(data.prizes[index] ?? 0)} ماسة</span>
                 </div>
-              );
-            })}
-          </div>
-
-          <div className="cup-section">
-            <div className="cup-section-head">
-              <h4>ترتيب إنفاق الماس</h4>
-              {data.myRank ? <span className="cup-my-rank">مركزك: {data.myRank}</span> : null}
+              ))}
             </div>
-            {data.standings.length ? (
-              <ul className="cup-list">
-                {data.standings.map((entry) => (
-                  <li
-                    key={entry.userId}
-                    className={`cup-list-row ${entry.rank <= 3 ? `top-${entry.rank}` : ''} ${
-                      data.myRank === entry.rank ? 'mine' : ''
-                    }`}
+          ) : null}
+
+          {competitionOn ? (
+            <div className="cup-podium">
+              {[1, 0, 2].map((slot) => {
+                const entry = podium[slot];
+                return (
+                  <div
+                    key={slot}
+                    className={`cup-podium-item cup-podium-${slot + 1} ${entry ? '' : 'empty'}`}
                   >
-                    <span className="cup-list-rank">{RANK_ART[entry.rank - 1] ?? entry.rank}</span>
+                    <span className="cup-podium-art">{RANK_ART[slot]}</span>
+                    {entry ? (
+                      <>
+                        <Avatar user={entry} size={44} />
+                        <span className="cup-podium-name">{entry.displayName}</span>
+                        <span className="cup-podium-coins">{formatCoins(entry.coins)} ماسة</span>
+                      </>
+                    ) : (
+                      <span className="cup-podium-empty">بانتظار المتسابقين</span>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          ) : null}
+
+          {competitionOn ? (
+            <div className="cup-section">
+              <div className="cup-section-head">
+                <h4>ترتيب إنفاق الماس</h4>
+                {data.myRank ? <span className="cup-my-rank">مركزك: {data.myRank}</span> : null}
+              </div>
+              {data.standings.length ? (
+                <ul className="cup-list">
+                  {data.standings.map((entry) => (
+                    <li
+                      key={entry.userId}
+                      className={`cup-list-row ${entry.rank <= 3 ? `top-${entry.rank}` : ''} ${
+                        data.myRank === entry.rank ? 'mine' : ''
+                      }`}
+                    >
+                      <span className="cup-list-rank">{RANK_ART[entry.rank - 1] ?? entry.rank}</span>
+                      <Avatar user={entry} size={34} />
+                      <span className="cup-list-name">{entry.displayName}</span>
+                      <span className="cup-list-coins">{formatCoins(entry.coins)} ماسة</span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="cup-empty">لا يوجد إنفاق ماس في هذه المسابقة بعد — أرسل هدية لدخول الترتيب.</p>
+              )}
+            </div>
+          ) : null}
+
+          {/* نشاط أعضاء الغرفة — حقيقي دائماً، حتى لو كانت مسابقة الكأس متوقفة. */}
+          <div className="cup-section cup-activity">
+            <div className="cup-section-head">
+              <h4>نشاط أعضاء الغرفة</h4>
+              <span className="cup-my-rank">آخر ٧ أيام</span>
+            </div>
+            {data.activity.length ? (
+              <ul className="cup-list">
+                {data.activity.map((entry, index) => (
+                  <li key={entry.userId} className={`cup-list-row ${index < 3 ? `top-${index + 1}` : ''}`}>
+                    <span className="cup-list-rank">{RANK_ART[index] ?? index + 1}</span>
                     <Avatar user={entry} size={34} />
                     <span className="cup-list-name">{entry.displayName}</span>
-                    <span className="cup-list-coins">{formatCoins(entry.coins)} ماسة</span>
+                    <span className="cup-list-activity">
+                      {entry.messages ? <span>{formatCoins(entry.messages)} رسالة</span> : null}
+                      {entry.gifts ? <span>{formatCoins(entry.gifts)} هدية</span> : null}
+                    </span>
                   </li>
                 ))}
               </ul>
             ) : (
-              <p className="cup-empty">لا يوجد إنفاق ماس في هذه المسابقة بعد — أرسل هدية لدخول الترتيب.</p>
+              <p className="cup-empty">لا نشاط بعد في هذه الغرفة — أول رسالة أو هدية تظهر هنا.</p>
             )}
           </div>
 
+          {competitionOn ? (
           <div className="cup-section">
             <div className="cup-section-head">
               <h4>سجل الفائزين السابقين</h4>
@@ -269,6 +328,7 @@ export function RoomCup({
               <p className="cup-empty">لم تنتهِ أي مسابقة بعد — الفائزون سيظهرون هنا تلقائياً.</p>
             )}
           </div>
+          ) : null}
         </div>
       </Sheet>
   );

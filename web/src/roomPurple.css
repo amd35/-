@@ -39,6 +39,9 @@
   padding: 4px 4px 0;
   align-items: center;
   gap: 6px;
+  /* The trophy hangs below the bar and over the members strip, so the bar must
+     paint (and receive taps) above that strip — otherwise the cup is unclickable. */
+  z-index: 15;
 }
 
 .room-screen .room-top-left {

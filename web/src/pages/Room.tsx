@@ -198,7 +198,7 @@ export default function Room() {
   });
 
   const handleCupSummary = useCallback((summary: CupSummary | null) => {
-    setCupDiamonds(summary?.enabled ? summary.diamondsSpent : null);
+    setCupDiamonds(summary ? summary.diamondsSpent : null);
   }, []);
 
   const load = useCallback(async () => {

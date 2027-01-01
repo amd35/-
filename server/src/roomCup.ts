@@ -445,6 +445,47 @@ export async function cupSnapshot(roomId: string, meId: string) {
     [roomId]
   );
 
+  // Real member activity inside this room over the last 7 days: chat lines and
+  // gifts, both read from their own tables. The cup sheet shows it whether or
+  // not the competition is enabled, so the header cup always opens something.
+  const activityRows = await q<{
+    id: string;
+    display_name: string;
+    avatar_url: string | null;
+    messages: string;
+    gifts: string;
+    coins: string;
+  }>(
+    `SELECT u.id, u.display_name, u.avatar_url,
+            COALESCE(m.messages, 0)::text AS messages,
+            COALESCE(g.gifts, 0)::text AS gifts,
+            COALESCE(g.coins, 0)::text AS coins
+     FROM (
+       SELECT user_id, COUNT(*) AS messages
+       FROM room_messages
+       WHERE room_id = $1 AND type <> 'join' AND created_at > now() - interval '7 days'
+       GROUP BY user_id
+     ) m
+     FULL JOIN (
+       SELECT sender_id AS user_id, COUNT(*) AS gifts, SUM(coins) AS coins
+       FROM gift_sends
+       WHERE room_id = $1 AND created_at > now() - interval '7 days'
+       GROUP BY sender_id
+     ) g ON g.user_id = m.user_id
+     JOIN users u ON u.id = COALESCE(m.user_id, g.user_id)
+     ORDER BY (COALESCE(m.messages, 0) + COALESCE(g.gifts, 0) * 3) DESC, COALESCE(g.coins, 0) DESC
+     LIMIT 10`,
+    [roomId]
+  );
+  const activity = activityRows.map((row) => ({
+    userId: row.id,
+    displayName: row.display_name,
+    avatarUrl: row.avatar_url,
+    messages: Number(row.messages),
+    gifts: Number(row.gifts),
+    coins: Number(row.coins),
+  }));
+
   return {
     enabled,
     period: cupPeriod(settings),
@@ -464,6 +505,7 @@ export async function cupSnapshot(roomId: string, meId: string) {
     totalCoins,
     totalGifts,
     diamondsSpent: Number(diamonds?.total ?? 0),
+    activity,
     history: await cupHistory(roomId, 5),
   };
 }

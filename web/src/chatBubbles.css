@@ -369,3 +369,49 @@
     animation: none;
   }
 }
+
+/* --------------------------------------------------------------------------
+   «رسائل المسرح» — every message the room shows on the stage wears the sender's
+   own luxury frame, the same colour as their bubble in the chat panel.
+   Inset ring + tint only: no border and no vertical padding, so each line keeps
+   its exact height and nothing is pushed or clipped.
+   -------------------------------------------------------------------------- */
+.room-screen .room-live-line:not(.is-join) {
+  padding-inline: 7px;
+  border-radius: 9px;
+  background: linear-gradient(
+    158deg,
+    color-mix(in srgb, var(--cb-bg, #3a2a08) 52%, transparent),
+    color-mix(in srgb, var(--cb-bg, #3a2a08) 28%, transparent)
+  );
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--cb-border, #f6d27a) 62%, transparent),
+    0 0 9px color-mix(in srgb, var(--cb-glow, #ffcf5c) 24%, transparent);
+}
+
+.room-screen .room-live-line:not(.is-join) b {
+  color: var(--cb-border, #f6d27a);
+}
+
+/* «دردشة الغرفة»: مساحة حول الفقاعة حتى لا يُقص توهّج إطارها على الحافتين. */
+.room-chat-list {
+  padding: 8px 8px;
+}
+
+/* «نشاط أعضاء الغرفة» في لوحة الكأس. */
+.cup-list-activity {
+  display: inline-flex;
+  flex: 0 0 auto;
+  gap: 5px;
+}
+
+.cup-list-activity span {
+  padding: 1px 7px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--gold) 45%, transparent);
+  background: color-mix(in srgb, var(--gold) 14%, transparent);
+  color: var(--gold-soft);
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+}

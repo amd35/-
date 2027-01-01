@@ -1,4 +1,5 @@
 import { assetUrl } from '../../lib/api';
+import { bubbleKeyFor, useChatBubbles } from '../../lib/chatBubbles';
 import { joinLineFresh, useJoinLineClock } from '../../lib/roomChat';
 import type { RoomMessageData } from './types';
 
@@ -22,6 +23,7 @@ export function RoomLiveChat({
   onOpen: () => void;
 }) {
   const now = useJoinLineClock();
+  const { vipMinLevel } = useChatBubbles();
   const latest = messages
     .filter((message) => message.type !== 'join' || joinLineFresh(message.createdAt, now))
     .slice(-4);
@@ -34,9 +36,9 @@ export function RoomLiveChat({
           <button
             key={message.id}
             type="button"
-            className={`room-live-line${message.isAnnouncement ? ' is-announcement' : ''}${
-              join ? ' is-join' : ''
-            }`}
+            className={`room-live-line cb-${bubbleKeyFor(message, vipMinLevel)}${
+              message.isAnnouncement ? ' is-announcement' : ''
+            }${join ? ' is-join' : ''}`}
             onClick={onOpen}
           >
             {join ? (
