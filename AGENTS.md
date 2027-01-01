@@ -682,6 +682,41 @@
   seat 3 (`SEAT_COLORS`), so index-based lookups leave the opponent card empty.
 - Verified in the preview at the 400px viewport: no horizontal overflow on the three screens, the live table
   (4 seats) fits one screen, and the die settles on the server's number.
+## JACKAROO (جاكارو) — the games section's card game
+- Engine `server/src/jackaroo.ts`, geometry `server/src/jackarooBoard.ts`, routes
+  `server/src/routes/jackaroo.ts` (`/api/jackaroo`), web `/jackaroo` (lobby) and `/jackaroo/:id` (table).
+  The tile is on `/games` next to TON LUDO GOLD; the Ludo screens are untouched.
+- **A real game, not a picture.** Four seats (`blue` top, `yellow` right, `green` bottom, `red` left —
+  `SEAT_ORDER`), teams of two opposite seats (`TEAMS`: blue+green vs yellow+red), four marbles each,
+  a 52-card deck, four cards in hand. The whole match lives in `jackaroo_matches.state`
+  (deck, hands, marbles, the card being played), so a dropped player reopens the same table.
+- **A position is one number**: `-1` in the base, `0…59` steps on the 60-cell loop (its own start cell is 0,
+  starts 15 apart at `START_RING`), `60…64` the five home cells, `65` home. `MAX_STEP = 65`.
+- **Rules** (`CARD_STEPS`, `legalMarbles`): 2…10 move their value, J 11, Q 12, A 1, K 13; A and K also bring a
+  marble out of the base; landing exactly on an opponent sends it back to its base (a marble on its own start
+  cell is safe, partners never knock each other out); the last cell needs an exact count (overshoot → `409 no_move`);
+  a team wins when its eight marbles are home. A turn is two calls: `POST /play { cardId }` then
+  `POST /move { marble }`; `POST /pass` discards one card and is refused (`409 move_available`) while any card can move.
+- **Hands are private.** `serializeState(state, myColor)` sends only the caller's hand plus `handCounts`,
+  `deckCount` and the discard top; the realtime event `jackaroo:update` carries only `{ matchId, status, turnUserId }`
+  and the client refetches, so a socket can never leak another player's cards.
+- **Bots and clocks.** `ensureJackarooBots()` seeds `000911…000913` (`is_bot`, «جاكارو آلي»); `POST /api/jackaroo/bot`
+  opens a free practice table against three of them. `startJackarooLoop()` (1.5 s) plays the first legal card and
+  marble for a bot seat or an expired turn (`TURN_SECONDS = 45`), so a closed app never freezes the table.
+- **Board geometry is the server's** and ships as `board` (path, 60 loop cells, 5 home cells per colour, 4 base
+  slots per colour, the four suit badges, colours, teams). `loopCells()` samples the clover outline of the
+  reference table by arc length, so the dots always follow the rim. The client (`components/jackaroo/JackarooBoard.tsx`)
+  draws the beige clover plate, the gold rim, the brown dot loop, the suit badges, the marble trays and the
+  JACKAROO plate; `PlayingCard.tsx` renders the real card faces. Styles: `web/src/jackaroo.css` (dark green velvet,
+  imported by `main.tsx`).
+- **Screens follow the second reference**: green velvet background, top bar (players pill · trophy · settings),
+  opponents top-right, me bottom-left, the hand of cards above the dock (mic · emoji · invite · timer + «تمرير الدور»).
+- Verified against the running API with a throwaway account (28/28): four seats and two teams, my hand only,
+  out-of-turn refusal, the five-step move, a capture sending the opponent home, the safe start cell, an ace
+  leaving the base, an overshoot refused, pass refused while a card can move and allowed when none can, and a
+  full team win with `win`/`loss` written on all four rows. The loop was watched in the preview (a bot brought a
+  marble out with a King, deck 36 → 32, the turn came back to me) and the lobby/table screens were captured at 400px.
+
 ## Status link (رابط الحالة) referral bonus
 - Every member's share link is `<origin>/?ref=<account ID>`; the code is the numeric `users.username` and the
   owner earns `REFERRAL_REWARD = 50_000` diamonds for each **new account** that signs up through it.

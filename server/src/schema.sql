@@ -2237,6 +2237,41 @@ CREATE TABLE IF NOT EXISTS ludo_players (
 );
 CREATE INDEX IF NOT EXISTS ludo_players_user_idx ON ludo_players (user_id, joined_at DESC);
 
+-- JACKAROO (جاكارو): a four-player card-driven board game. The whole match lives in
+-- `state` (deck, hands, marbles, the card being played), so a dropped player reopens the
+-- same table; every hand is only ever sent to its owner.
+CREATE TABLE IF NOT EXISTS jackaroo_matches (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  mode text NOT NULL DEFAULT 'public' CHECK (mode IN ('public', 'private')),
+  code text,
+  host_id uuid REFERENCES users(id) ON DELETE SET NULL,
+  status text NOT NULL DEFAULT 'waiting' CHECK (status IN ('waiting', 'playing', 'finished', 'cancelled')),
+  winner_team integer,
+  turn_user_id uuid REFERENCES users(id) ON DELETE SET NULL,
+  turn_deadline timestamptz,
+  state jsonb NOT NULL DEFAULT '{}'::jsonb,
+  last_action_at timestamptz NOT NULL DEFAULT now(),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  started_at timestamptz,
+  ended_at timestamptz
+);
+CREATE INDEX IF NOT EXISTS jackaroo_matches_status_idx ON jackaroo_matches (status, created_at DESC);
+CREATE UNIQUE INDEX IF NOT EXISTS jackaroo_matches_code_uidx
+  ON jackaroo_matches (code) WHERE code IS NOT NULL AND status = 'waiting';
+
+CREATE TABLE IF NOT EXISTS jackaroo_players (
+  match_id uuid NOT NULL REFERENCES jackaroo_matches(id) ON DELETE CASCADE,
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  color text NOT NULL CHECK (color IN ('blue', 'yellow', 'green', 'red')),
+  seat integer NOT NULL DEFAULT 0,
+  team integer NOT NULL DEFAULT 0,
+  result text CHECK (result IN ('win', 'loss', 'left')),
+  joined_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (match_id, user_id),
+  UNIQUE (match_id, seat)
+);
+CREATE INDEX IF NOT EXISTS jackaroo_players_user_idx ON jackaroo_players (user_id, joined_at DESC);
+
 -- Matchmaking queue (البحث التلقائي عن منافسين). One row per searching member:
 -- the primary key is the account, so one member can never sit in two queues, and
 -- `last_seen_at` is the heartbeat of the open search sheet. A row that stops

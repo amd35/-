@@ -63,6 +63,8 @@ const Game = lazy(() => import('./pages/Game'));
 const GameMatch = lazy(() => import('./pages/GameMatch'));
 const Ludo = lazy(() => import('./pages/Ludo'));
 const LudoMatch = lazy(() => import('./pages/LudoMatch'));
+const Jackaroo = lazy(() => import('./pages/Jackaroo'));
+const JackarooMatch = lazy(() => import('./pages/JackarooMatch'));
 const Leaderboards = lazy(() => import('./pages/Leaderboards'));
 const Families = lazy(() => import('./pages/Families'));
 const FamilyPage = lazy(() => import('./pages/FamilyPage'));
@@ -421,6 +423,22 @@ export default function App() {
           element={
             <Protected>
               <LudoMatch />
+            </Protected>
+          }
+        />
+        <Route
+          path="/jackaroo"
+          element={
+            <Protected>
+              <Jackaroo />
+            </Protected>
+          }
+        />
+        <Route
+          path="/jackaroo/:id"
+          element={
+            <Protected>
+              <JackarooMatch />
             </Protected>
           }
         />

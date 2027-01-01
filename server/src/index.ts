@@ -87,11 +87,13 @@ import { ensureAiPersonas } from './aiPersonas';
 import { startRoyalCycleLoop } from './royalLevels';
 import { registerGameSocket, startGameLoop } from './game';
 import ludoRoutes from './routes/ludo';
+import jackarooRoutes from './routes/jackaroo';
 import adminLudoRoutes from './routes/adminLudo';
 import betGameRoutes from './routes/betGames';
 import adminBetGameRoutes from './routes/adminBetGames';
 import { ensureBetGameSettings, settleStaleRockets } from './bettingGames';
 import { ensureLudoBots, ensureLudoCosmetics, startLudoBotLoop, startLudoLoop } from './ludo';
+import { ensureJackarooBots, startJackarooLoop } from './jackaroo';
 import { startRoomGameLoop } from './roomGames';
 import interactiveRoutes from './routes/interactive';
 import adminInteractiveRoutes from './routes/adminInteractive';
@@ -188,6 +190,7 @@ app.use('/api/admin', adminActivityRoutes);
 app.use('/api/admin', adminSessionRoutes);
 app.use('/api/game', gameRoutes);
 app.use('/api/ludo', ludoRoutes);
+app.use('/api/jackaroo', jackarooRoutes);
 app.use('/api/admin/game', adminGameRoutes);
 app.use('/api/admin/ludo', adminLudoRoutes);
 app.use('/api/bet-games', betGameRoutes);
@@ -310,6 +313,9 @@ async function bootstrap(): Promise<void> {
   await ensureLudoBots().catch((error) =>
     console.error('[ludo] bot seed failed', (error as Error).message)
   );
+  await ensureJackarooBots().catch((error) =>
+    console.error('[jackaroo] bot seed failed', (error as Error).message)
+  );
   await ensureBetGameSettings().catch((error) =>
     console.error('[bet-games] settings seed failed', (error as Error).message)
   );
@@ -326,6 +332,7 @@ async function bootstrap(): Promise<void> {
   startLudoLoop();
   startLudoBotLoop();
   startLudoMatchmakingLoop();
+  startJackarooLoop();
   startRoomGameLoop();
   startRandomCallSweeper();
   startRoyalCycleLoop();
