@@ -37,7 +37,11 @@ export interface RoomMessageData {
   body: string;
   type: string;
   isAnnouncement?: boolean;
+  /** Normal level (1..100), shown on the bubble beside the name. */
+  level?: number;
   rank?: RankInfo | null;
+  /** Active VIP subscription, or null. */
+  vip?: import('./ProgressionBadges').VipInfo | null;
   createdAt: string;
   gift: RoomGiftInfo | null;
 }

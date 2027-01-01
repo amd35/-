@@ -285,6 +285,7 @@ export const ADMIN_PATH_PERMISSIONS: { prefix: string; permissions: string[] }[]
   { prefix: '/api/admin/notifications', permissions: ['send_broadcast', 'send_push', 'system_settings'] },
   { prefix: '/api/admin/settings', permissions: ['system_settings'] },
   { prefix: '/api/admin/theme', permissions: ['system_settings'] },
+  { prefix: '/api/admin/chat-bubbles', permissions: ['manage_cards'] },
   { prefix: '/api/admin/calls', permissions: ['manage_calls'] },
   { prefix: '/api/admin/free-calls', permissions: ['manage_calls'] },
 ];

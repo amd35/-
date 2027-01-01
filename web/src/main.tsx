@@ -8,6 +8,7 @@ import { RealtimeProvider } from './lib/realtime';
 import { NotifyProvider } from './lib/notifyCenter';
 import { BackgroundsProvider } from './lib/backgrounds';
 import { ThemeProvider } from './lib/theme';
+import { ChatBubblesProvider } from './lib/chatBubbles';
 import { CallProvider } from './lib/call';
 import { setupNativeShell } from './lib/native';
 import { captureStatusRef } from './lib/statusLink';
@@ -49,6 +50,8 @@ import './staffCenter.css';
 import './roomPro.css';
 // «غرفة الصوت» — the reference purple space-city stage.
 import './roomPurple.css';
+// «فقاعات الدردشة» — the room chat's luxury bubbles.
+import './chatBubbles.css';
 
 // Opening the app always lands on the main screen. The browser (and the Android
 // WebView) restores the last URL of the previous session, which could be a bottom-nav
@@ -82,9 +85,11 @@ root.render(
             <NotifyProvider>
               <BackgroundsProvider>
                 <ThemeProvider>
-                  <CallProvider>
-                    <App />
-                  </CallProvider>
+                  <ChatBubblesProvider>
+                    <CallProvider>
+                      <App />
+                    </CallProvider>
+                  </ChatBubblesProvider>
                 </ThemeProvider>
               </BackgroundsProvider>
             </NotifyProvider>

@@ -478,6 +478,7 @@ export interface RoomMessageRow {
   username: string | null;
   avatar_url: string | null;
   is_announcement: boolean;
+  level?: number | null;
   rank_key?: string | null;
   rank_name_ar?: string | null;
   rank_name_en?: string | null;
@@ -485,6 +486,17 @@ export interface RoomMessageRow {
   rank_tier?: number | null;
   rank_color?: string | null;
   rank_badge_url?: string | null;
+  vip_tier?: number | null;
+  vip_name_ar?: string | null;
+  vip_name_en?: string | null;
+  vip_color?: string | null;
+  vip_title_ar?: string | null;
+  vip_title_en?: string | null;
+  vip_badge_url?: string | null;
+  vip_frame_url?: string | null;
+  vip_bubble_url?: string | null;
+  vip_source?: string | null;
+  vip_expires_at?: string | Date | null;
   gift_send_id: string | null;
   gift_coins: string | null;
   gift_recipient_coins: string | null;
@@ -510,7 +522,9 @@ export function serializeRoomMessage(row: RoomMessageRow) {
     body: row.body,
     type: row.type,
     isAnnouncement: Boolean(row.is_announcement),
+    level: Number(row.level ?? 0),
     rank: rankFromRow(row),
+    vip: vipFromRow(row),
     createdAt: row.created_at,
     gift: row.gift_send_id
       ? {
@@ -533,7 +547,7 @@ export function serializeRoomMessage(row: RoomMessageRow) {
 
 const ROOM_MESSAGE_SELECT = `
   SELECT rm.id, rm.room_id, rm.user_id, rm.body, rm.type, rm.created_at, rm.is_announcement,
-         u.display_name, u.username, u.avatar_url, ${RANK_FIELDS},
+         u.display_name, u.username, u.avatar_url, u.level, ${RANK_FIELDS}, ${VIP_FIELDS},
          gs.id AS gift_send_id, gs.coins AS gift_coins, gs.recipient_coins AS gift_recipient_coins,
          gs.quantity AS gift_quantity, gs.currency AS gift_currency,
          gs.gift_name AS gift_send_name, g.slug AS gift_slug, g.name AS gift_name,
@@ -542,6 +556,7 @@ const ROOM_MESSAGE_SELECT = `
   FROM room_messages rm
   JOIN users u ON u.id = rm.user_id
   ${rankJoins('u')}
+  ${vipJoins('u')}
   LEFT JOIN gift_sends gs ON gs.id = rm.gift_send_id
   LEFT JOIN gifts g ON g.id = gs.gift_id`;
 

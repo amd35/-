@@ -1928,3 +1928,34 @@ Administrators rearrange a room's mic seats permanently, without touching the pe
   signed-in session and the preview's session had been replaced («تم تسجيل الدخول من جهاز آخر»), so the
   sheet is covered by the API suite and the type check only. Sign in to the preview and open a room → ⋯ →
   «الغرفة الاحترافية» to see it.
+
+## «فقاعات الدردشة» (room chat bubbles)
+- Seven looks, all real DOM: royal gold, romantic rose (floating hearts), neon violet, ice crystal
+  (facet sheen), emerald, black-and-gold (official ranks) and the VIP bubble. Component
+  `web/src/components/room/RoomChatBubble.tsx` — picture, name, level badge, VIP badge, text, time —
+  rendered by `RoomChatPanel` in place of the old plain rows. Styles: `web/src/chatBubbles.css`
+  (`cb-*`, imported by `main.tsx`); the bubbles are translucent gradients with a breathing glow and a
+  slow light sweep, sized to their content (`flex: 0 1 auto`, `max-width: min(84%, 420px)`), and every
+  animation stops on `prefers-reduced-motion`. Never put them on `position: fixed`: they live inside
+  the chat sheet's scroll list, so they can neither cover the mics nor block the dock or the input.
+- Which bubble a message wears is decided in `bubbleKeyFor()` (`web/src/lib/chatBubbles.tsx`): a VIP
+  subscription or `level >= vipMinLevel` → `vip`, an official rank → `black`, everyone else → a stable
+  FNV-1a hash of their account id over the five member colours (same member, same colour, every reload).
+- The server sends the data the bubble needs: `ROOM_MESSAGE_SELECT` in `server/src/rooms.ts` now joins
+  `vipJoins('u')` + `VIP_FIELDS` and selects `u.level`, and `serializeRoomMessage()` returns `level`
+  and `vip`, so `room_message` / `GET /rooms/:id/messages` carry them with no extra request.
+- The palette is admin-owned: `server/src/chatBubbles.ts` (seven skins × `bg`/`border`/`text`/`glow`
+  plus `vipMinLevel`), stored in the single `app_settings` row `chat_bubbles`. Public read
+  `GET /api/chat-bubbles` (`routes/chatBubbles.ts`), admin `GET|PUT|DELETE /api/admin/chat-bubbles`
+  (`routes/adminChatBubbles.ts`, mapped to `manage_cards` in `ADMIN_PATH_PERMISSIONS`). A save
+  broadcasts `chat_bubbles`; `ChatBubblesProvider` (in `main.tsx`) writes the colours onto
+  `document.documentElement` as `--cb-<key>-bg|border|text|glow`, so every open room chat recolours
+  without a reload. `applyBubbleColors()` is also the admin tab's live preview.
+- Admin screen: `/admin?tab=chat-bubbles` → «فقاعات الدردشة 💬» (`components/admin/ChatBubblesTab.tsx`),
+  also in the hub's quick tools. Each skin is previewed with the real `RoomChatBubble` (`variant` prop
+  forces one look); four colour pickers per skin + the VIP level, «حفظ الفقاعات» and «الافتراضي».
+- Verified against the running API (a room message now carries `level`/`vip`, anonymous admin call 401)
+  and in the preview at 400px: real messages from five accounts rendered as bubbles in three different
+  colours (a seeded member's message arrived live over the socket), typing in the compose box, sending
+  and the in-bubble delete all worked (6 → 5 rows), no console errors and no horizontal overflow.
+  The admin tab itself was not opened automatically (it needs the admin password).

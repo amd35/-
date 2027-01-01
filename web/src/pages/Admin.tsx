@@ -19,6 +19,7 @@ import FramesTab from '../components/admin/FramesTab';
 import AdminLookTab from '../components/admin/AdminLookTab';
 import BackgroundsTab from '../components/admin/BackgroundsTab';
 import ThemeTab from '../components/admin/ThemeTab';
+import ChatBubblesTab from '../components/admin/ChatBubblesTab';
 import AdsTab from '../components/admin/AdsTab';
 import RoomAdsTab from '../components/admin/RoomAdsTab';
 import PremiumIdsTab from '../components/admin/PremiumIdsTab';
@@ -75,6 +76,7 @@ const TABS = [
   { id: 'appearance', label: 'مظهر الإدارة', icon: 'sparkle' },
   { id: 'backgrounds', label: 'إدارة خلفيات التطبيق', icon: 'image' },
   { id: 'theme', label: 'ألوان التطبيق 🎨', icon: 'sparkle' },
+  { id: 'chat-bubbles', label: 'فقاعات الدردشة 💬', icon: 'sparkle' },
   { id: 'ads', label: 'إدارة الإعلانات والأحداث', icon: 'play' },
   { id: 'room-ads', label: 'إعلانات الغرفة 📢', icon: 'gift' },
   { id: 'levels-vip', label: 'المستويات و VIP', icon: 'sparkle' },
@@ -404,6 +406,7 @@ export default function Admin() {
         {tab === 'appearance' ? <AdminLookTab /> : null}
         {tab === 'backgrounds' ? <BackgroundsTab /> : null}
         {tab === 'theme' ? <ThemeTab /> : null}
+        {tab === 'chat-bubbles' ? <ChatBubblesTab /> : null}
         {tab === 'ads' ? <AdsTab /> : null}
         {tab === 'room-ads' ? <RoomAdsTab /> : null}
         {tab === 'levels-vip' ? <LevelsVipTab /> : null}

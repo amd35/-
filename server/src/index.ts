@@ -44,6 +44,8 @@ import backgroundRoutes from './routes/backgrounds';
 import adminBackgroundRoutes from './routes/adminBackgrounds';
 import themeRoutes from './routes/theme';
 import adminThemeRoutes from './routes/adminTheme';
+import chatBubbleRoutes from './routes/chatBubbles';
+import adminChatBubbleRoutes from './routes/adminChatBubbles';
 import adRoutes from './routes/ads';
 import adminAdRoutes from './routes/adminAds';
 import roomAdRoutes from './routes/roomAds';
@@ -201,6 +203,9 @@ app.use('/api/backgrounds', backgroundRoutes);
 app.use('/api/admin', adminBackgroundRoutes);
 app.use('/api/theme', themeRoutes);
 app.use('/api/admin', adminThemeRoutes);
+// «فقاعات الدردشة»: the room chat's bubble palette (public read, admin write).
+app.use('/api/chat-bubbles', chatBubbleRoutes);
+app.use('/api/admin', adminChatBubbleRoutes);
 app.use('/api/ads', adRoutes);
 app.use('/api/room-ads', roomAdRoutes);
 app.use('/api/admin', adminAdRoutes);
