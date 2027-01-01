@@ -40,6 +40,27 @@
 - `web/src/components/GenderPicker.tsx` holds the shared cards, the ♂/♀ badge and the search filter chips;
   `GenderPrompt.tsx` is the first-entry sheet. New signups must pick a card before the form submits.
 
+## Seeded member accounts (حسابات الأعضاء)
+- `server/src/seedUsers.ts` inserts **real `users` rows** (`seed.<hex>@yalaphone.app`, `is_bot = false`), so they
+  appear everywhere a member does: the directory (`GET /api/users`), profile pages (`/u/:id`), rooms, the chat
+  list and the admin user list. Portraits are downloaded once into `uploads/seed/` and served from there.
+  CLI: `npx tsx src/seedUsers.ts` (2500 per gender, `--clean` removes them). The boot calls `ensureSeedMembers()`,
+  which tops the table up to `SEED_MEMBERS_PER_GENDER` (default 300, **female only**) when it is thin;
+  `SEED_MEMBERS=off` leaves it untouched. Their password is `SEED_USER_PASSWORD` (default `Yalla1234`).
+- `server/src/memberActivity.ts` (`startMemberActivityLoop()`, 15 s tick) makes them interact through the same
+  tables and realtime events a real client uses: it answers the newest unanswered message of every direct thread
+  (`chat:typing` → `message:new`, and marks the member's own lines read), opens a conversation with an active
+  member who has had no seeded message in 24 h (it follows them first — the app requires a follow to start a
+  thread), and walks 2–3 of them into a random active room to post one chat line (`room_message`).
+  Openers run 08:00–01:00 Baghdad time, `SEED_OPENERS_PER_HOUR` (default 24), `SEED_ACTIVITY=off` disables the loop.
+- They never send gifts, start calls or write a ledger row: a seeded account earns nothing and moves no money.
+
+## Owner account (حساب صاحب التطبيق)
+- `server/src/ownerAdmin.ts` → `ensureOwnerAccount()` runs at boot from the secret store: `OWNER_EMAIL` +
+  `OWNER_PASSWORD`. It flags that `users` row `is_admin` (the panel inside the app, plus every `/api/admin/*`
+  route with the member's own token) and upserts a `superadmin` row in `admin_users` whose **username is the
+  e-mail**, so `/admin/login` accepts the e-mail with the same password. With either variable unset it does nothing.
+
 ## Billing invariants (do not break)
 - Currency split: **gold is the games currency** (`game_settings.entry_fee`, `gold_transactions`),
   **diamonds are the gifts currency**. Gold is only credited by the admin/agents, never bought in the app.
@@ -215,7 +236,8 @@
   (`currentAdmin` accepts it and returns the general `admin_users` row, so audit columns that reference
   `admin_users(id)` stay valid). The admin panel row in Settings is rendered only for such accounts.
 - Activation: `POST /api/auth/admin-mode { password }` checks the password against `admin_users.username = 'admin'`
-  (bcrypt, throttled) and sets the flag; `DELETE /api/auth/admin-mode` turns it off. Nothing else sets the flag.
+  (bcrypt, throttled) and sets the flag; `DELETE /api/auth/admin-mode` turns it off. The only other writer is the
+  boot bootstrap `ensureOwnerAccount()` (see «Owner account»), which flags the `OWNER_EMAIL` account.
 - In-app powers currently wired: admin tools sheet on another user's profile (ban/unban, coin adjust via
   `/admin/users/:id/...`), and deleting any chat message with `DELETE /api/chat/messages/:id`
   (sender or `users.is_admin`; pushes `message:deleted` to the other members).

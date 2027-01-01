@@ -165,20 +165,21 @@ function makeName(gender: 'female' | 'male'): string {
   return `${first} ${family}`;
 }
 
-async function clean() {
+export async function cleanSeedMembers(): Promise<number> {
   const removed = await q<{ count: string }>(
     `WITH del AS (DELETE FROM users WHERE email LIKE $1 RETURNING 1) SELECT count(*)::text AS count FROM del`,
     [SEED_MARK]
   );
-  console.log(`[seed] removed ${removed[0]?.count ?? 0} seeded accounts`);
+  const count = Number(removed[0]?.count ?? 0);
+  console.log(`[seed] removed ${count} seeded accounts`);
+  return count;
 }
 
-async function main() {
-  if (process.argv.includes('--clean')) {
-    await clean();
-    return;
-  }
-
+/** Inserts `perGender` real-looking member accounts per requested gender. Idempotent. */
+export async function seedMembers(
+  perGender = PER_GENDER,
+  genders: Array<'female' | 'male'> = ['female', 'male']
+): Promise<number> {
   const portraits = await downloadPortraits();
   console.log(`[seed] portraits ready: ${portraits.length}`);
 
@@ -192,8 +193,8 @@ async function main() {
   const passwordHash = await bcrypt.hash(SEED_PASSWORD, 8);
   let inserted = 0;
 
-  for (const gender of ['female', 'male'] as const) {
-    const missing = Math.max(0, PER_GENDER - (have.get(gender) ?? 0));
+  for (const gender of genders) {
+    const missing = Math.max(0, perGender - (have.get(gender) ?? 0));
     const pool_ = portraits.filter((portrait) => portrait.gender === gender);
     if (missing > 0 && pool_.length === 0) {
       console.warn(`[seed] no ${gender} portraits available — skipping ${gender} accounts`);
@@ -248,11 +249,43 @@ async function main() {
   }
 
   console.log(`[seed] done — inserted ${inserted} accounts (password: ${SEED_PASSWORD})`);
+  return inserted;
 }
 
-main()
-  .catch((err) => {
-    console.error('[seed] failed', err);
-    process.exitCode = 1;
-  })
-  .finally(() => pool.end());
+/**
+ * Boot hook: tops the community up to SEED_MEMBERS_PER_GENDER (default 300) female
+ * member accounts when the table is thin, so a fresh database is never a ghost town.
+ * Set `SEED_MEMBERS=off` to keep the table exactly as it is.
+ */
+export async function ensureSeedMembers(): Promise<void> {
+  if (process.env.SEED_MEMBERS === 'off') return;
+  const perGender = Number(process.env.SEED_MEMBERS_PER_GENDER || 300);
+  if (!Number.isFinite(perGender) || perGender <= 0) return;
+  const existing = await q<{ count: string }>(
+    `SELECT count(*)::text AS count FROM users WHERE email LIKE $1 AND gender = 'female'`,
+    [SEED_MARK]
+  );
+  const have = Number(existing[0]?.count ?? 0);
+  if (have >= perGender) return;
+  const inserted = await seedMembers(perGender - have, ['female']);
+  console.log(`[seed] boot top-up inserted ${inserted} member accounts`);
+}
+
+async function main() {
+  if (process.argv.includes('--clean')) {
+    await cleanSeedMembers();
+    return;
+  }
+  await seedMembers(PER_GENDER);
+}
+
+// The module is imported by the boot sequence, so the CLI runs only when invoked directly.
+const invokedDirectly = process.argv[1]?.replace(/\\/g, '/').endsWith('/seedUsers.ts') ?? false;
+if (invokedDirectly) {
+  main()
+    .catch((err) => {
+      console.error('[seed] failed', err);
+      process.exitCode = 1;
+    })
+    .finally(() => pool.end());
+}

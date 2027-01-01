@@ -94,6 +94,9 @@ import interactiveRoutes from './routes/interactive';
 import adminInteractiveRoutes from './routes/adminInteractive';
 import { ensureGames as ensureInteractiveGames, ensureInteractiveSeed } from './interactive';
 import { startLudoMatchmakingLoop } from './ludoMatchmaking';
+import { ensureSeedMembers } from './seedUsers';
+import { startMemberActivityLoop } from './memberActivity';
+import { ensureOwnerAccount } from './ownerAdmin';
 
 const PORT = Number(process.env.PORT || 4000);
 const app = express();
@@ -281,6 +284,13 @@ async function bootstrap(): Promise<void> {
   await ensureAiPersonas().catch((error) =>
     console.error('[ai] persona seed failed', (error as Error).message)
   );
+  await ensureOwnerAccount().catch((error) =>
+    console.error('[owner] account seed failed', (error as Error).message)
+  );
+  // Seeded member accounts: top the community up in the background, then let them talk.
+  void ensureSeedMembers().catch((error) =>
+    console.error('[seed] member top-up failed', (error as Error).message)
+  );
   // Verification videos follow the retention policy: anything past its window is
   // deleted on boot, the review row itself stays.
   await purgeExpiredVerificationVideos().catch((error) =>
@@ -313,6 +323,7 @@ async function bootstrap(): Promise<void> {
   startRoyalCycleLoop();
   startCompanionScheduler();
   startPushScheduler();
+  startMemberActivityLoop();
   server.listen(PORT, '0.0.0.0', () => {
     console.log(`[api] listening on 0.0.0.0:${PORT}`);
   });
