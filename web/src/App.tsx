@@ -15,6 +15,7 @@ import { SessionEndedNotice } from './components/SessionEndedNotice';
 import { DailyBoxModal } from './components/DailyBoxModal';
 import { LoginRewardModal } from './components/LoginRewardModal';
 import { LevelUpOverlay } from './components/LevelUpOverlay';
+import { RoyalTierCelebration } from './components/RoyalTierCelebration';
 import { BottomNav } from './components/AppShell';
 import Home from './pages/Home';
 import Chats from './pages/Chats';
@@ -581,6 +582,7 @@ export default function App() {
       <DailyBoxModal />
       <LoginRewardModal />
       <LevelUpOverlay />
+      <RoyalTierCelebration />
     </>
   );
 }

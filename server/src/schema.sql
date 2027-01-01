@@ -5017,3 +5017,17 @@ INSERT INTO royal_tiers (tier, name_ar, name_en, crown_url, min_level, privilege
   (5, 'رويال 5', 'ROYAL 5', '/royal/royal-5.webp', 50,
    '["دخولية المستوى الملكي 50","قصر الملك في قاعة الشرف","عضوية VIP 5","طلب رقم ملكي دائم"]'::jsonb)
 ON CONFLICT (tier) DO NOTHING;
+
+-- «نقاط الرويال»: ROYAL opens by **recharge only** — every 1,000,000 paid diamonds
+-- add 250 points and every 7,000 points open the next tier (`server/src/royalPoints.ts`).
+-- `points_tier` is the highest tier already paid and announced, so a tier can never
+-- be paid twice; `royal_tier_claims` is that payout ledger.
+ALTER TABLE user_royal_state ADD COLUMN IF NOT EXISTS points_tier integer NOT NULL DEFAULT 0;
+
+CREATE TABLE IF NOT EXISTS royal_tier_claims (
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  tier integer NOT NULL CHECK (tier BETWEEN 1 AND 5),
+  reward_diamonds bigint NOT NULL DEFAULT 0,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (user_id, tier)
+);

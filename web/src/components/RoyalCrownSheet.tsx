@@ -7,7 +7,7 @@
  * the crown emblem in the header (a badge), and everything else is text.
  * The tier is the member's real one, passed in from the seat / profile payload.
  */
-import { Icon, Sheet } from '../lib/ui';
+import { Icon, Sheet, formatCoins } from '../lib/ui';
 import { crownArtForTier, useRoyalTiers } from '../lib/royalTiers';
 
 export function RoyalInfoCard({ tier, onClose }: { tier: number | null; onClose: () => void }) {
@@ -16,9 +16,9 @@ export function RoyalInfoCard({ tier, onClose }: { tier: number | null; onClose:
   /* The progress belongs to the caller's own tier only — for another member we
      show the tier itself and the level that opens it. */
   const own = Boolean(item && view?.tier === item.tier);
-  const level = view?.level ?? 1;
   const percent = own ? view?.percent ?? 0 : 0;
   const next = own ? view?.next ?? null : null;
+  const points = view?.points ?? null;
   const art = item ? crownArtForTier(view?.tiers ?? [], item.tier) ?? item.crownUrl : null;
 
   return (
@@ -38,13 +38,16 @@ export function RoyalInfoCard({ tier, onClose }: { tier: number | null; onClose:
 
           <div className="royal-card-facts">
             <span>
-              <Icon name="crown" size={12} /> تفتح عند المستوى الملكي {item.minLevel}
+              <Icon name="crown" size={12} /> تفتح عند {formatCoins(item.points)} نقطة رويال
             </span>
-            {own ? (
+            {own && points ? (
               <span>
-                <Icon name="star" size={12} /> مستواك الملكي {level}
+                <Icon name="star" size={12} /> نقاطك {formatCoins(points.points)}
               </span>
             ) : null}
+            <span>
+              <Icon name="wallet" size={12} /> مكافأتها {formatCoins(item.rewardDiamonds)} ماسة
+            </span>
           </div>
 
           {own && next ? (
@@ -53,7 +56,7 @@ export function RoyalInfoCard({ tier, onClose }: { tier: number | null; onClose:
                 <i style={{ width: `${percent}%` }} />
               </div>
               <span>
-                {percent}% نحو {next.nameAr}
+                باقي {formatCoins(points?.pointsToNext ?? 0)} نقطة لـ {next.nameAr}
               </span>
             </div>
           ) : null}

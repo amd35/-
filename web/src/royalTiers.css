@@ -356,3 +356,152 @@
   flex: none;
   color: #f9d45d;
 }
+
+/* «خانة الرويال» — the ROYAL card of the profile's counters.
+   ROYAL opens by recharge only (250 points per 1,000,000 diamonds, 7,000 points
+   per tier), so the card shows the collected points, the bar towards the next
+   royal and its reward — and «لم يُفتح بعد» for an account that never recharged. */
+.royal-points {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: 18px;
+  border: 1px solid rgba(201, 213, 223, 0.34);
+  background:
+    radial-gradient(120% 140% at 100% 0%, rgba(201, 213, 223, 0.16), transparent 60%),
+    rgba(4, 9, 14, 0.74);
+  color: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.royal-points:disabled {
+  cursor: default;
+}
+
+.royal-points-emblem {
+  display: grid;
+  place-items: center;
+  flex: 0 0 54px;
+  width: 54px;
+  height: 54px;
+  border-radius: 16px;
+  border: 1px solid rgba(201, 213, 223, 0.28);
+  background: radial-gradient(circle at 50% 30%, rgba(201, 213, 223, 0.22), rgba(4, 20, 32, 0.5));
+  font-size: 22px;
+}
+
+.royal-points-emblem img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.45));
+}
+
+.royal-points-body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.royal-points-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.royal-points-head b {
+  font-size: 13px;
+  letter-spacing: 0.3px;
+  color: #eaf7ff;
+}
+
+.royal-points-head em {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 700;
+  color: #071a26;
+  background: linear-gradient(160deg, var(--gold-soft, #ddf4ff), var(--gold, #c9d5df));
+}
+
+.royal-points.is-locked .royal-points-head em {
+  color: #9db5c3;
+  background: rgba(151, 206, 238, 0.14);
+}
+
+.royal-points-line {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 11px;
+  color: #9db5c3;
+}
+
+.royal-points-line [dir='ltr'] {
+  font-size: 13px;
+  font-weight: 800;
+  color: #fff;
+}
+
+.royal-points-bar {
+  display: block;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(151, 206, 238, 0.18);
+  overflow: hidden;
+}
+
+.royal-points-bar i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--pink, #79bde0), var(--gold, #c9d5df));
+  box-shadow: 0 0 10px rgba(201, 213, 223, 0.5);
+  transition: width 320ms ease;
+}
+
+.royal-points-hint {
+  font-size: 10px;
+  line-height: 1.35;
+  color: #9db5c3;
+}
+
+/* «مبروك رويال n» — the crown of the tier the recharge just opened */
+.royal-unlock-crown {
+  display: grid;
+  place-items: center;
+  width: min(58vw, 220px);
+  height: min(58vw, 220px);
+  margin: 6px auto 2px;
+}
+
+.royal-unlock-crown img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 10px 22px rgba(0, 0, 0, 0.55));
+  animation: royalUnlockGlow 2.4s ease-in-out infinite;
+}
+
+@keyframes royalUnlockGlow {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+  }
+  50% {
+    transform: translateY(-4px) scale(1.03);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .royal-unlock-crown img {
+    animation: none;
+  }
+}

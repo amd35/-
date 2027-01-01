@@ -26,6 +26,7 @@ import { RoyalCrown } from '../RoyalCrown';
 import { RoyalBadge } from '../RoyalBadge';
 import { RoyalCrownSheet } from '../RoyalCrownSheet';
 import { ProfileFunctions, type ProfileFunction } from './ProfileFunctions';
+import { RoyalPointsCard } from './RoyalPointsCard';
 import {
   CrownSvg,
   EditSvg,
@@ -532,6 +533,9 @@ export function ProfileHero({
           </button>
         ))}
       </div>
+
+      {/* 9b — «رويال»: نقاط الشحن التي تجمعها ورويال الذي فتحته */}
+      <RoyalPointsCard />
 
       {/* 10 — the four profile actions */}
       <div className="rp-actions">

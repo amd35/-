@@ -13,12 +13,43 @@ export interface RoyalTier {
   nameAr: string;
   nameEn: string;
   crownUrl: string;
+  /** Kept from the admin board; the points ladder is what opens a tier. */
   minLevel: number;
+  /** Royal points that open this tier (7,000 × tier). */
+  points: number;
+  /** The diamonds the tier pays once. */
+  rewardDiamonds: number;
   privileges: string[];
   isActive: boolean;
 }
 
+/** «نقاط الرويال»: 250 points per 1,000,000 recharged diamonds, 7,000 per tier. */
+export interface RoyalPointsLadder {
+  recharged: number;
+  points: number;
+  tier: number;
+  maxTier: number;
+  perMillion: number;
+  perTier: number;
+  tierStart: number;
+  nextTier: number | null;
+  nextPoints: number;
+  pointsToNext: number;
+  percent: number;
+  rewardDiamonds: number;
+  nextRewardDiamonds: number;
+}
+
+/** A tier this very read opened (already paid once) — drives the celebration. */
+export interface RoyalTierUnlock {
+  tier: number;
+  nameAr: string;
+  crownUrl: string;
+  rewardDiamonds: number;
+}
+
 export interface RoyalTierView {
+  /** The legacy 50-level royal level (display only). */
   level: number;
   /** The crown tier the member wears (0 = ROYAL 0 — no crown yet). */
   tier: number;
@@ -26,14 +57,23 @@ export interface RoyalTierView {
   current: RoyalTier | null;
   next: RoyalTier | null;
   percent: number;
-  nextRequiredDiamonds: number;
+  points: RoyalPointsLadder;
+  unlocked: RoyalTierUnlock[];
 }
 
 let cache: RoyalTierView | null = null;
 let inflight: Promise<RoyalTierView> | null = null;
 
-/** Reads the view once per session; a failure is retried on the next caller. */
-export function loadRoyalTiers(): Promise<RoyalTierView> {
+/**
+ * Reads the view once per session; a failure is retried on the next caller.
+ * `force` re-reads from the server (the profile's ROYAL card does, so the points
+ * are never stale after a recharge).
+ */
+export function loadRoyalTiers(force = false): Promise<RoyalTierView> {
+  if (force) {
+    cache = null;
+    inflight = null;
+  }
   if (cache) return Promise.resolve(cache);
   if (!inflight) {
     inflight = api<RoyalTierView>('/royal/tiers')

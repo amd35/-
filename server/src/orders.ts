@@ -1,6 +1,7 @@
 import { tx } from './db';
 import { awardXpSafe, getXpSettings, xpForCoins } from './progression';
 import { grantInviteRechargeBonus } from './rewardCenter';
+import { syncRoyalPoints } from './royalPoints';
 import { HttpError } from './utils';
 import { moveCoins } from './wallet';
 
@@ -76,6 +77,11 @@ export async function confirmOrder(
   // confirmed recharge. It runs after the credit is committed and never blocks it.
   if (result.credited) {
     await grantInviteRechargeBonus(result.order.user_id, Number(result.order.coins)).catch(() => {});
+  }
+  // «نقاط الرويال»: the paid recharge is what opens a ROYAL tier — the sync pays
+  // the crossed tier once and announces «مبروك رويال n» right away.
+  if (result.credited) {
+    await syncRoyalPoints(result.order.user_id).catch(() => undefined);
   }
   return result;
 }

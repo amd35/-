@@ -382,19 +382,19 @@
 - `royal_tiers` (`schema.sql`, one row per tier 1…5) holds only what the admin curates: `name_ar`,
   `name_en`, `min_level` (the **real** royal level that opens the tier, default 1/10/20/35/50),
   `privileges` (jsonb, one Arabic line per perk) and `is_active`. `crown_url` points at the shipped file.
-- **The tier is derived, never stored on the member**: `royalTierView()` (`server/src/royalTiers.ts`)
-  syncs the real royal level (`syncRoyalLevel`) and takes the highest active tier whose `min_level` the
-  account reaches — so a crown can never be granted by the client and no fake level exists. `percent` is
-  the progress inside the current tier towards the next one; `nextRequiredDiamonds` comes from the real
-  `royal_levels.required_diamonds` of the next tier's level.
+- **The tier is derived, never stored on the member** — and it is derived from **recharge points**, not
+  from the 50-level ladder (see «نقاط الرويال» below): `royalTierView()` (`server/src/royalTiers.ts`)
+  takes the highest active tier whose points the account has earned. The legacy `syncRoyalLevel` still runs
+  (its rewards and the gift gating are unchanged) but `level` is display-only now. `percent` is the progress
+  inside the current tier towards the next one; `royal_tiers.min_level` is kept for the admin board only.
 - API: `GET /api/royal/tiers` (user token, `no-store`), and admin `GET /api/admin/royal/tiers` +
   `PUT /api/admin/royal/tiers/:tier` (inside `routes/adminRoyal.ts`, so `ADMIN_PATH_PERMISSIONS`
   `/api/admin/royal` = `manage_royal`/`manage_vip` already covers them). The PUT refuses a level outside
   1…50 or one that would break the ascending ladder (`400 tier_level_order`).
-- **ROYAL 0 — no crown by default.** A brand-new account wears nothing; the first paid recharge or real
-  diamond gift (the same ledger that raises the royal level automatically) turns the crown on.
-  `royalTierView().tier` is `0` for it, and `royalTierSql('u')` (needs `LEFT JOIN user_royal_state s`)
-  answers the same for seats and profiles.
+- **ROYAL 0 — no crown by default.** Only a **paid recharge** opens a tier: an account that never recharged
+  (even one that spent diamonds on gifts) wears nothing. `royalTierView().tier` is `0` for it, and
+  `royalTierSql('u')` reads the same paid-recharge ledger for seats, lists and profiles (no join needed; an
+  existing `LEFT JOIN user_royal_state s` is simply unused).
 - **Where the crown appears** (the member's rule — this replaces the old five-card profile section):
   **only inside the rooms and the games**, resting on the **bottom** of the picture (its upper half on the
   photo, a little below its edge) — a mic seat (`MicSeat` → `.seat-ring .royal-crown`), the member profile
@@ -450,6 +450,39 @@
 - `preview.member@yalaphone.app` / `YallaPreview123` is the preview test member, declared in
   `.base44/preview-login.json` (role `member`) so the sandbox QA can sign in and reach the profile/rooms.
   Signing in replaces any other session of that same account — «حساب واحد · جلسة نشطة واحدة».
+
+## «نقاط الرويال» — ROYAL opens by recharge only (250 points / 1,000,000 diamonds)
+- **The rule (the member's rule):** ROYAL is earned by **paid recharge only** — every **1,000,000**
+  diamonds of paid recharge (`payment_orders.status = 'paid'`) add **250** royal points, and every
+  **7,000** points open the next tier: ROYAL 1 = 7,000 · 2 = 14,000 · 3 = 21,000 · 4 = 28,000 · 5 = 35,000.
+  An account that never recharged shows no crown and no ROYAL badge anywhere, even if it spent diamonds on
+  gifts. The five tiers keep the member's own crown artwork (`royal-1…5.webp` / `crown-1…5.webp`).
+- **One module:** `server/src/royalPoints.ts` — `pointsForRecharge()`, `tierForPoints()`, `royalPointsView()`
+  and `syncRoyalPoints()` (the only writer). `royalPointsTierSql(alias)` is the SQL twin for lists; it must
+  stay equal to the TS functions (`SUM(coins)` resolves to **numeric**, whose `/` keeps the fraction and whose
+  `::int` cast rounds — both steps are floored on purpose, an earlier version handed ROYAL 5 at 34,750 points).
+- **Paid once, announced once.** `user_royal_state.points_tier` is the highest tier already paid, and
+  `royal_tier_claims (user_id, tier)` is the payout ledger (a real `royal_tier_reward` diamond credit of
+  `tier × 100,000` through `moveCoins`). Crossing a tier writes a `royal_tier` notification
+  («مبروك رويال n 👑»), emits the realtime `royal:tier`, and is a no-op on every later read. `confirmOrder()`
+  calls `syncRoyalPoints()` right after a confirmed recharge, so the tier opens at the moment of payment.
+- **The profile card** `web/src/components/profile/RoyalPointsCard.tsx` («رويال») sits with the counters in
+  `ProfileHero` (after `rp-stats`): the tier's crown, «ROYAL n» or «لم يُفتح بعد», `points / nextPoints`, a
+  progress bar and the next tier's reward; it reads `GET /api/royal/tiers` **fresh** on mount
+  (`loadRoyalTiers(true)`) so a recharge is never shown stale. Tapping it opens «خانه التاج».
+- **The celebration** `web/src/components/RoyalTierCelebration.tsx` (mounted in `App.tsx` next to
+  `LevelUpOverlay`) listens to `royal:tier` and shows «مبروك / رويال n / مكافأتها … ماسة» with the worn
+  `crown-N.webp` artwork; it dismisses itself after 7 s. `/api/royal/tiers` also returns `points` and
+  `unlocked` (the tiers that very read opened) for the card.
+- Verified: a throwaway account at 27,000,000 diamonds = 6,750 points stayed ROYAL 0, 28,000,000 = 7,000
+  points opened ROYAL 1 with a 100,000-diamond credit, ledger row, claim row and notification, and a second
+  read paid nothing again; a jump to 140,000,000 diamonds paid tiers 2–5 once each. The SQL twin matched the
+  TS ladder at 0 / 3,999,999 / 4,000,000 / 27,999,999 / 28,000,000 / 139,999,999 / 140,000,000 / 999,999,999.
+  In the preview at 400px the card showed «لم يُفتح بعد · 0 / 7,000», then ROYAL 1 (7,000 / 14,000) with the
+  «مبروك رويال 1» celebration, then ROYAL 2 (14,000 / 21,000) with the `crown-2` celebration; the temporary
+  paid order, the credits, the claims and the notifications were deleted afterwards and the account is back
+  at ROYAL 0. `src/tests/e2e.ts` 89/89; `src/tests/royal.ts` 66/67 — the one failure is the suite's own
+  cleanup (`DELETE /auth/me` for «alice» answering 401 after her session was replaced), unrelated to points.
 
 ## Room ads (إعلانات الغرفة)
 - `room_ads` is admin content: one row per horizontal banner (`title`, `gift_id`, `price`, `is_active`,
