@@ -717,6 +717,35 @@
   full team win with `win`/`loss` written on all four rows. The loop was watched in the preview (a bot brought a
   marble out with a King, deck 36 → 32, the turn came back to me) and the lobby/table screens were captured at 400px.
 
+## CARROM (كيرم) — the games section's carrom table
+- The old «أم الحجار» table was rebuilt as carrom. Engine `server/src/gamePhysics.ts`, rules and money
+  `server/src/game.ts`, routes `server/src/routes/game.ts` (`/api/game`), web `/game` (lobby) and `/game/:id`
+  (table). Tables and the entry fee/prize flow are unchanged (`game_matches`, `game_players`, gold ledger).
+- **The rack is classic carrom**: 9 white + 9 black coins and the red queen in the middle (queen at 500,500,
+  a ring of six at radius `2×STONE_RADIUS`, twelve at `4×STONE_RADIUS`). Geometry (board 1000, `RAIL` 70,
+  pockets at 108/892, base lines 806/918, `baselineFor`) is duplicated **on purpose** in
+  `server/src/gamePhysics.ts` and `web/src/lib/gameTypes.ts` — change both together.
+- **Scoring**: an own coin is 1 point and keeps the turn, an opponent coin gives them 1 point and passes the
+  turn, the queen is worth 3 but must be **covered** by an own coin on the same or the next shot
+  (`queenState` `board | pending | taken`) — uncovered it goes back to the middle. A striker in a pocket is a
+  foul: one of the shooter's pocketed coins returns to the board and the turn passes. Pocketing all nine own
+  coins wins outright; otherwise the higher score wins when the board empties or the shots run out.
+  `normalizeState()` fills the queen fields for matches stored before it existed.
+- **The client never simulates**: `POST /matches/:id/shoot { x, angle, power }` is answered with the frames,
+  and both clients animate them (`components/game/GameBoard.tsx` interpolates and draws the whole table on a
+  canvas: pre-rendered board per pixel size + sprite cache for the coins). Sounds are synthesised in
+  `web/src/lib/carromSound.ts` (click on a real collision, pocket drop, strike, win/lose).
+- **Controls** (`.cr-*` styles live in `web/src/carrom.css`): dragging the striker moves it along its base
+  line, a mostly vertical pull from the same gesture — or a drag anywhere else on the board — aims, and the
+  wooden bar under the board sets the power; its blue disc fires. The dock is the reference layout:
+  chat (left), the «كيرم / Carrom» wordmark, menu (right) — the emojis, mic, mute, report and leave live in
+  that menu sheet, so every old control is still reachable.
+- Verified: 26 API checks with two throwaway accounts (rack, queen cover/return/pending, foul + coin return,
+  out-of-turn `409`, clearing the nine coins finishes and pays, entries + prize in `gold_transactions`), and in
+  the preview at 375px (board colours sampled from the canvas: gold corner blocks, black pockets, maple bed,
+  red queen; a real drag sent a shot, the coins dropped and the HUD scores went 0/0 → 2/1). Test accounts,
+  the match and its ledger rows were removed and `game_settings` restored afterwards.
+
 ## Status link (رابط الحالة) referral bonus
 - Every member's share link is `<origin>/?ref=<account ID>`; the code is the numeric `users.username` and the
   owner earns `REFERRAL_REWARD = 50_000` diamonds for each **new account** that signs up through it.

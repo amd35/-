@@ -94,7 +94,7 @@ const TABS = [
   { id: 'rooms', label: 'غرف الدردشة والمايكات', icon: 'mic' },
   { id: 'music', label: 'إدارة الموسيقى 🎵', icon: 'music' },
   { id: 'room-upgrades', label: 'متجر ترقيات الغرف', icon: 'package' },
-  { id: 'game', label: 'لعبة أم الحجار', icon: 'play' },
+  { id: 'game', label: 'لعبة كيرم', icon: 'play' },
   { id: 'bet-games', label: 'ألعاب الرهان 🎰', icon: 'game' },
   { id: 'interactive', label: 'INTERACTIVE MANAGEMENT 🌐', icon: 'users' },
   { id: 'ludo', label: 'لعبة لودو 🎲', icon: 'game' },

@@ -92,8 +92,8 @@ export default function Games() {
                     ? t('gamesPlayersOnline', { n: data?.online ?? 0 })
                     : t('gamesOffline')}
                 </span>
-                <b className="games-tile-name">أم الحجار</b>
-                <span className="games-tile-sub">لعبة الحجارة — مباريات حقيقية فقط</span>
+                <b className="games-tile-name">كيرم CARROM</b>
+                <span className="games-tile-sub">اللوحة الخشبية والملكة الحمراء — مباريات حقيقية فقط</span>
                 {settings?.enabled ? (
                   <span className="games-tile-meta">
                     <span>

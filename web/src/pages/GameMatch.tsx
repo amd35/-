@@ -4,8 +4,9 @@ import { api } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { useRealtime } from '../lib/realtime';
 import { visibleInterval } from '../lib/timers';
-import { Avatar, Icon, Sheet, Spinner, useToast } from '../lib/ui';
+import { Avatar, formatCoins, Icon, Sheet, Spinner, useToast } from '../lib/ui';
 import { useGameVoice } from '../lib/gameVoice';
+import { carromSound } from '../lib/carromSound';
 import {
   GAME_EMOJIS,
   type GameMessage,
@@ -16,6 +17,7 @@ import {
 import { GameBoard, type BoardAnimation } from '../components/game/GameBoard';
 import { GameChat } from '../components/game/GameChat';
 import { GameWinner } from '../components/game/GameWinner';
+import { CarromLogo } from '../components/game/CarromLogo';
 import { CurrencyIcon } from '../components/CurrencyIcon';
 
 function clockText(seconds: number): string {
@@ -23,6 +25,7 @@ function clockText(seconds: number): string {
   return `${String(Math.floor(safe / 60)).padStart(2, '0')}:${String(safe % 60).padStart(2, '0')}`;
 }
 
+/** «كيرم» table: two seats above, the carrom board in the middle, the wooden power bar and the dock. */
 export default function GameMatch() {
   const { id = '' } = useParams();
   const navigate = useNavigate();
@@ -37,6 +40,7 @@ export default function GameMatch() {
   const pendingRef = useRef<MatchState | null>(null);
   const [messages, setMessages] = useState<GameMessage[]>([]);
   const [chatOpen, setChatOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [unread, setUnread] = useState(0);
   const [ended, setEnded] = useState<{
     winnerId: string | null;
@@ -48,6 +52,7 @@ export default function GameMatch() {
   const [elapsed, setElapsed] = useState(0);
   const [busy, setBusy] = useState(false);
   const chatOpenRef = useRef(false);
+  const endedSoundRef = useRef(false);
 
   const load = useCallback(async () => {
     try {
@@ -152,6 +157,13 @@ export default function GameMatch() {
     if (voice.error) toast.push(voice.error, 'error');
   }, [voice.error, toast]);
 
+  useEffect(() => {
+    if (!ended || endedSoundRef.current) return;
+    endedSoundRef.current = true;
+    if (ended.winnerId && ended.winnerId === me?.user.id) carromSound.win();
+    else carromSound.lose();
+  }, [ended, me?.user.id]);
+
   const shoot = async (shot: { x: number; angle: number; power: number }) => {
     if (busy || !myTurn) return;
     setBusy(true);
@@ -223,61 +235,81 @@ export default function GameMatch() {
 
   if (!detail) {
     return (
-      <div className="game-match-screen">
-        <Spinner label="جاري فتح المباراة…" />
+      <div className="cr-screen">
+        <Spinner label="جاري فتح الطاولة…" />
       </div>
     );
   }
 
   const waiting = detail.match.status === 'waiting';
   const winner = ended?.winnerId ? players.find((player) => player.userId === ended.winnerId) ?? null : null;
+  const myScore = state?.scores[myColor ?? 'white'] ?? myPlayer?.score ?? 0;
+  const rivalScore = state?.scores[myColor === 'black' ? 'white' : 'black'] ?? opponent?.score ?? 0;
+  const queenNote =
+    state?.queenState === 'pending' && state.queenPendingBy === myColor
+      ? 'الملكة في يدك — غطّها بحجر من لونك الآن'
+      : state?.queenState === 'pending'
+        ? 'الملكة عند الخصم ولم يغطّها بعد'
+        : '';
 
   return (
-    <div className="game-match-screen" dir="rtl">
-      <header className="gm-top">
-        <button type="button" className="gm-icon-btn" onClick={() => void leave()} aria-label="رجوع">
-          <Icon name="arrowLeft" size={17} />
-        </button>
+    <div className="cr-screen" dir="rtl">
+      <span className="cr-glow" aria-hidden="true" />
 
-        <div className={`gm-player ${myTurn ? 'live' : ''}`}>
-          <span className={`gm-avatar ${voice.speaking ? 'speaking' : ''}`}>
-            <Avatar user={myPlayer ?? null} size={42} />
+      <button type="button" className="cr-back" onClick={() => void leave()} aria-label="رجوع">
+        <Icon name="arrowLeft" size={18} />
+      </button>
+
+      <header className="cr-hud">
+        <div className={`cr-side ${myTurn ? 'live' : ''}`}>
+          <span className="cr-face">
+            <Avatar user={myPlayer} size={56} />
+            <span className="cr-star">
+              <Icon name="star" size={11} fill="currentColor" />
+              {myPlayer?.level ?? 1}
+            </span>
           </span>
-          <span className="gm-player-copy">
-            <b>{myPlayer?.displayName ?? 'أنت'}</b>
-            <span className="gm-score">{state?.scores[myColor ?? 'white'] ?? myPlayer?.score ?? 0}</span>
-          </span>
+          <span className="cr-name">{myPlayer?.displayName ?? 'أنت'}</span>
         </div>
 
-        <div className="gm-center">
-          <span className="gm-clock">{clockText(elapsed)}</span>
-          <span className={`gm-turn ${myTurn ? 'mine' : ''}`}>
-            {waiting ? 'بانتظار المنافس' : ended ? 'انتهت' : myTurn ? 'دورك الآن' : 'دور الخصم'}
+        <div className="cr-coins">
+          <span className="cr-coin-stack" aria-hidden="true">
+            <i />
+            <i />
+            <i />
           </span>
+          <b>{formatCoins(detail.gold)}</b>
         </div>
 
-        <div className={`gm-player opponent ${!myTurn && !ended ? 'live' : ''}`}>
-          <span className={`gm-avatar ${voice.remoteSpeaking ? 'speaking' : ''}`}>
-            <Avatar user={opponent ?? null} size={42} />
-          </span>
-          <span className="gm-player-copy">
-            <b>{opponent?.displayName ?? 'بانتظار…'}</b>
-            <span className="gm-score">
-              {state?.scores[myColor === 'white' ? 'black' : 'white'] ?? opponent?.score ?? 0}
+        <div className={`cr-side is-right ${!myTurn && !ended ? 'live' : ''}`}>
+          <span className="cr-name">{opponent?.displayName ?? 'بانتظار…'}</span>
+          <span className="cr-face">
+            <Avatar user={opponent} size={56} />
+            <span className="cr-star">
+              <Icon name="star" size={11} fill="currentColor" />
+              {opponent?.level ?? 1}
             </span>
           </span>
         </div>
-
-        <button type="button" className="gm-icon-btn" onClick={() => setReportOpen(true)} aria-label="إبلاغ">
-          <Icon name="alert" size={16} />
-        </button>
       </header>
 
+      <div className="cr-scores">
+        <span className="cr-score">
+          <b>{myScore}</b>
+          <i className="cr-pip is-white" aria-hidden="true" />
+        </span>
+        <span className="cr-clock">{waiting ? 'بانتظار المنافس' : clockText(elapsed)}</span>
+        <span className="cr-score is-right">
+          <i className="cr-pip is-black" aria-hidden="true" />
+          <b>{rivalScore}</b>
+        </span>
+      </div>
+
       {waiting ? (
-        <div className="gm-waiting">
+        <div className="cr-waiting">
           <Spinner label="بانتظار انضمام صديقك…" />
           {detail.match.code ? (
-            <div className="game-code">
+            <div className="cr-code">
               <span className="tiny muted">كود الغرفة</span>
               <b>{detail.match.code}</b>
             </div>
@@ -294,61 +326,35 @@ export default function GameMatch() {
           onShoot={(shot) => void shoot(shot)}
         />
       ) : (
-        <Spinner label="جاري تحميل الساحة…" />
+        <Spinner label="جاري تحميل الطاولة…" />
       )}
 
       {!waiting ? (
-        <div className="gm-hint">
+        <div className="cr-hint">
           {ended
             ? 'انتهت المباراة'
-            : myTurn
-              ? 'اسحب إصبعك من الكرة الذهبية لتحديد الاتجاه والقوة ثم اتركه'
-              : 'بانتظار ضربة الخصم…'}
+            : queenNote
+              ? queenNote
+              : myTurn
+                ? 'اسحب القرص على خط الضرب، ثم اسحب على اللوحة لتحديد الاتجاه والقوة'
+                : 'بانتظار ضربة الخصم…'}
         </div>
       ) : null}
 
-      <div className="gm-controls">
-        <button type="button" className="gm-ctrl" onClick={() => setChatOpen(true)}>
-          <span className="gm-ctrl-icon">
-            <Icon name="chat" size={20} />
-            {unread > 0 ? <span className="gm-badge">{unread > 9 ? '9+' : unread}</span> : null}
-          </span>
-          الدردشة
+      <div className="cr-dock">
+        <button type="button" className="cr-round" onClick={() => setChatOpen(true)} aria-label="الدردشة">
+          <Icon name="chat" size={26} />
+          {unread > 0 ? <span className="cr-badge">{unread > 9 ? '9+' : unread}</span> : null}
         </button>
-        <button type="button" className="gm-ctrl" onClick={() => setChatOpen(true)}>
-          <span className="gm-ctrl-icon">{GAME_EMOJIS[0]}</span>
-          إيموجيات
-        </button>
-        <button
-          type="button"
-          className={`gm-ctrl ${voice.active && !voice.muted ? 'on' : ''}`}
-          onClick={() => {
-            if (!voice.active) void voice.start();
-            else voice.toggleMute();
-          }}
-          disabled={voice.starting || !opponent}
-        >
-          <span className="gm-ctrl-icon">
-            <Icon name={voice.active && !voice.muted ? 'mic' : voice.active ? 'micOff' : 'mic'} size={20} />
+
+        <CarromLogo />
+
+        <button type="button" className="cr-round" onClick={() => setMenuOpen(true)} aria-label="القائمة">
+          <span className="cr-bars" aria-hidden="true">
+            <i />
+            <i />
+            <i />
           </span>
-          {voice.active ? (voice.muted ? 'المايك مكتوم' : 'المايك يعمل') : 'تشغيل المايك'}
-        </button>
-        <button
-          type="button"
-          className={`gm-ctrl ${voice.remoteMuted ? 'on' : ''}`}
-          onClick={() => voice.toggleRemoteMute()}
-          disabled={!voice.active}
-        >
-          <span className="gm-ctrl-icon">
-            <Icon name={voice.remoteMuted ? 'volumeOff' : 'volume'} size={20} />
-          </span>
-          {voice.remoteMuted ? 'الخصم مكتوم' : 'كتم الخصم'}
-        </button>
-        <button type="button" className="gm-ctrl danger" onClick={() => void leave()}>
-          <span className="gm-ctrl-icon">
-            <Icon name="logout" size={20} />
-          </span>
-          مغادرة
         </button>
       </div>
 
@@ -363,6 +369,69 @@ export default function GameMatch() {
           onHome={() => navigate('/')}
         />
       ) : null}
+
+      <Sheet open={menuOpen} onClose={() => setMenuOpen(false)} title="قائمة الطاولة">
+        <div className="cr-menu" dir="rtl">
+          <div className="cr-menu-emojis">
+            {GAME_EMOJIS.map((emoji) => (
+              <button
+                key={emoji}
+                type="button"
+                onClick={() => {
+                  setMenuOpen(false);
+                  void sendEmoji(emoji);
+                }}
+              >
+                {emoji}
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            className={`cr-menu-row ${voice.active && !voice.muted ? 'on' : ''}`}
+            onClick={() => {
+              if (!voice.active) void voice.start();
+              else voice.toggleMute();
+            }}
+            disabled={voice.starting || !opponent}
+          >
+            <Icon name={voice.active && !voice.muted ? 'mic' : 'micOff'} size={18} />
+            {voice.active ? (voice.muted ? 'إلغاء كتم المايك' : 'كتم المايك') : 'تشغيل المايك'}
+          </button>
+          <button
+            type="button"
+            className={`cr-menu-row ${voice.remoteMuted ? 'on' : ''}`}
+            onClick={() => voice.toggleRemoteMute()}
+            disabled={!voice.active}
+          >
+            <Icon name={voice.remoteMuted ? 'volumeOff' : 'volume'} size={18} />
+            {voice.remoteMuted ? 'إلغاء كتم الخصم' : 'كتم الخصم'}
+          </button>
+          <button
+            type="button"
+            className="cr-menu-row"
+            onClick={() => {
+              setMenuOpen(false);
+              setReportOpen(true);
+            }}
+          >
+            <Icon name="alert" size={18} /> الإبلاغ عن اللاعب
+          </button>
+          <button
+            type="button"
+            className="cr-menu-row danger"
+            onClick={() => {
+              setMenuOpen(false);
+              void leave();
+            }}
+          >
+            <Icon name="logout" size={18} /> مغادرة المباراة
+          </button>
+          <p className="cr-menu-fee">
+            <CurrencyIcon code="GOLD" size={13} /> رسوم {detail.match.entryFee} • الجائزة {detail.match.prize}
+          </p>
+        </div>
+      </Sheet>
 
       <GameChat
         open={chatOpen}
@@ -393,11 +462,6 @@ export default function GameMatch() {
           </button>
         </div>
       </Sheet>
-
-      <div className="gm-fee">
-        <CurrencyIcon code="GOLD" size={13} /> رسوم {detail.match.entryFee} • الجائزة{' '}
-        {detail.match.prize}
-      </div>
     </div>
   );
 }

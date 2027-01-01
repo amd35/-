@@ -14,6 +14,7 @@ import { captureStatusRef } from './lib/statusLink';
 import { AppErrorBoundary } from './components/AppErrorBoundary';
 import './styles.css';
 import './game.css';
+import './carrom.css';
 import './ludo.css';
 import './ludo-fx.css';
 import './ludo-gold.css';

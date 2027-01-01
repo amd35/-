@@ -85,11 +85,11 @@ export const ADMIN_HUB_GROUPS: AdminHubGroup[] = [
   {
     key: 'games',
     label: 'الألعاب والمحتوى',
-    hint: 'لودو • أم الحجار • عائلات • محتوى',
+    hint: 'لودو • كيرم • عائلات • محتوى',
     icon: 'game',
     tone: 'violet',
     items: [
-      { tab: 'game', label: 'لعبة أم الحجار', hint: 'إعدادات اللعبة والجوائز', icon: 'game', permission: 'manage_games' },
+      { tab: 'game', label: 'لعبة كيرم', hint: 'إعدادات اللعبة والجوائز', icon: 'game', permission: 'manage_games' },
       { tab: 'ludo', label: 'لعبة لودو', hint: 'اللوحات والقطع والمتجر', icon: 'layers', permission: 'manage_games' },
       { tab: 'families', label: 'العائلات وألعاب الرهن', hint: 'الترتيب وإعدادات الرهان', icon: 'users', permission: 'manage_games' },
       { tab: 'ai-girls', label: 'شخصيات الذكاء الاصطناعي', hint: 'الشخصيات والمكالمات الذكية', icon: 'video', permission: 'manage_games' },

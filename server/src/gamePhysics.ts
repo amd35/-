@@ -1,44 +1,72 @@
 /**
- * «أم الحجار» — server-authoritative stone physics.
+ * «كيرم» (CARROM) — server-authoritative coin physics.
  *
- * The client only sends the aim (angle + power). The server simulates the shot
- * with fixed time steps and returns the frames both clients animate, so a
- * tampered client can never move stones or claim a score.
+ * The client only sends where the striker sits on its base line, the aim angle
+ * and the power. The server simulates the shot with fixed time steps and
+ * returns the frames both clients animate, so a tampered client can never move
+ * coins or claim a pocket. Nine white coins, nine black coins and the red queen
+ * in the middle — the classic carrom rack.
  */
 
 export const BOARD_SIZE = 1000;
-export const STONE_RADIUS = 22;
-export const STRIKER_RADIUS = 27;
-export const POCKET_RADIUS = 54;
+/** Wooden frame thickness: the coins live inside this square. */
+export const RAIL = 70;
+export const PLAY_MIN = RAIL;
+export const PLAY_MAX = BOARD_SIZE - RAIL;
+export const STONE_RADIUS = 21;
+export const STRIKER_RADIUS = 33;
+export const POCKET_RADIUS = 46;
 export const MAX_SHOTS = 30;
 
+/** Nine coins per side plus the red queen. */
+export const STONES_PER_SIDE = 9;
+export const STONE_POINTS = 1;
+export const QUEEN_POINTS = 3;
+
+/** Base lines of the bottom half; the top half mirrors them. */
+export const BASE_LINE_NEAR = 806;
+export const BASE_LINE_FAR = 918;
+
+const POCKET_OFFSET = 108;
+
 export const POCKETS = [
-  { x: 72, y: 72 },
-  { x: BOARD_SIZE - 72, y: 72 },
-  { x: 72, y: BOARD_SIZE - 72 },
-  { x: BOARD_SIZE - 72, y: BOARD_SIZE - 72 },
+  { x: POCKET_OFFSET, y: POCKET_OFFSET },
+  { x: BOARD_SIZE - POCKET_OFFSET, y: POCKET_OFFSET },
+  { x: POCKET_OFFSET, y: BOARD_SIZE - POCKET_OFFSET },
+  { x: BOARD_SIZE - POCKET_OFFSET, y: BOARD_SIZE - POCKET_OFFSET },
 ];
 
+/** The side a player owns. */
 export type StoneColor = 'white' | 'black';
+/** What is painted on a coin: a player's colour, or the red queen. */
+export type StoneTone = StoneColor | 'queen';
 
 export interface StoneState {
   id: string;
-  color: StoneColor;
+  color: StoneTone;
   x: number;
   y: number;
 }
+
+export type QueenState = 'board' | 'pending' | 'taken';
 
 export interface MatchState {
   stones: StoneState[];
   striker: { x: number; y: number };
   turn: StoneColor;
+  /** Points: one per own coin pocketed, three for the covered queen. */
   scores: Record<StoneColor, number>;
   shots: Record<StoneColor, number>;
   pocketed: Record<StoneColor, number>;
+  /** The red queen: on the board, pocketed but not yet covered, or owned. */
+  queenState: QueenState;
+  /** Who pocketed the queen and still has to cover it on their next shot. */
+  queenPendingBy: StoneColor | null;
+  queenOwner: StoneColor | null;
 }
 
 export interface ShotInput {
-  /** Striker position on the shooter's baseline (140..860). */
+  /** Striker position on the shooter's base line (150..850). */
   x: number;
   /** Radians; 0 points right, PI/2 points down. */
   angle: number;
@@ -50,14 +78,14 @@ export interface ShotOutcome {
   frames: number[][];
   /** Milliseconds between two frames (clients interpolate between them). */
   frameMs: number;
-  pocketed: { id: string; color: StoneColor }[];
+  pocketed: { id: string; color: StoneTone }[];
   foul: boolean;
   striker: { x: number; y: number };
 }
 
 interface Body {
   id: string;
-  color: StoneColor | 'striker';
+  color: StoneTone | 'striker';
   x: number;
   y: number;
   vx: number;
@@ -71,31 +99,34 @@ const STEP = 1 / 60;
 /** Capture an animation frame every N physics steps (2 -> 30 fps source, clients interpolate). */
 const FRAME_STRIDE = 2;
 const FRAME_MS = Math.round(STEP * FRAME_STRIDE * 1000);
-const FRICTION = 0.992;
-const RESTITUTION = 0.92;
-const WALL_BOUNCE = 0.82;
+const FRICTION = 0.9925;
+const RESTITUTION = 0.94;
+const WALL_BOUNCE = 0.78;
 
-/** Fresh board: 9 white + 9 black stones in two rings, white to shoot. */
+/** Fresh carrom rack: the queen in the middle, six coins around it, twelve outside. */
 export function initialState(): MatchState {
-  const stones: StoneState[] = [];
-  for (let i = 0; i < 6; i += 1) {
-    const angle = (Math.PI * 2 * i) / 6;
+  const stones: StoneState[] = [{ id: 'queen', color: 'queen', x: 500, y: 500 }];
+  const inner: StoneTone[] = ['white', 'black', 'white', 'black', 'white', 'black'];
+  inner.forEach((color, index) => {
+    const angle = (Math.PI * 2 * index) / inner.length - Math.PI / 2;
     stones.push({
-      id: `i${i}`,
-      color: i % 2 === 0 ? 'white' : 'black',
-      x: 500 + Math.cos(angle) * 74,
-      y: 500 + Math.sin(angle) * 74,
+      id: `i${index}`,
+      color,
+      x: round(500 + Math.cos(angle) * STONE_RADIUS * 2),
+      y: round(500 + Math.sin(angle) * STONE_RADIUS * 2),
     });
-  }
-  for (let i = 0; i < 12; i += 1) {
-    const angle = (Math.PI * 2 * i) / 12 + Math.PI / 12;
+  });
+  const outer: StoneTone[] = [];
+  for (let index = 0; index < 12; index += 1) outer.push(index % 2 === 0 ? 'black' : 'white');
+  outer.forEach((color, index) => {
+    const angle = (Math.PI * 2 * index) / outer.length - Math.PI / 2;
     stones.push({
-      id: `o${i}`,
-      color: i % 2 === 0 ? 'black' : 'white',
-      x: 500 + Math.cos(angle) * 156,
-      y: 500 + Math.sin(angle) * 156,
+      id: `o${index}`,
+      color,
+      x: round(500 + Math.cos(angle) * STONE_RADIUS * 4),
+      y: round(500 + Math.sin(angle) * STONE_RADIUS * 4),
     });
-  }
+  });
   return {
     stones,
     striker: { x: 500, y: baselineFor('white') },
@@ -103,17 +134,56 @@ export function initialState(): MatchState {
     scores: { white: 0, black: 0 },
     shots: { white: 0, black: 0 },
     pocketed: { white: 0, black: 0 },
+    queenState: 'board',
+    queenPendingBy: null,
+    queenOwner: null,
   };
 }
 
+/** Matches stored before the queen existed are read without it. */
+export function normalizeState(state: MatchState): MatchState {
+  const scores = state.scores ?? { white: 0, black: 0 };
+  const shots = state.shots ?? { white: 0, black: 0 };
+  const pocketed = state.pocketed ?? { white: 0, black: 0 };
+  state.scores = { white: Number(scores.white) || 0, black: Number(scores.black) || 0 };
+  state.shots = { white: Number(shots.white) || 0, black: Number(shots.black) || 0 };
+  state.pocketed = { white: Number(pocketed.white) || 0, black: Number(pocketed.black) || 0 };
+  state.stones = Array.isArray(state.stones) ? state.stones : [];
+  state.queenState = state.queenState ?? 'board';
+  state.queenPendingBy = state.queenPendingBy ?? null;
+  state.queenOwner = state.queenOwner ?? null;
+  return state;
+}
+
 export function baselineFor(color: StoneColor): number {
-  return color === 'white' ? 900 : 100;
+  const middle = (BASE_LINE_NEAR + BASE_LINE_FAR) / 2;
+  return color === 'white' ? middle : BOARD_SIZE - middle;
 }
 
 export function clampStrikerX(value: unknown): number {
   const x = Number(value);
   if (!Number.isFinite(x)) return 500;
   return Math.max(150, Math.min(850, Math.round(x)));
+}
+
+/** A free spot near the middle, used when the queen or a coin returns to the board. */
+export function freeSpot(state: MatchState, from = { x: 500, y: 500 }): { x: number; y: number } {
+  const taken = (x: number, y: number) =>
+    state.stones.some((stone) => Math.hypot(stone.x - x, stone.y - y) < STONE_RADIUS * 2.2) ||
+    Math.hypot(state.striker.x - x, state.striker.y - y) < STONE_RADIUS * 2.6;
+  for (let ring = 0; ring < 14; ring += 1) {
+    const radius = ring * STONE_RADIUS * 2.4;
+    const steps = ring === 0 ? 1 : ring * 6;
+    for (let index = 0; index < steps; index += 1) {
+      const angle = (Math.PI * 2 * index) / steps;
+      const x = from.x + Math.cos(angle) * radius;
+      const y = from.y + Math.sin(angle) * radius;
+      if (x < PLAY_MIN + STONE_RADIUS || x > PLAY_MAX - STONE_RADIUS) continue;
+      if (y < PLAY_MIN + STONE_RADIUS || y > PLAY_MAX - STONE_RADIUS) continue;
+      if (!taken(x, y)) return { x: round(x), y: round(y) };
+    }
+  }
+  return from;
 }
 
 /** Simulates one shot and returns the animation frames plus what got pocketed. */
@@ -138,14 +208,14 @@ export function simulateShot(state: MatchState, shooter: StoneColor, input: Shot
     color: 'striker',
     x: strikerX,
     y: baselineFor(shooter),
-    vx: Math.cos(angle) * (600 + power * 2000),
-    vy: Math.sin(angle) * (600 + power * 2000),
+    vx: Math.cos(angle) * (620 + power * 2100),
+    vy: Math.sin(angle) * (620 + power * 2100),
     r: STRIKER_RADIUS,
-    mass: 1.5,
+    mass: 1.6,
     alive: true,
   };
   const all = [striker, ...bodies];
-  const pocketed: { id: string; color: StoneColor }[] = [];
+  const pocketed: { id: string; color: StoneTone }[] = [];
   const frames: number[][] = [];
   let foul = false;
 
@@ -164,18 +234,20 @@ export function simulateShot(state: MatchState, shooter: StoneColor, input: Shot
       body.y += body.vy * STEP;
       body.vx *= FRICTION;
       body.vy *= FRICTION;
-      if (body.x < body.r) {
-        body.x = body.r;
+      const min = PLAY_MIN + body.r;
+      const max = PLAY_MAX - body.r;
+      if (body.x < min) {
+        body.x = min;
         body.vx = Math.abs(body.vx) * WALL_BOUNCE;
-      } else if (body.x > BOARD_SIZE - body.r) {
-        body.x = BOARD_SIZE - body.r;
+      } else if (body.x > max) {
+        body.x = max;
         body.vx = -Math.abs(body.vx) * WALL_BOUNCE;
       }
-      if (body.y < body.r) {
-        body.y = body.r;
+      if (body.y < min) {
+        body.y = min;
         body.vy = Math.abs(body.vy) * WALL_BOUNCE;
-      } else if (body.y > BOARD_SIZE - body.r) {
-        body.y = BOARD_SIZE - body.r;
+      } else if (body.y > max) {
+        body.y = max;
         body.vy = -Math.abs(body.vy) * WALL_BOUNCE;
       }
       fastest = Math.max(fastest, Math.hypot(body.vx, body.vy));
@@ -190,7 +262,7 @@ export function simulateShot(state: MatchState, shooter: StoneColor, input: Shot
     for (const body of all) {
       if (!body.alive) continue;
       const pocket = POCKETS.find(
-        (spot) => Math.hypot(spot.x - body.x, spot.y - body.y) < POCKET_RADIUS - body.r * 0.35
+        (spot) => Math.hypot(spot.x - body.x, spot.y - body.y) < POCKET_RADIUS - body.r * 0.3
       );
       if (!pocket) continue;
       body.alive = false;
@@ -204,8 +276,7 @@ export function simulateShot(state: MatchState, shooter: StoneColor, input: Shot
     }
 
     if (step % FRAME_STRIDE === 0) snapshot();
-    // Stop once nothing is visibly moving (16 units/s ~ 1.6% of the board per
-    // second) so the turn passes without a frozen tail at the end of a shot.
+    // Stop once nothing is visibly moving so the turn passes without a frozen tail.
     if (foul || !bodies.some((body) => body.alive) || fastest < 16) break;
   }
   snapshot();

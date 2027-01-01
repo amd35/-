@@ -122,11 +122,11 @@ export default function GameTab() {
     }
   };
 
-  if (loading || !data || !form) return <Empty text="جاري تحميل لعبة أم الحجار…" />;
+  if (loading || !data || !form) return <Empty text="جاري تحميل لعبة كيرم…" />;
 
   return (
     <div className="stack">
-      <AdminCard title="إعدادات لعبة أم الحجار" subtitle="الرسوم والجوائز ونسبة التطبيق">
+      <AdminCard title="إعدادات لعبة كيرم" subtitle="الرسوم والجوائز ونسبة التطبيق">
         <Toggle checked={form.enabled} onChange={(value) => setForm({ ...form, enabled: value })} label="تشغيل اللعبة" />
         <div className="grid-2">
           <Field label="رسوم الدخول (ذهب)">

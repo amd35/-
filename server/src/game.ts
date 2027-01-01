@@ -1,10 +1,14 @@
 /**
- * «أم الحجار» — real-time two-player stone game.
+ * «كيرم» (CARROM) — real-time two-player coin game.
  *
- * Every match is server-authoritative: the server seeds the board, simulates
+ * Every match is server-authoritative: the server racks the board, simulates
  * each shot, keeps the scores and moves the gold. Entry fees, prizes and
  * refunds all go through `wallet.moveGold`, so the client never touches a
  * balance. Matches are only ever played between two signed-in real users.
+ *
+ * Carrom scoring: one point per own coin pocketed (the turn stays yours), the
+ * red queen is worth three but must be covered by an own coin on the same or
+ * the next shot, and a striker in a pocket returns one of your coins.
  */
 
 import type { PoolClient } from 'pg';
@@ -17,8 +21,13 @@ import { moderateTextForUser } from './security/service';
 import { HttpError } from './utils';
 import {
   MAX_SHOTS,
+  QUEEN_POINTS,
+  STONES_PER_SIDE,
+  STONE_POINTS,
   baselineFor,
+  freeSpot,
   initialState,
+  normalizeState,
   simulateShot,
   type MatchState,
   type ShotInput,
@@ -60,6 +69,7 @@ interface PlayerRow {
   shots: number;
   display_name: string | null;
   avatar_url: string | null;
+  level: number | null;
 }
 
 export async function getGameSettings(): Promise<GameSettings> {
@@ -136,7 +146,7 @@ async function activeMatchFor(userId: string): Promise<MatchRow | null> {
 
 async function matchPlayers(matchId: string): Promise<PlayerRow[]> {
   const rows = await q<PlayerRow>(
-    `SELECT p.user_id, p.color, p.score, p.paid, p.shots, u.display_name, u.avatar_url
+    `SELECT p.user_id, p.color, p.score, p.paid, p.shots, u.display_name, u.avatar_url, u.level
        FROM game_players p JOIN users u ON u.id = p.user_id
       WHERE p.match_id = $1
       ORDER BY p.joined_at ASC`,
@@ -434,7 +444,7 @@ export async function matchDetail(matchId: string, userId: string) {
       prize: Number(match.prize),
       winnerId: match.winner_id,
       turnUserId: match.turn_user_id,
-      state: match.state,
+      state: normalizeState(match.state as MatchState),
       startedAt: match.started_at,
       endedAt: match.ended_at,
     },
@@ -445,6 +455,7 @@ export async function matchDetail(matchId: string, userId: string) {
       color: player.color,
       score: Number(player.score),
       shots: Number(player.shots),
+      level: Number(player.level ?? 1) || 1,
     })),
     myColor: me?.color ?? null,
     messages: messages.map((row) => ({
@@ -517,31 +528,71 @@ export async function shoot(userId: string, matchId: string, input: ShotInput) {
     const rival = players.rows.find((player) => player.user_id !== userId);
     if (!rival) throw new HttpError(409, 'لا يوجد منافس', 'no_opponent');
 
-    const state = match.state as MatchState;
+    const state = normalizeState(match.state as MatchState);
     const shot = simulateShot(state, me.color, input);
     const shooter = me.color;
     const opponent = otherColor(shooter);
 
-    let keepTurn = false;
-    for (const pocketed of shot.pocketed) {
-      if (pocketed.color === shooter) {
-        state.scores[shooter] += 10;
-        state.pocketed[shooter] += 1;
-        keepTurn = true;
-      } else {
-        state.scores[opponent] += 10;
-        state.pocketed[opponent] += 1;
-      }
-    }
-    if (shot.foul) {
-      state.scores[shooter] = Math.max(0, state.scores[shooter] - 5);
-      keepTurn = false;
-    }
-    state.shots[shooter] += 1;
+    const ownPocketed = shot.pocketed.filter((pocketed) => pocketed.color === shooter).length;
+    const rivalPocketed = shot.pocketed.filter((pocketed) => pocketed.color === opponent).length;
+    const queenPocketed = shot.pocketed.some((pocketed) => pocketed.color === 'queen');
+
+    // Coins that dropped leave the board first, so a returning coin never lands
+    // on top of one that just went in.
     state.stones = state.stones.filter(
       (stone) => !shot.pocketed.some((pocketed) => pocketed.id === stone.id)
     );
 
+    const coverQueen = (owner: StoneColor) => {
+      state.scores[owner] += QUEEN_POINTS;
+      state.queenState = 'taken';
+      state.queenOwner = owner;
+      state.queenPendingBy = null;
+    };
+    const returnQueen = () => {
+      state.queenState = 'board';
+      state.queenPendingBy = null;
+      if (!state.stones.some((stone) => stone.color === 'queen')) {
+        state.stones.push({ id: 'queen', color: 'queen', ...freeSpot(state) });
+      }
+    };
+
+    // A queen pocketed on the shooter's previous shot must be covered now,
+    // otherwise it goes back to the middle uncovered.
+    if (state.queenPendingBy === shooter) {
+      if (ownPocketed > 0 && !shot.foul) coverQueen(shooter);
+      else returnQueen();
+    }
+
+    state.pocketed[shooter] += ownPocketed;
+    state.pocketed[opponent] += rivalPocketed;
+    state.scores[shooter] += ownPocketed * STONE_POINTS;
+    state.scores[opponent] += rivalPocketed * STONE_POINTS;
+
+    if (queenPocketed) {
+      if (ownPocketed > 0 && !shot.foul) coverQueen(shooter);
+      else {
+        state.queenState = 'pending';
+        state.queenPendingBy = shooter;
+      }
+    }
+
+    // A foul (striker in a pocket) returns one of the shooter's coins to the middle.
+    if (shot.foul) {
+      if (state.pocketed[shooter] > 0) {
+        state.pocketed[shooter] -= 1;
+        state.scores[shooter] = Math.max(0, state.scores[shooter] - STONE_POINTS);
+        state.stones.push({
+          id: `back${state.shots[shooter]}${state.stones.length}`,
+          color: shooter,
+          ...freeSpot(state),
+        });
+      }
+      if (state.queenPendingBy === shooter) returnQueen();
+    }
+
+    state.shots[shooter] += 1;
+    const keepTurn = ownPocketed > 0 && !shot.foul;
     const nextTurn: StoneColor = keepTurn && state.stones.length > 0 ? shooter : opponent;
     const nextUser = nextTurn === shooter ? me.user_id : rival.user_id;
     state.turn = nextTurn;
@@ -561,21 +612,32 @@ export async function shoot(userId: string, matchId: string, input: ShotInput) {
 
     const exhausted = state.shots.white >= MAX_SHOTS && state.shots.black >= MAX_SHOTS;
     const boardCleared = state.stones.length === 0;
+    const cleared = state.pocketed.white >= STONES_PER_SIDE || state.pocketed.black >= STONES_PER_SIDE;
     let finished = false;
     let winnerId: string | null = null;
     let refunded = false;
 
     await c.query('UPDATE game_matches SET state = $2::jsonb WHERE id = $1', [matchId, JSON.stringify(state)]);
 
-    if (boardCleared || exhausted) {
+    if (cleared || boardCleared || exhausted) {
       finished = true;
       const white = players.rows.find((player) => player.color === 'white');
       const black = players.rows.find((player) => player.color === 'black');
-      if (state.scores.white !== state.scores.black) {
+      const whiteCleared = state.pocketed.white >= STONES_PER_SIDE;
+      const blackCleared = state.pocketed.black >= STONES_PER_SIDE;
+      if (cleared && whiteCleared !== blackCleared) {
+        // Pocketing all nine own coins wins the board outright.
+        winnerId = whiteCleared ? white?.user_id ?? null : black?.user_id ?? null;
+      } else if (!cleared && state.scores.white !== state.scores.black) {
         winnerId =
           state.scores.white > state.scores.black ? white?.user_id ?? null : black?.user_id ?? null;
       }
-      const settled = await settleMatch(c, match, winnerId, boardCleared ? 'board_cleared' : 'shots_exhausted');
+      const settled = await settleMatch(
+        c,
+        match,
+        winnerId,
+        cleared ? 'board_cleared' : boardCleared ? 'board_empty' : 'shots_exhausted'
+      );
       refunded = settled.refunded;
     } else {
       await c.query(
@@ -636,7 +698,7 @@ async function afterMatch(playerIds: string[], matchId: string, winnerId: string
     await notify(
       userId,
       won ? 'game_win' : 'game_play',
-      won ? 'فوز في أم الحجار 🏆' : 'انتهت مباراة أم الحجار',
+      won ? 'فوز في كيرم 🏆' : 'انتهت مباراة كيرم',
       won
         ? `فزت في المباراة وحصلت على ${match.prize} ذهب.`
         : refunded
