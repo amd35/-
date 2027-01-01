@@ -19,7 +19,6 @@ import {
   quickLudoMatch,
   rerollLudoDice,
   rollLudoDice,
-  sixOutReroll,
 } from '../ludo';
 
 const router = Router();
@@ -143,14 +142,6 @@ router.post(
   '/matches/:id/reroll',
   asyncHandler(async (req, res) => {
     res.json(await rerollLudoDice(reqUser(req).id, uuidParam(req.params.id)));
-  })
-);
-
-/** «ثلاث ستات»: the paid re-roll inside the 10-second window, once per window. */
-router.post(
-  '/matches/:id/six-out-reroll',
-  asyncHandler(async (req, res) => {
-    res.json(await sixOutReroll(reqUser(req).id, uuidParam(req.params.id)));
   })
 );
 

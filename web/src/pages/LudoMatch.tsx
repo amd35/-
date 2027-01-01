@@ -354,16 +354,6 @@ export default function LudoMatch() {
   const rerollLeft = Math.max(0, Math.round((rerollCap - rerollSpent) / Math.max(1, rerollCost)));
   const rerollLocked = rerollLeft === 0;
 
-  // «ثلاث ستات»: the server froze the turn and is waiting for this player's decision.
-  // `endsAt` is the server's own timestamp, so the countdown cannot be stretched.
-  const sixOut = state?.sixOut ?? null;
-  const mySixOut = sixOut && myColor && sixOut.color === myColor ? sixOut : null;
-  const sixOutLeft = mySixOut
-    ? Math.max(0, Math.ceil((Number(mySixOut.endsAt) - (now + clockSkew.current)) / 1000))
-    : 0;
-  const sixOutOpen = Boolean(mySixOut && isPlaying && !mySixOut.used);
-  const gems = detail?.diamonds ?? 0;
-
   const voice = useLudoVoice({
     matchId: id,
     meId: me?.user.id ?? null,
@@ -408,7 +398,7 @@ export default function LudoMatch() {
         window.setTimeout(() => playDiceLand(landed), wait);
       }
       if (result.reason === 'six_out') {
-        toast.push('ثلاث ستات متتالية! أمامك مهلة قصيرة لإعادة الرمي', 'info');
+        toast.push('ثلاث ستات متتالية! انتهى دورك', 'info');
       } else if (result.reason === 'no_moves') {
         toast.push('لا توجد حركة بهذا الرقم — انتقل الدور', 'info');
       }
@@ -454,40 +444,10 @@ export default function LudoMatch() {
           : current
       );
       if (result.reason === 'six_out') {
-        toast.push('ثلاث ستات متتالية! أمامك مهلة قصيرة لإعادة الرمي', 'info');
+        toast.push('ثلاث ستات متتالية! انتهى دورك', 'info');
       } else if (result.reason === 'no_moves') {
         toast.push('لا توجد حركة بهذا الرقم — انتقل الدور', 'info');
       }
-    } catch (error) {
-      toast.push((error as Error).message, 'error');
-      void load();
-    } finally {
-      setBusy(false);
-      setRolling(false);
-    }
-  };
-
-  /**
-   * «إعادة الرمي بالجواهر» داخل نافذة الثلاث ستات: the server charges the wallet and
-   * throws again in one transaction, so a double tap can never cost two charges.
-   */
-  const paySixOut = async () => {
-    if (busy || !sixOutOpen || sixOutLeft <= 0) return;
-    setBusy(true);
-    setRolling(true);
-    playDiceRoll();
-    try {
-      const result = await api<{
-        state: LudoState;
-        dice: number;
-        passed: boolean;
-        diamonds: number;
-        rerollCost: number;
-      }>(`/ludo/matches/${id}/six-out-reroll`, { method: 'POST' });
-      setState(result.state);
-      if (result.dice) setFaces((current) => ({ ...current, [myColor ?? 'green']: result.dice }));
-      setDetail((current) => (current ? { ...current, diamonds: result.diamonds ?? current.diamonds } : current));
-      if (result.passed) toast.push('لا توجد حركة بهذا الرقم — انتقل الدور', 'info');
     } catch (error) {
       toast.push((error as Error).message, 'error');
       void load();
@@ -687,39 +647,6 @@ export default function LudoMatch() {
       style={tableStyle}
     >
       <LudoReactionLayer items={reactions} />
-
-      {/* «ثلاث ستات»: the server froze the turn — pay for a re-roll or let it pass. */}
-      {sixOutOpen ? (
-        <div className="lt-sixout" role="dialog" aria-modal="true" aria-label="ثلاث ستات متتالية">
-          <div className="lt-sixout-card">
-            <span className="lt-sixout-dice" aria-hidden="true">
-              6 · 6 · 6
-            </span>
-            <b className="lt-sixout-title">ظهرت ثلاث ستات متتالية!</b>
-            <p className="lt-sixout-text">
-              أمامك مهلة قصيرة لإعادة رمي النرد بالجواهر، وإلا ينتقل الدور تلقائياً.
-            </p>
-            <span className="lt-sixout-timer" aria-live="polite">
-              <b>{sixOutLeft}</b> ثانية
-            </span>
-            <button
-              type="button"
-              className="lt-sixout-btn"
-              onClick={() => void paySixOut()}
-              disabled={busy || sixOutLeft <= 0 || gems < rerollCost}
-            >
-              <Icon name="refresh" size={16} />
-              <span>إعادة الرمي</span>
-              <b>{rerollCost}</b>
-              <i className="lt-gem" aria-hidden="true" />
-            </button>
-            <small className="lt-sixout-balance">
-              رصيدك {formatCoins(gems)} جوهرة
-              {gems < rerollCost ? ' — لا يكفي، سينتقل الدور بعد المهلة' : ''}
-            </small>
-          </div>
-        </div>
-      ) : null}
 
       <header className="lt-top">
         <button type="button" className="lt-round" onClick={() => setSettingsOpen(true)} aria-label="الإعدادات">

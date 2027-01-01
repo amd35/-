@@ -39,10 +39,8 @@ export interface LudoSettings {
   turnSeconds: number;
   /** Seconds of searching before the computer accounts fill a free table (0 = off). */
   botFillSeconds: number;
-  /** Diamonds a paid re-roll costs (the 666 window and the re-roll of a dice on the table). */
+  /** Diamonds a paid re-roll of the dice already on the table costs. */
   rerollCost: number;
-  /** Seconds the player gets to pay for a re-roll after three sixes in a row. */
-  sixOutSeconds: number;
 }
 
 interface MatchRow {
@@ -87,18 +85,6 @@ export interface LudoState {
   rolls?: number;
   /** Colour that threw last, so each player's die shows only their own throw. */
   rollBy?: LudoColor | null;
-  /**
-   * Three sixes in a row: the turn is frozen for a few seconds so the player can pay
-   * diamonds for a fresh throw. When the window closes the turn passes.
-   */
-  sixOut?: {
-    color: LudoColor;
-    /** Server epoch ms the window closes at. */
-    endsAt: number;
-    /** Unique id of this window — it is also the ledger reference of its charge. */
-    token: string;
-    used: boolean;
-  } | null;
   finished: LudoColor[];
   last: {
     color: LudoColor;
@@ -122,10 +108,9 @@ export async function getLudoSettings(): Promise<LudoSettings> {
     turn_seconds: number;
     bot_fill_seconds: number;
     reroll_cost: number;
-    six_out_seconds: number;
   }>(
     `SELECT enabled, entry_fee, min_entry, max_entry, app_percent, turn_seconds, bot_fill_seconds,
-            reroll_cost, six_out_seconds
+            reroll_cost
        FROM ludo_settings WHERE id = true`
   );
   return {
@@ -137,7 +122,6 @@ export async function getLudoSettings(): Promise<LudoSettings> {
     turnSeconds: Math.max(10, Math.min(90, Number(row?.turn_seconds ?? 25))),
     botFillSeconds: Math.max(0, Math.min(120, Number(row?.bot_fill_seconds ?? 6))),
     rerollCost: Math.max(0, Math.min(1000, Number(row?.reroll_cost ?? LUDO_REROLL_COST))),
-    sixOutSeconds: Math.max(5, Math.min(60, Number(row?.six_out_seconds ?? 10))),
   };
 }
 
@@ -156,9 +140,6 @@ export async function updateLudoSettings(patch: Record<string, unknown>): Promis
   if ('rerollCost' in patch) {
     next.rerollCost = Math.max(0, Math.min(1000, Math.trunc(Number(patch.rerollCost) || 0)));
   }
-  if ('sixOutSeconds' in patch) {
-    next.sixOutSeconds = Math.max(5, Math.min(60, Math.trunc(Number(patch.sixOutSeconds) || 10)));
-  }
   if (next.minEntry > next.maxEntry) {
     throw new HttpError(400, 'الحد الأدنى أكبر من الحد الأعلى', 'invalid_limits');
   }
@@ -166,7 +147,7 @@ export async function updateLudoSettings(patch: Record<string, unknown>): Promis
   await q(
     `UPDATE ludo_settings
         SET enabled = $1, entry_fee = $2, min_entry = $3, max_entry = $4, app_percent = $5,
-            turn_seconds = $6, bot_fill_seconds = $7, reroll_cost = $8, six_out_seconds = $9,
+            turn_seconds = $6, bot_fill_seconds = $7, reroll_cost = $8,
             updated_at = now()
       WHERE id = true`,
     [
@@ -178,7 +159,6 @@ export async function updateLudoSettings(patch: Record<string, unknown>): Promis
       next.turnSeconds,
       next.botFillSeconds,
       next.rerollCost,
-      next.sixOutSeconds,
     ]
   );
   return next;
@@ -201,7 +181,6 @@ function freshState(colors: LudoColor[]): LudoState {
     sixes: 0,
     rolls: 0,
     rollBy: null,
-    sixOut: null,
     finished: [],
     last: null,
   };
@@ -1204,7 +1183,6 @@ export async function ludoMatchDetail(matchId: string, userId: string) {
       rerollCost: settings.rerollCost,
       rerollSpent: await rerollSpent(matchId, userId),
       rerollCap: settings.rerollCost * LUDO_REROLL_MATCH_LIMIT,
-      sixOutSeconds: settings.sixOutSeconds,
       /** The server's clock, so the table's countdown never runs on the device's own time. */
       serverNow: Date.now(),
       state: match.state,
@@ -1265,17 +1243,6 @@ export async function rollLudoDice(userId: string, matchId: string) {
     if (match.status !== 'playing') throw new HttpError(409, 'المباراة لم تبدأ بعد', 'match_not_playing');
     if (match.turn_user_id !== userId) throw new HttpError(409, 'ليس دورك الآن', 'not_your_turn');
     const state = match.state as LudoState;
-    // A 666 window is open: the player must pay for a re-roll or let the turn pass.
-    if (state.sixOut && !state.sixOut.used) {
-      throw new HttpError(
-        409,
-        Date.now() > Number(state.sixOut.endsAt)
-          ? 'انتهت مهلة الثلاث ستات — سينتقل الدور'
-          : 'ظهرت ثلاث ستات — أمامك مهلة لإعادة الرمي',
-        'six_out_pending',
-        { endsAt: state.sixOut.endsAt, cost: settings.rerollCost }
-      );
-    }
     if (state.dice !== null) throw new HttpError(409, 'حرّك حجرك أولاً', 'move_pending');
 
     const players = await matchPlayers(matchId, c);
@@ -1286,24 +1253,22 @@ export async function rollLudoDice(userId: string, matchId: string) {
     state.sixes = dice === 6 ? state.sixes + 1 : 0;
     state.rolls = (state.rolls ?? 0) + 1;
     state.rollBy = state.turn;
-    // A throw that is not a six ends any running streak, so 664/665 never trip the rule.
-    state.sixOut = null;
 
     const moves = legalMoves(state, state.turn, dice);
 
-    // 666: the turn is frozen for a few seconds and the player may pay to throw again.
+    // 666: three sixes in a row forfeit the turn — it passes to the next player at once.
     if (state.sixes >= 3) {
-      const endsAt = Date.now() + settings.sixOutSeconds * 1000;
       state.dice = null;
       state.sixes = 0;
-      state.sixOut = { color: state.turn, endsAt, token: randomUUID(), used: false };
+      state.turn = nextColor(state, seats);
       state.v += 1;
-      await bumpTurn(c, matchId, state, userId, settings.sixOutSeconds);
+      const turnUserId = players.find((player) => player.color === state.turn)?.user_id ?? userId;
+      await bumpTurn(c, matchId, state, turnUserId, settings.turnSeconds);
       return {
         players: players.map((player) => player.user_id),
         state,
-        turnUserId: userId,
-        passed: false,
+        turnUserId,
+        passed: true,
         reason: 'six_out' as const,
         dice,
         moves: [] as number[],
@@ -1334,10 +1299,6 @@ export async function rollLudoDice(userId: string, matchId: string) {
   });
 
   emitUpdate(outcome.players, { id: matchId, status: 'playing', turnUserId: outcome.turnUserId }, outcome.state);
-  // The window is closed by a precise timer, so the 10 s are real even if nobody polls.
-  if (outcome.reason === 'six_out' && outcome.state.sixOut) {
-    scheduleSixOutExpiry(matchId, outcome.state.sixOut.token, settings.sixOutSeconds * 1000);
-  }
   return {
     state: outcome.state,
     turnUserId: outcome.turnUserId,
@@ -1346,46 +1307,6 @@ export async function rollLudoDice(userId: string, matchId: string) {
     dice: outcome.dice,
     moves: outcome.moves,
   };
-}
-
-/**
- * Closes a 666 window whose time is up: the turn passes to the next player and the
- * board is pushed to everyone. Safe to call twice — the token must still match.
- */
-export async function expireSixOut(matchId: string, token: string) {
-  const settings = await getLudoSettings();
-  const outcome = await tx(async (c) => {
-    const found = await c.query<MatchRow>('SELECT * FROM ludo_matches WHERE id = $1 FOR UPDATE', [matchId]);
-    const match = found.rows[0];
-    if (!match || match.status !== 'playing') return null;
-    const state = match.state as LudoState;
-    if (!state.sixOut || state.sixOut.token !== token) return null;
-    const players = await matchPlayers(matchId, c);
-    const seats = seatsOf(players);
-    state.sixOut = null;
-    state.dice = null;
-    state.sixes = 0;
-    state.turn = nextColor(state, seats);
-    state.v += 1;
-    const turnUserId = players.find((player) => player.color === state.turn)?.user_id ?? null;
-    if (turnUserId) await bumpTurn(c, matchId, state, turnUserId, settings.turnSeconds);
-    return { players: players.map((player) => player.user_id), state, turnUserId };
-  });
-  if (!outcome || !outcome.turnUserId) return null;
-  emitUpdate(outcome.players, { id: matchId, status: 'playing', turnUserId: outcome.turnUserId }, outcome.state);
-  return outcome.state;
-}
-
-/** Arms the precise timer that closes a 666 window when its seconds run out. */
-function scheduleSixOutExpiry(matchId: string, token: string, ms: number) {
-  const timer = setTimeout(() => {
-    void expireSixOut(matchId, token).catch((error) => {
-      console.error('[ludo] six-out expiry failed', (error as Error).message);
-    });
-  }, Math.max(0, ms) + 60);
-  // Never hold the process open for a game timer.
-  (timer as unknown as { unref?: () => void }).unref?.();
-  return timer;
 }
 
 /** A paid re-roll costs this many diamonds, charged through the normal wallet ledger. */
@@ -1422,9 +1343,6 @@ export async function rerollLudoDice(userId: string, matchId: string) {
     if (match.status !== 'playing') throw new HttpError(409, 'المباراة لم تبدأ بعد', 'match_not_playing');
     if (match.turn_user_id !== userId) throw new HttpError(409, 'ليس دورك الآن', 'not_your_turn');
     const state = match.state as LudoState;
-    if (state.sixOut && !state.sixOut.used) {
-      throw new HttpError(409, 'ظهرت ثلاث ستات — استخدم نافذة إعادة الرمي', 'six_out_pending');
-    }
     if (state.dice === null) throw new HttpError(409, 'ارمِ النرد أولاً', 'roll_first');
 
     const cost = settings.rerollCost;
@@ -1467,22 +1385,21 @@ export async function rerollLudoDice(userId: string, matchId: string) {
     state.sixes = dice === 6 ? state.sixes + 1 : 0;
     state.rolls = (state.rolls ?? 0) + 1;
     state.rollBy = state.turn;
-    state.sixOut = null;
 
     const moves = legalMoves(state, state.turn, dice);
-    // A re-roll that lands on a third six opens the same window as a normal throw.
+    // A re-roll that lands on a third six forfeits the turn like any other 666.
     if (state.sixes >= 3) {
-      const endsAt = Date.now() + settings.sixOutSeconds * 1000;
       state.dice = null;
       state.sixes = 0;
-      state.sixOut = { color: state.turn, endsAt, token: randomUUID(), used: false };
+      state.turn = nextColor(state, seats);
       state.v += 1;
-      await bumpTurn(c, matchId, state, userId, settings.sixOutSeconds);
+      const turnUserId = players.find((player) => player.color === state.turn)?.user_id ?? userId;
+      await bumpTurn(c, matchId, state, turnUserId, settings.turnSeconds);
       return {
         players: players.map((player) => player.user_id),
         state,
-        turnUserId: userId,
-        passed: false,
+        turnUserId,
+        passed: true,
         reason: 'six_out' as const,
         dice,
         moves: [] as number[],
@@ -1511,9 +1428,6 @@ export async function rerollLudoDice(userId: string, matchId: string) {
   });
 
   emitUpdate(outcome.players, { id: matchId, status: 'playing', turnUserId: outcome.turnUserId }, outcome.state);
-  if (outcome.reason === 'six_out' && outcome.state.sixOut) {
-    scheduleSixOutExpiry(matchId, outcome.state.sixOut.token, settings.sixOutSeconds * 1000);
-  }
   return {
     state: outcome.state,
     turnUserId: outcome.turnUserId,
@@ -1524,89 +1438,6 @@ export async function rerollLudoDice(userId: string, matchId: string) {
     diamonds: await coinBalance(userId),
     rerollSpent: await rerollSpent(matchId, userId),
     rerollCap: settings.rerollCost * LUDO_REROLL_MATCH_LIMIT,
-  };
-}
-
-/**
- * «إعادة الرمي بالجواهر» داخل نافذة الثلاث ستات.
- *
- * The diamonds leave the member's real wallet through the normal ledger
- * (`ludo_reroll`, reference = the window's own token, so a retried request can never
- * charge twice), then the server throws a fresh dice. A request after the window has
- * closed is refused, and the window itself can only be paid once.
- */
-export async function sixOutReroll(userId: string, matchId: string) {
-  const settings = await getLudoSettings();
-  const outcome = await tx(async (c) => {
-    const found = await c.query<MatchRow>('SELECT * FROM ludo_matches WHERE id = $1 FOR UPDATE', [matchId]);
-    const match = found.rows[0];
-    if (!match) throw new HttpError(404, 'المباراة غير موجودة', 'match_not_found');
-    if (match.status !== 'playing') throw new HttpError(409, 'المباراة لم تبدأ بعد', 'match_not_playing');
-    if (match.turn_user_id !== userId) throw new HttpError(409, 'ليس دورك الآن', 'not_your_turn');
-    const state = match.state as LudoState;
-    const sixOut = state.sixOut;
-    if (!sixOut) throw new HttpError(409, 'لا توجد نافذة ثلاث ستات الآن', 'no_six_out');
-    if (sixOut.used) throw new HttpError(409, 'استخدمت إعادة الرمي في هذه النافذة', 'six_out_used');
-    if (Date.now() > Number(sixOut.endsAt)) {
-      throw new HttpError(409, 'انتهت مهلة الثلاث ستات', 'six_out_expired');
-    }
-
-    const cost = settings.rerollCost;
-    if (cost > 0) {
-      try {
-        await moveCoins(c, {
-          userId,
-          amount: -cost,
-          type: 'ludo_reroll',
-          refType: 'ludo_match',
-          refId: sixOut.token,
-          meta: { matchId, kind: 'six_out', cost },
-        });
-      } catch (error) {
-        if ((error as HttpError).status === 402) {
-          throw new HttpError(402, `تحتاج ${cost} جواهر لإعادة الرمي — رصيدك لا يكفي`, 'insufficient_diamonds', {
-            balance: await coinBalance(userId),
-            required: cost,
-          });
-        }
-        throw error;
-      }
-    }
-
-    const players = await matchPlayers(matchId, c);
-    const seats = seatsOf(players);
-    const dice = randomInt(1, 7);
-    state.v += 1;
-    state.dice = dice;
-    state.sixes = dice === 6 ? 1 : 0;
-    state.rolls = (state.rolls ?? 0) + 1;
-    state.rollBy = state.turn;
-    state.sixOut = null;
-
-    const moves = legalMoves(state, state.turn, dice);
-    const passed = moves.length === 0;
-    if (passed) {
-      state.dice = null;
-      state.sixes = 0;
-      state.turn = nextColor(state, seats);
-      state.v += 1;
-    }
-    const turnUserId = passed
-      ? players.find((player) => player.color === state.turn)?.user_id ?? userId
-      : userId;
-    await bumpTurn(c, matchId, state, turnUserId, settings.turnSeconds);
-    return { players: players.map((player) => player.user_id), state, turnUserId, dice, moves, passed };
-  });
-
-  emitUpdate(outcome.players, { id: matchId, status: 'playing', turnUserId: outcome.turnUserId }, outcome.state);
-  return {
-    state: outcome.state,
-    turnUserId: outcome.turnUserId,
-    dice: outcome.dice,
-    moves: outcome.passed ? [] : outcome.moves,
-    passed: outcome.passed,
-    diamonds: await coinBalance(userId),
-    rerollCost: settings.rerollCost,
   };
 }
 
@@ -1858,26 +1689,6 @@ async function autoPlay(matchId: string) {
     const players = await matchPlayers(matchId, c);
     const seats = seatsOf(players);
     const state = match.state as LudoState;
-    // An open 666 window is the player's own decision: an expired one ends the turn
-    // instead of the server playing for them.
-    if (state.sixOut) {
-      state.sixOut = null;
-      state.dice = null;
-      state.sixes = 0;
-      state.turn = nextColor(state, seats);
-      state.v += 1;
-      const turnUserId =
-        players.find((player) => player.color === state.turn)?.user_id ?? match.turn_user_id;
-      if (turnUserId) await bumpTurn(c, matchId, state, turnUserId, settings.turnSeconds);
-      return {
-        players: players.map((player) => player.user_id),
-        state,
-        turnUserId,
-        finished: false,
-        winnerId: null,
-        prize: 0,
-      };
-    }
     let dice = state.dice;
     if (dice === null) {
       dice = randomInt(1, 7);
