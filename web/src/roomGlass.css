@@ -131,14 +131,16 @@
   object-position: center;
 }
 
-/* صور المشاهدين في الشريط العلوي: كاملة أيضاً، وإطارها زجاجي شفاف. */
+/* صور المشاهدين في الشريط العلوي: دائرة كاملة بلا قص، وإطارها زجاجي شفاف. */
 .room-screen .room-people .rp-avatar .avatar {
   border: 0;
   background: rgba(6, 12, 20, 0.4);
 }
 
 .room-screen .room-people .rp-avatar .avatar img {
-  object-fit: contain;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
   object-position: center;
 }
 

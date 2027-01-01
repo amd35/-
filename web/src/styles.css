@@ -19002,11 +19002,18 @@ button.ad-hit {
 
 .rp-avatar {
   position: relative;
-  display: block;
+  display: grid;
+  place-items: center;
+  width: auto;
+  aspect-ratio: 1 / 1;
   padding: 2px;
   border-radius: 50%;
   background: linear-gradient(160deg, var(--gold), var(--pink-bright) 55%, var(--violet-deep));
   box-shadow: 0 0 10px color-mix(in srgb, var(--pink-bright) 45%, transparent);
+  /* قاعدة قديمة كانت ترفع الإطار 16px، فتدفع الصورة فوق صندوق الشريط
+     فيُقصّ نصفها العلوي. الصورة يجب أن تبقى داخل الحاوية تماماً. */
+  transform: none;
+  overflow: visible;
 }
 
 .rp-avatar .avatar-wrap,
