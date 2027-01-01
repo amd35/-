@@ -1,0 +1,100 @@
+/* نرد الأحجار الكريمة + نرد الأسد الملكي (متجر النرد المتحرك) ----------------
+   One block paints every stone: the cosmetic row carries its own palette in
+   --dice-light / --dice-dark / --dice-glow, so the admin can add another stone from
+   the panel without touching this file. The lion keeps its own artwork face.
+   Loaded after ludo-gold.css, which owns the plain ivory face. */
+
+.ludo-dice3d.style-gem .ludo-dice3d-face,
+.ludo-dice3d.style-lion .ludo-dice3d-face {
+  position: relative;
+  overflow: hidden;
+  background: radial-gradient(circle at 26% 18%, #ffffff 0%, var(--dice-light) 22%, var(--dice-dark) 94%);
+  box-shadow:
+    inset 0 0 0 2px color-mix(in srgb, var(--dice-glow) 55%, transparent),
+    inset 0 -6px 12px rgba(0, 0, 0, 0.45),
+    inset 0 6px 9px rgba(255, 255, 255, 0.32),
+    0 0 14px color-mix(in srgb, var(--dice-glow) 45%, transparent);
+}
+
+/* the moving light that makes the stone feel alive — one gradient band, no canvas */
+.ludo-dice3d.style-gem .ludo-dice3d-face::before,
+.ludo-dice3d.style-lion .ludo-dice3d-face::before {
+  content: '';
+  position: absolute;
+  inset: -30%;
+  border-radius: inherit;
+  background: linear-gradient(115deg, transparent 40%, rgba(255, 255, 255, 0.75) 50%, transparent 60%);
+  background-size: 240% 240%;
+  opacity: 0;
+  pointer-events: none;
+  animation: ludoGemSheen 3.6s ease-in-out infinite;
+}
+
+@keyframes ludoGemSheen {
+  0% { background-position: 150% 150%; opacity: 0; }
+  18% { opacity: 0.85; }
+  55% { background-position: -60% -60%; opacity: 0; }
+  100% { background-position: -60% -60%; opacity: 0; }
+}
+
+/* gold pips read on every stone, whatever the seat colour is */
+.ludo-dice3d.style-gem .ludo-dice3d-pip.on,
+.ludo-dice3d.style-lion .ludo-dice3d-pip.on {
+  background: radial-gradient(circle at 34% 30%, #fff6cf 0%, #f2c445 48%, #7a4a08 100%);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--dice-glow) 70%, transparent);
+}
+
+.ludo-dice3d.style-gem .ludo-dice3d-pip::after,
+.ludo-dice3d.style-lion .ludo-dice3d-pip::after {
+  background: radial-gradient(circle at 35% 30%, #fff8d8 0%, #e8b93a 52%, #8a5a10 100%);
+  box-shadow: inset 0 -1px 2px rgba(80, 40, 0, 0.65), 0 0 6px rgba(255, 209, 102, 0.65);
+}
+
+/* نرد الأسد الملكي: the real lion artwork on every side + a pulsing royal glow */
+.ludo-dice3d.style-lion .ludo-dice3d-face {
+  background-image: var(--dice-art);
+  background-size: cover;
+  background-position: center;
+  background-color: #0b0703;
+  animation: ludoLionPulse 2.8s ease-in-out infinite;
+}
+
+@keyframes ludoLionPulse {
+  0%,
+  100% {
+    box-shadow:
+      inset 0 0 0 2px rgba(255, 207, 64, 0.7),
+      inset 0 -8px 14px rgba(0, 0, 0, 0.6),
+      0 0 14px rgba(255, 176, 32, 0.45);
+  }
+  50% {
+    box-shadow:
+      inset 0 0 0 2px rgba(255, 226, 122, 0.95),
+      inset 0 -8px 14px rgba(0, 0, 0, 0.6),
+      0 0 26px rgba(255, 196, 64, 0.85);
+  }
+}
+
+/* the store shows a real die, swaying gently so the light keeps moving */
+.ludo-shop-dice {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 64px;
+  animation: ludoShopDiceIdle 9s ease-in-out infinite;
+}
+
+@keyframes ludoShopDiceIdle {
+  0%,
+  100% { rotate: -7deg; }
+  50% { rotate: 7deg; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ludo-dice3d.style-gem .ludo-dice3d-face::before,
+  .ludo-dice3d.style-lion .ludo-dice3d-face::before,
+  .ludo-dice3d.style-lion .ludo-dice3d-face,
+  .ludo-shop-dice {
+    animation: none;
+  }
+}

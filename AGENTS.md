@@ -685,6 +685,15 @@
 - Uploaded artwork keys the game reads: `image` for a board cover / table background / **dice face**
   (`LudoDice3D` paints it on every side, pips stay on top), and `spriteGreen`/`spriteRed`/`spriteBlue`/
   `spriteYellow` for pieces (`pieceSprite()` in `LudoBoard.tsx`; falls back to `sprite`, then to the drawn token).
+- **«متجر النرد المتحرك»** — seven gemstone dice (`dice-jade`, `dice-lapis`, `dice-amber`, `dice-pearl`,
+  `dice-tiger`, `dice-amethyst`, `dice-obsidian`) carry `style: 'gem'` with their palette in
+  `art.light/dark/glow`, and «نرد الأسد الملكي» (`dice-lion`, 150000💎) carries `style: 'lion'` plus a real
+  lion artwork at `web/public/games/dice/lion-face.jpg` as `art.image`. `web/src/ludo-dice-lux.css` (imported
+  after `ludo-gold.css`, which owns the plain ivory face) paints the glossy stone, the gold pips, the moving
+  light sweep (`ludoGemSheen`) and the lion's pulsing gold rim (`ludoLionPulse`) — pure CSS, no canvas and no
+  video, and it stops on `prefers-reduced-motion`. The store (`LudoShop.tsx`) previews every dice row with the
+  real `LudoDice3D` (`.ludo-shop-dice`, a slow sway), so what the member buys is what he sees on the table.
+  Adding another stone is one row in `STARTER_COSMETICS` with its palette — no client change.
 - Matchmaking fills empty seats with the computer accounts: `ludo_settings.bot_fill_seconds` (admin field
   «تعبئة المقاعد بعد», default 6, 0 = off) — after that wait `startBotFilledMatch()` seats the waiting members
   plus the `is_bot` accounts and starts the table, so one member can play a 2- or 4-seat round alone.

@@ -542,6 +542,27 @@ const STARTER_COSMETICS: {
   { slug: 'dice-legendary', name: 'نرد أسطوري', kind: 'dice', price: 250000, currency: 'diamond', sort_order: 12,
     art: { light: '#3a1f66', dark: '#ffe27a', glow: '#ffd166', style: 'legendary' } },
 
+  // ---- نرد الأحجار الكريمة (متجر النرد المتحرك) ----------------------------
+  // The palette of each row paints its stone (light → dark) and the gold pips read
+  // on top, so a new stone is a row here — no client change.
+  { slug: 'dice-jade', name: 'نرد يشب أخضر', kind: 'dice', price: 12000, currency: 'diamond', sort_order: 13,
+    art: { light: '#d9f7e4', dark: '#0f7a4a', glow: '#4ade80', style: 'gem' } },
+  { slug: 'dice-lapis', name: 'نرد لازورد أزرق', kind: 'dice', price: 16000, currency: 'diamond', sort_order: 14,
+    art: { light: '#cfe3ff', dark: '#1a3fa8', glow: '#6ea8ff', style: 'gem' } },
+  { slug: 'dice-amber', name: 'نرد عنبر عسلي', kind: 'dice', price: 20000, currency: 'diamond', sort_order: 15,
+    art: { light: '#ffe9b8', dark: '#b06b12', glow: '#ffb347', style: 'gem' } },
+  { slug: 'dice-pearl', name: 'نرد لؤلؤي أبيض', kind: 'dice', price: 22000, currency: 'diamond', sort_order: 16,
+    art: { light: '#ffffff', dark: '#c9c2d6', glow: '#ffe9f3', style: 'gem' } },
+  { slug: 'dice-tiger', name: 'نرد عين النمر', kind: 'dice', price: 35000, currency: 'diamond', sort_order: 17,
+    art: { light: '#ffe6a8', dark: '#6b3f12', glow: '#ffcf40', style: 'gem' } },
+  { slug: 'dice-amethyst', name: 'نرد جمشت بنفسجي', kind: 'dice', price: 42000, currency: 'diamond', sort_order: 18,
+    art: { light: '#e9d5ff', dark: '#4b1d8f', glow: '#b78bff', style: 'gem' } },
+  { slug: 'dice-obsidian', name: 'نرد أوبسيديان أسود', kind: 'dice', price: 48000, currency: 'diamond', sort_order: 19,
+    art: { light: '#5b5b6b', dark: '#0a0a12', glow: '#9aa6c8', style: 'gem' } },
+  // «نرد الأسد الملكي»: a real gold lion face on every side, with a pulsing royal glow.
+  { slug: 'dice-lion', name: 'نرد الأسد الملكي', kind: 'dice', price: 150000, currency: 'diamond', sort_order: 20,
+    art: { light: '#3a2410', dark: '#0b0703', glow: '#ffcf40', style: 'lion', image: '/games/dice/lion-face.jpg' } },
+
   // ---- تأثيرات الفوز ------------------------------------------------------
   { slug: 'effect-gold', name: 'انفجار ذهبي', kind: 'effect', price: 0, currency: 'diamond', sort_order: 13,
     art: { light: '#ffe9a8', dark: '#b07a12', glow: '#ffd166', style: 'gold' } },

@@ -5,6 +5,7 @@ import { useAuth } from '../../lib/auth';
 import { moneyEntryPath } from '../../lib/moneyEntry';
 import { formatCoins, formatCoinsCompact, Sheet, useToast } from '../../lib/ui';
 import { CurrencyIcon } from '../CurrencyIcon';
+import { LudoDice3D } from './LudoDice3D';
 import type { LudoCosmetic } from '../../lib/ludoTypes';
 
 interface Props {
@@ -28,6 +29,14 @@ const GROUPS: { kind: LudoCosmetic['kind']; label: string; hint: string }[] = [
 
 /** Preview of a cosmetic: real artwork when it has one, a piece sprite, or its colour swatch. */
 function CosmeticPreview({ item }: { item: LudoCosmetic }) {
+  // A die is shown as the real 3D die, so its stone, gold pips and moving light are what you buy.
+  if (item.kind === 'dice') {
+    return (
+      <span className="ludo-shop-dice">
+        <LudoDice3D mini value={5} art={item.art} size={46} />
+      </span>
+    );
+  }
   if (item.art.image) {
     return (
       <span className={`ludo-shop-art kind-${item.kind}`}>
