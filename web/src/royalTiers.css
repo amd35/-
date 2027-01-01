@@ -2,9 +2,10 @@
    The crown is the member's own original file (`/royal/royal-N.webp`), used
    untouched: it is only cut out of the file with a soft radial fade so it sits on
    the photo as a transparent layer.
-   The member's rule: the crown shows **only inside the rooms and the games**,
-   resting on the **bottom** of the picture (a little on the photo), and tapping
-   it opens «خانه التاج». No crown and no tier chip on the profile page. */
+   The member's rule: the crown shows in the rooms, the games and the member's own
+   profile, resting on the **bottom** of the picture (a little on the photo), and
+   tapping it opens «خانه التاج». It is the bare crown: no card, chip or wrapper
+   around it, and no tier badge beside the name. */
 
 .royal-crown {
   display: block;
@@ -44,6 +45,19 @@
   height: 60%;
   transform: translateX(-50%);
   filter: drop-shadow(0 2px 5px rgba(4, 20, 32, 0.6));
+}
+
+/* the member's own profile page: the bare crown on the bottom edge of the
+   picture — same arrangement as the room, with no cover, chip or box behind it */
+.rpv2-avatar-ring .royal-crown.is-profile {
+  left: 50%;
+  top: auto;
+  bottom: -8%;
+  width: 58%;
+  height: 58%;
+  transform: translateX(-50%);
+  /* fully transparent on the photo: no plate, no rim, no shadow */
+  filter: none;
 }
 
 /* the member's picture inside a room (full profile over the room) */

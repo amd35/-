@@ -9,6 +9,7 @@
  * the tiles come from `GET /api/profile/functions`. Nothing here writes a
  * balance: the Diamond and Gold cards only display `me.wallet`.
  */
+import { useState } from 'react';
 import type { Me } from '../../lib/auth';
 import { assetUrl } from '../../lib/api';
 import { useI18n } from '../../lib/i18n';
@@ -20,6 +21,9 @@ import { LevelBadge, formatXp } from '../ProgressionBadges';
 import { GenderBadge } from '../GenderPicker';
 import { PrimaryBadgeChip } from '../badges/PrimaryBadgeChip';
 import { countryFlag, countryName } from '../../lib/countries';
+import { useRoyalTiers } from '../../lib/royalTiers';
+import { RoyalCrown } from '../RoyalCrown';
+import { RoyalCrownSheet } from '../RoyalCrownSheet';
 import { ProfileFunctions, type ProfileFunction } from './ProfileFunctions';
 import {
   CrownSvg,
@@ -81,6 +85,9 @@ export function ProfileHero({
 }) {
   const { t, lang } = useI18n();
   const toast = useToast();
+  /* تاج الرويال: المستوى الحقيقي من الخادم، والضغط عليه يفتح خانه التاج. */
+  const royal = useRoyalTiers();
+  const [crownOpen, setCrownOpen] = useState(false);
   /* Wings, halo and aura belong to the royal administration identity only and
      are switched on per position from the admin panel («المؤثرات»). */
   const showEffects = Boolean(me.adminLook?.effectsEnabled);
@@ -295,6 +302,8 @@ export function ProfileHero({
             {vip?.frameImageUrl ? (
               <img className="vip-avatar-frame" src={assetUrl(vip.frameImageUrl)} alt="" />
             ) : null}
+            {/* تاج الرويال الأصلي أسفل الصورة — شفاف بلا أي غلاف، والضغط عليه يفتح خانه التاج */}
+            <RoyalCrown className="is-profile" onClick={() => setCrownOpen(true)} />
           </span>
         </button>
 
@@ -549,6 +558,10 @@ export function ProfileHero({
         </button>
       </div>
 
+      <RoyalCrownSheet
+        tier={crownOpen ? royal?.tier ?? null : null}
+        onClose={() => setCrownOpen(false)}
+      />
     </section>
   );
 }

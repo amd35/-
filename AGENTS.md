@@ -403,9 +403,10 @@
   (`components/RoyalCrownSheet.tsx`: the original artwork, the tier name, the level that opens it and its
   privileges); the crown sits inside the seat/avatar button, so its own handler calls
   `stopPropagation` and never opens the profile behind it.
-  **The profile page itself shows no crown and no tier chip** — there is no royal section, thumbnail grid,
-  rewards page or name badge anywhere; do not add one back, and do not reorder the profile or change the
-  room stage for it.
+  **The member's own profile page (`ProfileHero`) wears the same bare crown** on the bottom edge of the
+  avatar picture (`.rpv2-avatar-ring .royal-crown.is-profile`, same arrangement as the room) and tapping it
+  opens the same «خانه التاج». It is the crown alone — **no card, chip, plate, rim or shadow around it and no
+  tier badge beside the name** — and the profile layout must not be reordered for it.
 - Components: `web/src/components/RoyalCrown.tsx` (`RoyalCrown`, with an optional `onClick` that turns it
   into the tappable crown) + `RoyalCrownSheet.tsx`, one shared `GET /api/royal/tiers` through
   `lib/royalTiers.ts` (module cache). `GET /api/users/:id` returns `royalTier`, every room mic carries
@@ -416,7 +417,8 @@
   `300% auto` / `50% 9%` shows exactly the crown. Never redraw, recolour or replace the files.
 - Admin tab: `/admin?tab=royal-tiers` → «مستويات الرويال 👑» (`components/admin/RoyalTiersTab.tsx`) —
   name, level, privileges (one per line) and the show switch per tier; there is no artwork upload on purpose.
-- Verified in the preview at 400px: `/profile` renders with **no** `.royal-crown` and no tier chip; in a real
+- Verified in the preview at 400px: `/profile` renders the bare crown on the avatar's lower edge (no chip, no
+  card) and tapping it opens «خانه التاج»; in a real
   room the seated member's crown sits on the lower edge of the seat photo (crown box 197→249px against a
   ring 153→241px, `pointer-events: auto`), and tapping it opens «خانه التاج» with «رويال 1», «يفتح عند
   المستوى الملكي 1» and the tier's three privileges. `GET /api/ludo/matches/:id` returned
