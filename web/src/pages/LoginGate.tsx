@@ -1,205 +1,60 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../lib/api';
 import SupportBar from '../components/support/SupportBar';
-import SupportCenter from '../components/support/SupportCenter';
 import { useAuth } from '../lib/auth';
 import { authError } from '../lib/authErrors';
 import { googleCredential } from '../lib/google';
-import { useI18n } from '../lib/i18n';
 import { useToast } from '../lib/ui';
 import { assertDevice, enrollDevice, platformAuthenticatorAvailable } from '../lib/webauthn';
+import { FingerIcon, GuestIcon, KeyHelpIcon } from '../components/login/LoginArt';
+import YallaLogo from '../components/login/YallaLogo';
+import LoginSheet, { type SheetMode } from '../components/login/LoginSheet';
 import {
-  ChevronIcon,
-  CrownMark,
-  DiamondDivider,
-  FingerIcon,
-  GlobeIcon,
-  GuestIcon,
-  HelpIcon,
-  KeyHelpIcon,
-  LockIcon,
-  MailIcon,
-  RecommendedBadge,
-  RoyalPhoneScene,
-} from '../components/login/LoginArt';
+  CheckGlyph,
+  FacebookGlyph,
+  MailTileGlyph,
+  PhoneGlyph,
+  XTileGlyph,
+  YallaBubbleGlyph,
+} from '../components/login/loginGlyphs';
 
 /**
  * «شاشة تسجيل الدخول الرئيسية» — the reference design, wired to the real API.
  *
- * Four independent ways in: email (lookup → sign in or sign up), guest (a temporary
- * read-only account that can be upgraded), fingerprint (device WebAuthn, the app
- * never stores biometrics) and email + password. The gold button runs whichever
- * option is open; every failure is shown in Arabic above it.
+ * Three doors in: «Login with Yalla Phone» (account ID / e-mail / phone + password),
+ * «Login with Phone» (mobile number + password) and «Email» — all of them through the
+ * same real `POST /auth/login`. «More Options» adds guest access, fingerprint
+ * (device WebAuthn) and Google. Facebook and X have no provider configured on the
+ * server, so their buttons say so instead of faking a sign-in.
  */
 
-type Method = 'email' | 'guest' | 'fingerprint' | 'password';
-
-interface Copy {
-  language: string;
-  tagline: string;
-  signIn: string;
-  emailTitle: string;
-  emailSub: string;
-  recommended: string;
-  guestTitle: string;
-  guestSub: string;
-  guestWarn: string;
-  fingerTitle: string;
-  fingerSub: string;
-  passTitle: string;
-  passSub: string;
-  submit: string;
-  forgot: string;
-  help: string;
-  emailLabel: string;
-  passwordLabel: string;
-  continue: string;
-  emailHint: string;
-  haveAccount: string;
-  needEmail: string;
-  needBoth: string;
-  guestHint: string;
-  guestStart: string;
-  fingerSupported: string;
-  fingerUnsupported: string;
-  fingerStart: string;
-  fingerUsePassword: string;
-  fingerCancelled: string;
-  passHint: string;
-  showPassword: string;
-  hidePassword: string;
-  close: string;
-  enrollTitle: string;
-  enrollText: string;
-  enrollYes: string;
-  enrollLater: string;
-  enrolled: string;
-  enrollFailed: string;
-  guestWelcome: string;
-  google: string;
-  googleBusy: string;
-}
-
-const COPY: Record<'ar' | 'en', Copy> = {
-  ar: {
-    language: 'العربية',
-    tagline: 'دردشة و اتصالات',
-    signIn: 'تسجيل الدخول',
-    emailTitle: 'الدخول بالبريد الإلكتروني',
-    emailSub: 'أدخل بريدك الإلكتروني للمتابعة',
-    recommended: 'موصى به',
-    guestTitle: 'دخول زائر',
-    guestSub: 'يمكنك الدخول كزائر بدون تسجيل',
-    guestWarn: 'دخول الزائر يمنحك تصفح فقط ولن تتمكن من استخدام الميزات الكاملة',
-    fingerTitle: 'الدخول ببصمة الإصبع',
-    fingerSub: 'استخدم بصمتك للدخول بسرعة',
-    passTitle: 'الدخول بكلمة المرور',
-    passSub: 'أدخل بريدك وكلمة المرور',
-    submit: 'تسجيل الدخول الآن',
-    forgot: 'نسيت كلمة المرور؟',
-    help: 'مساعدة ودعم',
-    emailLabel: 'البريد الإلكتروني',
-    passwordLabel: 'كلمة المرور',
-    continue: 'متابعة',
-    emailHint: 'نتحقق من بريدك ثم ننقلك إلى تسجيل الدخول أو إنشاء حساب جديد',
-    haveAccount: 'لديك حساب — أدخل كلمة المرور',
-    needEmail: 'أدخل بريدك الإلكتروني أولاً',
-    needBoth: 'أدخل البريد وكلمة المرور',
-    guestHint: 'حساب مؤقت للتصفح فقط، ينتهي تلقائياً — ويمكنك ترقيته إلى حساب دائم لاحقاً',
-    guestStart: 'دخول كزائر الآن',
-    fingerSupported: 'جهازك يدعم البصمة — ستظهر نافذة التحقق الآمنة من النظام',
-    fingerUnsupported: 'جهازك لا يدعم البصمة — استخدم كلمة المرور أو البريد',
-    fingerStart: 'الدخول بالبصمة',
-    fingerUsePassword: 'استخدام كلمة المرور بدلاً من ذلك',
-    fingerCancelled: 'تم إلغاء التحقق بالبصمة',
-    passHint: 'بياناتك مشفّرة ولا تُخزَّن كلمة المرور في التطبيق',
-    showPassword: 'إظهار',
-    hidePassword: 'إخفاء',
-    close: 'إغلاق',
-    enrollTitle: 'تفعيل الدخول ببصمة الإصبع',
-    enrollText: 'ادخل في المرة القادمة ببصمة جهازك بدل كتابة كلمة المرور',
-    enrollYes: 'تفعيل البصمة',
-    enrollLater: 'لاحقاً',
-    enrolled: 'تم تفعيل الدخول بالبصمة على هذا الجهاز',
-    enrollFailed: 'تعذر تفعيل البصمة على هذا الجهاز',
-    guestWelcome: 'دخلت كزائر — التصفح فقط',
-    google: 'أو تابع بحساب Google',
-    googleBusy: 'جارٍ الاتصال بجوجل…',
-  },
-  en: {
-    language: 'English',
-    tagline: 'Chat & Calls',
-    signIn: 'Sign in',
-    emailTitle: 'Continue with email',
-    emailSub: 'Enter your email to continue',
-    recommended: 'Recommended',
-    guestTitle: 'Guest access',
-    guestSub: 'Browse without an account',
-    guestWarn: 'Guest access is view-only — full features need a real account',
-    fingerTitle: 'Sign in with fingerprint',
-    fingerSub: 'Use your device fingerprint for fast access',
-    passTitle: 'Sign in with password',
-    passSub: 'Enter your email and password',
-    submit: 'Sign in now',
-    forgot: 'Forgot password?',
-    help: 'Help & support',
-    emailLabel: 'Email',
-    passwordLabel: 'Password',
-    continue: 'Continue',
-    emailHint: 'We check your email, then take you to sign in or create an account',
-    haveAccount: 'Account found — enter your password',
-    needEmail: 'Enter your email first',
-    needBoth: 'Enter your email and password',
-    guestHint: 'A temporary view-only account that expires by itself — upgrade it any time',
-    guestStart: 'Continue as guest',
-    fingerSupported: 'This device supports fingerprints — the system prompt will appear',
-    fingerUnsupported: 'This device has no fingerprint support — use your password or email',
-    fingerStart: 'Sign in with fingerprint',
-    fingerUsePassword: 'Use a password instead',
-    fingerCancelled: 'Fingerprint verification was cancelled',
-    passHint: 'Your data is encrypted; the password is never stored in the app',
-    showPassword: 'Show',
-    hidePassword: 'Hide',
-    close: 'Close',
-    enrollTitle: 'Enable fingerprint sign-in',
-    enrollText: 'Next time use your device fingerprint instead of typing a password',
-    enrollYes: 'Enable fingerprint',
-    enrollLater: 'Later',
-    enrolled: 'Fingerprint sign-in is enabled on this device',
-    enrollFailed: 'Could not enable the fingerprint on this device',
-    guestWelcome: 'You are browsing as a guest',
-    google: 'Or continue with Google',
-    googleBusy: 'Connecting to Google…',
-  },
-};
+const SOCIAL_MISSING = 'This sign-in method is not configured yet — use your phone number, e-mail or the Yalla Phone account.';
+const NEED_AGREEMENT = 'Please agree to the Terms and Privacy Policy first.';
+const NEED_BOTH = 'Enter your account and your password.';
 
 export default function LoginGate() {
-  const { lang, setLang, dir } = useI18n();
-  const copy = COPY[lang];
   const { login, applyAuth, token } = useAuth();
   const navigate = useNavigate();
   const toast = useToast();
   const [params] = useSearchParams();
 
-  const [method, setMethod] = useState<Method | null>(() => {
+  const [sheet, setSheet] = useState<SheetMode | null>(() => {
     const wanted = params.get('method');
-    return wanted === 'password' || wanted === 'email' || wanted === 'guest' || wanted === 'fingerprint'
-      ? wanted
-      : null;
+    if (wanted === 'password' || wanted === 'email' || wanted === 'guest' || wanted === 'fingerprint') {
+      return wanted === 'email' ? 'email' : 'id';
+    }
+    return null;
   });
-  const [email, setEmail] = useState(params.get('email') ?? '');
-  const [password, setPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const [agreed, setAgreed] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [bioSupported, setBioSupported] = useState<boolean | null>(null);
-  const [helpOpen, setHelpOpen] = useState(false);
   const [stage, setStage] = useState<'form' | 'enroll'>('form');
+  const [bioSupported, setBioSupported] = useState<boolean | null>(null);
   const [googleReady, setGoogleReady] = useState<string | null>(null);
 
-  const busyRef = useRef(false);
   const handledLoginRef = useRef(false);
 
   useEffect(() => {
@@ -233,15 +88,19 @@ export default function LoginGate() {
     navigate('/', { replace: true });
   }, [bioSupported, navigate]);
 
-  const passwordLogin = async () => {
-    if (!email.trim() || !password) {
-      setError(copy.needBoth);
+  const submitLogin = async (value: string, password: string) => {
+    if (!agreed) {
+      setError(NEED_AGREEMENT);
+      return;
+    }
+    if (!value || !password) {
+      setError(NEED_BOTH);
       return;
     }
     setBusy(true);
     setError(null);
     try {
-      await login(email.trim(), password);
+      await login(value, password);
       handledLoginRef.current = true;
       await finishLogin();
     } catch (err) {
@@ -251,41 +110,18 @@ export default function LoginGate() {
     }
   };
 
-  const lookupEmail = async () => {
-    const address = email.trim();
-    if (!address) {
-      setError(copy.needEmail);
+  const guestLogin = async () => {
+    if (!agreed) {
+      setError(NEED_AGREEMENT);
       return;
     }
-    setBusy(true);
-    setError(null);
-    setNotice(null);
-    try {
-      const result = await api<{ exists: boolean }>('/auth/email/lookup', {
-        method: 'POST',
-        body: { email: address },
-      });
-      if (result.exists) {
-        setMethod('password');
-        setNotice(copy.haveAccount);
-      } else {
-        navigate(`/register?email=${encodeURIComponent(address)}`);
-      }
-    } catch (err) {
-      setError(authError(err));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const guestLogin = async () => {
     setBusy(true);
     setError(null);
     try {
       const response = await api<Parameters<typeof applyAuth>[0]>('/auth/guest', { method: 'POST' });
       handledLoginRef.current = true;
       applyAuth(response);
-      toast.push(copy.guestWelcome, 'info');
+      toast.push('You are browsing as a guest', 'info');
       navigate('/', { replace: true });
     } catch (err) {
       setError(authError(err));
@@ -299,14 +135,14 @@ export default function LoginGate() {
     const supported = bioSupported ?? (await platformAuthenticatorAvailable());
     setBioSupported(supported);
     if (!supported) {
-      setError(copy.fingerUnsupported);
+      setNotice('This device has no fingerprint support — use your password or e-mail.');
       return;
     }
     setBusy(true);
     try {
       const start = await api<{ flowId: string; options: Parameters<typeof assertDevice>[0] }>(
         '/auth/webauthn/login/options',
-        { method: 'POST', body: { email: email.trim() || undefined } }
+        { method: 'POST', body: {} }
       );
       const assertion = await assertDevice(start.options);
       const response = await api<Parameters<typeof applyAuth>[0]>('/auth/webauthn/login/verify', {
@@ -318,7 +154,7 @@ export default function LoginGate() {
       navigate('/', { replace: true });
     } catch (err) {
       const name = (err as { name?: string }).name;
-      setError(name === 'NotAllowedError' ? copy.fingerCancelled : authError(err));
+      setError(name === 'NotAllowedError' ? 'Fingerprint verification was cancelled.' : authError(err));
     } finally {
       setBusy(false);
     }
@@ -341,9 +177,9 @@ export default function LoginGate() {
           label: navigator.userAgent.slice(0, 50),
         },
       });
-      toast.push(copy.enrolled, 'success');
+      toast.push('Fingerprint sign-in is enabled on this device', 'success');
     } catch {
-      toast.push(copy.enrollFailed, 'error');
+      toast.push('Could not enable the fingerprint on this device', 'error');
     } finally {
       setBusy(false);
       navigate('/', { replace: true });
@@ -370,272 +206,164 @@ export default function LoginGate() {
     }
   };
 
-  /** The gold button runs whichever option is open (and opens one when none is). */
-  const submit = () => {
-    if (busyRef.current) return;
-    if (!method) {
-      setMethod('password');
-      setError(null);
-      return;
-    }
-    busyRef.current = true;
-    const done = (promise: Promise<void>) => {
-      void promise.finally(() => {
-        busyRef.current = false;
-      });
-    };
-    if (method === 'password') done(passwordLogin());
-    else if (method === 'email') done(lookupEmail());
-    else if (method === 'guest') done(guestLogin());
-    else done(fingerprintLogin());
-  };
-
-  const toggle = (next: Method) => {
+  const openSheet = (mode: SheetMode) => {
     setError(null);
     setNotice(null);
-    setMethod((current) => (current === next ? null : next));
+    setMoreOpen(false);
+    setSheet(mode);
   };
 
-  const rows: { key: Method; title: string; sub: string; icon: ReactNode; badge?: string }[] = [
-    { key: 'email', title: copy.emailTitle, sub: copy.emailSub, icon: <MailIcon />, badge: copy.recommended },
-    { key: 'guest', title: copy.guestTitle, sub: copy.guestSub, icon: <GuestIcon /> },
-    { key: 'fingerprint', title: copy.fingerTitle, sub: copy.fingerSub, icon: <FingerIcon /> },
-    { key: 'password', title: copy.passTitle, sub: copy.passSub, icon: <LockIcon /> },
-  ];
-
-  const field = (label: string, children: ReactNode) => (
-    <label className="lg-field">
-      <span className="lg-field-label">{label}</span>
-      {children}
-    </label>
-  );
-
-  const panels: Record<Method, ReactNode> = {
-    email: (
-      <div className="lg-panel-body">
-        {field(
-          copy.emailLabel,
-          <input
-            className="lg-input"
-            type="email"
-            inputMode="email"
-            autoComplete="email"
-            dir="ltr"
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-            placeholder="you@example.com"
-          />
-        )}
-        <p className="lg-hint">{copy.emailHint}</p>
-        <button type="button" className="lg-ghost" onClick={() => void lookupEmail()} disabled={busy}>
-          {copy.continue}
-        </button>
-        {googleReady ? (
-          <button type="button" className="lg-link" onClick={() => void googleLogin()} disabled={busy}>
-            {busy ? copy.googleBusy : copy.google}
-          </button>
-        ) : null}
-      </div>
-    ),
-    guest: (
-      <div className="lg-panel-body">
-        <p className="lg-hint">{copy.guestHint}</p>
-        <button type="button" className="lg-ghost" onClick={() => void guestLogin()} disabled={busy}>
-          {copy.guestStart}
-        </button>
-      </div>
-    ),
-    fingerprint: (
-      <div className="lg-panel-body">
-        <p className={`lg-hint ${bioSupported === false ? 'is-warn' : ''}`}>
-          {bioSupported === false ? copy.fingerUnsupported : copy.fingerSupported}
-        </p>
-        <button
-          type="button"
-          className="lg-ghost"
-          onClick={() => void fingerprintLogin()}
-          disabled={busy || bioSupported === false}
-        >
-          {copy.fingerStart}
-        </button>
-        <button type="button" className="lg-link" onClick={() => setMethod('password')}>
-          {copy.fingerUsePassword}
-        </button>
-      </div>
-    ),
-    password: (
-      <div className="lg-panel-body">
-        {field(
-          copy.emailLabel,
-          <input
-            className="lg-input"
-            type="email"
-            inputMode="email"
-            autoComplete="username"
-            dir="ltr"
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-            placeholder="you@example.com"
-          />
-        )}
-        {field(
-          copy.passwordLabel,
-          <span className="lg-pass-wrap">
-            <input
-              className="lg-input"
-              type={showPassword ? 'text' : 'password'}
-              autoComplete="current-password"
-              dir="ltr"
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              placeholder="••••••••"
-            />
-            <button
-              type="button"
-              className="lg-eye"
-              onClick={() => setShowPassword((value) => !value)}
-              aria-label={showPassword ? copy.hidePassword : copy.showPassword}
-            >
-              {showPassword ? '🙈' : '👁'}
-            </button>
-          </span>
-        )}
-        <p className="lg-hint">{copy.passHint}</p>
-        <Link className="lg-link" to="/forgot">
-          {copy.forgot}
-        </Link>
-      </div>
-    ),
+  const socialMissing = (label: string) => {
+    setError(null);
+    setNotice(`${label}: ${SOCIAL_MISSING}`);
   };
 
   return (
-    <div className="lg-shell" dir={dir}>
-      <div className="lg-bg" aria-hidden="true">
-        <span className="lg-bg-glow lg-bg-glow-a" />
-        <span className="lg-bg-glow lg-bg-glow-b" />
-        <span className="lg-bg-orb lg-bg-orb-a" />
-        <span className="lg-bg-orb lg-bg-orb-b" />
+    <div className="yl-shell" dir="ltr">
+      <div className="yl-bg" aria-hidden="true">
+        <span className="yl-rays" />
+        <span className="yl-glow yl-glow-a" />
+        <span className="yl-glow yl-glow-b" />
+        <span className="yl-spark yl-spark-a" />
+        <span className="yl-spark yl-spark-b" />
+        <span className="yl-spark yl-spark-c" />
       </div>
 
-      <button
-        type="button"
-        className="lg-lang"
-        onClick={() => setLang(lang === 'ar' ? 'en' : 'ar')}
-        aria-label={copy.language}
-      >
-        <GlobeIcon />
-        <span>{copy.language}</span>
-        <span className="lg-lang-chev">▾</span>
-      </button>
-
-      <div className="lg-scroll">
-        <div className="lg-support">
+      <div className="yl-scroll">
+        <div className="yl-support">
           <SupportBar />
         </div>
 
-        <header className="lg-head">
-          <RoyalPhoneScene />
-          <h1 className="lg-wordmark">Yalla Phone</h1>
-          <div className="lg-tagline">
-            <CrownMark size={13} />
-            <span>{copy.tagline}</span>
-          </div>
+        <header className="yl-head">
+          <YallaLogo />
         </header>
 
-        <div className="lg-divider">
-          <DiamondDivider />
-          <span>{copy.signIn}</span>
-          <DiamondDivider />
-        </div>
-
-        <div className="lg-options">
-          {rows.map((row) => (
-            <div key={row.key} className={`lg-opt-wrap ${method === row.key ? 'is-open' : ''}`}>
-              <button
-                type="button"
-                className={`lg-opt ${row.key === 'guest' ? 'is-guest' : ''} ${
-                  row.badge ? 'is-email' : ''
-                }`}
-                onClick={() => toggle(row.key)}
-                aria-expanded={method === row.key}
-              >
-                {row.icon}
-                <span className="lg-opt-text">
-                  <span className="lg-opt-title">
-                    {row.title}
-                    {row.badge ? <RecommendedBadge label={row.badge} /> : null}
-                  </span>
-                  <span className="lg-opt-sub">{row.sub}</span>
-                </span>
-                <span className="lg-chev">
-                  <ChevronIcon />
-                </span>
-              </button>
-              {row.key === 'guest' ? (
-                <div className="lg-warn">
-                  <span className="lg-warn-ico">!</span>
-                  <span>{copy.guestWarn}</span>
-                </div>
-              ) : null}
-              {method === row.key ? <div className="lg-panel">{panels[row.key]}</div> : null}
-            </div>
-          ))}
-        </div>
-
-        {error ? (
-          <div className="lg-error" role="alert">
-            <span className="lg-error-ico">!</span>
-            <span>{error}</span>
-          </div>
-        ) : null}
-        {notice ? <div className="lg-notice">{notice}</div> : null}
-
-        <button type="button" className="lg-submit" onClick={submit} disabled={busy}>
-          <span className="lg-submit-shine" aria-hidden="true" />
-          {busy ? (
-            <span className="lg-spinner" />
-          ) : (
-            <>
-              <span>{copy.submit}</span>
-              <span className="lg-submit-arrow" aria-hidden="true">
-                ➜
-              </span>
-            </>
-          )}
-        </button>
-
-        <footer className="lg-foot">
-          <button type="button" className="lg-foot-link" onClick={() => setHelpOpen(true)}>
-            <HelpIcon />
-            <span>{copy.help}</span>
+        <div className="yl-actions">
+          <button type="button" className="yl-btn is-yalla" onClick={() => openSheet('id')}>
+            <span className="yl-btn-badge">
+              <YallaBubbleGlyph />
+            </span>
+            <span className="yl-btn-label">Login with Yalla Phone</span>
           </button>
-          <span className="lg-foot-gem" aria-hidden="true">
-            ◆
-          </span>
-          <Link className="lg-foot-link" to="/forgot">
-            <KeyHelpIcon />
-            <span>{copy.forgot}</span>
-          </Link>
+
+          <button type="button" className="yl-btn is-facebook" onClick={() => socialMissing('Facebook')}>
+            <span className="yl-btn-badge">
+              <FacebookGlyph />
+            </span>
+            <span className="yl-btn-label">Login with Facebook</span>
+          </button>
+
+          <div className="yl-phone-row">
+            <button type="button" className="yl-btn is-phone" onClick={() => openSheet('phone')}>
+              <span className="yl-btn-badge">
+                <PhoneGlyph />
+              </span>
+              <span className="yl-btn-label">Login with Phone</span>
+            </button>
+            <button
+              type="button"
+              className={`yl-more-bubble ${moreOpen ? 'is-open' : ''}`}
+              onClick={() => {
+                setMoreOpen((open) => !open);
+                setNotice(null);
+              }}
+              aria-expanded={moreOpen}
+            >
+              More Options
+            </button>
+          </div>
+
+          {moreOpen ? (
+            <div className="yl-more">
+              {googleReady ? (
+                <button type="button" className="yl-more-row" onClick={() => void googleLogin()} disabled={busy}>
+                  <span className="yl-more-ico">G</span>
+                  <span>Continue with Google</span>
+                </button>
+              ) : null}
+              <button type="button" className="yl-more-row" onClick={() => void guestLogin()} disabled={busy}>
+                <GuestIcon />
+                <span>Browse as a guest</span>
+              </button>
+              <button type="button" className="yl-more-row" onClick={() => void fingerprintLogin()} disabled={busy}>
+                <FingerIcon />
+                <span>Sign in with fingerprint</span>
+              </button>
+              <button type="button" className="yl-more-row" onClick={() => navigate('/forgot')}>
+                <KeyHelpIcon />
+                <span>Forgot password</span>
+              </button>
+            </div>
+          ) : null}
+
+          {error && !sheet ? (
+            <p className="yl-error" role="alert">
+              {error}
+            </p>
+          ) : null}
+          {notice ? <p className="yl-notice">{notice}</p> : null}
+
+          <div className="yl-minis">
+            <button type="button" className="yl-mini" onClick={() => openSheet('email')}>
+              <MailTileGlyph />
+              <span>Email</span>
+            </button>
+            <button type="button" className="yl-mini" onClick={() => socialMissing('X')}>
+              <XTileGlyph />
+              <span>X</span>
+            </button>
+          </div>
+        </div>
+
+        <footer className="yl-terms">
+          <p>
+            By continuing, you agree to the <b>Terms</b>{' '}
+            <br />
+            and <b>Privacy Policy</b>.
+          </p>
+          <button
+            type="button"
+            role="checkbox"
+            aria-checked={agreed}
+            aria-label="I agree to the Terms and Privacy Policy"
+            className={`yl-check ${agreed ? 'is-on' : ''}`}
+            onClick={() => {
+              setAgreed((on) => !on);
+              setError(null);
+            }}
+          >
+            {agreed ? <CheckGlyph /> : null}
+          </button>
         </footer>
+
       </div>
 
-      <SupportCenter open={helpOpen} onClose={() => setHelpOpen(false)} />
+      {sheet ? (
+        <LoginSheet
+          mode={sheet}
+          busy={busy}
+          error={error}
+          onClose={() => {
+            setSheet(null);
+            setError(null);
+          }}
+          onSubmit={(value, password) => void submitLogin(value, password)}
+          onRegister={() => navigate('/register')}
+          onForgot={() => navigate('/forgot')}
+        />
+      ) : null}
 
       {stage === 'enroll' ? (
-        <div className="lg-modal-layer" role="dialog" aria-modal="true">
-          <div className="lg-modal">
-            <h2>{copy.enrollTitle}</h2>
-            <p>{copy.enrollText}</p>
-            <div className="lg-modal-actions">
-              <button type="button" className="lg-ghost" onClick={() => void enroll()} disabled={busy}>
-                {copy.enrollYes}
+        <div className="yl-sheet-layer" role="dialog" aria-modal="true">
+          <div className="yl-modal">
+            <h2>Enable fingerprint sign-in</h2>
+            <p>Next time use your device fingerprint instead of typing a password.</p>
+            <div className="yl-modal-actions">
+              <button type="button" className="yl-sheet-go" onClick={() => void enroll()} disabled={busy}>
+                Enable fingerprint
               </button>
-              <button
-                type="button"
-                className="lg-ghost is-quiet"
-                onClick={() => navigate('/', { replace: true })}
-              >
-                {copy.enrollLater}
+              <button type="button" className="yl-modal-later" onClick={() => navigate('/', { replace: true })}>
+                Later
               </button>
             </div>
           </div>

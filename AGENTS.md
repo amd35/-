@@ -1059,11 +1059,29 @@
   `ThemeTab.tsx` renders them as cards (`.theme-presets` / `.theme-preset` in `styles.css`); the applied one keeps
   a gold ring. A light template sets `surface` to a **dark** colour on purpose — `--card`/`--line` are mixed from
   `--surface`, so a white screen needs dark overlays.
-- **The login screen follows the palette too.** `web/src/loginGate.css` used to hardcode royal purple + gold;
-  its `.lg-shell` variables and every visible literal (`rgba(168, 85, 247, …)`, `#ffd75e`, the wordmark and submit
-  gradients, the shell background) now read `--violet*` / `--gold*` / `--bg*` (through `color-mix()` where an
-  alpha was baked in). Verified by applying the `fire` template: the login shell background computed to the fire
-  red-brown instead of purple, then the shipped palette was restored (`/api/theme` back to `#3d9fdd`).
+- **The login screen keeps its own emerald board.** `web/src/loginGate.css` was rebuilt to the reference artwork
+  (`.yl-*`, imported by `main.tsx`), so it no longer follows the admin palette — like the Ludo and games screens it
+  paints its own greens and golds. The screen is `dir="ltr"` with the reference's English labels on purpose.
+
+## «شاشة تسجيل الدخول» (the reference login screen)
+- `web/src/pages/LoginGate.tsx` is the app's real `/login` route (`/` redirects here when signed out). Order:
+  `SupportBar` → the vector wordmark `components/login/YallaLogo.tsx` (crown, headphone band, gold ring,
+  equalizer bars — inline SVG, no bitmap) → the three pills → Email/X tiles → the Terms row with its checkbox.
+- **Every button does something real.** «Login with Yalla Phone» opens the card with an account ID / e-mail /
+  phone field, «Login with Phone» the same card with a mobile number (+964 chip), «Email» with an e-mail field —
+  all three submit through the one `login(identifier, password)` of `lib/auth` → `POST /auth/login`.
+  «More Options» expands Google (`/auth/google`, only when `/auth/providers` reports a client id), guest
+  (`/auth/guest`), fingerprint (`/auth/webauthn/*`) and the password-reset link.
+- **Facebook and X have no provider on the server**, so their buttons show a notice saying the method is not
+  configured yet — never a fake signed-in state. Wire a real provider before changing that message.
+- The Terms checkbox starts checked and is enforced by the client (`Please agree to the Terms and Privacy Policy
+  first.`); it does not gate any server route.
+- Components: `components/login/LoginSheet.tsx` (the login card, own field state per open) and
+  `components/login/loginGlyphs.tsx` (the glossy glyphs). The old option cards, language pill, gold submit button
+  and inline `lg-*` panels were removed with the redesign.
+- Verified in the preview at 400px: the layout matches the reference with no horizontal overflow, a wrong password
+  answers the server's own «كلمة المرور غير صحيحة» and stays on `/login`, the phone card shows `+964 🇮🇶`, and
+  More Options lists the four real entries.
 - Derived colours stay derived: `--card`/`--card-2`/`--line`/`--line-strong` are `color-mix()` over `--surface`
   (so the surface picker moves every glass card and border), `--grad`/`--grad-soft`/`--shadow` are built from
   `--pink`/`--violet`/`--blue`. Stylesheets must not hardcode the brand families — use the tokens
