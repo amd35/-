@@ -6,6 +6,7 @@ import { useAuth } from '../lib/auth';
 import { useI18n } from '../lib/i18n';
 import { Icon, useToast } from '../lib/ui';
 import { CountryPicker } from '../components/CountryPicker';
+import SupportBar from '../components/support/SupportBar';
 import { GenderPicker, type Gender } from '../components/GenderPicker';
 import { clearStatusRef, getStatusRef } from '../lib/statusLink';
 
@@ -16,7 +17,7 @@ function AuthHeader({ title, subtitle }: { title: string; subtitle: string }) {
       <button
         className="icon-btn"
         style={{ alignSelf: 'flex-start' }}
-        onClick={() => navigate('/welcome')}
+        onClick={() => navigate('/login')}
         aria-label="back"
       >
         <Icon name="arrowRight" size={19} />
@@ -108,16 +109,21 @@ export function Register() {
   const { register, token } = useAuth();
   const navigate = useNavigate();
   const toast = useToast();
+  // «الدخول بالبريد الإلكتروني» on the login screen hands the address over here,
+  // so a new member never types it twice.
+  const [params] = useSearchParams();
   const [mode, setMode] = useState<'email' | 'phone'>('email');
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(() => params.get('email') ?? '');
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [registered, setRegistered] = useState(false);
   const [country, setCountry] = useState('IQ');
   const [gender, setGender] = useState<Gender | null>(null);
+  // «الصق كود دعوة صديقك» — an 8-character friend code typed in, no link needed.
+  const [inviteCode, setInviteCode] = useState(() => getStatusRef() ?? '');
   const [otpSent, setOtpSent] = useState(false);
   const [code, setCode] = useState('');
   const [phoneToken, setPhoneToken] = useState('');
@@ -200,7 +206,7 @@ export function Register() {
         email: mode === 'email' ? email : undefined,
         phone: mode === 'phone' ? phone : undefined,
         phoneToken: mode === 'phone' ? phoneToken : undefined,
-        ref: getStatusRef() || undefined,
+        ref: inviteCode.trim() || getStatusRef() || undefined,
       });
       clearStatusRef();
       setRegistered(true);
@@ -218,6 +224,7 @@ export function Register() {
 
   return (
     <div className="auth-shell">
+      <SupportBar compact />
       <AuthHeader title={t('createAccount')} subtitle={t('createSub')} />
       <form className="auth-card" onSubmit={submit}>
         <div className="seg">
@@ -296,7 +303,7 @@ export function Register() {
                   </button>
                 </div>
                 {devCode ? <span className="hint">Demo code: {devCode}</span> : null}
-                {phoneToken ? <span className="hint" style={{ color: '#86efac' }}>✓ {t('verify')}</span> : null}
+                {phoneToken ? <span className="hint" style={{ color: '#98c4dd' }}>✓ {t('verify')}</span> : null}
               </div>
             ) : null}
           </div>
@@ -334,6 +341,19 @@ export function Register() {
             placeholder="••••••••"
             dir="ltr"
           />
+        </div>
+
+        <div className="field">
+          <label>الصق كود دعوة صديقك (اختياري)</label>
+          <input
+            className="input"
+            value={inviteCode}
+            onChange={(event) => setInviteCode(event.target.value.toUpperCase().replace(/\s+/g, ''))}
+            placeholder="ABCD1234"
+            dir="ltr"
+            maxLength={8}
+          />
+          <div className="tiny muted">كود من 8 أحرف وأرقام يعطيك إياه صديقك من داخل التطبيق</div>
         </div>
 
         {error ? <div className="error-text">{error}</div> : null}
@@ -398,6 +418,7 @@ export function ForgotPassword() {
 
   return (
     <div className="auth-shell">
+      <SupportBar compact />
       <AuthHeader title={t('resetPassword')} subtitle={t('forgotPassword')} />
       <div className="auth-card">
         {stage === 'request' ? (

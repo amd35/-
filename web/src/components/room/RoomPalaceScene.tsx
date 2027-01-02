@@ -25,35 +25,35 @@ export function RoomPalaceScene({ className }: { className?: string }) {
     >
       <defs>
         <linearGradient id={sky} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#2b0b48" />
-          <stop offset="30%" stopColor="#5b1378" />
-          <stop offset="56%" stopColor="#9b2a86" />
-          <stop offset="76%" stopColor="#d4508f" />
-          <stop offset="100%" stopColor="#ffa8c8" />
+          <stop offset="0%" stopColor="#0c2e47" />
+          <stop offset="30%" stopColor="#134e78" />
+          <stop offset="56%" stopColor="#2a6c9b" />
+          <stop offset="76%" stopColor="#509dd4" />
+          <stop offset="100%" stopColor="#b4d9f3" />
         </linearGradient>
         <linearGradient id={gold} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#fff6cf" />
-          <stop offset="35%" stopColor="#ffd75e" />
-          <stop offset="70%" stopColor="#d79a22" />
-          <stop offset="100%" stopColor="#8a5206" />
+          <stop offset="0%" stopColor="#dcebf2" />
+          <stop offset="35%" stopColor="#8abbd3" />
+          <stop offset="70%" stopColor="#4b85ae" />
+          <stop offset="100%" stopColor="#244e6c" />
         </linearGradient>
         <linearGradient id={goldSoft} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#ffe9a8" stopOpacity="0.95" />
-          <stop offset="100%" stopColor="#c98a1d" stopOpacity="0.25" />
+          <stop offset="0%" stopColor="#bcd7eb" stopOpacity="0.95" />
+          <stop offset="100%" stopColor="#447ba2" stopOpacity="0.25" />
         </linearGradient>
         <linearGradient id={marble} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#f7e6f3" />
-          <stop offset="45%" stopColor="#d9b8dd" />
-          <stop offset="100%" stopColor="#7a4a83" />
+          <stop offset="0%" stopColor="#e6f0f7" />
+          <stop offset="45%" stopColor="#b8cedd" />
+          <stop offset="100%" stopColor="#4a6b83" />
         </linearGradient>
         <radialGradient id={glow}>
-          <stop offset="0%" stopColor="#ffd0ea" stopOpacity="0.85" />
-          <stop offset="100%" stopColor="#ff7ec4" stopOpacity="0" />
+          <stop offset="0%" stopColor="#d7eaf8" stopOpacity="0.85" />
+          <stop offset="100%" stopColor="#90c6ed" stopOpacity="0" />
         </radialGradient>
         <radialGradient id={gateIn} cx="0.5" cy="0.35" r="0.8">
-          <stop offset="0%" stopColor="#ffd9f0" stopOpacity="0.5" />
-          <stop offset="55%" stopColor="#5b1470" stopOpacity="0.9" />
-          <stop offset="100%" stopColor="#250633" stopOpacity="0.98" />
+          <stop offset="0%" stopColor="#deeefa" stopOpacity="0.5" />
+          <stop offset="55%" stopColor="#144a70" stopOpacity="0.9" />
+          <stop offset="100%" stopColor="#082031" stopOpacity="0.98" />
         </radialGradient>
       </defs>
 
@@ -66,13 +66,13 @@ export function RoomPalaceScene({ className }: { className?: string }) {
           cx={(index * 61) % 400}
           cy={18 + ((index * 97) % 240)}
           r={index % 5 === 0 ? 1.5 : 0.9}
-          fill="#ffe6ff"
+          fill="#eaf4fc"
           opacity={0.35 + ((index % 4) * 0.15)}
         />
       ))}
 
       {/* Distant palace: domes and minarets */}
-      <g fill="#2a0a3d" opacity="0.85">
+      <g fill="#0a283d" opacity="0.85">
         <path d="M0 420 L0 300 Q20 258 40 300 L40 420 Z" />
         <path d="M52 420 L52 320 Q74 270 96 320 L96 420 Z" />
         <path d="M304 420 L304 320 Q326 270 348 320 L348 420 Z" />
@@ -92,28 +92,28 @@ export function RoomPalaceScene({ className }: { className?: string }) {
         <path
           d="M118 470 L118 300 Q200 214 282 300 L282 470 Z"
           fill={`url(#${gold})`}
-          stroke="#7a4a06"
+          stroke="#204560"
           strokeWidth="1.5"
         />
         <path d="M130 462 L130 306 Q200 232 270 306 L270 462 Z" fill={`url(#${gateIn})`} />
         {[146, 254].map((x) => (
           <g key={`col-${x}`}>
             <rect x={x - 8} y="330" width="16" height="132" rx="6" fill={`url(#${gold})`} opacity="0.9" />
-            <rect x={x - 11} y="322" width="22" height="10" rx="4" fill="#ffe9a8" />
-            <rect x={x - 11} y="456" width="22" height="10" rx="4" fill="#ffe9a8" />
+            <rect x={x - 11} y="322" width="22" height="10" rx="4" fill="#bcd7eb" />
+            <rect x={x - 11} y="456" width="22" height="10" rx="4" fill="#bcd7eb" />
           </g>
         ))}
 
         {/* The Yalla Phone heart over the gate */}
         <g transform="translate(200 268)">
-          <circle r="30" fill="#2a0633" opacity="0.65" />
+          <circle r="30" fill="#082031" opacity="0.65" />
           <path
             d="M0 17 C -22 2 -20 -16 -8 -17 C -3 -17.5 0 -14 0 -11 C 0 -14 3 -17.5 8 -17 C 20 -16 22 2 0 17 Z"
             fill={`url(#${gold})`}
-            stroke="#fff3c2"
+            stroke="#d3e5ee"
             strokeWidth="1.2"
           />
-          <circle r="4" cy="-1" fill="#ff4fa3" opacity="0.9" />
+          <circle r="4" cy="-1" fill="#68b2e6" opacity="0.9" />
         </g>
       </g>
 
@@ -125,7 +125,7 @@ export function RoomPalaceScene({ className }: { className?: string }) {
         fontSize="13"
         fontWeight="700"
         letterSpacing="2"
-        fill="#ffe9a8"
+        fill="#bcd7eb"
         opacity="0.95"
         style={{ fontFamily: 'system-ui, sans-serif' }}
       >
@@ -137,7 +137,7 @@ export function RoomPalaceScene({ className }: { className?: string }) {
         textAnchor="middle"
         fontSize="6"
         letterSpacing="2.4"
-        fill="#ffd9f0"
+        fill="#deeefa"
         opacity="0.8"
         style={{ fontFamily: 'system-ui, sans-serif' }}
       >
@@ -147,10 +147,10 @@ export function RoomPalaceScene({ className }: { className?: string }) {
       {/* Hanging lanterns */}
       {[70, 330].map((x, index) => (
         <g key={`lantern-${x}`} transform={`translate(${x} ${150 + index * 16})`}>
-          <line x1="0" y1="-40" x2="0" y2="0" stroke="#d79a22" strokeWidth="1.4" />
+          <line x1="0" y1="-40" x2="0" y2="0" stroke="#4b85ae" strokeWidth="1.4" />
           <path d="M-11 0 L11 0 L8 26 L-8 26 Z" fill={`url(#${gold})`} opacity="0.9" />
-          <circle cy="12" r="5" fill="#ffd0ea" opacity="0.9" />
-          <path d="M-8 26 L8 26 L4 32 L-4 32 Z" fill="#ffe9a8" />
+          <circle cy="12" r="5" fill="#d7eaf8" opacity="0.9" />
+          <path d="M-8 26 L8 26 L4 32 L-4 32 Z" fill="#bcd7eb" />
         </g>
       ))}
 
@@ -174,18 +174,18 @@ export function RoomPalaceScene({ className }: { className?: string }) {
         { x: 348, y: 552, scale: 1.35 },
       ].map((bush, bushIndex) => (
         <g key={`bush-${bushIndex}`} transform={`translate(${bush.x} ${bush.y}) scale(${bush.scale})`}>
-          <ellipse cx="0" cy="14" rx="44" ry="26" fill="#1d3a1f" opacity="0.9" />
-          <ellipse cx="-14" cy="4" rx="24" ry="18" fill="#25502a" opacity="0.85" />
-          <ellipse cx="16" cy="2" rx="22" ry="17" fill="#1f4423" opacity="0.9" />
+          <ellipse cx="0" cy="14" rx="44" ry="26" fill="#222e35" opacity="0.9" />
+          <ellipse cx="-14" cy="4" rx="24" ry="18" fill="#2c3e49" opacity="0.85" />
+          <ellipse cx="16" cy="2" rx="22" ry="17" fill="#26353d" opacity="0.9" />
           {Array.from({ length: 9 }).map((_, rose) => {
             const rx = -30 + ((rose * 23) % 62);
             const ry = -8 + ((rose * 17) % 30);
             return (
               <g key={`rose-${rose}`} transform={`translate(${rx} ${ry})`}>
-                <circle r="7.5" fill="#a3132f" />
-                <circle r="5" fill="#e01f45" />
-                <circle r="2.6" fill="#ff6b8a" />
-                <path d="M-5 1 Q0 -4 5 1" stroke="#7c0a22" strokeWidth="1" fill="none" />
+                <circle r="7.5" fill="#932332" />
+                <circle r="5" fill="#cf3046" />
+                <circle r="2.6" fill="#e38793" />
+                <path d="M-5 1 Q0 -4 5 1" stroke="#6d1925" strokeWidth="1" fill="none" />
               </g>
             );
           })}
@@ -193,8 +193,8 @@ export function RoomPalaceScene({ className }: { className?: string }) {
       ))}
 
       {/* Warm candle glow at the foot of the gate */}
-      <ellipse cx="200" cy="560" rx="130" ry="40" fill="#ffd0ea" opacity="0.16" />
-      <ellipse cx="200" cy="470" rx="150" ry="26" fill="#ffe9a8" opacity="0.18" />
+      <ellipse cx="200" cy="560" rx="130" ry="40" fill="#d7eaf8" opacity="0.16" />
+      <ellipse cx="200" cy="470" rx="150" ry="26" fill="#bcd7eb" opacity="0.18" />
     </svg>
   );
 }

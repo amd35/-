@@ -14,6 +14,7 @@ import {
 } from './serializers';
 import type { VipInfo } from './progression';
 import { isOnline } from './realtime';
+import { royalTierSql } from './royalTiers';
 import { HttpError } from './utils';
 
 /**
@@ -57,6 +58,8 @@ export interface RoomPerson {
   frame: FrameInfo | null;
   rank: RankInfo | null;
   vip: VipInfo | null;
+  /** The crown tier the member wears (0 = ROYAL 0 — no badge). */
+  royalTier: number;
   muted: boolean;
   mute: RoomMuteInfo | null;
   joinedAt: string;
@@ -65,6 +68,7 @@ export interface RoomPerson {
 interface PersonRow {
   user_id: string;
   joined_at: string;
+  email?: string | null;
   username: string | null;
   display_name: string | null;
   avatar_url: string | null;
@@ -94,6 +98,7 @@ interface PersonRow {
   vip_bubble_url?: string | null;
   vip_source?: string | null;
   vip_expires_at?: string | null;
+  royal_tier?: number | null;
   mute_id: string | null;
   mute_reason: string | null;
   mute_created_at: string | null;
@@ -148,14 +153,16 @@ export async function roomPeople(
 ): Promise<{ featured: RoomPerson[]; others: RoomPerson[]; total: number; featuredLimit: number }> {
   const live = new Set(liveIds);
   const rows = await q<PersonRow>(
-    `SELECT p.user_id, p.joined_at,
+    `SELECT p.user_id, p.joined_at, u.email,
             u.username, u.display_name, u.avatar_url, u.level, u.gender, u.country,
             ${FRAME_FIELDS}, ${RANK_FIELDS}, ${VIP_FIELDS},
+            ${royalTierSql('u')} AS royal_tier,
             m.id AS mute_id, m.reason AS mute_reason, m.created_at AS mute_created_at,
             m.expires_at AS mute_expires_at,
             mb.display_name AS mute_by_name, mb.username AS mute_by_code
        FROM room_presence p
        JOIN users u ON u.id = p.user_id
+       LEFT JOIN user_royal_state s ON s.user_id = u.id
        ${frameJoins('u')}
        ${rankJoins('u')}
        ${vipJoins('u')}
@@ -163,7 +170,7 @@ export async function roomPeople(
          ON m.room_id = p.room_id AND m.user_id = p.user_id AND ${ACTIVE_MUTE}
        LEFT JOIN users mb ON mb.id = m.muted_by
       WHERE p.room_id = $1 AND p.left_at IS NULL
-      ORDER BY p.joined_at ASC, p.seq ASC`,
+      ORDER BY (u.email LIKE 'seed.%') ASC, p.joined_at ASC, p.seq ASC`,
     [roomId]
   );
 
@@ -177,7 +184,10 @@ export async function roomPeople(
   const seen = new Set<string>();
   const people: RoomPerson[] = [];
   for (const row of rows) {
-    if (!live.has(row.user_id) || seen.has(row.user_id)) continue;
+    // The seeded member accounts («حسابات الأعضاء») have no socket of their own, but
+    // they really are inside the room, so they fill the eye list like any member.
+    const seeded = String(row.email || '').startsWith('seed.');
+    if ((!live.has(row.user_id) && !seeded) || seen.has(row.user_id)) continue;
     seen.add(row.user_id);
     const role: RoomPersonRole =
       room?.owner_id === row.user_id
@@ -192,11 +202,12 @@ export async function roomPeople(
       level: Number(row.level ?? 1) || 1,
       gender: row.gender,
       country: row.country,
-      online: isOnline(row.user_id),
+      online: seeded || isOnline(row.user_id),
       role,
       frame: frameFromRow(row),
       rank: rankFromRow(row),
       vip: vipFromRow(row),
+      royalTier: Number(row.royal_tier ?? 0),
       muted: Boolean(mute),
       mute,
       joinedAt: row.joined_at,

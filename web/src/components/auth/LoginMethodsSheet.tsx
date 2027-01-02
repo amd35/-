@@ -152,7 +152,7 @@ export function LoginMethodsSheet({ open, onClose }: { open: boolean; onClose: (
   };
 
   const status = (ok: boolean) => (
-    <span className="pill" style={ok ? { color: '#86efac' } : undefined}>
+    <span className="pill" style={ok ? { color: '#98c4dd' } : undefined}>
       {ok ? 'موثّق ✓' : 'غير مرتبط'}
     </span>
   );
@@ -195,7 +195,7 @@ export function LoginMethodsSheet({ open, onClose }: { open: boolean; onClose: (
               {status(methods.googleLinked)}
             </div>
 
-            {notice ? <div className="hint" style={{ color: '#86efac' }}>{notice}</div> : null}
+            {notice ? <div className="hint" style={{ color: '#98c4dd' }}>{notice}</div> : null}
             {devLink ? (
               <p className="tiny muted center">
                 رابط التحقق (معاينة): <a href={devLink}>اضغط هنا</a>

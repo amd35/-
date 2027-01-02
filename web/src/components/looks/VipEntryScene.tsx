@@ -26,32 +26,32 @@ export function VipEntryScene({
       <svg className="vip-entry-art" viewBox="0 0 420 860" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
         <defs>
           <linearGradient id={`vg-gold-${uid}`} x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="#fff6d0" />
-            <stop offset="45%" stopColor="#ffcf40" />
-            <stop offset="100%" stopColor="#8a5206" />
+            <stop offset="0%" stopColor="#ddebf2" />
+            <stop offset="45%" stopColor="#6ba8d4" />
+            <stop offset="100%" stopColor="#244e6c" />
           </linearGradient>
           <linearGradient id={`vg-pillar-${uid}`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#fff2bf" />
-            <stop offset="45%" stopColor="#e8b32c" />
-            <stop offset="100%" stopColor="#5f3704" />
+            <stop offset="0%" stopColor="#d1e4ed" />
+            <stop offset="45%" stopColor="#5693be" />
+            <stop offset="100%" stopColor="#18364b" />
           </linearGradient>
           <linearGradient id={`vg-carpet-${uid}`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#7d0d18" />
-            <stop offset="55%" stopColor="#b11422" />
-            <stop offset="100%" stopColor="#4d060e" />
+            <stop offset="0%" stopColor="#701a26" />
+            <stop offset="55%" stopColor="#a02536" />
+            <stop offset="100%" stopColor="#431017" />
           </linearGradient>
           <linearGradient id={`vg-glass-${uid}`} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor="#a8dcff" stopOpacity="0.9" />
-            <stop offset="100%" stopColor="#141a28" stopOpacity="0.95" />
+            <stop offset="100%" stopColor="#141b28" stopOpacity="0.95" />
           </linearGradient>
           <linearGradient id={`vg-body-${uid}`} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor="#3a3a44" />
-            <stop offset="35%" stopColor="#141418" />
-            <stop offset="100%" stopColor="#050507" />
+            <stop offset="35%" stopColor="#141518" />
+            <stop offset="100%" stopColor="#050607" />
           </linearGradient>
           <radialGradient id={`vg-glow-${uid}`} cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor="#bfefff" stopOpacity="0.85" />
-            <stop offset="100%" stopColor="#bfefff" stopOpacity="0" />
+            <stop offset="0%" stopColor="#c8e5f6" stopOpacity="0.85" />
+            <stop offset="100%" stopColor="#c8e5f6" stopOpacity="0" />
           </radialGradient>
         </defs>
 
@@ -61,7 +61,7 @@ export function VipEntryScene({
             <polygon
               key={index}
               points="210,150 202,0 218,0"
-              fill="#ffd979"
+              fill="#97c2e1"
               opacity={index % 2 ? 0.1 : 0.2}
               transform={`rotate(${index * 22.5} 210 150)`}
             />
@@ -69,7 +69,7 @@ export function VipEntryScene({
         </g>
 
         {/* gold bokeh lights */}
-        <g className="vip-entry-bokeh" fill="#ffd479">
+        <g className="vip-entry-bokeh" fill="#97c2e1">
           {[
             [52, 214, 3.4],
             [368, 196, 3],
@@ -85,7 +85,7 @@ export function VipEntryScene({
         </g>
 
         {/* palm silhouettes */}
-        <g fill="#0a0510">
+        <g fill="#050b10">
           <path d="M34 700 L30 470 L36 470 L40 700 Z" />
           <path d="M32 486 C 2 470 -6 442 8 424 C 18 452 28 468 34 476 Z" />
           <path d="M34 482 C 24 448 40 424 60 422 C 46 446 40 466 36 478 Z" />
@@ -97,8 +97,8 @@ export function VipEntryScene({
         </g>
 
         {/* floor + red carpet */}
-        <path d="M0 470 L420 470 L420 860 L0 860 Z" fill="#08040d" />
-        <path d="M0 470 L420 470 L420 500 L0 500 Z" fill="#1b0f1e" opacity="0.8" />
+        <path d="M0 470 L420 470 L420 860 L0 860 Z" fill="#04090d" />
+        <path d="M0 470 L420 470 L420 500 L0 500 Z" fill="#0f181e" opacity="0.8" />
         <polygon points="104,860 316,860 252,486 168,486" fill={`url(#vg-carpet-${uid})`} />
         <polygon points="104,860 120,860 172,486 168,486" fill={`url(#vg-gold-${uid})`} opacity="0.65" />
         <polygon points="316,860 300,860 248,486 252,486" fill={`url(#vg-gold-${uid})`} opacity="0.65" />
@@ -109,15 +109,15 @@ export function VipEntryScene({
             <rect x={x} y={330} width={30} height={430} rx={5} fill={`url(#vg-pillar-${uid})`} />
             <rect x={x - 8} y={314} width={46} height={18} rx={4} fill={`url(#vg-gold-${uid})`} />
             <rect x={x - 10} y={744} width={50} height={18} rx={4} fill={`url(#vg-gold-${uid})`} />
-            <rect x={x + 6} y={330} width={5} height={430} fill="#fff3c4" opacity="0.35" />
+            <rect x={x + 6} y={330} width={5} height={430} fill="#d4e6ef" opacity="0.35" />
           </g>
         ))}
 
         {/* velvet ropes */}
-        <path d="M62 344 Q 130 392 204 358" stroke="#8c1020" strokeWidth="7" fill="none" strokeLinecap="round" />
-        <path d="M358 344 Q 290 392 216 358" stroke="#8c1020" strokeWidth="7" fill="none" strokeLinecap="round" />
-        <path d="M62 352 Q 130 400 204 366" stroke="#d24a5b" strokeWidth="2" fill="none" opacity="0.55" />
-        <path d="M358 352 Q 290 400 216 366" stroke="#d24a5b" strokeWidth="2" fill="none" opacity="0.55" />
+        <path d="M62 344 Q 130 392 204 358" stroke="#7e1e2b" strokeWidth="7" fill="none" strokeLinecap="round" />
+        <path d="M358 344 Q 290 392 216 358" stroke="#7e1e2b" strokeWidth="7" fill="none" strokeLinecap="round" />
+        <path d="M62 352 Q 130 400 204 366" stroke="#d24a5c" strokeWidth="2" fill="none" opacity="0.55" />
+        <path d="M358 352 Q 290 400 216 366" stroke="#d24a5c" strokeWidth="2" fill="none" opacity="0.55" />
 
         {/* arch */}
         <g className="vip-entry-arch">
@@ -130,13 +130,13 @@ export function VipEntryScene({
           />
           <path
             d="M58 330 C 58 138 362 138 362 330"
-            stroke="#fff6d0"
+            stroke="#ddebf2"
             strokeWidth="3"
             fill="none"
             strokeLinecap="round"
             opacity="0.55"
           />
-          <path d="M64 300 C 90 190 330 190 356 300" stroke="#8a5206" strokeWidth="2" fill="none" opacity="0.5" />
+          <path d="M64 300 C 90 190 330 190 356 300" stroke="#244e6c" strokeWidth="2" fill="none" opacity="0.5" />
         </g>
 
         {/* TON VIP banners */}
@@ -148,18 +148,18 @@ export function VipEntryScene({
               width={40}
               height={104}
               rx={6}
-              fill="#08070b"
+              fill="#07080b"
               stroke={`url(#vg-gold-${uid})`}
               strokeWidth="1.6"
             />
-            <path d="M26 378 L24 370 L30 374 L34 367 L38 374 L44 370 L42 378 Z" transform={`translate(${x - 12} 0)`} fill="#ffcf40" />
-            <text x={x + 20} y={412} textAnchor="middle" fontSize="8.5" fontWeight="800" fill="#ffd75e" letterSpacing="0.6">
+            <path d="M26 378 L24 370 L30 374 L34 367 L38 374 L44 370 L42 378 Z" transform={`translate(${x - 12} 0)`} fill="#6ba8d4" />
+            <text x={x + 20} y={412} textAnchor="middle" fontSize="8.5" fontWeight="800" fill="#8abbd3" letterSpacing="0.6">
               TON
             </text>
-            <text x={x + 20} y={426} textAnchor="middle" fontSize="8.5" fontWeight="800" fill="#ffd75e" letterSpacing="0.6">
+            <text x={x + 20} y={426} textAnchor="middle" fontSize="8.5" fontWeight="800" fill="#8abbd3" letterSpacing="0.6">
               VIP
             </text>
-            <circle cx={x + 20} cy={444} r="4" fill="#ffcf40" opacity="0.8" />
+            <circle cx={x + 20} cy={444} r="4" fill="#6ba8d4" opacity="0.8" />
           </g>
         ))}
 
@@ -176,11 +176,11 @@ export function VipEntryScene({
           <path d="M196 590 L210 574 L242 574 L258 590 Z" fill={`url(#vg-glass-${uid})`} opacity="0.9" />
           <path d="M262 590 L274 600 L262 600 Z" fill={`url(#vg-glass-${uid})`} opacity="0.6" />
           <rect x="150" y="618" width="150" height="2" fill={`url(#vg-gold-${uid})`} opacity="0.75" />
-          <ellipse cx="141" cy="614" rx="6" ry="4.5" fill="#d8fbff" />
-          <ellipse cx="305" cy="616" rx="5" ry="4" fill="#ff5a5a" opacity="0.9" />
+          <ellipse cx="141" cy="614" rx="6" ry="4.5" fill="#ddeffa" />
+          <ellipse cx="305" cy="616" rx="5" ry="4" fill="#e07987" opacity="0.9" />
           {[176, 268].map((cx) => (
             <g key={cx}>
-              <circle cx={cx} cy={642} r={16} fill="#08080b" stroke="#33333c" strokeWidth="2" />
+              <circle cx={cx} cy={642} r={16} fill="#08090b" stroke="#33363c" strokeWidth="2" />
               <circle cx={cx} cy={642} r={7} fill={`url(#vg-gold-${uid})`} />
               <circle cx={cx} cy={642} r={2.4} fill="#2a2a30" />
             </g>
@@ -194,15 +194,15 @@ export function VipEntryScene({
         <svg className="vip-entry-crown" viewBox="0 0 60 40" aria-hidden="true">
           <path
             d="M12 30 L8 12 L21 21 L30 6 L39 21 L52 12 L48 30 Z"
-            fill="#ffcf40"
-            stroke="#8a5206"
+            fill="#6ba8d4"
+            stroke="#244e6c"
             strokeWidth="1.6"
             strokeLinejoin="round"
           />
-          <rect x="11" y="30" width="38" height="7" rx="2" fill="#f0b62c" stroke="#8a5206" strokeWidth="1" />
-          <circle cx="8" cy="12" r="2.4" fill="#e11d48" />
-          <circle cx="30" cy="6" r="3" fill="#e11d48" />
-          <circle cx="52" cy="12" r="2.4" fill="#e11d48" />
+          <rect x="11" y="30" width="38" height="7" rx="2" fill="#5897c4" stroke="#244e6c" strokeWidth="1" />
+          <circle cx="8" cy="12" r="2.4" fill="#ce3045" />
+          <circle cx="30" cy="6" r="3" fill="#ce3045" />
+          <circle cx="52" cy="12" r="2.4" fill="#ce3045" />
         </svg>
         <span className="vip-entry-name">{name}</span>
         <span className="vip-entry-stars" aria-hidden="true">

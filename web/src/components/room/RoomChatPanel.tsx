@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { joinLineFresh, useJoinLineClock } from '../../lib/roomChat';
-import { Avatar, Icon, Sheet } from '../../lib/ui';
-import { RankBadge } from '../RankBadge';
-import { ADMIN_BADGE_BY_RANK } from '../AdminRoyal';
+import { Icon, Sheet } from '../../lib/ui';
+import { RoomChatBubble } from './RoomChatBubble';
 import type { RoomMessageData } from './types';
 
 /** The room's live text chat: avatars, ranks, admin badges and message moderation. */
@@ -113,41 +112,15 @@ export function RoomChatPanel({
                 </div>
               );
             }
-            const isAdmin = Boolean(message.rank && ADMIN_BADGE_BY_RANK[message.rank.key]);
             return (
-              <div
+              <RoomChatBubble
                 key={message.id}
-                className={`room-chat-row${message.userId === meId ? ' mine' : ''}${
-                  isAdmin ? ' room-msg-admin' : ''
-                }${message.isAnnouncement ? ' room-msg-announce' : ''}`}
-              >
-                <Avatar
-                  user={{ displayName: message.displayName, avatarUrl: message.avatarUrl }}
-                  size={30}
-                  onOpen={onOpenUser ? () => onOpenUser(message.userId) : undefined}
-                />
-                <div className="room-chat-copy">
-                  <span className="room-chat-name">
-                    {message.rank ? <RankBadge rank={message.rank} size={12} /> : null}
-                    {message.displayName}
-                    {message.isAnnouncement ? <span className="admin-announce-tag">إعلان إداري</span> : null}
-                  </span>
-                  <span className={`room-chat-text${message.gift ? ' gift' : ''}`}>
-                    {message.gift ? <Icon name="gift" size={12} /> : null}
-                    {message.body}
-                  </span>
-                </div>
-                {canModerate ? (
-                  <button
-                    type="button"
-                    className="room-chat-del"
-                    onClick={() => onDelete(message.id)}
-                    aria-label="حذف الرسالة"
-                  >
-                    <Icon name="trash" size={13} />
-                  </button>
-                ) : null}
-              </div>
+                message={message}
+                mine={message.userId === meId}
+                canModerate={canModerate}
+                onDelete={onDelete}
+                onOpenUser={onOpenUser}
+              />
             );
           })}
         </div>

@@ -309,6 +309,9 @@ CREATE TABLE IF NOT EXISTS admin_users (
 );
 -- 'secret' = hash comes from the ADMIN_PASSWORD secret on boot; 'custom' = changed in the panel.
 ALTER TABLE admin_users ADD COLUMN IF NOT EXISTS password_source text NOT NULL DEFAULT 'secret';
+-- Optional e-mail the admin signs in with instead of the 'admin' username (seeded from ADMIN_EMAIL).
+ALTER TABLE admin_users ADD COLUMN IF NOT EXISTS email text;
+CREATE UNIQUE INDEX IF NOT EXISTS admin_users_email_key ON admin_users (lower(email));
 
 CREATE TABLE IF NOT EXISTS app_settings (
   key text PRIMARY KEY,
@@ -1184,7 +1187,21 @@ SELECT * FROM (VALUES
    'صلاحيات كاملة على النظام', 500000, 0, '#3b82f6', '["*"]'::jsonb, 90),
   ('official_admin', 'إداري رسمي', 'Official Admin', 'position', 5, 85,
    'إدارة النظام والمحتوى والرتب', 350000, 0, '#f4b942',
-   '["manage_ranks","manage_boxes","manage_users","manage_rooms","manage_events","support_tickets","view_users","view_recharge_orders"]'::jsonb, 100)
+   '["manage_ranks","manage_boxes","manage_users","manage_rooms","manage_events","support_tickets","view_users","view_recharge_orders"]'::jsonb, 100),
+  -- The four roles of the permission tiers (see `server/src/permissionCatalog.ts`).
+  -- Their bundles are the same ones the admin panel's «preset» buttons grant.
+  ('official_staff', 'موظف رسمي', 'Official Staff', 'rank', 3, 35,
+   'الدعم والمستخدمون والغرف والتقارير', 150000, 0, '#38bdf8',
+   '["support_tickets","view_users","manage_reports","manage_rooms","manage_music","view_reports"]'::jsonb, 45),
+  ('agency_staff', 'موظف وكالة', 'Agency Staff', 'rank', 4, 38,
+   'موظف يعمل داخل وكالة شحن أو وكالة مضيفين', 120000, 2, '#14b8a6',
+   '["agent_panel","view_recharge_orders"]'::jsonb, 46),
+  ('host_agent', 'وكيل المضيفين', 'Official Host Agent', 'rank', 4, 42,
+   'وكالة مضيفين: إدارة المضيفين وأرباحهم', 200000, 5, '#f472b6',
+   '["agent_panel","manage_host_agents","manage_host_earnings","view_users"]'::jsonb, 47),
+  ('admin_staff', 'أدمن رسمي', 'Official Admin Staff', 'position', 5, 88,
+   'المال والهدايا والمستويات والألعاب', 350000, 0, '#a855f7',
+   '["manage_balances","manage_withdrawals","manage_gifts","manage_gift_packages","manage_gift_announcements","manage_lucky_gifts","manage_vip","manage_user_levels","manage_royal","manage_love","manage_games","manage_families","view_reports","manage_users"]'::jsonb, 105)
 ) AS seed(key, name_ar, name_en, kind, tier, power, description, daily_coins, commission_percent, color, permissions, sort_order)
 ON CONFLICT (key) DO NOTHING;
 
@@ -1742,6 +1759,19 @@ CREATE TABLE IF NOT EXISTS support_events (
 );
 CREATE INDEX IF NOT EXISTS support_events_created_idx ON support_events (created_at DESC);
 
+-- «مركز الدعم» على شاشات الدخول: a visitor who cannot sign in still needs to talk
+-- to the desk. The row maps the browser's secret key to a real guest account, so
+-- the conversation is an ordinary support ticket the team answers in the panel.
+CREATE TABLE IF NOT EXISTS support_guest_sessions (
+  key text PRIMARY KEY,
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  name text,
+  email text,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  last_seen_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS support_guest_sessions_user_idx ON support_guest_sessions (user_id);
+
 -- Deleting a frame from the admin panel must not erase the send/charge history,
 -- so the log keeps its own copy of the name and the catalog link may go away.
 ALTER TABLE room_frame_sends ADD COLUMN IF NOT EXISTS frame_name text NOT NULL DEFAULT '';
@@ -2191,6 +2221,10 @@ CREATE TABLE IF NOT EXISTS ludo_settings (
 -- computer accounts in the empty seats of a **free** table so one member can always
 -- play a 2- or 4-seat round. 0 turns the fill off.
 ALTER TABLE ludo_settings ADD COLUMN IF NOT EXISTS bot_fill_seconds integer NOT NULL DEFAULT 6;
+-- «إعادة الرمي بالجواهر»: تكلفة الرمية بالجواهر (تُخصم من محفظة العضو) ومهلة نافذة
+-- الثلاث ستات بالثواني، وهي المدة التي يملك فيها اللاعب فرصة إعادة الرمي قبل أن ينتقل الدور.
+ALTER TABLE ludo_settings ADD COLUMN IF NOT EXISTS reroll_cost integer NOT NULL DEFAULT 2;
+ALTER TABLE ludo_settings ADD COLUMN IF NOT EXISTS six_out_seconds integer NOT NULL DEFAULT 10;
 INSERT INTO ludo_settings (id) VALUES (true) ON CONFLICT (id) DO NOTHING;
 
 -- A room is opened by its host and waits until `max_players` seats are taken.
@@ -2233,6 +2267,41 @@ CREATE TABLE IF NOT EXISTS ludo_players (
   UNIQUE (match_id, seat)
 );
 CREATE INDEX IF NOT EXISTS ludo_players_user_idx ON ludo_players (user_id, joined_at DESC);
+
+-- JACKAROO (جاكارو): a four-player card-driven board game. The whole match lives in
+-- `state` (deck, hands, marbles, the card being played), so a dropped player reopens the
+-- same table; every hand is only ever sent to its owner.
+CREATE TABLE IF NOT EXISTS jackaroo_matches (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  mode text NOT NULL DEFAULT 'public' CHECK (mode IN ('public', 'private')),
+  code text,
+  host_id uuid REFERENCES users(id) ON DELETE SET NULL,
+  status text NOT NULL DEFAULT 'waiting' CHECK (status IN ('waiting', 'playing', 'finished', 'cancelled')),
+  winner_team integer,
+  turn_user_id uuid REFERENCES users(id) ON DELETE SET NULL,
+  turn_deadline timestamptz,
+  state jsonb NOT NULL DEFAULT '{}'::jsonb,
+  last_action_at timestamptz NOT NULL DEFAULT now(),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  started_at timestamptz,
+  ended_at timestamptz
+);
+CREATE INDEX IF NOT EXISTS jackaroo_matches_status_idx ON jackaroo_matches (status, created_at DESC);
+CREATE UNIQUE INDEX IF NOT EXISTS jackaroo_matches_code_uidx
+  ON jackaroo_matches (code) WHERE code IS NOT NULL AND status = 'waiting';
+
+CREATE TABLE IF NOT EXISTS jackaroo_players (
+  match_id uuid NOT NULL REFERENCES jackaroo_matches(id) ON DELETE CASCADE,
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  color text NOT NULL CHECK (color IN ('blue', 'yellow', 'green', 'red')),
+  seat integer NOT NULL DEFAULT 0,
+  team integer NOT NULL DEFAULT 0,
+  result text CHECK (result IN ('win', 'loss', 'left')),
+  joined_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (match_id, user_id),
+  UNIQUE (match_id, seat)
+);
+CREATE INDEX IF NOT EXISTS jackaroo_players_user_idx ON jackaroo_players (user_id, joined_at DESC);
 
 -- Matchmaking queue (البحث التلقائي عن منافسين). One row per searching member:
 -- the primary key is the account, so one member can never sit in two queues, and
@@ -2440,6 +2509,13 @@ INSERT INTO activity_sections (activity, title, subtitle) VALUES
   ('leaderboards', 'التصنيفات والترتيب', 'أفضل الداعمين وأقوى الغرف'),
   ('consumption', 'نشاط دعم الاستهلاك', 'استهلك أكثر .. واحصل على مكافآت أروع')
 ON CONFLICT (activity) DO NOTHING;
+
+-- Each section is switched on/off, has its own activity window and its own ranking
+-- rules (period, how many places, tie rules). Stored per section, never shared.
+ALTER TABLE activity_sections ADD COLUMN IF NOT EXISTS is_enabled boolean NOT NULL DEFAULT true;
+ALTER TABLE activity_sections ADD COLUMN IF NOT EXISTS starts_at timestamptz;
+ALTER TABLE activity_sections ADD COLUMN IF NOT EXISTS ends_at timestamptz;
+ALTER TABLE activity_sections ADD COLUMN IF NOT EXISTS rules jsonb NOT NULL DEFAULT '{}'::jsonb;
 
 -- The royal title a member earned from an activity chest; shown in voice rooms.
 ALTER TABLE users ADD COLUMN IF NOT EXISTS title text;
@@ -2744,6 +2820,19 @@ INSERT INTO royal_privileges (key, name_ar, kind, icon, level, description) VALU
   ('emperor_crown',       'التاج الإمبراطوري',      'crown',      'crown',   50, 'التاج الإمبراطوري و VIP 5 الدائم')
 ON CONFLICT (key) DO NOTHING;
 
+-- «صورة شخصية متحركة» — opens at royal level 4 (and every level above it), so an
+-- aristocratic account can wear a moving picture in its profile and lists.
+INSERT INTO royal_privileges (key, name_ar, kind, icon, level, description) VALUES
+  ('animated_avatar', 'صورة شخصية متحركة', 'avatar', 'image', 4, 'صورة ملفك تتحرك (GIF) في كل مكان')
+ON CONFLICT (key) DO NOTHING;
+
+-- The ladder's privilege arrays are derived, so add the new key to every level
+-- that unlocks it without touching anything the admin already edited.
+UPDATE royal_levels
+   SET privileges = privileges || '["animated_avatar"]'::jsonb
+ WHERE level >= 4
+   AND NOT privileges @> '["animated_avatar"]'::jsonb;
+
 -- Each level row carries the privilege keys available at that level (cumulative),
 -- so the whole 1..50 ladder is defined in the database itself.
 UPDATE royal_levels rl
@@ -2895,6 +2984,25 @@ CREATE TABLE IF NOT EXISTS login_events (
   created_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS login_events_user_idx ON login_events (user_id, created_at DESC);
+
+-- «حساب واحد · جلسة نشطة واحدة»: one row per sign-in. The user JWT carries the
+-- session id (`sid`); once the row is revoked here (a newer sign-in, the member
+-- signing out, or the admin ending it) every API call and socket of that device is
+-- refused, so a replaced device can never send messages, call or move money.
+CREATE TABLE IF NOT EXISTS user_sessions (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  token_version integer NOT NULL DEFAULT 0,
+  device text,
+  ip text,
+  user_agent text,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  last_seen_at timestamptz NOT NULL DEFAULT now(),
+  revoked_at timestamptz,
+  revoke_reason text
+);
+CREATE INDEX IF NOT EXISTS user_sessions_user_idx ON user_sessions (user_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS user_sessions_active_idx ON user_sessions (user_id) WHERE revoked_at IS NULL;
 
 -- --------------------------------------------- AI companions (مكالمات الذكاء الاصطناعي)
 -- Virtual personas live in their own table: no login accounts, no wallet, no fake users.
@@ -3925,3 +4033,1083 @@ CREATE TABLE IF NOT EXISTS push_deliveries (
 CREATE UNIQUE INDEX IF NOT EXISTS push_deliveries_dedupe_idx ON push_deliveries (dedupe_key, token);
 CREATE INDEX IF NOT EXISTS push_deliveries_campaign_idx ON push_deliveries (campaign_id);
 CREATE INDEX IF NOT EXISTS push_deliveries_created_idx ON push_deliveries (created_at DESC);
+
+-- «بانرات الرئيسية»: the large banner rail on the home screen. Admin content —
+-- one row per banner (artwork, headline, destination, order). Nothing else writes
+-- here, so the home screen always shows exactly what the administration published.
+CREATE TABLE IF NOT EXISTS home_banners (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  title text NOT NULL DEFAULT '',
+  subtitle text NOT NULL DEFAULT '',
+  badge text NOT NULL DEFAULT '',
+  image_url text,
+  link_url text,
+  is_active boolean NOT NULL DEFAULT true,
+  sort_order integer NOT NULL DEFAULT 0,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS home_banners_order_idx ON home_banners (sort_order, created_at);
+
+-- One starter banner, seeded only while the table is empty (admin edits win).
+INSERT INTO home_banners (title, subtitle, badge, image_url, link_url, sort_order)
+SELECT 'نشاط إعادة الشحن', 'اشحن الآن واجمع هدايا المستويات الملكية', 'نشاط', '/store/daily-store.jpg', '/activities', 10
+WHERE NOT EXISTS (SELECT 1 FROM home_banners);
+
+-- Home layout switches: which sections the home screen shows, and in what order.
+-- Empty object = every section visible in the default order.
+INSERT INTO app_settings (key, value) VALUES ('home_layout', '{}'::jsonb)
+ON CONFLICT (key) DO NOTHING;
+
+-- ==========================================================================
+-- YALLA PHONE — verified female earnings (نظام أرباح الإناث الموثّقات)
+-- A self-contained money system: identity verification, a separate earnings
+-- wallet, message/gift rewards decided by the server, and USD withdrawals.
+-- Nothing here writes the normal diamond wallet or the beans (profit) wallet.
+-- ==========================================================================
+
+-- One verification per account. The video lives OUTSIDE the public uploads path
+-- and is only streamed by the owner or an administrator, and only until
+-- `retention_until` (the boot purge deletes it afterwards).
+CREATE TABLE IF NOT EXISTS female_verifications (
+  user_id uuid PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  status text NOT NULL DEFAULT 'pending',
+  video_path text,
+  video_mime text,
+  age_confirmed boolean NOT NULL DEFAULT false,
+  full_name text NOT NULL DEFAULT '',
+  note text NOT NULL DEFAULT '',
+  admin_note text NOT NULL DEFAULT '',
+  reviewed_by uuid,
+  reviewed_at timestamptz,
+  submitted_at timestamptz NOT NULL DEFAULT now(),
+  retention_until timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT female_verifications_status_check
+    CHECK (status IN ('pending', 'verified', 'rejected', 'recheck'))
+);
+CREATE INDEX IF NOT EXISTS female_verifications_status_idx ON female_verifications (status, submitted_at DESC);
+
+-- The administration's single settings row: rewards, daily limit, rate, limits.
+CREATE TABLE IF NOT EXISTS female_earning_settings (
+  id integer PRIMARY KEY DEFAULT 1 CHECK (id = 1),
+  enabled boolean NOT NULL DEFAULT true,
+  message_reward bigint NOT NULL DEFAULT 5,
+  gift_reward bigint NOT NULL DEFAULT 50,
+  gift_diamond_step bigint NOT NULL DEFAULT 1000,
+  daily_message_limit integer NOT NULL DEFAULT 200,
+  diamonds_per_usd numeric NOT NULL DEFAULT 1000,
+  min_withdrawal_usd numeric NOT NULL DEFAULT 10,
+  max_withdrawal_usd numeric NOT NULL DEFAULT 100,
+  video_retention_days integer NOT NULL DEFAULT 90,
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+INSERT INTO female_earning_settings (id) VALUES (1) ON CONFLICT (id) DO NOTHING;
+
+-- The earnings wallet: separate from wallets (diamonds) and profit_wallets (beans).
+CREATE TABLE IF NOT EXISTS female_earning_wallets (
+  user_id uuid PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  available bigint NOT NULL DEFAULT 0 CHECK (available >= 0),
+  pending bigint NOT NULL DEFAULT 0 CHECK (pending >= 0),
+  total_earned bigint NOT NULL DEFAULT 0,
+  message_earned bigint NOT NULL DEFAULT 0,
+  gift_earned bigint NOT NULL DEFAULT 0,
+  gift_progress bigint NOT NULL DEFAULT 0,
+  withdrawn_usd numeric(12, 2) NOT NULL DEFAULT 0,
+  paused boolean NOT NULL DEFAULT false,
+  paused_reason text,
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+-- Append-only ledger. The unique reference makes a retried credit a no-op, so a
+-- message or a gift can never pay twice.
+CREATE TABLE IF NOT EXISTS female_earning_transactions (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  kind text NOT NULL,
+  amount bigint NOT NULL,
+  available_before bigint NOT NULL DEFAULT 0,
+  available_after bigint NOT NULL DEFAULT 0,
+  ref_type text,
+  ref_id uuid,
+  meta jsonb NOT NULL DEFAULT '{}'::jsonb,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT female_earning_tx_kind_check
+    CHECK (kind IN ('message', 'gift', 'withdrawal_hold', 'withdrawal_release', 'withdrawal_paid', 'adjustment'))
+);
+CREATE UNIQUE INDEX IF NOT EXISTS female_earning_tx_ref_idx
+  ON female_earning_transactions (user_id, kind, ref_id) WHERE ref_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS female_earning_tx_user_idx
+  ON female_earning_transactions (user_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS female_earning_tx_kind_idx
+  ON female_earning_transactions (kind, created_at DESC);
+
+-- Every gift send counted once, so the remainder carry-over can never be replayed.
+CREATE TABLE IF NOT EXISTS female_gift_credits (
+  gift_send_id uuid PRIMARY KEY REFERENCES gift_sends(id) ON DELETE CASCADE,
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  diamonds bigint NOT NULL,
+  awarded bigint NOT NULL DEFAULT 0,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS female_gift_credits_user_idx ON female_gift_credits (user_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS female_withdrawals (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  diamonds bigint NOT NULL CHECK (diamonds > 0),
+  usd_amount numeric(12, 2) NOT NULL CHECK (usd_amount > 0),
+  rate numeric NOT NULL,
+  method text NOT NULL,
+  details text NOT NULL,
+  status text NOT NULL DEFAULT 'pending',
+  admin_note text NOT NULL DEFAULT '',
+  transfer_ref text NOT NULL DEFAULT '',
+  reviewed_by uuid,
+  reviewed_at timestamptz,
+  paid_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT female_withdrawals_status_check
+    CHECK (status IN ('pending', 'approved', 'rejected', 'paid'))
+);
+CREATE INDEX IF NOT EXISTS female_withdrawals_status_idx ON female_withdrawals (status, created_at DESC);
+CREATE INDEX IF NOT EXISTS female_withdrawals_user_idx ON female_withdrawals (user_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS female_earning_audit (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  actor text NOT NULL,
+  action text NOT NULL,
+  target_user uuid,
+  meta jsonb NOT NULL DEFAULT '{}'::jsonb,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS female_earning_audit_idx ON female_earning_audit (created_at DESC);
+
+-- «دخول زائر»: a temporary read-only account created by POST /auth/guest. It has
+-- no password, no balance and no write access (the server blocks every write), and
+-- it expires on its own so no guest row becomes a permanent account.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS is_guest boolean NOT NULL DEFAULT false;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS guest_expires_at timestamptz;
+CREATE INDEX IF NOT EXISTS users_is_guest_idx ON users (is_guest);
+-- «كلمة مرور مؤقتة»: set by the administration; the member must replace it on the
+-- first sign-in before any write is accepted (enforced in currentUser()).
+ALTER TABLE users ADD COLUMN IF NOT EXISTS must_change_password boolean NOT NULL DEFAULT false;
+
+-- «ألعاب الرهان»: مكينة الحظ · روليت الحظ · الصاروخ. Every round is drawn on the
+-- server (crypto) and settled in the GOLD wallet through `gold_transactions`, so
+-- the unique (user_id, type, ref_id) index makes a retried request unable to
+-- charge or pay twice. `secret` holds the rocket crash point and is never sent
+-- to the client before the round is over.
+CREATE TABLE IF NOT EXISTS bet_game_settings (
+  game_key text PRIMARY KEY CHECK (game_key IN ('jackpot', 'roulette', 'rocket')),
+  is_enabled boolean NOT NULL DEFAULT true,
+  min_bet bigint NOT NULL DEFAULT 50 CHECK (min_bet >= 1),
+  max_bet bigint NOT NULL DEFAULT 5000 CHECK (max_bet >= 1),
+  config jsonb NOT NULL DEFAULT '{}'::jsonb,
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS bet_rounds (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  game_key text NOT NULL CHECK (game_key IN ('jackpot', 'roulette', 'rocket')),
+  bet bigint NOT NULL CHECK (bet > 0),
+  pick jsonb NOT NULL DEFAULT '{}'::jsonb,
+  result jsonb NOT NULL DEFAULT '{}'::jsonb,
+  secret numeric,
+  multiplier numeric(12, 2) NOT NULL DEFAULT 0,
+  payout bigint NOT NULL DEFAULT 0,
+  status text NOT NULL DEFAULT 'settled' CHECK (status IN ('playing', 'settled', 'lost')),
+  request_id text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  settled_at timestamptz,
+  UNIQUE (user_id, request_id)
+);
+CREATE INDEX IF NOT EXISTS bet_rounds_user_idx ON bet_rounds (user_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS bet_rounds_game_idx ON bet_rounds (game_key, created_at DESC);
+CREATE INDEX IF NOT EXISTS bet_rounds_open_idx ON bet_rounds (status) WHERE status = 'playing';
+
+CREATE TABLE IF NOT EXISTS bet_game_events (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid REFERENCES users(id) ON DELETE SET NULL,
+  game_key text,
+  kind text NOT NULL,
+  detail text NOT NULL DEFAULT '',
+  meta jsonb NOT NULL DEFAULT '{}'::jsonb,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS bet_game_events_idx ON bet_game_events (created_at DESC);
+
+-- ============================================================================
+-- INTERACTIVE SYSTEM (النظام التفاعلي) — virtual accounts, rooms, cards, tasks
+-- ============================================================================
+
+CREATE TABLE IF NOT EXISTS interactive_settings (
+  id integer PRIMARY KEY DEFAULT 1 CHECK (id = 1),
+  is_enabled boolean NOT NULL DEFAULT true,
+  account_target integer NOT NULL DEFAULT 10000,
+  room_target integer NOT NULL DEFAULT 12,
+  messages_per_card integer NOT NULL DEFAULT 10,
+  super_card_days integer NOT NULL DEFAULT 7,
+  super_card_messages integer NOT NULL DEFAULT 50,
+  daily_reply_cap integer NOT NULL DEFAULT 80,
+  min_seconds_between_messages integer NOT NULL DEFAULT 15,
+  auto_messages boolean NOT NULL DEFAULT true,
+  room_join_messages boolean NOT NULL DEFAULT true,
+  games_enabled boolean NOT NULL DEFAULT true,
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+INSERT INTO interactive_settings (id) VALUES (1) ON CONFLICT (id) DO NOTHING;
+
+CREATE TABLE IF NOT EXISTS interactive_rooms (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  slug text NOT NULL UNIQUE,
+  name text NOT NULL UNIQUE,
+  description text NOT NULL DEFAULT '',
+  cover_url text,
+  category text NOT NULL DEFAULT 'chat',
+  moderators jsonb NOT NULL DEFAULT '[]'::jsonb,
+  member_target integer NOT NULL DEFAULT 800,
+  members_count integer NOT NULL DEFAULT 0,
+  is_active boolean NOT NULL DEFAULT true,
+  sort_order integer NOT NULL DEFAULT 0,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS interactive_rooms_active_idx ON interactive_rooms (is_active, sort_order);
+
+CREATE TABLE IF NOT EXISTS interactive_accounts (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  code text NOT NULL UNIQUE,
+  name text NOT NULL,
+  gender text NOT NULL DEFAULT 'male' CHECK (gender IN ('male', 'female')),
+  age integer NOT NULL DEFAULT 24,
+  country text NOT NULL DEFAULT 'IQ',
+  city text,
+  style text NOT NULL DEFAULT 'friendly',
+  personality text NOT NULL DEFAULT 'ودود',
+  interests text[] NOT NULL DEFAULT '{}',
+  bio text NOT NULL DEFAULT '',
+  avatar_seed integer NOT NULL DEFAULT 0,
+  room_id uuid REFERENCES interactive_rooms(id) ON DELETE SET NULL,
+  is_active boolean NOT NULL DEFAULT true,
+  is_banned boolean NOT NULL DEFAULT false,
+  messages_sent bigint NOT NULL DEFAULT 0,
+  last_active_at timestamptz NOT NULL DEFAULT now(),
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS interactive_accounts_room_idx ON interactive_accounts (room_id);
+CREATE INDEX IF NOT EXISTS interactive_accounts_active_idx ON interactive_accounts (is_active, is_banned);
+CREATE INDEX IF NOT EXISTS interactive_accounts_name_idx ON interactive_accounts (name);
+
+CREATE TABLE IF NOT EXISTS interactive_profiles (
+  account_id uuid PRIMARY KEY REFERENCES interactive_accounts(id) ON DELETE CASCADE,
+  bio text NOT NULL DEFAULT '',
+  interests text[] NOT NULL DEFAULT '{}',
+  traits text[] NOT NULL DEFAULT '{}',
+  reply_style text NOT NULL DEFAULT 'friendly',
+  greeting text NOT NULL DEFAULT '',
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS messaging_cards (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  kind text NOT NULL DEFAULT 'normal' CHECK (kind IN ('normal', 'task', 'super')),
+  source text NOT NULL DEFAULT 'admin',
+  messages_total integer NOT NULL DEFAULT 10 CHECK (messages_total > 0),
+  messages_used integer NOT NULL DEFAULT 0 CHECK (messages_used >= 0),
+  recharge_id uuid,
+  activated_at timestamptz NOT NULL DEFAULT now(),
+  expires_at timestamptz,
+  is_active boolean NOT NULL DEFAULT true,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS messaging_cards_user_idx ON messaging_cards (user_id, is_active);
+CREATE UNIQUE INDEX IF NOT EXISTS messaging_cards_recharge_idx ON messaging_cards (recharge_id) WHERE recharge_id IS NOT NULL;
+
+CREATE TABLE IF NOT EXISTS card_transactions (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  card_id uuid REFERENCES messaging_cards(id) ON DELETE SET NULL,
+  kind text NOT NULL CHECK (kind IN ('grant', 'use', 'expire', 'reset')),
+  messages integer NOT NULL DEFAULT 0,
+  note text NOT NULL DEFAULT '',
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS card_transactions_user_idx ON card_transactions (user_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS user_wallets (
+  user_id uuid PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  messages_balance integer NOT NULL DEFAULT 0,
+  cards_normal integer NOT NULL DEFAULT 0,
+  cards_task integer NOT NULL DEFAULT 0,
+  cards_super integer NOT NULL DEFAULT 0,
+  total_messages_sent bigint NOT NULL DEFAULT 0,
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+ALTER TABLE user_wallets ADD COLUMN IF NOT EXISTS auto_messages boolean NOT NULL DEFAULT true;
+
+CREATE TABLE IF NOT EXISTS recharge_history (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  order_id uuid,
+  package_name text NOT NULL DEFAULT '',
+  coins integer NOT NULL DEFAULT 0,
+  amount numeric(12, 2) NOT NULL DEFAULT 0,
+  super_card_id uuid REFERENCES messaging_cards(id) ON DELETE SET NULL,
+  status text NOT NULL DEFAULT 'paid',
+  created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (user_id, order_id)
+);
+CREATE INDEX IF NOT EXISTS recharge_history_user_idx ON recharge_history (user_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS interactive_messages (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  account_id uuid NOT NULL REFERENCES interactive_accounts(id) ON DELETE CASCADE,
+  sender text NOT NULL CHECK (sender IN ('user', 'account', 'system')),
+  body text NOT NULL,
+  intent text,
+  card_id uuid REFERENCES messaging_cards(id) ON DELETE SET NULL,
+  reply_to uuid REFERENCES interactive_messages(id) ON DELETE SET NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE UNIQUE INDEX IF NOT EXISTS interactive_messages_reply_idx ON interactive_messages (account_id, user_id, reply_to);
+ALTER TABLE interactive_messages ADD COLUMN IF NOT EXISTS client_ref text;
+CREATE UNIQUE INDEX IF NOT EXISTS interactive_messages_client_ref_idx
+  ON interactive_messages (user_id, client_ref) WHERE client_ref IS NOT NULL;
+CREATE INDEX IF NOT EXISTS interactive_messages_thread_idx ON interactive_messages (user_id, account_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS interactive_games (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  key text NOT NULL UNIQUE,
+  name text NOT NULL,
+  description text NOT NULL DEFAULT '',
+  kind text NOT NULL DEFAULT 'quiz' CHECK (kind IN ('quiz', 'trivia', 'lucky', 'challenge', 'group', 'room')),
+  is_enabled boolean NOT NULL DEFAULT true,
+  players integer NOT NULL DEFAULT 5,
+  entry_messages integer NOT NULL DEFAULT 0,
+  config jsonb NOT NULL DEFAULT '{}'::jsonb,
+  sort_order integer NOT NULL DEFAULT 0,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS interactive_game_sessions (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  game_id uuid NOT NULL REFERENCES interactive_games(id) ON DELETE CASCADE,
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  question text NOT NULL,
+  options jsonb NOT NULL DEFAULT '[]'::jsonb,
+  correct_index integer NOT NULL DEFAULT 0,
+  user_index integer,
+  participants jsonb NOT NULL DEFAULT '[]'::jsonb,
+  scores jsonb NOT NULL DEFAULT '[]'::jsonb,
+  status text NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'answered', 'expired')),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  answered_at timestamptz
+);
+CREATE INDEX IF NOT EXISTS interactive_game_sessions_user_idx ON interactive_game_sessions (user_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS user_tasks (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  task_key text NOT NULL,
+  title text NOT NULL,
+  reward_messages integer NOT NULL DEFAULT 10,
+  reward_gold integer NOT NULL DEFAULT 0,
+  status text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'done')),
+  completed_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (user_id, task_key)
+);
+CREATE INDEX IF NOT EXISTS user_tasks_user_idx ON user_tasks (user_id, status);
+
+CREATE TABLE IF NOT EXISTS user_task_rewards (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  task_key text NOT NULL,
+  card_id uuid REFERENCES messaging_cards(id) ON DELETE SET NULL,
+  messages integer NOT NULL DEFAULT 0,
+  gold integer NOT NULL DEFAULT 0,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (user_id, task_key)
+);
+
+-- ============================================================================
+-- «مركز المزايا» · «دعوة الأصدقاء» · «هدايا الترحيب»
+-- ----------------------------------------------------------------------------
+-- The 7-day attendance calendar stays the existing login_rewards system (one
+-- claim per Baghdad day, gifts into the bag). What lives here is everything the
+-- new screens add on top of it: the daily/weekly tasks with server-verified
+-- progress, the temporary benefits, the welcome-gift popup (cards + a 7-day
+-- frame), the member album shown on the profile and at the top of a chat, and
+-- the extra invite rewards paid when an invited friend recharges.
+-- ============================================================================
+ALTER TABLE users ADD COLUMN IF NOT EXISTS height_cm integer;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS city text;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS occupation text;
+
+-- «صور الألبوم»: the photo strip on the profile and above a private conversation.
+CREATE TABLE IF NOT EXISTS user_photos (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  url text NOT NULL,
+  sort_order integer NOT NULL DEFAULT 0,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (user_id, url)
+);
+CREATE INDEX IF NOT EXISTS user_photos_user_idx ON user_photos (user_id, sort_order, created_at);
+
+-- One admin-editable row with every rule of the reward center.
+CREATE TABLE IF NOT EXISTS reward_center_settings (
+  id boolean PRIMARY KEY DEFAULT true CHECK (id),
+  tasks jsonb NOT NULL DEFAULT '[]'::jsonb,
+  benefits jsonb NOT NULL DEFAULT '{}'::jsonb,
+  invite jsonb NOT NULL DEFAULT '{}'::jsonb,
+  welcome_gift jsonb NOT NULL DEFAULT '{}'::jsonb,
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+-- One claim per (member, task, period). The primary key is the idempotency guard,
+-- so a double tap can never pay a task twice.
+CREATE TABLE IF NOT EXISTS reward_task_claims (
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  task_key text NOT NULL,
+  period_key text NOT NULL,
+  coins integer NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (user_id, task_key, period_key)
+);
+CREATE INDEX IF NOT EXISTS reward_task_claims_user_idx ON reward_task_claims (user_id, created_at DESC);
+
+-- «بطاقات الدردشة والمطابقة» owned by a member (welcome gift or admin grant).
+CREATE TABLE IF NOT EXISTS user_gift_cards (
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  kind text NOT NULL CHECK (kind IN ('chat', 'audio_match', 'video_match')),
+  quantity integer NOT NULL DEFAULT 0 CHECK (quantity >= 0),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (user_id, kind)
+);
+
+-- The welcome-gift popup can be received once per account, ever.
+CREATE TABLE IF NOT EXISTS welcome_gift_claims (
+  user_id uuid PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  items jsonb NOT NULL DEFAULT '[]'::jsonb,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+-- Extra invite rewards (first recharge + a share of it). The unique key makes the
+-- payment once per invited friend, so a replayed webhook cannot pay twice.
+CREATE TABLE IF NOT EXISTS invite_reward_log (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  inviter_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  invitee_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  kind text NOT NULL,
+  coins integer NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (invitee_id, kind)
+);
+CREATE INDEX IF NOT EXISTS invite_reward_log_inviter_idx ON invite_reward_log (inviter_id, created_at DESC);
+
+INSERT INTO reward_center_settings (id, tasks, benefits, invite, welcome_gift)
+VALUES (
+  true,
+  '[
+    {"key":"photo","title":"رفع صورة شخصية حقيقية","description":"ارفع صورتك الحقيقية لتظهر في الملف","coins":10,"metric":"avatar","target":1,"kind":"daily","icon":"user"},
+    {"key":"album","title":"إكمال الألبوم","description":"ارفع 3 صور في ألبومك","coins":10,"metric":"album","target":3,"kind":"daily","icon":"image"},
+    {"key":"profile","title":"إكمال الملف الشخصي","description":"أضف نبذتك وعمرك ودولتك","coins":10,"metric":"profile","target":1,"kind":"daily","icon":"card"},
+    {"key":"messages","title":"أرسل 10 رسائل","description":"تفاعل مع أعضائك المفضلين","coins":20,"metric":"messages","target":10,"kind":"daily","icon":"chat"},
+    {"key":"invite","title":"ادعُ صديقاً","description":"دعوة واحدة تُكتمل هذا الأسبوع","coins":100,"metric":"invite","target":1,"kind":"weekly","icon":"gift"}
+  ]'::jsonb,
+  '{
+    "temporary":[{"key":"badge_glow","title":"شارة الداعم","description":"شارة متوهجة بجانب اسمك","hours":24}],
+    "daily":[{"key":"double_xp","title":"مضاعف الخبرة","description":"خبرة مضاعفة في الغرف اليوم","hours":24}],
+    "weekly":[{"key":"vip_week","title":"تأثير دخول أسبوعي","description":"تأثير دخول الغرفة لمدة 7 أيام","hours":168}]
+  }'::jsonb,
+  '{"firstRechargeCoins":100,"rechargePercent":10,"rechargeCap":1000}'::jsonb,
+  '{
+    "title":"هدايا عمار الترحيبية",
+    "subtitle":"مجاناً تماماً خصيصاً لك",
+    "lines":["جميع أنواع هدايا","حسابات مميزة"],
+    "items":[
+      {"key":"frame_7d","kind":"frame","label":"إطار 7 أيام","quantity":1,"slug":"aurora","days":7},
+      {"key":"chat_card","kind":"card","label":"بطاقة دردشة","quantity":1,"card":"chat"},
+      {"key":"audio_card","kind":"card","label":"بطاقة مطابقة الصوت","quantity":1,"card":"audio_match"},
+      {"key":"video_card","kind":"card","label":"بطاقة مطابقة الفيديو","quantity":20,"card":"video_match"}
+    ]
+  }'::jsonb
+)
+ON CONFLICT (id) DO NOTHING;
+
+-- «جوائز الحضور»: 7 أرقام يعدّلها الأدمن لتمنح أيام تسجيل الحضور عدداً مختلفاً من الماسات.
+ALTER TABLE reward_center_settings ADD COLUMN IF NOT EXISTS checkin jsonb NOT NULL DEFAULT '[]'::jsonb;
+
+-- «الدخول ببصمة الإصبع»: one row per enrolled device credential. Only the PUBLIC key
+-- is stored — the fingerprint itself never leaves the phone's secure authenticator.
+CREATE TABLE IF NOT EXISTS webauthn_credentials (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  credential_id text NOT NULL UNIQUE,
+  public_key text NOT NULL,
+  counter bigint NOT NULL DEFAULT 0,
+  rp_id text,
+  label text,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  last_used_at timestamptz
+);
+CREATE INDEX IF NOT EXISTS webauthn_credentials_user_idx ON webauthn_credentials (user_id);
+
+-- «تقدّم الألعاب» (per-game progression: levels, missions, achievement points).
+-- One row per member and game; `xp` drives the level ladder
+-- (xpForGameLevel in server/src/gameProgress.ts) and `points` are the achievement
+-- points the game awards. Both are only ever written by `awardGameProgress`.
+CREATE TABLE IF NOT EXISTS game_progress (
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  game text NOT NULL,
+  xp integer NOT NULL DEFAULT 0,
+  points integer NOT NULL DEFAULT 0,
+  PRIMARY KEY (user_id, game)
+);
+
+-- Every game award ever made. The unique key is the anti-double-count guard, so a
+-- retried request, a replayed socket event or a repeated read can never award the
+-- same match, mission or achievement twice.
+CREATE TABLE IF NOT EXISTS game_xp_events (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  game text NOT NULL,
+  kind text NOT NULL,
+  ref_id text NOT NULL,
+  xp integer NOT NULL DEFAULT 0,
+  points integer NOT NULL DEFAULT 0,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (user_id, game, kind, ref_id)
+);
+CREATE INDEX IF NOT EXISTS game_xp_events_user_idx ON game_xp_events (user_id, game, created_at DESC);
+
+-- One claim per (member, game, mission, period). The primary key is the idempotency
+-- guard, so a double tap can never pay a mission twice (same pattern as
+-- `reward_task_claims`). The gold reward itself goes through the gold ledger.
+CREATE TABLE IF NOT EXISTS game_mission_claims (
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  game text NOT NULL,
+  mission_key text NOT NULL,
+  period_key text NOT NULL,
+  gold integer NOT NULL DEFAULT 0,
+  points integer NOT NULL DEFAULT 0,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (user_id, game, mission_key, period_key)
+);
+
+-- «اللعب الآلي الذكي» (Smart Auto Player). One row per member and match: when the
+-- member leaves the table (5 s without a touch, a hidden page or another app) their
+-- client sets `enabled = true` and the server plays their own turn until they come
+-- back and touch the screen. Only the member themselves can write it (the route checks
+-- that they are a player of that match), and the game loops join on `turn_user_id`, so
+-- the bot can never move for an opponent or twice at once.
+CREATE TABLE IF NOT EXISTS game_auto_play (
+  match_id uuid NOT NULL,
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  game text NOT NULL,
+  enabled boolean NOT NULL DEFAULT true,
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (match_id, user_id)
+);
+CREATE INDEX IF NOT EXISTS game_auto_play_turn_idx ON game_auto_play (game, enabled) WHERE enabled;
+
+-- ---------------------------------------------------------------- ICE TOPUP ---
+-- «ICE TOPUP»: flexible diamond top-up without fixed packages. The member asks for
+-- any amount inside the admin's limits, the server prices it from
+-- `topup_settings.price_per_1000_iqd`, an official agency reviews the payment proof
+-- and only its approval credits the wallet — through the normal `transactions`
+-- ledger, keyed by the request id, so a retry can never credit twice.
+CREATE TABLE IF NOT EXISTS topup_settings (
+  id integer PRIMARY KEY DEFAULT 1 CHECK (id = 1),
+  enabled boolean NOT NULL DEFAULT true,
+  min_diamonds bigint NOT NULL DEFAULT 100 CHECK (min_diamonds > 0),
+  max_diamonds bigint NOT NULL DEFAULT 500000 CHECK (max_diamonds > 0),
+  price_per_1000_iqd bigint NOT NULL DEFAULT 15000 CHECK (price_per_1000_iqd > 0),
+  commission_percent numeric(5,2) NOT NULL DEFAULT 10
+    CHECK (commission_percent >= 0 AND commission_percent <= 90),
+  auto_enabled boolean NOT NULL DEFAULT false,
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+INSERT INTO topup_settings (id) VALUES (1) ON CONFLICT (id) DO NOTHING;
+
+CREATE TABLE IF NOT EXISTS topup_requests (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  agent_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  diamonds bigint NOT NULL CHECK (diamonds > 0),
+  amount_iqd bigint NOT NULL CHECK (amount_iqd >= 0),
+  price_per_1000_iqd bigint NOT NULL,
+  commission_iqd bigint NOT NULL DEFAULT 0,
+  status text NOT NULL DEFAULT 'pending',
+  user_note text,
+  contact text,
+  proof_url text,
+  proof_note text,
+  agent_note text,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  resolved_at timestamptz
+);
+CREATE INDEX IF NOT EXISTS topup_requests_user_idx ON topup_requests (user_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS topup_requests_agent_idx ON topup_requests (agent_id, status, created_at DESC);
+-- One live request per member: a second one can never be opened by a double tap.
+CREATE UNIQUE INDEX IF NOT EXISTS topup_requests_one_active
+  ON topup_requests (user_id) WHERE status IN ('pending', 'reviewing');
+
+CREATE TABLE IF NOT EXISTS topup_events (
+  id bigserial PRIMARY KEY,
+  request_id uuid NOT NULL REFERENCES topup_requests(id) ON DELETE CASCADE,
+  actor_id uuid,
+  actor_kind text NOT NULL,
+  action text NOT NULL,
+  note text,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS topup_events_request_idx ON topup_events (request_id, created_at);
+
+-- ------------------------------------------------- ICE TOPUP · agents & stock ---
+-- «الوكلاء المعتمدون»: the public directory reads these columns, the blue badge is
+-- set by the administration only, and the stock is what an agency actually owns —
+-- bought from the administration, then shipped to members.
+ALTER TABLE agents ADD COLUMN IF NOT EXISTS whatsapp text;
+ALTER TABLE agents ADD COLUMN IF NOT EXISTS telegram text;
+ALTER TABLE agents ADD COLUMN IF NOT EXISTS bio text;
+ALTER TABLE agents ADD COLUMN IF NOT EXISTS verified boolean NOT NULL DEFAULT false;
+ALTER TABLE agents ADD COLUMN IF NOT EXISTS verified_at timestamptz;
+ALTER TABLE agents ADD COLUMN IF NOT EXISTS verified_by text;
+ALTER TABLE agents ADD COLUMN IF NOT EXISTS available boolean NOT NULL DEFAULT true;
+ALTER TABLE agents ADD COLUMN IF NOT EXISTS listed boolean NOT NULL DEFAULT true;
+
+ALTER TABLE topup_settings ADD COLUMN IF NOT EXISTS celebration_enabled boolean NOT NULL DEFAULT true;
+ALTER TABLE topup_settings ADD COLUMN IF NOT EXISTS celebration_sound boolean NOT NULL DEFAULT true;
+ALTER TABLE topup_settings ADD COLUMN IF NOT EXISTS celebration_vibration boolean NOT NULL DEFAULT true;
+ALTER TABLE topup_settings ADD COLUMN IF NOT EXISTS celebration_medium_from bigint NOT NULL DEFAULT 5000;
+ALTER TABLE topup_settings ADD COLUMN IF NOT EXISTS celebration_large_from bigint NOT NULL DEFAULT 25000;
+ALTER TABLE topup_settings ADD COLUMN IF NOT EXISTS celebration_epic_from bigint NOT NULL DEFAULT 100000;
+
+ALTER TABLE topup_requests ADD COLUMN IF NOT EXISTS confirmed_at timestamptz;
+ALTER TABLE topup_requests ADD COLUMN IF NOT EXISTS stock_ref uuid;
+ALTER TABLE topup_requests ADD COLUMN IF NOT EXISTS invoice_no text;
+
+-- مخزون الوكيل: what it bought from the administration minus what it shipped.
+CREATE TABLE IF NOT EXISTS ice_stock (
+  agent_id uuid PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  diamonds bigint NOT NULL DEFAULT 0 CHECK (diamonds >= 0),
+  total_purchased bigint NOT NULL DEFAULT 0,
+  total_shipped bigint NOT NULL DEFAULT 0,
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+-- شراء الوكيل من الإدارة: a real purchase order with a payment proof the admin reviews.
+-- Nothing is added to the stock before the administration approves it.
+CREATE TABLE IF NOT EXISTS ice_stock_purchases (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  agent_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  diamonds bigint NOT NULL CHECK (diamonds > 0),
+  amount_iqd bigint NOT NULL CHECK (amount_iqd >= 0),
+  price_per_1000_iqd bigint NOT NULL,
+  status text NOT NULL DEFAULT 'pending',
+  method text,
+  proof_url text,
+  agent_note text,
+  admin_note text,
+  invoice_no text,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  resolved_at timestamptz,
+  resolved_by text
+);
+CREATE INDEX IF NOT EXISTS ice_stock_purchases_agent_idx ON ice_stock_purchases (agent_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS ice_stock_purchases_status_idx ON ice_stock_purchases (status, created_at DESC);
+
+-- سجل المخزون: every stock change with the balance before and after it, append-only.
+CREATE TABLE IF NOT EXISTS ice_stock_ledger (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  agent_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  kind text NOT NULL,
+  diamonds bigint NOT NULL,
+  balance_before bigint NOT NULL,
+  balance_after bigint NOT NULL,
+  ref_type text,
+  ref_id uuid,
+  note text,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE UNIQUE INDEX IF NOT EXISTS ice_stock_ledger_ref
+  ON ice_stock_ledger (agent_id, kind, ref_id);
+
+-- تقييم الوكيل: one rating per completed top-up, and only its own member.
+CREATE TABLE IF NOT EXISTS agent_ratings (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  agent_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  topup_id uuid NOT NULL UNIQUE REFERENCES topup_requests(id) ON DELETE CASCADE,
+  stars smallint NOT NULL CHECK (stars BETWEEN 1 AND 5),
+  comment text,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS agent_ratings_agent_idx ON agent_ratings (agent_id, created_at DESC);
+
+-- بلاغ ضد وكيل: reviewed by the administration.
+CREATE TABLE IF NOT EXISTS agent_reports (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  agent_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  topup_id uuid REFERENCES topup_requests(id) ON DELETE SET NULL,
+  reason text NOT NULL,
+  status text NOT NULL DEFAULT 'open',
+  admin_note text,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  resolved_at timestamptz
+);
+CREATE INDEX IF NOT EXISTS agent_reports_status_idx ON agent_reports (status, created_at DESC);
+
+-- A request that is confirmed but not shipped is still live: one live request per
+-- member, so a second one can never be opened while the first waits for shipping.
+DROP INDEX IF EXISTS topup_requests_one_active;
+CREATE UNIQUE INDEX IF NOT EXISTS topup_requests_one_open
+  ON topup_requests (user_id) WHERE status IN ('pending', 'reviewing', 'confirmed');
+
+-- ============================================================================
+-- الأوسمة والموظفون والصلاحيات — BADGES, STAFF & RBAC
+-- CRIMSON RED LUXURY CRYSTAL identity.
+--
+-- The catalog tables (`staff_departments`, `staff_roles`, `permissions`,
+-- `role_permissions`, `badge_categories`, `badges`) are seeded at boot from
+-- `staffCatalog.ts` / `badgeCatalog.ts` with ON CONFLICT DO NOTHING, so an edit
+-- made in the admin panel always survives a restart. Everything the client can
+-- change lives in the runtime tables (`staff_members`, `staff_tasks`, …).
+-- ============================================================================
+
+-- الأقسام الثلاثون التي تُضبط صلاحياتها.
+CREATE TABLE IF NOT EXISTS staff_departments (
+  key text PRIMARY KEY,
+  name_ar text NOT NULL,
+  icon text,
+  sort_order int NOT NULL DEFAULT 0
+);
+
+-- المناصب الثلاثون. `level` 1 = أعلى سلطة (المالك).
+CREATE TABLE IF NOT EXISTS staff_roles (
+  key text PRIMARY KEY,
+  name_ar text NOT NULL,
+  name_en text NOT NULL,
+  level int NOT NULL,
+  tier text NOT NULL DEFAULT 'staff',
+  color text NOT NULL DEFAULT '#c2183b',
+  badge_key text,
+  summary text,
+  permissions jsonb NOT NULL DEFAULT '[]'::jsonb,
+  is_active boolean NOT NULL DEFAULT true,
+  sort_order int NOT NULL DEFAULT 0,
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS staff_roles_level_idx ON staff_roles (level, sort_order);
+
+-- كتالوج الصلاحيات: 30 قسماً × 12 إجراءً.
+CREATE TABLE IF NOT EXISTS permissions (
+  key text PRIMARY KEY,
+  section text NOT NULL,
+  action text NOT NULL,
+  label_ar text NOT NULL,
+  sort_order int NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS permissions_section_idx ON permissions (section, sort_order);
+
+-- صلاحيات كل منصب (تُقرأ عند كل طلب — التعديل يسري فوراً بلا إعادة تشغيل).
+CREATE TABLE IF NOT EXISTS role_permissions (
+  role_key text NOT NULL REFERENCES staff_roles(key) ON DELETE CASCADE,
+  permission_key text NOT NULL,
+  PRIMARY KEY (role_key, permission_key)
+);
+
+-- الموظف: ربط حساب حقيقي بمنصب. الوسام لا يمنح صلاحية — هذا الجدول فقط يفعل.
+CREATE TABLE IF NOT EXISTS staff_members (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL UNIQUE REFERENCES users(id) ON DELETE CASCADE,
+  role_key text NOT NULL REFERENCES staff_roles(key),
+  department text,
+  status text NOT NULL DEFAULT 'active',
+  notes text,
+  hired_by uuid REFERENCES users(id) ON DELETE SET NULL,
+  hired_at timestamptz NOT NULL DEFAULT now(),
+  ended_at timestamptz,
+  last_login_at timestamptz,
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS staff_members_role_idx ON staff_members (role_key, status);
+CREATE INDEX IF NOT EXISTS staff_members_status_idx ON staff_members (status, hired_at DESC);
+
+-- صلاحيات فردية فوق المنصب: grant يزيد، revoke يسحب صلاحية منصب.
+CREATE TABLE IF NOT EXISTS staff_custom_permissions (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  staff_id uuid NOT NULL REFERENCES staff_members(id) ON DELETE CASCADE,
+  permission_key text NOT NULL,
+  effect text NOT NULL DEFAULT 'grant' CHECK (effect IN ('grant', 'revoke')),
+  granted_by uuid REFERENCES users(id) ON DELETE SET NULL,
+  reason text,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (staff_id, permission_key, effect)
+);
+
+-- المهام الداخلية بين الإدارة والموظفين.
+CREATE TABLE IF NOT EXISTS staff_tasks (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  title text NOT NULL,
+  details text,
+  department text,
+  priority text NOT NULL DEFAULT 'normal' CHECK (priority IN ('low', 'normal', 'high', 'urgent')),
+  status text NOT NULL DEFAULT 'new'
+    CHECK (status IN ('new', 'in_progress', 'waiting_review', 'completed', 'rejected', 'cancelled')),
+  assigned_to uuid REFERENCES staff_members(id) ON DELETE SET NULL,
+  created_by uuid REFERENCES users(id) ON DELETE SET NULL,
+  reviewed_by uuid REFERENCES users(id) ON DELETE SET NULL,
+  review_note text,
+  due_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  completed_at timestamptz
+);
+CREATE INDEX IF NOT EXISTS staff_tasks_assigned_idx ON staff_tasks (assigned_to, status, created_at DESC);
+CREATE INDEX IF NOT EXISTS staff_tasks_status_idx ON staff_tasks (status, created_at DESC);
+
+-- سجل الإجراءات: append-only. لا يوجد أي مسار لحذفه أو تعديله.
+CREATE TABLE IF NOT EXISTS staff_activity_logs (
+  id bigserial PRIMARY KEY,
+  staff_id uuid REFERENCES staff_members(id) ON DELETE SET NULL,
+  actor_user_id uuid REFERENCES users(id) ON DELETE SET NULL,
+  actor_name text,
+  action text NOT NULL,
+  entity text,
+  target_user_id uuid REFERENCES users(id) ON DELETE SET NULL,
+  target_label text,
+  department text,
+  before_value jsonb,
+  after_value jsonb,
+  reason text,
+  result text NOT NULL DEFAULT 'ok',
+  ip text,
+  session_id uuid,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS staff_logs_actor_idx ON staff_activity_logs (actor_user_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS staff_logs_action_idx ON staff_activity_logs (action, created_at DESC);
+
+-- جلسات الموظفين: تُلغى فور سحب الصلاحية.
+CREATE TABLE IF NOT EXISTS staff_sessions (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  staff_id uuid NOT NULL REFERENCES staff_members(id) ON DELETE CASCADE,
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  session_id uuid,
+  started_at timestamptz NOT NULL DEFAULT now(),
+  last_seen_at timestamptz NOT NULL DEFAULT now(),
+  revoked_at timestamptz,
+  revoked_reason text
+);
+CREATE INDEX IF NOT EXISTS staff_sessions_live_idx ON staff_sessions (staff_id, revoked_at);
+
+-- ============================== الأوسمة ====================================
+CREATE TABLE IF NOT EXISTS badge_categories (
+  key text PRIMARY KEY,
+  name_ar text NOT NULL,
+  icon text,
+  accent text NOT NULL DEFAULT '#c2183b',
+  sort_order int NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS badges (
+  key text PRIMARY KEY,
+  name_ar text NOT NULL,
+  name_en text,
+  category_key text NOT NULL REFERENCES badge_categories(key) ON DELETE CASCADE,
+  rarity text NOT NULL DEFAULT 'common',
+  design jsonb NOT NULL DEFAULT '{}'::jsonb,
+  image_url text,
+  condition_kind text NOT NULL DEFAULT 'manual',
+  condition_text text,
+  condition_target int NOT NULL DEFAULT 0,
+  is_staff boolean NOT NULL DEFAULT false,
+  is_active boolean NOT NULL DEFAULT true,
+  is_temporary boolean NOT NULL DEFAULT false,
+  sort_order int NOT NULL DEFAULT 0,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS badges_category_idx ON badges (category_key, sort_order);
+CREATE INDEX IF NOT EXISTS badges_rarity_idx ON badges (rarity);
+
+CREATE TABLE IF NOT EXISTS badge_conditions (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  badge_key text NOT NULL REFERENCES badges(key) ON DELETE CASCADE,
+  kind text NOT NULL,
+  target int NOT NULL DEFAULT 0,
+  params jsonb NOT NULL DEFAULT '{}'::jsonb,
+  is_active boolean NOT NULL DEFAULT true,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (badge_key, kind)
+);
+
+-- الوسام المكتسب. صف واحد حيّ لكل (مستخدم، وسام)؛ السحب يبقي السجل.
+CREATE TABLE IF NOT EXISTS user_badges (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  badge_key text NOT NULL REFERENCES badges(key) ON DELETE CASCADE,
+  source text NOT NULL DEFAULT 'auto',
+  granted_by uuid REFERENCES users(id) ON DELETE SET NULL,
+  reason text,
+  is_primary boolean NOT NULL DEFAULT false,
+  expires_at timestamptz,
+  revoked_at timestamptz,
+  revoked_by uuid REFERENCES users(id) ON DELETE SET NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE UNIQUE INDEX IF NOT EXISTS user_badges_live
+  ON user_badges (user_id, badge_key) WHERE revoked_at IS NULL;
+CREATE INDEX IF NOT EXISTS user_badges_user_idx ON user_badges (user_id, created_at DESC);
+CREATE UNIQUE INDEX IF NOT EXISTS user_badges_one_primary
+  ON user_badges (user_id) WHERE is_primary AND revoked_at IS NULL;
+
+CREATE TABLE IF NOT EXISTS badge_grant_logs (
+  id bigserial PRIMARY KEY,
+  badge_key text NOT NULL,
+  user_id uuid NOT NULL,
+  action text NOT NULL,
+  actor_user_id uuid,
+  actor_name text,
+  reason text,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS badge_grant_logs_badge_idx ON badge_grant_logs (badge_key, created_at DESC);
+
+-- الوسام الرئيسي المختار (يظهر بجانب الاسم في كل الأقسام).
+ALTER TABLE users ADD COLUMN IF NOT EXISTS primary_badge_key text;
+
+-- «مستوى الرويال» (ROYAL 1–5): the five original crown cards shown inside the profile.
+-- The tier is never stored on the member — it is derived from the real royal level
+-- (`user_royal_state.level`), so nobody can be handed a fake crown. `crown_url` is the
+-- untouched artwork shipped in `web/public/royal/`; `min_level` is the real royal level
+-- that opens the tier, and the admin owns it.
+CREATE TABLE IF NOT EXISTS royal_tiers (
+  tier integer PRIMARY KEY CHECK (tier BETWEEN 1 AND 5),
+  name_ar text NOT NULL,
+  name_en text NOT NULL DEFAULT '',
+  crown_url text NOT NULL,
+  min_level integer NOT NULL DEFAULT 1 CHECK (min_level BETWEEN 1 AND 50),
+  privileges jsonb NOT NULL DEFAULT '[]'::jsonb,
+  is_active boolean NOT NULL DEFAULT true,
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+INSERT INTO royal_tiers (tier, name_ar, name_en, crown_url, min_level, privileges) VALUES
+  (1, 'رويال 1', 'ROYAL 1', '/royal/royal-1.webp', 1,
+   '["شارة رويال بجانب اسمك في الملف الشخصي","دخولية المستوى الملكي 1","ظهور مستواك في بطاقة ملفك"]'::jsonb),
+  (2, 'رويال 2', 'ROYAL 2', '/royal/royal-2.webp', 10,
+   '["دخولية المستوى الملكي 10","هدايا المستويات الملكية حتى المستوى 10","شارة رويال 2 بجانب اسمك"]'::jsonb),
+  (3, 'رويال 3', 'ROYAL 3', '/royal/royal-3.webp', 20,
+   '["دخولية المستوى الملكي 20","هدايا المستويات الملكية حتى المستوى 20","شارة رويال 3 بجانب اسمك"]'::jsonb),
+  (4, 'رويال 4', 'ROYAL 4', '/royal/royal-4.webp', 35,
+   '["دخولية المستوى الملكي 35","صورة شخصية متحركة (GIF)","هدايا المستويات الملكية حتى المستوى 35"]'::jsonb),
+  (5, 'رويال 5', 'ROYAL 5', '/royal/royal-5.webp', 50,
+   '["دخولية المستوى الملكي 50","قصر الملك في قاعة الشرف","عضوية VIP 5","طلب رقم ملكي دائم"]'::jsonb)
+ON CONFLICT (tier) DO NOTHING;
+
+-- «مكافأة كل رويال»: the diamonds each tier pays once, edited by the admin
+-- (`/admin?tab=royal-tiers`). The old default was `tier × 100,000`; it is only
+-- filled where the column is still NULL, so an admin's own number survives a boot.
+ALTER TABLE royal_tiers ADD COLUMN IF NOT EXISTS reward_diamonds bigint;
+UPDATE royal_tiers SET reward_diamonds = tier::bigint * 100000 WHERE reward_diamonds IS NULL;
+ALTER TABLE royal_tiers ALTER COLUMN reward_diamonds SET DEFAULT 0;
+ALTER TABLE royal_tiers ALTER COLUMN reward_diamonds SET NOT NULL;
+
+-- «نقاط الرويال»: ROYAL opens by **recharge only** — every 1,000,000 paid diamonds
+-- add 250 points and every 7,000 points open the next tier (`server/src/royalPoints.ts`).
+-- `points_tier` is the highest tier already paid and announced, so a tier can never
+-- be paid twice; `royal_tier_claims` is that payout ledger.
+ALTER TABLE user_royal_state ADD COLUMN IF NOT EXISTS points_tier integer NOT NULL DEFAULT 0;
+
+CREATE TABLE IF NOT EXISTS royal_tier_claims (
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  tier integer NOT NULL CHECK (tier BETWEEN 1 AND 5),
+  reward_diamonds bigint NOT NULL DEFAULT 0,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (user_id, tier)
+);
+
+-- ═══ ROYAL DICE (النرد الملكي) ═══════════════════════════════════════════════
+-- The dice RESULT is never stored here: the game server rolls it (`server/src/ludo.ts`).
+-- These tables only decide how a throw looks — faces, artwork, the 6 celebration video
+-- and its sounds — so a design can never change the number a player gets.
+--
+--   royal_dice_settings   the admin's operational controls (one row, id = true)
+--   royal_dice_designs    every saved design: 6 faces, full artwork, video, sounds
+--   royal_dice_published  the ONE payload every client reads (a snapshot, not a join)
+--   royal_dice_history    append-only audit + backup: each publish/restore/reset keeps
+--                         the full payload, so «استعادة التصميم السابق» is a real rollback
+CREATE TABLE IF NOT EXISTS royal_dice_settings (
+  id boolean PRIMARY KEY DEFAULT true CHECK (id),
+  enabled boolean NOT NULL DEFAULT true,
+  three_d boolean NOT NULL DEFAULT true,
+  size integer NOT NULL DEFAULT 58,
+  spin_ms integer NOT NULL DEFAULT 620,
+  celebrate_ms integer NOT NULL DEFAULT 4200,
+  sound_enabled boolean NOT NULL DEFAULT true,
+  volume integer NOT NULL DEFAULT 70,
+  active_design_id uuid,
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+INSERT INTO royal_dice_settings (id) VALUES (true) ON CONFLICT (id) DO NOTHING;
+
+CREATE TABLE IF NOT EXISTS royal_dice_designs (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  name text NOT NULL,
+  faces jsonb NOT NULL DEFAULT '[]'::jsonb,
+  image text,
+  video_url text,
+  roll_sound_url text,
+  six_sound_url text,
+  is_active boolean NOT NULL DEFAULT true,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS royal_dice_published (
+  id boolean PRIMARY KEY DEFAULT true CHECK (id),
+  payload jsonb NOT NULL,
+  published_at timestamptz NOT NULL DEFAULT now(),
+  published_by text
+);
+
+CREATE TABLE IF NOT EXISTS royal_dice_history (
+  id bigserial PRIMARY KEY,
+  action text NOT NULL,
+  actor text,
+  payload jsonb NOT NULL DEFAULT '{}'::jsonb,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS royal_dice_history_created_idx ON royal_dice_history (created_at DESC);
+
+-- ---------------------------------------------------------------------------
+-- «إعدادات قسم الألعاب» (the games hub board)
+--   games_hub_settings  one row of JSON: the game cards, the section switches and
+--                       the reward overrides the admin publishes from the panel.
+--                       It holds no rule, price or result: entry fees stay in
+--                       `ludo_settings` / `game_settings`, and every number the
+--                       member sees is computed from the real game tables.
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS games_hub_settings (
+  id boolean PRIMARY KEY DEFAULT true CHECK (id),
+  config jsonb NOT NULL DEFAULT '{}'::jsonb,
+  version integer NOT NULL DEFAULT 1,
+  published_at timestamptz,
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+INSERT INTO games_hub_settings (id) VALUES (true) ON CONFLICT (id) DO NOTHING;
+
+-- «احتفال التنين» على الرقم 6: the built-in golden dragon, used when the design
+-- has no celebration video of its own. The result is never affected.
+ALTER TABLE royal_dice_settings ADD COLUMN IF NOT EXISTS dragon_on_six boolean NOT NULL DEFAULT true;

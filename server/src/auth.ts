@@ -1,6 +1,8 @@
 import type { NextFunction, Request, Response } from 'express';
 import jwt from 'jsonwebtoken';
 import { one, q } from './db';
+import { effectivePermissions, permissionsForAdminPath, satisfiesAny } from './permissions';
+import { sessionState, touchSession } from './sessions';
 import { HttpError } from './utils';
 
 export const JWT_SECRET = process.env.SECRET_KEY || 'connect-plus-dev-secret';
@@ -10,12 +12,16 @@ export interface TokenPayload {
   kind: 'user' | 'admin';
   /** Session generation; a mismatch with `users.token_version` means «خروج من كل الأجهزة». */
   ver?: number;
+  /** The one active session row of this account (`user_sessions.id`). */
+  sid?: string;
 }
 
-export function signUserToken(userId: string, version = 0): string {
-  return jwt.sign({ sub: userId, kind: 'user', ver: version } satisfies TokenPayload, JWT_SECRET, {
-    expiresIn: '30d',
-  });
+export function signUserToken(userId: string, version = 0, sessionId?: string): string {
+  return jwt.sign(
+    { sub: userId, kind: 'user', ver: version, ...(sessionId ? { sid: sessionId } : {}) } satisfies TokenPayload,
+    JWT_SECRET,
+    { expiresIn: '30d' }
+  );
 }
 
 export function signAdminToken(adminId: string): string {
@@ -39,6 +45,7 @@ export function verifyToken(token: string): TokenPayload {
     sub: String(payload.sub),
     kind: payload.kind as 'user' | 'admin',
     ver: typeof payload.ver === 'number' ? payload.ver : undefined,
+    sid: typeof payload.sid === 'string' ? payload.sid : undefined,
   };
 }
 
@@ -67,15 +74,74 @@ export async function currentUser(req: Request) {
     avatar_url: string | null;
     suspended_until: string | null;
     token_version: number;
+    is_guest: boolean;
+    guest_expires_at: string | null;
+    must_change_password: boolean;
   }>(
-    `SELECT id, username, display_name, avatar_url, is_banned, ban_reason, suspended_until, token_version
+    `SELECT id, username, display_name, avatar_url, is_banned, ban_reason, suspended_until, token_version,
+            is_guest, guest_expires_at, must_change_password
      FROM users WHERE id = $1`,
     [payload.sub]
   );
   if (!user) throw new HttpError(401, 'Account not found', 'account_missing');
+  // «حساب واحد · جلسة نشطة واحدة»: the token names its session. A session replaced by
+  // a newer sign-in — or ended by the member / the admin — may not act at all, so a
+  // stale device can never send a message, start a call or move a balance. This check
+  // comes first so a replaced device gets its own message instead of a generic expiry.
+  if (payload.sid) {
+    const state = await sessionState(payload.sid, user.id);
+    if (state === 'replaced') {
+      throw new HttpError(
+        401,
+        'تم تسجيل الدخول إلى حسابك من جهاز آخر — تم إنهاء جلستك الحالية حفاظاً على أمان حسابك',
+        'session_replaced'
+      );
+    }
+    if (state !== 'active') {
+      throw new HttpError(401, 'Session ended, please sign in again', 'session_revoked');
+    }
+    void touchSession(payload.sid);
+  }
   // «الخروج من جميع الأجهزة» bumps the stored generation, so every older token dies here.
   if (Number(payload.ver ?? 0) !== Number(user.token_version ?? 0)) {
     throw new HttpError(401, 'Session ended, please sign in again', 'session_revoked');
+  }
+  // «دخول زائر»: a temporary read-only account. The token is real (so the interface
+  // renders), but every write and the room stage are refused here — the client cannot
+  // grant itself anything by skipping a button.
+  if (user.is_guest) {
+    if (user.guest_expires_at && new Date(user.guest_expires_at).getTime() < Date.now()) {
+      throw new HttpError(401, 'انتهت جلسة الزائر — أنشئ حساباً للمتابعة', 'guest_expired');
+    }
+    const path = req.originalUrl.split('?')[0];
+    const method = req.method.toUpperCase();
+    const readOnly = method === 'GET' || method === 'HEAD';
+    // Entering a room stage (detail, music, notes, watch, games…) is members-only.
+    const roomStage = /^\/api\/rooms\/[^/]+/.test(path) || /^\/api\/room-games\/[^/]+/.test(path);
+    // A guest may also turn itself into a permanent account («ترقية الحساب»).
+    const guestWriteAllowed =
+      path === '/api/auth/logout' || path === '/api/auth/guest/upgrade';
+    if (roomStage || (!readOnly && !guestWriteAllowed)) {
+      throw new HttpError(
+        403,
+        'وضع الزائر: يمكنك التصفح فقط — أنشئ حساباً للدردشة والهدايا والغرف الصوتية',
+        'guest_read_only'
+      );
+    }
+  }
+  // «كلمة مرور مؤقتة»: until the member replaces it, the account is read-only, so
+  // a temporary password handed out by the administration cannot be used to act.
+  if (user.must_change_password) {
+    const path = req.originalUrl.split('?')[0];
+    const method = req.method.toUpperCase();
+    const allowed = path === '/api/auth/change-password' || path === '/api/auth/logout';
+    if (method !== 'GET' && method !== 'HEAD' && !allowed) {
+      throw new HttpError(
+        403,
+        'غيّر كلمة المرور المؤقتة أولاً',
+        'password_change_required'
+      );
+    }
   }
   // A banned account can still sign in to read the penalty and file an appeal;
   // every write path calls assertCapability(), which blocks it server-side.
@@ -155,16 +221,23 @@ export async function currentAdmin(req: Request) {
     ]);
     if (!admin) throw new HttpError(401, 'Admin account not found', 'account_missing');
     if (!admin.is_active) throw new HttpError(403, 'This staff account is disabled', 'admin_disabled');
-    return admin;
+    return { ...admin, fullAccess: true, memberId: null as string | null };
   }
   if (payload.kind !== 'user') throw new HttpError(403, 'Admin access required', 'forbidden');
   // An app account flagged as admin (users.is_admin) manages everything from inside
   // the app with its own session, using the general admin account as its identity so
-  // every audit column that references admin_users stays valid.
+  // every audit column that references admin_users stays valid. `currentUser()` also
+  // re-checks the session, so a replaced device loses the panel too.
+  //
+  // An app account holding granted permissions (موظفون رسميون / وكلاء / أدمن) opens
+  // only the sections its own permissions cover: `requireAdmin()` re-checks the
+  // requested path against them, and an unlisted path stays administration-only.
+  const member = await currentUser(req);
   const flagged = await one<{ is_admin: boolean }>('SELECT is_admin FROM users WHERE id = $1', [
-    payload.sub,
+    member.id,
   ]);
-  if (!flagged?.is_admin) throw new HttpError(403, 'Admin access required', 'forbidden');
+  const granted = flagged?.is_admin ? ['*'] : await effectivePermissions(member.id);
+  if (!granted.length) throw new HttpError(403, 'Admin access required', 'forbidden');
   const general = await one<{
     id: string;
     username: string;
@@ -172,14 +245,37 @@ export async function currentAdmin(req: Request) {
     role: AdminRole;
   }>('SELECT id, username, display_name, role FROM admin_users ORDER BY created_at LIMIT 1');
   if (!general) throw new HttpError(403, 'Admin access required', 'forbidden');
-  return general;
+  return { ...general, fullAccess: granted.includes('*'), memberId: member.id as string | null };
 }
 
+/**
+ * `requireAdmin()` accepts the official administration (admin session or an
+ * `is_admin` account) and, for everything else, an app member whose granted
+ * permissions cover the requested section — the map lives in
+ * `permissionCatalog.ts` (`ADMIN_PATH_PERMISSIONS`). A path that is not in the
+ * map stays reserved for the official administration.
+ */
 export function requireAdmin() {
   return async (req: Request, _res: Response, next: NextFunction) => {
     try {
-      (req as Request & { admin: Awaited<ReturnType<typeof currentAdmin>> }).admin =
-        await currentAdmin(req);
+      const admin = await currentAdmin(req);
+      (req as Request & { admin: Awaited<ReturnType<typeof currentAdmin>> }).admin = admin;
+      if (!admin.fullAccess) {
+        const required = permissionsForAdminPath(req.originalUrl);
+        if (!required || !admin.memberId) {
+          throw new HttpError(
+            403,
+            'This section is reserved for the official administration',
+            'forbidden_section'
+          );
+        }
+        const held = await effectivePermissions(admin.memberId);
+        if (!satisfiesAny(held, required)) {
+          throw new HttpError(403, 'Your permissions do not include this section', 'forbidden_permission', {
+            permission: required.join(','),
+          });
+        }
+      }
       next();
     } catch (error) {
       next(error);

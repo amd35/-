@@ -8,7 +8,7 @@ import { emitToUser, isOnline } from '../realtime';
 import { moveGold, moveCoins } from '../wallet';
 import { moveProfit } from '../gifts';
 import { activeRankFor, isOfficialAdmin, type RankRow } from '../ranks';
-import { PROFILE_PERMISSION_CATALOG, directPermissions } from '../permissions';
+import { PROFILE_PERMISSION_CATALOG, directPermissions, expandPermissions } from '../permissions';
 import { logSupportEvent, sendSupportReply, supportUserId } from '../support';
 import { HttpError, asyncHandler } from '../utils';
 import { roomPresenceCounts } from '../wsHandlers';
@@ -52,7 +52,7 @@ async function resolveStaff(userId: string): Promise<StaffActor | null> {
   // A direct grant from the admin panel counts exactly like a rank permission,
   // so the profile tile and this panel stay in sync when it is granted/revoked.
   const granted = await directPermissions(user.id);
-  const permissions = [...new Set([...(Array.isArray(rank?.permissions) ? rank.permissions : []), ...granted])];
+  const permissions = expandPermissions([...(Array.isArray(rank?.permissions) ? rank.permissions : []), ...granted]);
   const full = Boolean(user.is_admin) || isOfficialAdmin(rank) || permissions.includes('*');
   return {
     id: user.id,

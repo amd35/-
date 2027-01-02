@@ -1,8 +1,8 @@
 import crypto from 'node:crypto';
 import type { PoolClient } from 'pg';
-import { one, q } from './db';
+import { one, q, tx } from './db';
 import { notifyWith } from './notify';
-import { REFERRAL_REWARD } from './referrals';
+import { findReferrer, grantReferralBonus, REFERRAL_REWARD } from './referrals';
 import { moveCoins } from './wallet';
 import { HttpError } from './utils';
 
@@ -141,6 +141,51 @@ export async function acceptFriendInvite(
     { inviteId: invite.id, inviteeId: newUserId, amount: FRIEND_INVITE_REWARD }
   );
   return true;
+}
+
+/**
+ * «الصق كود الدعوة» — a signed-in member types a friend's 8-character code from
+ * inside the app, so an invitation never needs a link. The claim is the same
+ * single-use one signup uses, so one account is still rewarded once.
+ */
+export async function acceptInviteByCode(userId: string, code: unknown) {
+  const clean = String(code ?? '').trim().replace(/\s+/g, '').toUpperCase();
+  const invite = await friendInviteByCode(clean);
+  if (!invite) {
+    // «كود حالتك» (the account's own share code) works here too, so any code the
+    // app shows a member can be pasted — one reward per account either way.
+    const referrer = await findReferrer(clean);
+    if (!referrer) throw new HttpError(404, 'كود الدعوة غير صحيح', 'invite_not_found');
+    if (referrer.id === userId) {
+      throw new HttpError(400, 'هذا كودك أنت — أرسله لصديقك', 'own_invite');
+    }
+    const paid = await tx((c) => grantReferralBonus(c, referrer.id, userId));
+    if (!paid) throw new HttpError(409, 'حسابك مرتبط بدعوة سابقة', 'invite_already_claimed');
+    return { code: clean, inviterName: referrer.display_name, reward: REFERRAL_REWARD };
+  }
+  if (invite.inviter_id === userId) {
+    throw new HttpError(400, 'هذا كودك أنت — أرسله لصديقك', 'own_invite');
+  }
+  if (invite.accepted_by) throw new HttpError(409, 'هذا الكود مستخدم من قبل', 'invite_used');
+
+  const claimed = await tx((c) => acceptFriendInvite(c, clean, userId));
+  if (!claimed) throw new HttpError(409, 'حسابك مرتبط بدعوة سابقة', 'invite_already_claimed');
+
+  const inviter = await one<{ display_name: string }>(
+    'SELECT display_name FROM users WHERE id = $1',
+    [invite.inviter_id]
+  );
+  return { code: clean, inviterName: inviter?.display_name ?? '', reward: FRIEND_INVITE_REWARD };
+}
+
+/** Every member keeps a few ready-to-send codes, so the sheet is never empty. */
+export async function ensureInviteCodes(userId: string, count = 3): Promise<void> {
+  const row = await one<{ n: number }>(
+    'SELECT count(*)::int AS n FROM friend_invites WHERE inviter_id = $1',
+    [userId]
+  );
+  const missing = Math.min(Math.max(count, 0), 5) - Number(row?.n ?? 0);
+  for (let index = 0; index < missing; index += 1) await createFriendInvite(userId);
 }
 
 /** The caller's invitations with who joined each one, plus the totals it paid. */

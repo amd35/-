@@ -2,7 +2,7 @@
  * TON LUDO GOLD — board geometry.
  *
  * The board follows the reference artwork exactly: four 6×6 bases (green top-left,
- * red top-right, blue bottom-right, yellow bottom-left), a 52-cell outer ring and
+ * yellow top-right, blue bottom-right, red bottom-left), a 52-cell outer ring and
  * one 5-cell home column per colour that leads into the centre.
  *
  * Coordinates are [column, row] on a 15×15 grid, origin at the top-left corner.
@@ -39,16 +39,16 @@ export const RING: Cell[] = [
 
 export const START_INDEX: Record<LudoColor, number> = {
   green: 0,
-  red: 13,
+  yellow: 13,
   blue: 26,
-  yellow: 39,
+  red: 39,
 };
 
 export const HOME_COLUMN: Record<LudoColor, Cell[]> = {
   green: [[1, 7], [2, 7], [3, 7], [4, 7], [5, 7]],
-  red: [[7, 1], [7, 2], [7, 3], [7, 4], [7, 5]],
+  yellow: [[7, 1], [7, 2], [7, 3], [7, 4], [7, 5]],
   blue: [[13, 7], [12, 7], [11, 7], [10, 7], [9, 7]],
-  yellow: [[7, 13], [7, 12], [7, 11], [7, 10], [7, 9]],
+  red: [[7, 13], [7, 12], [7, 11], [7, 10], [7, 9]],
 };
 
 /**
@@ -62,9 +62,9 @@ export const BASE_PAD_OFFSET = 1.05;
 
 export const BASE_SLOTS: Record<LudoColor, Cell[]> = {
   green: [[1.95, 1.95], [4.05, 1.95], [1.95, 4.05], [4.05, 4.05]],
-  red: [[10.95, 1.95], [13.05, 1.95], [10.95, 4.05], [13.05, 4.05]],
+  yellow: [[10.95, 1.95], [13.05, 1.95], [10.95, 4.05], [13.05, 4.05]],
   blue: [[10.95, 10.95], [13.05, 10.95], [10.95, 13.05], [13.05, 13.05]],
-  yellow: [[1.95, 10.95], [4.05, 10.95], [1.95, 13.05], [4.05, 13.05]],
+  red: [[1.95, 10.95], [4.05, 10.95], [1.95, 13.05], [4.05, 13.05]],
 };
 
 /** Coloured squares that no opponent can capture on. */

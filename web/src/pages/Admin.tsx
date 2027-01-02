@@ -4,6 +4,8 @@ import { api, getAdminToken, setAdminToken } from '../lib/api';
 import { Icon, useToast } from '../lib/ui';
 import { adminError } from '../components/admin/shared';
 import Overview from '../components/admin/Overview';
+import HomeTab from '../components/admin/HomeTab';
+import RewardsTab from '../components/admin/RewardsTab';
 import UsersTab from '../components/admin/UsersTab';
 import RanksTab from '../components/admin/RanksTab';
 import LevelsVipTab from '../components/admin/LevelsVipTab';
@@ -16,6 +18,9 @@ import GiftCodesTab from '../components/admin/GiftCodesTab';
 import FramesTab from '../components/admin/FramesTab';
 import AdminLookTab from '../components/admin/AdminLookTab';
 import BackgroundsTab from '../components/admin/BackgroundsTab';
+import ThemeTab from '../components/admin/ThemeTab';
+import ChatBubblesTab from '../components/admin/ChatBubblesTab';
+import RoyalTiersTab from '../components/admin/RoyalTiersTab';
 import AdsTab from '../components/admin/AdsTab';
 import RoomAdsTab from '../components/admin/RoomAdsTab';
 import PremiumIdsTab from '../components/admin/PremiumIdsTab';
@@ -37,31 +42,48 @@ import RoomCupTab from '../components/admin/RoomCupTab';
 import RoomFramesTab from '../components/admin/RoomFramesTab';
 import SupportTab from '../components/admin/SupportTab';
 import AgentsTab from '../components/admin/AgentsTab';
+import TopupTab from '../components/admin/TopupTab';
 import AiSecurityTab from '../components/admin/AiSecurityTab';
 import AiGirlsTab from '../components/admin/AiGirlsTab';
 import GameTab from '../components/admin/GameTab';
+import BetGamesTab from '../components/admin/BetGamesTab';
 import LudoTab from '../components/admin/LudoTab';
+import RoyalDiceTab from '../components/admin/RoyalDiceTab';
+import GamesHubTab from '../components/admin/GamesHubTab';
 import ActivitiesTab from '../components/admin/ActivitiesTab';
+import SessionsTab from '../components/admin/SessionsTab';
 import FamiliesTab from '../components/admin/FamiliesTab';
 import { AdminHub } from '../components/admin/AdminHub';
 import { ADMIN_HUB_GROUPS, ADMIN_QUICK_TOOLS, groupKeyOf } from '../components/admin/adminHubModules';
 import RoyalTab from '../components/admin/RoyalTab';
 import LoveTab from '../components/admin/LoveTab';
 import PermissionsTab from '../components/admin/PermissionsTab';
+import StaffTab from '../components/admin/StaffTab';
+import BadgesTab from '../components/admin/BadgesTab';
+import FemaleEarningsTab from '../components/admin/FemaleEarningsTab';
+import InteractiveTab from '../components/admin/InteractiveTab';
 
 const TABS = [
   { id: 'hub', label: 'اللوحة المركزية', icon: 'shield' },
   { id: 'overview', label: 'نظرة عامة', icon: 'chart' },
+  { id: 'home', label: 'الرئيسية والبانرات 🖼️', icon: 'image' },
   { id: 'support', label: 'الدعم الفني', icon: 'shield' },
   { id: 'agents', label: 'إدارة الوكلاء', icon: 'users' },
+  { id: 'topup', label: 'ICE TOPUP ❄️', icon: 'sparkle' },
   { id: 'users', label: 'المستخدمون', icon: 'users' },
+  { id: 'sessions', label: 'إدارة جلسات المستخدمين 🔐', icon: 'shield' },
   { id: 'permissions', label: 'الوظائف والصلاحيات 🔑', icon: 'lock' },
+  { id: 'staff', label: 'إدارة الموظفين 👑', icon: 'users' },
+  { id: 'badges', label: 'إدارة الأوسمة 🏅', icon: 'star' },
   { id: 'ranks', label: 'إدارة الرتب والبوكسات', icon: 'star' },
   { id: 'appearance', label: 'مظهر الإدارة', icon: 'sparkle' },
   { id: 'backgrounds', label: 'إدارة خلفيات التطبيق', icon: 'image' },
+  { id: 'theme', label: 'ألوان التطبيق 🎨', icon: 'sparkle' },
+  { id: 'chat-bubbles', label: 'فقاعات الدردشة 💬', icon: 'sparkle' },
   { id: 'ads', label: 'إدارة الإعلانات والأحداث', icon: 'play' },
   { id: 'room-ads', label: 'إعلانات الغرفة 📢', icon: 'gift' },
   { id: 'levels-vip', label: 'المستويات و VIP', icon: 'sparkle' },
+  { id: 'royal-tiers', label: 'مستويات الرويال 👑', icon: 'crown' },
   { id: 'level-grants', label: 'إدارة مستويات المستخدمين', icon: 'star' },
   { id: 'calls', label: 'المكالمات', icon: 'phone' },
   { id: 'free', label: 'المحاولات المجانية', icon: 'gift' },
@@ -74,20 +96,28 @@ const TABS = [
   { id: 'gift-packages', label: 'باقات الهدايا 🎒', icon: 'package' },
   { id: 'gift-announcements', label: 'إعلانات الهدايا', icon: 'sparkle' },
   { id: 'lucky-gifts', label: 'هدايا الحظ 🍀', icon: 'sparkle' },
-  { id: 'activities', label: 'نشاط الشحن والاستهلاك 🎁', icon: 'gift' },
+  { id: 'activity-recharge', label: 'إدارة نشاط الشحن 💎', icon: 'card' },
+  { id: 'activity-consumption', label: 'إدارة نشاط الاستهلاك 🎁', icon: 'gift' },
+  { id: 'activity-leaderboards', label: 'إدارة التصنيفات والترتيب 🏆', icon: 'chart' },
+  { id: 'rewards', label: 'مركز المزايا والدعوات 🎁', icon: 'crown' },
   { id: 'royal', label: 'النظام الملكي 👑', icon: 'star' },
   { id: 'love', label: 'ROYAL LOVE ❤️', icon: 'heart' },
   { id: 'families', label: 'العائلات وألعاب الرهن 👑', icon: 'users' },
   { id: 'rooms', label: 'غرف الدردشة والمايكات', icon: 'mic' },
   { id: 'music', label: 'إدارة الموسيقى 🎵', icon: 'music' },
   { id: 'room-upgrades', label: 'متجر ترقيات الغرف', icon: 'package' },
-  { id: 'game', label: 'لعبة أم الحجار', icon: 'play' },
+  { id: 'game', label: 'لعبة كيرم', icon: 'play' },
+  { id: 'bet-games', label: 'ألعاب الرهان 🎰', icon: 'game' },
+  { id: 'interactive', label: 'INTERACTIVE MANAGEMENT 🌐', icon: 'users' },
+  { id: 'games-hub', label: 'إدارة قسم الألعاب 🎮', icon: 'game' },
   { id: 'ludo', label: 'لعبة لودو 🎲', icon: 'game' },
+  { id: 'royal-dice', label: 'ROYAL DICE CONTROL 🎲', icon: 'game' },
   { id: 'room-cup', label: 'إدارة كأس الغرف والأرباح', icon: 'star' },
   { id: 'room-frames', label: 'إدارة الإطارات', icon: 'frame' },
   { id: 'orders', label: 'طلبات الشحن', icon: 'card' },
   { id: 'finance', label: 'العملات والسحب', icon: 'coins' },
   { id: 'financial', label: 'الأرباح والسحوبات', icon: 'coins' },
+  { id: 'female-earnings', label: 'إدارة أرباح الإناث 💎', icon: 'wallet' },
   { id: 'reports', label: 'البلاغات', icon: 'alert' },
   { id: 'broadcast', label: 'إشعار عام', icon: 'bell' },
   { id: 'push', label: 'إدارة إشعارات الهاتف 📲', icon: 'bell' },
@@ -99,7 +129,7 @@ const TABS = [
 type TabId = (typeof TABS)[number]['id'];
 
 function AdminLogin({ onDone }: { onDone: (token: string) => void }) {
-  const [username, setUsername] = useState('admin');
+  const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -135,8 +165,15 @@ function AdminLogin({ onDone }: { onDone: (token: string) => void }) {
           </div>
         </div>
         <div className="field">
-          <label>اسم المستخدم</label>
-          <input className="input" value={username} onChange={(event) => setUsername(event.target.value)} dir="ltr" />
+          <label>البريد الإلكتروني أو اسم المستخدم</label>
+          <input
+            className="input"
+            value={username}
+            onChange={(event) => setUsername(event.target.value)}
+            placeholder="admin أو بريدك الإلكتروني"
+            autoComplete="username"
+            dir="ltr"
+          />
         </div>
         <div className="field">
           <label>كلمة المرور</label>
@@ -165,7 +202,9 @@ export default function Admin() {
   const [token, setTokenState] = useState<string | null>(getAdminToken());
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
-  const initialTab = params.get('tab');
+  const requestedTab = params.get('tab');
+  // The old single «activities» link now opens the recharge section.
+  const initialTab = requestedTab === 'activities' ? 'activity-recharge' : requestedTab;
   const [tab, setTab] = useState<TabId>(
     TABS.some((item) => item.id === initialTab) ? (initialTab as TabId) : 'hub'
   );
@@ -359,16 +398,25 @@ export default function Admin() {
           />
         ) : null}
         {tab === 'overview' ? <Overview /> : null}
+        {tab === 'rewards' ? <RewardsTab /> : null}
+        {tab === 'home' ? <HomeTab /> : null}
         {tab === 'support' ? <SupportTab /> : null}
         {tab === 'agents' ? <AgentsTab /> : null}
+        {tab === 'topup' ? <TopupTab /> : null}
         {tab === 'users' ? <UsersTab /> : null}
+        {tab === 'sessions' ? <SessionsTab /> : null}
         {tab === 'permissions' ? <PermissionsTab /> : null}
+        {tab === 'staff' ? <StaffTab /> : null}
+        {tab === 'badges' ? <BadgesTab /> : null}
         {tab === 'ranks' ? <RanksTab /> : null}
         {tab === 'appearance' ? <AdminLookTab /> : null}
         {tab === 'backgrounds' ? <BackgroundsTab /> : null}
+        {tab === 'theme' ? <ThemeTab /> : null}
+        {tab === 'chat-bubbles' ? <ChatBubblesTab /> : null}
         {tab === 'ads' ? <AdsTab /> : null}
         {tab === 'room-ads' ? <RoomAdsTab /> : null}
         {tab === 'levels-vip' ? <LevelsVipTab /> : null}
+        {tab === 'royal-tiers' ? <RoyalTiersTab /> : null}
         {tab === 'level-grants' ? <LevelGrantsTab /> : null}
         {tab === 'calls' ? <CallsTab /> : null}
         {tab === 'free' ? <FreeCallsTab /> : null}
@@ -381,7 +429,9 @@ export default function Admin() {
         {tab === 'gift-packages' ? <GiftPackagesTab /> : null}
         {tab === 'gift-announcements' ? <GiftAnnouncementsTab /> : null}
         {tab === 'lucky-gifts' ? <LuckyGiftsTab /> : null}
-        {tab === 'activities' ? <ActivitiesTab /> : null}
+        {tab === 'activity-recharge' ? <ActivitiesTab section="recharge" /> : null}
+        {tab === 'activity-consumption' ? <ActivitiesTab section="consumption" /> : null}
+        {tab === 'activity-leaderboards' ? <ActivitiesTab section="leaderboards" /> : null}
         {tab === 'royal' ? <RoyalTab /> : null}
         {tab === 'love' ? <LoveTab /> : null}
         {tab === 'families' ? <FamiliesTab /> : null}
@@ -389,12 +439,17 @@ export default function Admin() {
         {tab === 'music' ? <MusicTab /> : null}
         {tab === 'room-upgrades' ? <RoomUpgradesTab /> : null}
         {tab === 'game' ? <GameTab /> : null}
+        {tab === 'bet-games' ? <BetGamesTab /> : null}
+        {tab === 'interactive' ? <InteractiveTab /> : null}
         {tab === 'ludo' ? <LudoTab /> : null}
+        {tab === 'games-hub' ? <GamesHubTab /> : null}
+        {tab === 'royal-dice' ? <RoyalDiceTab /> : null}
         {tab === 'room-cup' ? <RoomCupTab /> : null}
         {tab === 'room-frames' ? <RoomFramesTab /> : null}
         {tab === 'orders' ? <OrdersTab /> : null}
         {tab === 'finance' ? <FinanceTab /> : null}
         {tab === 'financial' ? <FinancialTab /> : null}
+        {tab === 'female-earnings' ? <FemaleEarningsTab /> : null}
         {tab === 'reports' ? <ReportsTab /> : null}
         {tab === 'broadcast' ? <BroadcastTab /> : null}
         {tab === 'push' ? <PushNotificationsTab /> : null}

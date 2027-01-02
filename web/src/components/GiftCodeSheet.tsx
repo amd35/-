@@ -117,7 +117,7 @@ export function GiftCodeSheet({
             />
           </div>
           {error ? (
-            <span className="tiny" style={{ color: '#f87171' }}>
+            <span className="tiny" style={{ color: '#e38693' }}>
               {error}
             </span>
           ) : null}

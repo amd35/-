@@ -4,6 +4,7 @@ import { api } from '../lib/api';
 import { authError } from '../lib/authErrors';
 import { useAuth } from '../lib/auth';
 import { Icon, Spinner, useToast } from '../lib/ui';
+import SupportBar from '../components/support/SupportBar';
 
 /**
  * One page for both halves of email confirmation:
@@ -69,6 +70,7 @@ export default function VerifyEmail() {
 
   return (
     <div className="auth-shell">
+      <SupportBar compact />
       <button
         className="icon-btn"
         style={{ alignSelf: 'flex-start' }}
@@ -90,7 +92,7 @@ export default function VerifyEmail() {
 
         {state === 'busy' ? <Spinner /> : null}
         {message ? (
-          <div className={state === 'error' ? 'error-text' : 'hint'} style={state === 'done' ? { color: '#86efac' } : undefined}>
+          <div className={state === 'error' ? 'error-text' : 'hint'} style={state === 'done' ? { color: '#98c4dd' } : undefined}>
             {message}
           </div>
         ) : null}

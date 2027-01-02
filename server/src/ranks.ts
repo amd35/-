@@ -1,6 +1,7 @@
 import type { PoolClient } from 'pg';
 import { one, q, tx } from './db';
 import { notify } from './notify';
+import { GRANTABLE_KEYS, PERMISSION_LABELS } from './permissionCatalog';
 import { HttpError, iraqDateStr, nextIraqMidnight } from './utils';
 import { moveCoins } from './wallet';
 
@@ -13,35 +14,14 @@ import { moveCoins } from './wallet';
  * nothing else.
  */
 
-/** Permission keys a rank (or position) can carry. `*` means "everything". */
-export const RANK_PERMISSIONS = [
-  'manage_ranks',
-  'manage_boxes',
-  'manage_users',
-  'manage_rooms',
-  'manage_events',
-  'manage_balances',
-  'system_settings',
-  'support_tickets',
-  'view_users',
-  'view_recharge_orders',
-  'agent_panel',
-] as const;
+/**
+ * Permission keys a rank (or position) can carry. `*` means "everything".
+ * The list is the shared catalog (`permissionCatalog.ts`), so the ranks screen
+ * and the permissions screen can never disagree.
+ */
+export const RANK_PERMISSIONS = GRANTABLE_KEYS;
 
-export const RANK_PERMISSION_LABELS: Record<string, string> = {
-  '*': 'جميع الصلاحيات',
-  manage_ranks: 'إدارة الرتب (منح وسحب)',
-  manage_boxes: 'إدارة البوكسات اليومية',
-  manage_users: 'إدارة المستخدمين',
-  manage_rooms: 'إدارة غرف الأنشطة',
-  manage_events: 'إدارة الفعاليات والمسابقات',
-  manage_balances: 'إدارة الأرصدة',
-  system_settings: 'إعدادات النظام',
-  support_tickets: 'طلبات الدعم والشكاوى',
-  view_users: 'عرض المستخدمين',
-  view_recharge_orders: 'عرض طلبات الشحن',
-  agent_panel: 'لوحة الوكيل',
-};
+export const RANK_PERMISSION_LABELS: Record<string, string> = PERMISSION_LABELS;
 
 export interface RankRow {
   id: string;

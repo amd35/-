@@ -1,0 +1,551 @@
+/* ------------------------------------------------------------------------
+   «مركز المهام» (TASK CENTER) — the games section's own emerald stage.
+
+   Every class is prefixed `tc-` and scoped to `.tc-page`, so the app's own theme
+   tokens keep painting the rest of the app.
+   ------------------------------------------------------------------------ */
+
+.tc-page {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  min-height: calc(100dvh - 92px);
+  padding: 8px 10px 18px;
+  color: #f0f6f9;
+  font-family: inherit;
+  background:
+    radial-gradient(125% 58% at 50% -6%, #468cb4 0%, #2a6689 22%, #1e4f6b 44%, #14384d 70%, #0d232f 100%);
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.tc-page::before {
+  content: '';
+  position: absolute;
+  inset-block-start: -2%;
+  inset-inline: -34%;
+  height: 50%;
+  background: radial-gradient(closest-side, rgba(194, 222, 239, 0.32), rgba(123, 183, 218, 0.1) 56%, transparent 78%);
+  pointer-events: none;
+  z-index: -1;
+}
+
+/* ---------------------------------------------------------------- top bar */
+.tc-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.tc-back {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 11px;
+  color: #f5f9fc;
+  background: linear-gradient(180deg, #4d575d, #262d31);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.36),
+    0 3px 0 rgba(0, 0, 0, 0.32);
+  cursor: pointer;
+}
+
+.tc-back:active {
+  transform: translateY(2px);
+}
+
+.tc-title {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.tc-title b {
+  font-size: 14px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  color: #e5f0f5;
+}
+
+.tc-title span {
+  font-size: 9.5px;
+  font-weight: 700;
+  color: rgba(237, 246, 251, 0.72);
+}
+
+.tc-coins {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 27px;
+  padding: 0 8px;
+  border: 1px solid rgba(129, 181, 218, 0.5);
+  border-radius: 14px;
+  font-size: 11px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: #e5f0f5;
+  background: linear-gradient(180deg, rgba(13, 30, 39, 0.92), rgba(6, 17, 24, 0.95));
+  box-shadow: inset 0 1px 0 rgba(208, 227, 237, 0.24);
+}
+
+/* ------------------------------------------------------------------- tabs */
+.tc-tabs {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding-block-end: 2px;
+  scrollbar-width: none;
+}
+
+.tc-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.tc-tab {
+  flex: 0 0 auto;
+  padding: 6px 11px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 12px;
+  font-size: 10.5px;
+  font-weight: 800;
+  white-space: nowrap;
+  color: #e2edf3;
+  background: rgba(0, 0, 0, 0.22);
+  cursor: pointer;
+}
+
+.tc-tab.on {
+  color: #0e202b;
+  border-color: rgba(255, 255, 255, 0.6);
+  background: linear-gradient(180deg, #dfeef6, #5d9ec4 55%, #2c688b);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.8),
+    0 3px 8px rgba(0, 0, 0, 0.36);
+}
+
+.tc-body {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+/* ------------------------------------------------------------------ cards */
+.tc-task {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 9px 10px;
+  border: 1px solid rgba(154, 200, 227, 0.22);
+  border-radius: 13px;
+  background: linear-gradient(180deg, rgba(12, 30, 41, 0.9), rgba(7, 19, 26, 0.94));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 6px 14px rgba(0, 0, 0, 0.3);
+}
+
+.tc-task.is-claimable {
+  border-color: rgba(129, 181, 218, 0.5);
+}
+
+.tc-task-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.tc-task-head b {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #e5f0f5;
+}
+
+.tc-chip {
+  flex: 0 0 auto;
+  padding: 2px 7px;
+  border-radius: 8px;
+  font-size: 9px;
+  font-weight: 800;
+  color: #e1eef6;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.tc-chip.is-claimable {
+  color: #0f212d;
+  background: linear-gradient(180deg, #aacddf, #4286b6);
+}
+
+.tc-chip.is-claimed {
+  color: #c8dfec;
+  background: rgba(46, 104, 138, 0.32);
+}
+
+.tc-task-hint {
+  margin: 0;
+  font-size: 10px;
+  line-height: 1.45;
+  color: rgba(229, 239, 245, 0.72);
+}
+
+.tc-bar {
+  height: 7px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.42);
+  overflow: hidden;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.5);
+}
+
+.tc-bar span {
+  display: block;
+  height: 100%;
+  border-radius: 6px;
+  background: linear-gradient(90deg, #60a5cd, #c6e0ef);
+  box-shadow: 0 0 8px rgba(116, 179, 216, 0.5);
+  transition: width 0.35s ease;
+}
+
+.tc-task-foot {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.tc-task-count {
+  font-size: 10px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: rgba(229, 239, 245, 0.78);
+}
+
+.tc-task-reward {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-inline-start: auto;
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #bed9e7;
+}
+
+.tc-task-done {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 4px 8px;
+  border-radius: 9px;
+  font-size: 10px;
+  font-weight: 800;
+  color: #c8dfec;
+  background: rgba(46, 104, 138, 0.24);
+}
+
+.tc-claim {
+  padding: 6px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  border-radius: 10px;
+  font-size: 10.5px;
+  font-weight: 900;
+  color: #0e202b;
+  background: linear-gradient(180deg, #dfeef6, #5d9ec4 55%, #2c688b);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.8),
+    0 3px 0 rgba(0, 0, 0, 0.3);
+  cursor: pointer;
+}
+
+.tc-claim:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 1px 0 rgba(0, 0, 0, 0.3);
+}
+
+.tc-claim:disabled {
+  color: rgba(235, 244, 250, 0.55);
+  border-color: rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.08);
+  box-shadow: none;
+  cursor: default;
+}
+
+.tc-claim.is-wide {
+  width: 100%;
+  margin-block-start: 8px;
+  padding: 9px;
+  font-size: 12px;
+}
+
+/* ----------------------------------------------------------------- blocks */
+.tc-block {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 9px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 13px;
+  background: linear-gradient(180deg, rgba(12, 30, 41, 0.86), rgba(7, 19, 26, 0.92));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+.tc-block-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 900;
+  color: #e5f0f5;
+}
+
+.tc-block-chip {
+  margin-inline-start: auto;
+  padding: 2px 7px;
+  border-radius: 8px;
+  font-size: 9px;
+  font-weight: 800;
+  color: #e1eef6;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.tc-block-chip.is-live {
+  color: #0f212d;
+  background: linear-gradient(180deg, #aacddf, #4286b6);
+}
+
+.tc-window {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 9.5px;
+  font-weight: 700;
+  color: rgba(229, 239, 245, 0.72);
+}
+
+.tc-window span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.tc-open {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  margin-block-start: 3px;
+  padding: 7px;
+  border: 1px solid rgba(129, 181, 218, 0.42);
+  border-radius: 10px;
+  font-size: 11px;
+  font-weight: 800;
+  color: #bed9e7;
+  background: rgba(0, 0, 0, 0.26);
+  cursor: pointer;
+}
+
+.tc-open:active {
+  transform: translateY(1px);
+}
+
+/* ------------------------------------------------------- the ranking rows */
+.tc-board {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tc-board li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px;
+  border-radius: 9px;
+  background: rgba(0, 0, 0, 0.24);
+}
+
+.tc-board-rank {
+  width: 16px;
+  font-size: 10px;
+  font-weight: 900;
+  color: #bed9e7;
+  text-align: center;
+}
+
+.tc-board-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 10.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tc-board-total {
+  font-size: 10px;
+  font-weight: 800;
+  color: #c6e0ef;
+}
+
+.tc-board-empty,
+.tc-empty {
+  margin: 0;
+  padding: 8px 2px;
+  font-size: 10.5px;
+  color: rgba(229, 239, 245, 0.66);
+}
+
+/* ------------------------------------------------------ login reward days */
+.tc-days {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.tc-day {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 7px 3px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 11px;
+  background: rgba(0, 0, 0, 0.24);
+}
+
+.tc-day.is-today {
+  border-color: rgba(129, 181, 218, 0.6);
+  box-shadow: 0 0 0 1px rgba(129, 181, 218, 0.2);
+}
+
+.tc-day.is-claimed {
+  background: rgba(46, 104, 138, 0.24);
+  border-color: rgba(154, 200, 227, 0.4);
+}
+
+.tc-day.is-grand {
+  border-color: rgba(129, 181, 218, 0.8);
+}
+
+.tc-day-no {
+  font-size: 8.5px;
+  font-weight: 800;
+  color: rgba(229, 239, 245, 0.66);
+}
+
+.tc-day-coin {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 10px;
+  font-weight: 800;
+  color: #bed9e7;
+}
+
+.tc-day-gift {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  max-width: 100%;
+  font-size: 8.5px;
+  font-weight: 700;
+  color: #bed9e7;
+  text-align: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tc-day-check {
+  display: grid;
+  place-items: center;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  color: #0e202b;
+  background: #74b3d8;
+}
+
+.tc-day-today {
+  padding: 1px 6px;
+  border-radius: 7px;
+  font-size: 8px;
+  font-weight: 900;
+  color: #0f212d;
+  background: linear-gradient(180deg, #aacddf, #4286b6);
+}
+
+/* ------------------------------------------------------------- the wallet */
+.tc-balance {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px;
+  border: 1px solid rgba(129, 181, 218, 0.5);
+  border-radius: 13px;
+  background: linear-gradient(180deg, rgba(22, 49, 64, 0.96), rgba(10, 25, 33, 0.98));
+  box-shadow: inset 0 1px 0 rgba(197, 221, 233, 0.22);
+}
+
+.tc-balance-label {
+  font-size: 11px;
+  font-weight: 800;
+  color: rgba(237, 246, 251, 0.8);
+}
+
+.tc-balance-value {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 15px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  color: #e5f0f5;
+}
+
+.tc-history {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tc-history li {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 7px;
+  border-radius: 9px;
+  background: rgba(0, 0, 0, 0.24);
+  font-size: 10.5px;
+}
+
+.tc-history-type {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tc-history-date {
+  font-size: 9px;
+  color: rgba(229, 239, 245, 0.6);
+}
+
+.tc-history-amount {
+  font-weight: 800;
+  color: #c6e0ef;
+}

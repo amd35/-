@@ -234,6 +234,40 @@ export function registerSocketHandlers(): void {
   };
 
   /**
+   * «إعادة الاتصال لا تفقد حالة الغرفة»: a socket that drops (a tunnel, a sleeping
+   * phone, a wifi switch) is not an exit. The seat, the stored visit and the chat
+   * are released only after GRACE_MS without any socket, so a quick reconnect keeps
+   * the member exactly where they were — same mic, same conversation, no new entry.
+   */
+  const RECONNECT_GRACE_MS = 25_000;
+  const pendingCleanup = new Map<string, ReturnType<typeof setTimeout>>();
+  const cleanupKey = (roomId: string, userId: string) => `${roomId}:${userId}`;
+
+  /** Drops a scheduled cleanup; true when the member was reconnecting. */
+  const cancelCleanup = (roomId: string, userId: string): boolean => {
+    const key = cleanupKey(roomId, userId);
+    const timer = pendingCleanup.get(key);
+    if (!timer) return false;
+    clearTimeout(timer);
+    pendingCleanup.delete(key);
+    return true;
+  };
+
+  const scheduleCleanup = (roomId: string, userId: string) => {
+    if (roomPresence.get(roomId)?.has(userId)) return;
+    cancelCleanup(roomId, userId);
+    const key = cleanupKey(roomId, userId);
+    const timer = setTimeout(() => {
+      pendingCleanup.delete(key);
+      if (roomPresence.get(roomId)?.has(userId)) return;
+      void releaseSeats(roomId, userId);
+      void closeVisit(roomId, userId);
+    }, RECONNECT_GRACE_MS);
+    timer.unref?.();
+    pendingCleanup.set(key, timer);
+  };
+
+  /**
    * The seat goes with the account: once the user has no socket left in the
    * room, their mic is released so nobody stays seated after leaving.
    */
@@ -249,8 +283,12 @@ export function registerSocketHandlers(): void {
   onSocketEvent('room:join', async ({ userId, data, client }) => {
     const roomId = String(data.roomId || '');
     if (!roomId) return;
-    const room = await one('SELECT 1 FROM rooms WHERE id = $1 AND is_active = true', [roomId]);
-    if (!room) return;
+    // A guest account may browse the app but never walks into a room stage.
+    const room = await one<{ is_guest: boolean }>(
+      'SELECT u.is_guest FROM rooms r, users u WHERE r.id = $1 AND r.is_active = true AND u.id = $2',
+      [roomId, userId]
+    );
+    if (!room || room.is_guest) return;
     if (!roomPresence.has(roomId)) roomPresence.set(roomId, new Map());
     const members = roomPresence.get(roomId)!;
     // A socket that switches rooms leaves the previous one first.
@@ -265,6 +303,8 @@ export function registerSocketHandlers(): void {
     const joined = clientRooms.get(client.id) ?? new Set<string>();
     const first = !joined.has(roomId);
     const wasPresent = (members.get(userId) ?? 0) > 0;
+    // A reconnect inside the grace window resumes the same visit.
+    const resumed = cancelCleanup(roomId, userId);
     joined.add(roomId);
     clientRooms.set(client.id, joined);
     if (first) members.set(userId, (members.get(userId) ?? 0) + 1);
@@ -275,7 +315,7 @@ export function registerSocketHandlers(): void {
     // «الدخولية الملكية»: the equipped entry animation plays once, when the member
     // actually becomes present in the room — a reconnect of the same session does
     // not replay it, and the mic/chat are never touched.
-    if (first && !wasPresent) {
+    if (first && !wasPresent && !resumed) {
       const entry = await royalEntryFor(userId).catch(() => null);
       if (entry) broadcast('room_entry', { roomId, ...entry });
       // The room chat starts empty for every new arrival, then shows «دخل الغرفة».
@@ -289,6 +329,8 @@ export function registerSocketHandlers(): void {
     const roomId = String(data.roomId || '');
     if (!roomId) return;
     if (!leaveRoom(client.id, roomId, userId)) return;
+    // An explicit leave is a real exit: no grace window.
+    cancelCleanup(roomId, userId);
     await pushPresence(roomId);
     await releaseSeats(roomId, userId);
     await closeVisit(roomId, userId);
@@ -371,11 +413,15 @@ export function registerSocketHandlers(): void {
     for (const roomId of rooms) {
       if (!leaveRoom(clientId, roomId, userId)) continue;
       void pushPresence(roomId);
-      // Closing the app also leaves the room, so the seat is freed with it.
-      void releaseSeats(roomId, userId);
-      void closeVisit(roomId, userId);
+      // A dropped socket is not an exit: the seat and the visit are released after
+      // the grace window, so a reconnect keeps the member on their mic.
+      scheduleCleanup(roomId, userId);
     }
   });
 
-  onSocketEvent('ping', () => undefined);
+  // Answers the client heartbeat: a phone returning from a long sleep uses it to
+  // tell a live socket from one the network dropped silently.
+  onSocketEvent('ping', ({ userId }) => {
+    emitToUser(userId, 'pong', { at: Date.now() });
+  });
 }

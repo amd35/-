@@ -151,6 +151,29 @@ async function loadState(userId: string): Promise<LoginRewardStateRow> {
 }
 
 /** Gift + entry rows for a week, resolved once so the calendar shows real names/art. */
+/**
+ * «جوائز الحضور»: the admin panel can override the coins of the seven days from
+ * `reward_center_settings.checkin` (7 numbers, in day order). The gifts and the
+ * day-7 entry effect stay the ladder's own, so an override only moves the coins.
+ */
+async function attendanceOverride(): Promise<number[]> {
+  const row = await one<{ checkin: number[] }>(
+    'SELECT checkin FROM reward_center_settings WHERE id = true'
+  );
+  if (!Array.isArray(row?.checkin)) return [];
+  return row.checkin.map((value) => Math.max(0, Number(value) || 0));
+}
+
+function withAttendance(week: LoginRewardWeek, values: number[]): LoginRewardWeek {
+  if (!values.length) return week;
+  return {
+    ...week,
+    days: week.days.map((day, index) =>
+      values[index] == null ? day : { ...day, coins: values[index] }
+    ),
+  };
+}
+
 async function resolveWeek(week: LoginRewardWeek) {
   const slugs = new Set<string>();
   for (const day of week.days) {
@@ -220,7 +243,7 @@ export async function getLoginRewardState(userId: string): Promise<LoginRewardSt
   // A finished week (day 7 claimed) shows the completed calendar until tomorrow,
   // when the next claim opens a fresh week.
   const weekCycle = state.day_no >= WEEK_LENGTH ? state.cycle_no : Math.max(1, state.cycle_no);
-  const week = weekFor(weekCycle);
+  const week = withAttendance(weekFor(weekCycle), await attendanceOverride());
   const resolved = await resolveWeek(week);
 
   const claimedDays = Math.min(state.day_no, WEEK_LENGTH);
@@ -290,7 +313,7 @@ export async function claimLoginReward(
       day = 1;
     }
 
-    const week = weekFor(cycle);
+    const week = withAttendance(weekFor(cycle), await attendanceOverride());
     const reward = week.days[day - 1];
 
     // The claim row is written first: its unique (user, week, day) is the guard,

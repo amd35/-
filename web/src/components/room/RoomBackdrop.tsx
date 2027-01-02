@@ -1,7 +1,7 @@
 import { useId } from 'react';
 import { assetUrl } from '../../lib/api';
 import { coverUrlFor } from './roomCovers';
-import { RoomPalaceScene } from './RoomPalaceScene';
+import { RoomSpaceCityScene } from './RoomSpaceCityScene';
 
 /**
  * Animated stage behind a voice room. Pure CSS/SVG so it costs no image or
@@ -34,14 +34,14 @@ export function RoomWings({ className }: { className?: string }) {
 
         <defs>
           <linearGradient id={`rb-wing-${uid}`} x1="0" y1="1" x2="0.5" y2="0">
-            <stop offset="0%" stopColor="#1a0508" />
-            <stop offset="45%" stopColor="#8c0f1f" />
-            <stop offset="100%" stopColor="#ff6a1f" />
+            <stop offset="0%" stopColor="#190609" />
+            <stop offset="45%" stopColor="#7e1d2a" />
+            <stop offset="100%" stopColor="#5199cd" />
           </linearGradient>
           <linearGradient id={`rb-gold-${uid}`} x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="#fff4c2" />
-            <stop offset="50%" stopColor="#ffcf40" />
-            <stop offset="100%" stopColor="#8a5206" />
+            <stop offset="0%" stopColor="#d3e5ee" />
+            <stop offset="50%" stopColor="#6ba8d4" />
+            <stop offset="100%" stopColor="#244e6c" />
           </linearGradient>
         </defs>
         {[0, 1].map((side) => (
@@ -57,7 +57,7 @@ export function RoomWings({ className }: { className?: string }) {
                 <path
                   d={`M0 0 C ${feather.w} ${-feather.len * 0.3} ${feather.w * 0.8} ${-feather.len * 0.72} ${feather.w * 0.1} ${-feather.len} C ${-feather.w * 0.5} ${-feather.len * 0.64} ${-feather.w * 0.6} ${-feather.len * 0.26} 0 0 Z`}
                   fill={`url(#rb-wing-${uid})`}
-                  stroke="#ffcf40"
+                  stroke="#6ba8d4"
                   strokeWidth="0.9"
                   strokeOpacity="0.55"
                 />
@@ -98,7 +98,7 @@ export function RoomBackdrop({ background, effects = true }: { background: strin
         <img className="room-bg-media" src={mediaSrc} alt="" />
       ) : null}
 
-      {!media && design === 'palace' ? <RoomPalaceScene className="room-bg-palace-scene" /> : null}
+      {!media ? <RoomSpaceCityScene className="room-bg-palace-scene" /> : null}
 
       <span className="room-bg-fire" />
       <span className="room-bg-smoke" />

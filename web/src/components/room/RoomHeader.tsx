@@ -14,6 +14,7 @@ export function RoomHeader({
   name,
   code,
   avatar,
+  canManage,
   level,
   onBack,
   onIdentity,
@@ -28,6 +29,8 @@ export function RoomHeader({
   name: string;
   code: string;
   avatar?: string | null;
+  /** The viewer owns or manages the room: an unnamed room asks them to name it. */
+  canManage?: boolean;
   level?: number;
   levelXp?: number;
   levelXpFloor?: number;
@@ -57,6 +60,10 @@ export function RoomHeader({
   onOpenCup?: () => void;
 }) {
   const photo = avatar && /^(https?:|\/uploads\/)/.test(avatar) ? assetUrl(avatar) : null;
+  // The name always comes from the room's own row (`rooms.name`); an unnamed room
+  // asks its owner to name it instead of showing a made-up title.
+  const roomName = (name ?? '').trim();
+  const nameLabel = roomName || (canManage ? 'غرفة بدون اسم' : '');
 
   return (
     <header className="room-top">
@@ -84,15 +91,15 @@ export function RoomHeader({
           <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
             <defs>
               <linearGradient id="rt-logo-gold" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0%" stopColor="#fff3c2" />
-                <stop offset="60%" stopColor="#ffcf40" />
-                <stop offset="100%" stopColor="#a86a08" />
+                <stop offset="0%" stopColor="#d3e5ee" />
+                <stop offset="60%" stopColor="#6ba8d4" />
+                <stop offset="100%" stopColor="#2c5f84" />
               </linearGradient>
             </defs>
             <path
               d="M12 21C6 16.4 3 13.2 3 9.4 3 6.4 5.2 4 8.1 4c1.8 0 3.2.9 3.9 2.2C12.7 4.9 14.1 4 15.9 4 18.8 4 21 6.4 21 9.4c0 3.8-3 7-9 11.6z"
               fill="url(#rt-logo-gold)"
-              stroke="#7a4d0a"
+              stroke="#234761"
               strokeWidth="0.8"
             />
           </svg>
@@ -103,24 +110,28 @@ export function RoomHeader({
 
       <div className="room-top-right">
         <button type="button" className="rt-pill" onClick={onIdentity} aria-label="معلومات الغرفة">
-          <span className="rt-level">
-            <span>{level ?? 1}</span>
+          <span className="rt-head-text">
+            <span className="rt-name-line">
+              <span className="rt-level">
+                <span>{level ?? 1}</span>
+              </span>
+            </span>
+            <span className="rt-id">ID: {code}</span>
           </span>
-          <span className="rt-spark" aria-hidden="true">
-            ✦
+          <span className="rt-photo-col">
+            <span className="rt-photo">
+              {photo ? (
+                <img src={photo} alt="" />
+              ) : (
+                <span aria-hidden="true">♛</span>
+              )}
+            </span>
+            {nameLabel ? (
+              <span className="rt-name" dir="rtl" title={nameLabel}>
+                {nameLabel}
+              </span>
+            ) : null}
           </span>
-          <span className="rt-name">{name}</span>
-          <span className="rt-crown" aria-hidden="true">
-            ♛
-          </span>
-          <span className="rt-photo">
-            {photo ? (
-              <img src={photo} alt="" />
-            ) : (
-              <span aria-hidden="true">♛</span>
-            )}
-          </span>
-          <span className="rt-id">ID: {code}</span>
         </button>
         <button
           type="button"

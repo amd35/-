@@ -1,0 +1,12 @@
+# What the production images never need to send to the Docker daemon.
+.git
+.gitignore
+**/node_modules
+**/dist
+**/.vite
+web/android
+uploads
+*.apk
+*.aab
+deploy/.env
+docs

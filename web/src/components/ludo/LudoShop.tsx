@@ -1,8 +1,12 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../../lib/api';
+import { useAuth } from '../../lib/auth';
+import { moneyEntryPath } from '../../lib/moneyEntry';
 import { formatCoins, formatCoinsCompact, Sheet, useToast } from '../../lib/ui';
 import { CurrencyIcon } from '../CurrencyIcon';
+import { LudoDice3D } from './LudoDice3D';
+import { LudoDiamondSheet } from './LudoDiamondSheet';
 import type { LudoCosmetic } from '../../lib/ludoTypes';
 
 interface Props {
@@ -26,6 +30,14 @@ const GROUPS: { kind: LudoCosmetic['kind']; label: string; hint: string }[] = [
 
 /** Preview of a cosmetic: real artwork when it has one, a piece sprite, or its colour swatch. */
 function CosmeticPreview({ item }: { item: LudoCosmetic }) {
+  // A die is shown as the real 3D die, so its stone, gold pips and moving light are what you buy.
+  if (item.kind === 'dice') {
+    return (
+      <span className="ludo-shop-dice">
+        <LudoDice3D mini value={5} art={item.art} size={46} />
+      </span>
+    );
+  }
   if (item.art.image) {
     return (
       <span className={`ludo-shop-art kind-${item.kind}`}>
@@ -44,8 +56,8 @@ function CosmeticPreview({ item }: { item: LudoCosmetic }) {
     <span
       className={`ludo-shop-swatch kind-${item.kind} style-${item.art.style ?? 'classic'}`}
       style={{
-        background: `radial-gradient(circle at 35% 28%, ${item.art.light ?? '#fff'}, ${item.art.dark ?? '#c9a227'})`,
-        boxShadow: `0 0 16px ${item.art.glow ?? '#ffd166'}66`,
+        background: `radial-gradient(circle at 35% 28%, ${item.art.light ?? '#fff'}, ${item.art.dark ?? '#54849c'})`,
+        boxShadow: `0 0 16px ${item.art.glow ?? '#88badd'}66`,
       }}
     />
   );
@@ -55,7 +67,9 @@ function CosmeticPreview({ item }: { item: LudoCosmetic }) {
 export function LudoShop({ open, onClose, cosmetics, diamonds, gold, onChanged }: Props) {
   const toast = useToast();
   const navigate = useNavigate();
+  const { me } = useAuth();
   const [busy, setBusy] = useState<string | null>(null);
+  const [topUp, setTopUp] = useState(false);
 
   const act = async (item: LudoCosmetic) => {
     if (busy) return;
@@ -94,8 +108,8 @@ export function LudoShop({ open, onClose, cosmetics, diamonds, gold, onChanged }
           <span>
             <CurrencyIcon code="DIAMOND" size={18} /> {formatCoinsCompact(diamonds)}
           </span>
-          <button type="button" className="btn btn-ghost btn-sm" onClick={() => navigate('/wallet')}>
-            شحن المحفظة
+          <button type="button" className="btn btn-ghost btn-sm" onClick={() => setTopUp(true)}>
+            شحن الماس
           </button>
         </div>
         <p className="tiny muted">
@@ -142,6 +156,7 @@ export function LudoShop({ open, onClose, cosmetics, diamonds, gold, onChanged }
           );
         })}
       </div>
+      <LudoDiamondSheet open={topUp} onClose={() => setTopUp(false)} />
     </Sheet>
   );
 }

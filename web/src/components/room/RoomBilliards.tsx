@@ -160,9 +160,9 @@ export function RoomBilliards({
 
     // Wooden rails
     const rail = ctx.createLinearGradient(0, 0, 0, TABLE_HEIGHT);
-    rail.addColorStop(0, '#6b3a15');
-    rail.addColorStop(0.5, '#3d1f0a');
-    rail.addColorStop(1, '#6b3a15');
+    rail.addColorStop(0, '#284458');
+    rail.addColorStop(0.5, '#152632');
+    rail.addColorStop(1, '#284458');
     ctx.fillStyle = rail;
     ctx.beginPath();
     ctx.roundRect(0, 0, TABLE_WIDTH, TABLE_HEIGHT, 18);
@@ -170,14 +170,14 @@ export function RoomBilliards({
 
     // Felt
     const felt = ctx.createRadialGradient(TABLE_WIDTH / 2, TABLE_HEIGHT / 2, 40, TABLE_WIDTH / 2, TABLE_HEIGHT / 2, 620);
-    felt.addColorStop(0, '#14a05a');
-    felt.addColorStop(0.65, '#0a7a41');
-    felt.addColorStop(1, '#064e2a');
+    felt.addColorStop(0, '#2b6689');
+    felt.addColorStop(0.65, '#1d4c67');
+    felt.addColorStop(1, '#123042');
     ctx.fillStyle = felt;
     ctx.beginPath();
     ctx.roundRect(20, 20, TABLE_WIDTH - 40, TABLE_HEIGHT - 40, 10);
     ctx.fill();
-    ctx.strokeStyle = 'rgba(255,215,110,0.55)';
+    ctx.strokeStyle = 'rgba(143, 189, 222, 0.55)';
     ctx.lineWidth = 3;
     ctx.stroke();
 
@@ -192,7 +192,7 @@ export function RoomBilliards({
       ctx.beginPath();
       ctx.arc(x, y, POCKET_RADIUS, 0, Math.PI * 2);
       ctx.fill();
-      ctx.strokeStyle = 'rgba(255,215,110,0.65)';
+      ctx.strokeStyle = 'rgba(143, 189, 222, 0.65)';
       ctx.lineWidth = 2;
       ctx.stroke();
     }
@@ -214,9 +214,9 @@ export function RoomBilliards({
       const backX = cueBall.x - Math.cos(aim.angle) * (26 + aim.power * 60);
       const backY = cueBall.y - Math.sin(aim.angle) * (26 + aim.power * 60);
       const tip = ctx.createLinearGradient(backX, backY, backX - Math.cos(aim.angle) * stickLength, backY - Math.sin(aim.angle) * stickLength);
-      tip.addColorStop(0, '#f6e6c2');
-      tip.addColorStop(0.12, '#c99b52');
-      tip.addColorStop(1, '#4a2c0d');
+      tip.addColorStop(0, '#cedeea');
+      tip.addColorStop(0.12, '#6d93ae');
+      tip.addColorStop(1, '#1b2e3c');
       ctx.strokeStyle = tip;
       ctx.lineWidth = 9;
       ctx.lineCap = 'round';
@@ -234,7 +234,7 @@ export function RoomBilliards({
       ctx.beginPath();
       ctx.arc(ball.x, ball.y, 12, 0, Math.PI * 2);
       if (isStriped(ball.id)) {
-        ctx.fillStyle = '#f7f5ef';
+        ctx.fillStyle = '#eaeef0';
         ctx.fill();
         ctx.save();
         ctx.beginPath();
@@ -256,7 +256,7 @@ export function RoomBilliards({
       ctx.arc(ball.x, ball.y, 12, 0, Math.PI * 2);
       ctx.fill();
       if (ball.id !== CUE_ID) {
-        ctx.fillStyle = '#fbfaf5';
+        ctx.fillStyle = '#eaeef1';
         ctx.beginPath();
         ctx.arc(ball.x, ball.y, 6.4, 0, Math.PI * 2);
         ctx.fill();

@@ -17,6 +17,7 @@ import {
   type RoyalLevelRow,
 } from '../royalLevels';
 import { adminGrantReward, adminRevokeRoyalItem } from '../royalRewards';
+import { getRoyalTiers, ROYAL_TIER_CROWNS, updateRoyalTier } from '../royalTiers';
 import { HttpError, asyncHandler } from '../utils';
 
 const router = Router();
@@ -26,6 +27,23 @@ router.get(
   '/royal',
   asyncHandler(async (_req, res) => {
     res.json(await adminRoyalOverview());
+  })
+);
+
+/** «مستوى الرويال»: the five tiers, their level, privileges and switch. */
+router.get(
+  '/royal/tiers',
+  asyncHandler(async (_req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({ tiers: await getRoyalTiers(), crowns: ROYAL_TIER_CROWNS });
+  })
+);
+
+router.put(
+  '/royal/tiers/:tier',
+  asyncHandler(async (req, res) => {
+    const tier = Number(req.params.tier);
+    res.json({ tiers: await updateRoyalTier(tier, (req.body ?? {}) as Record<string, unknown>) });
   })
 );
 

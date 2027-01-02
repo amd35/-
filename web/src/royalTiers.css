@@ -1,0 +1,497 @@
+/* تاج الرويال — ROYAL 1…5
+   The worn crown is `crown-N.webp`: the member's own artwork with the card's
+   green background removed, so it sits on the photo as a fully transparent layer
+   (the original card `royal-N.webp` stays untouched for «خانه التاج»).
+   The member's rule: the crown shows in the rooms, the games and the member's own
+   profile, resting on the **bottom** of the picture (a little on the photo), and
+   tapping it opens «خانه التاج». It is the bare crown: no card, chip or wrapper
+   around it, and no tier badge beside the name. */
+
+.royal-crown {
+  display: block;
+  position: absolute;
+  aspect-ratio: 1 / 1;
+  background-repeat: no-repeat;
+  /* `crown-N.webp` is the crown alone, cut out of the original card with its
+     background removed, so nothing but the crown is drawn over the picture. */
+  background-size: contain;
+  background-position: 50% 100%;
+  pointer-events: none;
+  filter: drop-shadow(0 4px 8px rgba(4, 20, 32, 0.5));
+  z-index: 3;
+}
+
+/* a tappable crown: it opens the crown panel instead of the profile behind it */
+.royal-crown.is-tappable {
+  pointer-events: auto;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 140ms ease, filter 140ms ease;
+}
+
+.royal-crown.is-tappable:active {
+  filter: drop-shadow(0 2px 6px rgba(4, 20, 32, 0.6)) brightness(1.12);
+}
+
+/* a mic seat: the crown rests on the bottom edge of the seat's picture */
+.seat-ring .royal-crown {
+  left: 50%;
+  top: auto;
+  bottom: -6%;
+  width: 60%;
+  height: 60%;
+  transform: translateX(-50%);
+  filter: drop-shadow(0 2px 5px rgba(4, 20, 32, 0.6));
+}
+
+/* the member's own profile page: the bare crown on the bottom edge of the
+   picture — same arrangement as the room, with no cover, chip or box behind it */
+.rpv2-avatar-ring .royal-crown.is-profile {
+  left: 50%;
+  top: auto;
+  bottom: -4%;
+  width: 54%;
+  height: 54%;
+  transform: translateX(-50%);
+  /* the crown alone on the photo: no plate, no rim, no shadow */
+  filter: drop-shadow(0 2px 4px rgba(4, 20, 32, 0.45));
+}
+
+/* the member's picture inside a room (full profile over the room) */
+.room-full-profile-avatar .royal-crown {
+  left: 50%;
+  top: auto;
+  bottom: -6px;
+  width: 96px;
+  height: 96px;
+  transform: translateX(-50%);
+}
+
+/* games: the crown rests on the bottom edge of the player's picture */
+.lt-avatar .royal-crown,
+.jkr-seat-avatar .royal-crown {
+  left: 50%;
+  top: auto;
+  bottom: -4px;
+  width: 62%;
+  height: 62%;
+  transform: translateX(-50%);
+  filter: drop-shadow(0 2px 5px rgba(4, 20, 32, 0.6));
+}
+
+/* ---------------------------------------------- «خانه التاج» — the crown panel */
+.royal-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-bottom: 8px;
+}
+
+.royal-sheet-art {
+  display: grid;
+  place-items: center;
+  padding: 10px 0 4px;
+}
+
+.royal-sheet-art img {
+  width: min(58vw, 220px);
+  height: auto;
+  max-height: 260px;
+  object-fit: contain;
+  filter: drop-shadow(0 10px 26px rgba(4, 20, 32, 0.55));
+}
+
+.royal-sheet-pills {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+
+.royal-sheet-pills span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--gold);
+  background: color-mix(in srgb, var(--gold) 16%, transparent);
+  border: 1px solid color-mix(in srgb, var(--gold) 45%, transparent);
+}
+
+.royal-sheet-title {
+  margin: 4px 0 0;
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--text);
+}
+
+.royal-sheet-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.royal-sheet-list li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  font-size: 12px;
+  color: var(--text);
+  background: var(--card);
+  border: 1px solid var(--line);
+}
+
+.royal-sheet-list li svg {
+  flex: 0 0 auto;
+  color: var(--gold);
+}
+
+@media (max-width: 360px) {
+  .seat-ring .royal-crown {
+    width: 64%;
+    height: 64%;
+  }
+
+  .room-full-profile-avatar .royal-crown {
+    width: 84px;
+    height: 84px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .royal-crown {
+    filter: none;
+    transition: none;
+  }
+}
+
+/* ------------------------------------------- شارة ROYAL بجانب اسم العضو
+   نفس فكرة شارة VIP: شعار التاج + «ROYAL n» في كبسولة واحدة فاخرة.
+   `--royal-size` يكبّرها ويصغّرها حسب المكان (الملف، الغرفة، القوائم). */
+/* الشارة نفسها: الصورة المعدنية وحدها — بلا إطار ولا بطاقة ولا خلفية */
+.royal-badge {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  line-height: 0;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  vertical-align: middle;
+}
+
+.royal-badge-art {
+  display: block;
+  height: var(--royal-size, 18px);
+  width: auto;
+  filter: drop-shadow(0 1px 2px rgba(4, 20, 32, 0.55));
+}
+
+.royal-badge:active {
+  transform: scale(0.97);
+}
+
+/* ---------------------------------------- «بطاقة رتبة ROYAL» (لا نافذة صور) */
+.royal-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-bottom: 8px;
+}
+
+.royal-card-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 18px;
+  background: linear-gradient(120deg, rgba(58, 31, 5, 0.9), rgba(16, 26, 36, 0.92));
+  border: 1px solid rgba(249, 212, 93, 0.45);
+  box-shadow: inset 0 0 22px rgba(249, 212, 93, 0.16);
+}
+
+.royal-card-emblem {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  flex: none;
+  border-radius: 14px;
+  background: radial-gradient(circle at 50% 30%, rgba(249, 212, 93, 0.3), rgba(0, 0, 0, 0) 70%);
+}
+
+.royal-card-emblem img {
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.55));
+}
+
+.royal-card-id {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+
+.royal-card-id b {
+  font-size: 16px;
+  font-weight: 900;
+  color: #ffe6a1;
+}
+
+.royal-card-id em {
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  color: rgba(255, 230, 161, 0.75);
+}
+
+.royal-card-tag {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 900;
+  color: #241305;
+  background: linear-gradient(120deg, #f9d45d, #d88a1e);
+}
+
+.royal-card-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.royal-card-facts span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #ffe6a1;
+  background: rgba(249, 212, 93, 0.12);
+  border: 1px solid rgba(249, 212, 93, 0.3);
+}
+
+.royal-card-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.royal-card-bar {
+  height: 7px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.royal-card-bar i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #d88a1e, #f9d45d);
+}
+
+.royal-card-progress span {
+  font-size: 10.5px;
+  color: var(--muted);
+}
+
+.royal-card-title {
+  margin: 2px 0 0;
+  font-size: 13px;
+  font-weight: 900;
+  color: var(--text);
+}
+
+.royal-card-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.royal-card-list li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 10px;
+  border-radius: 12px;
+  font-size: 12px;
+  color: var(--text);
+  background: color-mix(in srgb, var(--surface) 5%, transparent);
+  border: 1px solid var(--line);
+}
+
+.royal-card-list li svg {
+  flex: none;
+  color: #f9d45d;
+}
+
+/* «خانة الرويال» — the ROYAL card of the profile's counters.
+   ROYAL opens by recharge only (250 points per 1,000,000 diamonds, 7,000 points
+   per tier), so the card shows the collected points, the bar towards the next
+   royal and its reward — and «لم يُفتح بعد» for an account that never recharged. */
+.royal-points {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: 18px;
+  border: 1px solid rgba(201, 213, 223, 0.34);
+  background:
+    radial-gradient(120% 140% at 100% 0%, rgba(201, 213, 223, 0.16), transparent 60%),
+    rgba(4, 9, 14, 0.74);
+  color: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.royal-points:disabled {
+  cursor: default;
+}
+
+.royal-points-emblem {
+  display: grid;
+  place-items: center;
+  flex: 0 0 54px;
+  width: 54px;
+  height: 54px;
+  border-radius: 16px;
+  border: 1px solid rgba(201, 213, 223, 0.28);
+  background: radial-gradient(circle at 50% 30%, rgba(201, 213, 223, 0.22), rgba(4, 20, 32, 0.5));
+  font-size: 22px;
+}
+
+.royal-points-emblem img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.45));
+}
+
+.royal-points-body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.royal-points-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.royal-points-head b {
+  font-size: 13px;
+  letter-spacing: 0.3px;
+  color: #eaf7ff;
+}
+
+.royal-points-head em {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 700;
+  color: #071a26;
+  background: linear-gradient(160deg, var(--gold-soft, #ddf4ff), var(--gold, #c9d5df));
+}
+
+.royal-points.is-locked .royal-points-head em {
+  color: #9db5c3;
+  background: rgba(151, 206, 238, 0.14);
+}
+
+.royal-points-line {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 11px;
+  color: #9db5c3;
+}
+
+.royal-points-line [dir='ltr'] {
+  font-size: 13px;
+  font-weight: 800;
+  color: #fff;
+}
+
+.royal-points-bar {
+  display: block;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(151, 206, 238, 0.18);
+  overflow: hidden;
+}
+
+.royal-points-bar i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--pink, #79bde0), var(--gold, #c9d5df));
+  box-shadow: 0 0 10px rgba(201, 213, 223, 0.5);
+  transition: width 320ms ease;
+}
+
+.royal-points-hint {
+  font-size: 10px;
+  line-height: 1.35;
+  color: #9db5c3;
+}
+
+/* «مبروك رويال n» — the crown of the tier the recharge just opened */
+.royal-unlock-crown {
+  display: grid;
+  place-items: center;
+  width: min(58vw, 220px);
+  height: min(58vw, 220px);
+  margin: 6px auto 2px;
+}
+
+.royal-unlock-crown img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 10px 22px rgba(0, 0, 0, 0.55));
+  animation: royalUnlockGlow 2.4s ease-in-out infinite;
+}
+
+@keyframes royalUnlockGlow {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+  }
+  50% {
+    transform: translateY(-4px) scale(1.03);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .royal-unlock-crown img {
+    animation: none;
+  }
+}

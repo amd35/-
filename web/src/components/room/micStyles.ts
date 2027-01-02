@@ -9,11 +9,11 @@ export const MIC_STYLES = [
 ] as const;
 
 export const MIC_COLORS = [
-  '#ff3b0f',
-  '#ff2d95',
-  '#8b5cf6',
-  '#22d3ee',
-  '#ffd24a',
-  '#34d399',
+  '#d13d51',
+  '#4aa3e2',
+  '#5c8ff6',
+  '#329fde',
+  '#7cb2cd',
+  '#4f92b8',
   '#ffffff',
 ] as const;

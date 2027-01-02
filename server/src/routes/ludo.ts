@@ -137,7 +137,7 @@ router.post(
   })
 );
 
-/** Paid re-roll (2 diamonds) of the dice that is already on the table. */
+/** Paid re-roll (the admin's diamond price) of the dice that is already on the table. */
 router.post(
   '/matches/:id/reroll',
   asyncHandler(async (req, res) => {
@@ -152,7 +152,16 @@ router.post(
     if (!Number.isInteger(piece) || piece < 0 || piece > 3) {
       throw new HttpError(400, 'حجر غير صحيح', 'invalid_piece');
     }
-    res.json(await moveLudoPiece(reqUser(req).id, uuidParam(req.params.id), piece));
+    // `value` is which of the numbers he threw this piece walks with.
+    const value = Number(req.body?.value);
+    res.json(
+      await moveLudoPiece(
+        reqUser(req).id,
+        uuidParam(req.params.id),
+        piece,
+        Number.isFinite(value) ? Math.trunc(value) : undefined
+      )
+    );
   })
 );
 

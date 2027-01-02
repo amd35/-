@@ -8,6 +8,7 @@ import {
   requestRoyalId,
 } from '../royalLevels';
 import { equipRoyalItem } from '../royalRewards';
+import { royalTierView } from '../royalTiers';
 import { asyncHandler } from '../utils';
 
 const router = Router();
@@ -18,6 +19,16 @@ router.get(
   requireAuth(),
   asyncHandler(async (req, res) => {
     res.json(await royalState(reqUser(req).id));
+  })
+);
+
+/** «مستوى الرويال»: the five original crown tiers and the caller's own tier. */
+router.get(
+  '/tiers',
+  requireAuth(),
+  asyncHandler(async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.json(await royalTierView(reqUser(req).id));
   })
 );
 

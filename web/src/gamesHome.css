@@ -1,0 +1,1450 @@
+/* ------------------------------------------------------------------------
+   «قسم الألعاب» — the royal games stage of YALLA PHONE.
+
+   Deep royal blue field with drifting snow and a faint starfield, translucent glass
+   cards with gold rims and a soft glow, clear icons and a balanced column. Every
+   class is prefixed `gh-` and scoped to `.gh-page`, so no other screen inherits this
+   palette (the app's own theme tokens keep painting the rest of the app).
+
+   Layout rules that must not regress:
+   • one column, `min-width: 0` on every grid child → no horizontal scrolling;
+   • names and descriptions wrap, they are never clipped with an ellipsis;
+   • under 360px the game cards stack vertically and every row goes full width.
+   ------------------------------------------------------------------------ */
+
+.gh-page {
+  --gh-ink: #eaf4ff;
+  --gh-muted: #9fb8d4;
+  --gh-royal: #0b2a56;
+  --gh-royal-deep: #071c3a;
+  --gh-royal-soft: #12396e;
+  --gh-gold: #e8c778;
+  --gh-gold-strong: #ffd75e;
+  --gh-gold-line: rgba(232, 199, 120, 0.34);
+  --gh-glass: rgba(10, 33, 68, 0.66);
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: calc(100dvh - 92px);
+  padding: 10px 12px 24px;
+  color: var(--gh-ink);
+  font-family: inherit;
+  background:
+    radial-gradient(120% 52% at 50% -8%, #1c4f8f 0%, #123a6d 26%, #0b2a56 52%, #071c3a 78%, #04122a 100%);
+  overflow-x: clip;
+  isolation: isolate;
+}
+
+/* the soft royal light behind the wordmark */
+.gh-page::before {
+  content: '';
+  position: absolute;
+  inset-block-start: -4%;
+  inset-inline: -30%;
+  height: 46%;
+  background: radial-gradient(
+    closest-side,
+    rgba(120, 190, 255, 0.26),
+    rgba(60, 130, 220, 0.1) 56%,
+    transparent 78%
+  );
+  pointer-events: none;
+  z-index: -1;
+}
+
+/* the faint starfield */
+.gh-page.has-stars::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(rgba(255, 255, 255, 0.7) 1px, transparent 1.4px),
+    radial-gradient(rgba(190, 226, 255, 0.5) 1px, transparent 1.4px);
+  background-size: 120px 120px, 74px 74px;
+  background-position: 0 0, 34px 46px;
+  opacity: 0.35;
+  pointer-events: none;
+  z-index: -1;
+}
+
+/* ------------------------------------------------------------- falling snow */
+.gh-snow {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.gh-snow i {
+  position: absolute;
+  top: -12px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: rgba(233, 246, 255, 0.85);
+  box-shadow: 0 0 6px rgba(190, 226, 255, 0.8);
+  inset-inline-start: calc((var(--i) * 5.6%) + 2%);
+  animation: ghSnow 9s linear infinite;
+  animation-delay: calc(var(--i) * -0.7s);
+  opacity: 0;
+}
+
+.gh-snow i:nth-child(3n) {
+  width: 3px;
+  height: 3px;
+  animation-duration: 12s;
+}
+
+.gh-snow i:nth-child(4n) {
+  width: 7px;
+  height: 7px;
+  animation-duration: 15s;
+  opacity: 0.5;
+}
+
+@keyframes ghSnow {
+  0% { transform: translateY(-10px) translateX(0); opacity: 0; }
+  12% { opacity: 0.85; }
+  100% { transform: translateY(78vh) translateX(18px); opacity: 0; }
+}
+
+/* ---------------------------------------------------------------- top bar */
+.gh-top {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: nowrap;
+}
+
+.gh-user {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  padding: 0;
+  border: 1px solid var(--gh-gold-line);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.06);
+  box-shadow: 0 0 14px rgba(232, 199, 120, 0.25);
+}
+
+.gh-user-level {
+  position: absolute;
+  inset-block-end: -3px;
+  inset-inline-start: -3px;
+  min-width: 17px;
+  padding: 1px 4px;
+  border-radius: 999px;
+  background: linear-gradient(160deg, var(--gh-gold-strong), #b8860b);
+  color: #24180a;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1.4;
+  text-align: center;
+}
+
+.gh-user-vip {
+  position: absolute;
+  inset-block-start: -6px;
+  inset-inline-end: -10px;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: linear-gradient(160deg, #ffe9a8, #d4a017);
+  color: #2b1c05;
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.gh-plus {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid var(--gh-gold-line);
+  border-radius: 50%;
+  background: rgba(232, 199, 120, 0.16);
+  color: var(--gh-gold);
+}
+
+.gh-bal {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 5px 8px;
+  border: 1px solid var(--gh-gold-line);
+  border-radius: 999px;
+  background: var(--gh-glass);
+  color: var(--gh-ink);
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  backdrop-filter: blur(8px);
+}
+
+.gh-bal-gold {
+  border-color: rgba(255, 215, 94, 0.42);
+}
+
+.gh-support {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 7px;
+  border: 1px solid rgba(160, 210, 255, 0.3);
+  border-radius: 10px;
+  background: rgba(18, 57, 110, 0.72);
+  color: #d9ecff;
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1.15;
+  text-align: start;
+}
+
+.gh-ico {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 30px;
+  height: 30px;
+  margin-inline-start: auto;
+  padding: 0;
+  border: 1px solid var(--gh-gold-line);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--gh-ink);
+}
+
+/* ------------------------------------------------------- the welcome strip */
+.gh-welcome {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--gh-gold-line);
+  border-radius: 14px;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.02)),
+    var(--gh-glass);
+  color: var(--gh-ink);
+  text-align: start;
+  backdrop-filter: blur(10px);
+  box-shadow: 0 8px 22px rgba(3, 12, 28, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+.gh-welcome-crown {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 25%, #fff2c4, #d4a017);
+  color: #2b1c05;
+  box-shadow: 0 0 14px rgba(255, 215, 94, 0.45);
+}
+
+.gh-welcome-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.gh-welcome-top {
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--gh-muted);
+}
+
+.gh-welcome-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 800;
+  color: #fff;
+  overflow-wrap: anywhere;
+}
+
+.gh-welcome-name i {
+  color: #6fe3ff;
+  font-style: normal;
+  font-size: 11px;
+}
+
+.gh-vip-badge {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 2px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: linear-gradient(160deg, #ffe9a8, #d4a017);
+  color: #2b1c05;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.05em;
+}
+
+.gh-vip-badge small {
+  font-size: 9px;
+}
+
+.gh-welcome-arrow {
+  display: grid;
+  place-items: center;
+  color: var(--gh-gold);
+}
+
+/* ------------------------------------------------------------------ hero */
+.gh-hero {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 0 2px;
+}
+
+.gh-logo {
+  width: min(62%, 240px);
+  height: auto;
+}
+
+.gh-hero-tagline {
+  font-size: 9px;
+  letter-spacing: 0.34em;
+  color: rgba(210, 232, 255, 0.72);
+  text-transform: uppercase;
+}
+
+/* --------------------------------------------------------------- sections */
+.gh-block {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.gh-block-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.gh-block-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 800;
+  color: #fff;
+}
+
+.gh-block-tag {
+  margin-inline-start: auto;
+  padding: 3px 9px;
+  border: 1px solid var(--gh-gold-line);
+  border-radius: 999px;
+  background: rgba(232, 199, 120, 0.12);
+  color: var(--gh-gold);
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.gh-sec-icon {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--gh-gold-line);
+  border-radius: 9px;
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.03));
+  color: var(--gh-gold);
+}
+
+.gh-sec-all {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-inline-start: auto;
+  padding: 4px 9px;
+  border: 1px solid var(--gh-gold-line);
+  border-radius: 999px;
+  background: rgba(232, 199, 120, 0.12);
+  color: var(--gh-gold);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+/* the one glass surface every block uses */
+.gh-glass {
+  position: relative;
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid var(--gh-gold-line);
+  border-radius: 16px;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.015)),
+    var(--gh-glass);
+  box-shadow: 0 10px 26px rgba(3, 12, 28, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(12px);
+}
+
+.gh-empty {
+  margin: 0;
+  padding: 10px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--gh-muted);
+  font-size: 11px;
+  line-height: 1.7;
+  text-align: center;
+}
+
+.gh-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--gh-muted);
+  font-size: 12px;
+}
+
+.gh-spin {
+  width: 16px;
+  height: 16px;
+  border: 2px solid rgba(232, 199, 120, 0.28);
+  border-top-color: var(--gh-gold);
+  border-radius: 50%;
+  animation: ghSpin 0.9s linear infinite;
+}
+
+@keyframes ghSpin {
+  to { transform: rotate(360deg); }
+}
+
+/* ------------------------------------------------------ tasks & achievements */
+.gh-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 9px;
+}
+
+.gh-group-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.gh-group-ico {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+  background: rgba(232, 199, 120, 0.16);
+  color: var(--gh-gold);
+}
+
+.gh-group-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.gh-group-copy b {
+  font-size: 12px;
+  color: #fff;
+}
+
+.gh-group-copy span {
+  font-size: 10px;
+  color: var(--gh-muted);
+  overflow-wrap: anywhere;
+}
+
+.gh-group-badge {
+  flex: 0 0 auto;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: linear-gradient(160deg, #ffe9a8, #d4a017);
+  color: #2b1c05;
+  font-size: 9px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.gh-task-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gh-task-row {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 8px;
+  border: 1px solid rgba(160, 200, 240, 0.16);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.045);
+}
+
+.gh-task-row.is-ready {
+  border-color: rgba(255, 215, 94, 0.5);
+  background: linear-gradient(180deg, rgba(255, 215, 94, 0.14), rgba(255, 215, 94, 0.04));
+}
+
+.gh-task-ico {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+  background: rgba(120, 190, 255, 0.16);
+  color: #bfe0ff;
+}
+
+.gh-task-body {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.gh-task-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.gh-task-top b {
+  font-size: 11px;
+  font-weight: 700;
+  color: #fff;
+  overflow-wrap: anywhere;
+}
+
+.gh-task-reward {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-inline-start: auto;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(232, 199, 120, 0.16);
+  color: var(--gh-gold);
+  font-size: 9px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.gh-task-hint {
+  font-size: 9.5px;
+  color: var(--gh-muted);
+  overflow-wrap: anywhere;
+}
+
+.gh-task-bar {
+  position: relative;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+
+.gh-task-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #7fb6ff, var(--gh-gold-strong));
+  box-shadow: 0 0 8px rgba(255, 215, 94, 0.5);
+}
+
+.gh-task-count {
+  font-size: 9px;
+  color: var(--gh-muted);
+}
+
+.gh-task-claim {
+  flex: 0 0 auto;
+  min-width: 58px;
+  padding: 6px 9px;
+  border: 1px solid rgba(160, 200, 240, 0.24);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.06);
+  color: #cfe3f7;
+  font-size: 10px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.gh-task-claim.is-ready {
+  border-color: transparent;
+  background: linear-gradient(160deg, #ffe9a8, #d4a017);
+  color: #2b1c05;
+  box-shadow: 0 4px 14px rgba(255, 215, 94, 0.32);
+}
+
+.gh-task-claim:disabled {
+  opacity: 0.6;
+}
+
+.gh-task-row.is-claimed .gh-task-claim {
+  border-color: rgba(120, 220, 170, 0.4);
+  background: rgba(47, 179, 132, 0.18);
+  color: #9ff0c8;
+}
+
+/* the login ladder */
+.gh-login {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 9px;
+}
+
+.gh-login-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gh-login-days li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 5px 2px;
+  border: 1px solid rgba(160, 200, 240, 0.18);
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.04);
+  font-size: 8px;
+  color: var(--gh-muted);
+}
+
+.gh-login-days li b {
+  font-size: 10px;
+  color: #dceaf8;
+}
+
+.gh-login-days li span {
+  font-size: 8.5px;
+  color: var(--gh-gold);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.gh-login-days li.is-claimed {
+  border-color: rgba(120, 220, 170, 0.45);
+  background: rgba(47, 179, 132, 0.16);
+}
+
+.gh-login-days li.is-today {
+  border-color: var(--gh-gold-strong);
+  box-shadow: 0 0 12px rgba(255, 215, 94, 0.35);
+}
+
+.gh-chips {
+  display: flex;
+  gap: 5px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+  scrollbar-width: none;
+}
+
+.gh-chips::-webkit-scrollbar {
+  display: none;
+}
+
+.gh-chips button {
+  flex: 0 0 auto;
+  padding: 4px 10px;
+  border: 1px solid var(--gh-gold-line);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.05);
+  color: #cfe3f7;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.gh-chips button.on {
+  background: linear-gradient(160deg, #ffe9a8, #d4a017);
+  border-color: transparent;
+  color: #2b1c05;
+}
+
+.gh-ach-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.gh-ach {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 9px;
+  min-width: 0;
+}
+
+.gh-ach.is-open {
+  border-color: rgba(255, 215, 94, 0.55);
+  box-shadow: 0 0 18px rgba(255, 215, 94, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+.gh-ach.is-rare {
+  background:
+    linear-gradient(180deg, rgba(160, 110, 255, 0.16), rgba(255, 255, 255, 0.015)),
+    var(--gh-glass);
+}
+
+.gh-ach-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.gh-ach-medal {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: rgba(232, 199, 120, 0.18);
+  color: var(--gh-gold);
+}
+
+.gh-ach.is-open .gh-ach-medal {
+  background: linear-gradient(160deg, #ffe9a8, #d4a017);
+  color: #2b1c05;
+}
+
+.gh-ach-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.gh-ach-copy b {
+  font-size: 11px;
+  color: #fff;
+  overflow-wrap: anywhere;
+}
+
+.gh-ach-copy span {
+  font-size: 9px;
+  color: var(--gh-muted);
+}
+
+.gh-ach-rare {
+  margin-inline-start: auto;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: rgba(160, 110, 255, 0.24);
+  color: #d9c6ff;
+  font-size: 8px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.gh-ach-hint {
+  margin: 0;
+  font-size: 9.5px;
+  line-height: 1.6;
+  color: var(--gh-muted);
+  overflow-wrap: anywhere;
+}
+
+.gh-ach-bar {
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+
+.gh-ach-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #7fb6ff, var(--gh-gold-strong));
+}
+
+.gh-ach-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 9px;
+  color: var(--gh-muted);
+}
+
+.gh-ach-reward {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--gh-gold);
+  font-weight: 800;
+}
+
+/* --------------------------------------------------------------- the lobby */
+.gh-lobby {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.gh-size {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.gh-size button {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  padding: 8px 4px;
+  border: 1px solid rgba(160, 200, 240, 0.22);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.05);
+  color: #d7e8f9;
+  min-width: 0;
+}
+
+.gh-size button i {
+  font-style: normal;
+  font-size: 16px;
+  font-weight: 900;
+  color: var(--gh-gold);
+}
+
+.gh-size button b {
+  font-size: 10.5px;
+  font-weight: 800;
+}
+
+.gh-size button span {
+  font-size: 8.5px;
+  color: var(--gh-muted);
+}
+
+.gh-size button em {
+  position: absolute;
+  inset-block-start: -5px;
+  inset-inline-end: -4px;
+  min-width: 16px;
+  padding: 1px 4px;
+  border-radius: 999px;
+  background: linear-gradient(160deg, #ffe9a8, #d4a017);
+  color: #2b1c05;
+  font-size: 8.5px;
+  font-style: normal;
+  font-weight: 800;
+}
+
+.gh-size button.on {
+  border-color: var(--gh-gold-strong);
+  background: linear-gradient(180deg, rgba(255, 215, 94, 0.2), rgba(255, 215, 94, 0.06));
+  box-shadow: 0 0 16px rgba(255, 215, 94, 0.28);
+}
+
+.gh-lobby-fee {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 9px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.05);
+  font-size: 10px;
+  color: var(--gh-muted);
+}
+
+.gh-lobby-fee b {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-inline-start: 5px;
+  color: var(--gh-gold);
+  font-size: 12px;
+}
+
+.gh-lobby-note {
+  font-size: 8.5px;
+  text-align: end;
+  color: var(--gh-muted);
+}
+
+.gh-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+  gap: 6px;
+}
+
+.gh-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 9px 8px;
+  border: 1px solid var(--gh-gold-line);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.06);
+  color: #dceaf8;
+  font-size: 11px;
+  font-weight: 800;
+  min-width: 0;
+}
+
+.gh-btn.is-gold {
+  border-color: transparent;
+  background: linear-gradient(160deg, #ffe9a8, #d4a017);
+  color: #2b1c05;
+  box-shadow: 0 6px 18px rgba(255, 215, 94, 0.28);
+}
+
+.gh-btn:disabled {
+  opacity: 0.55;
+  box-shadow: none;
+}
+
+/* --------------------------------------------------------------- the rooms */
+.gh-rooms {
+  padding: 9px;
+}
+
+.gh-rooms-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.gh-rooms-head b {
+  font-size: 11.5px;
+  color: #fff;
+}
+
+.gh-rooms-head span {
+  font-size: 9.5px;
+  color: var(--gh-muted);
+}
+
+.gh-room-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gh-room {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 8px;
+  border: 1px solid rgba(160, 200, 240, 0.18);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.045);
+  color: var(--gh-ink);
+  text-align: start;
+}
+
+.gh-room-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.gh-room-copy b {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  color: #fff;
+}
+
+.gh-room-copy b i {
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: rgba(120, 190, 255, 0.18);
+  color: #bfe0ff;
+  font-size: 8px;
+  font-style: normal;
+  font-weight: 700;
+}
+
+.gh-room-copy span {
+  font-size: 9px;
+  color: var(--gh-muted);
+  overflow-wrap: anywhere;
+}
+
+.gh-room-fee {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 10px;
+  font-weight: 800;
+  color: var(--gh-gold);
+  white-space: nowrap;
+}
+
+.gh-room-join {
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: linear-gradient(160deg, #ffe9a8, #d4a017);
+  color: #2b1c05;
+  font-size: 9px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+/* ------------------------------------------------------------ the game grid */
+.gh-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.gh-card {
+  min-width: 0;
+}
+
+.gh-card-main {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 1px solid var(--gh-gold-line);
+  border-radius: 16px;
+  background: var(--gh-glass);
+  color: var(--gh-ink);
+  text-align: start;
+  overflow: hidden;
+  box-shadow: 0 10px 24px rgba(3, 12, 28, 0.42);
+}
+
+.gh-card.is-hot .gh-card-main {
+  border-color: rgba(255, 215, 94, 0.6);
+  box-shadow: 0 0 20px rgba(255, 215, 94, 0.18), 0 10px 24px rgba(3, 12, 28, 0.42);
+}
+
+.gh-card-main:active {
+  transform: scale(0.985);
+}
+
+.gh-card-art {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+}
+
+.gh-card-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.gh-card-shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(4, 14, 32, 0) 34%, rgba(4, 14, 32, 0.82) 100%);
+}
+
+.gh-card-hot {
+  position: absolute;
+  inset-block-start: 6px;
+  inset-inline-start: 6px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: linear-gradient(160deg, #ffe9a8, #d4a017);
+  color: #2b1c05;
+  font-size: 8.5px;
+  font-weight: 900;
+}
+
+.gh-card-lock {
+  position: absolute;
+  inset-block-start: 6px;
+  inset-inline-end: 6px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(6, 18, 38, 0.85);
+  color: #cfe3f7;
+  font-size: 8.5px;
+  font-weight: 800;
+}
+
+.gh-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 9px 9px;
+  min-width: 0;
+}
+
+.gh-card-name {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #fff;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.gh-card-en {
+  font-size: 8.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgba(210, 232, 255, 0.7);
+}
+
+.gh-card-desc {
+  font-size: 9.5px;
+  line-height: 1.55;
+  color: var(--gh-muted);
+  overflow-wrap: anywhere;
+}
+
+.gh-card-meta {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 4px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.gh-card-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: rgba(47, 179, 132, 0.16);
+  color: #9ff0c8;
+  font-size: 8.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.gh-card-live i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #4be0a0;
+  box-shadow: 0 0 6px #4be0a0;
+}
+
+.gh-card-live.is-soon {
+  background: rgba(160, 200, 240, 0.14);
+  color: #cfe3f7;
+}
+
+.gh-card-fee {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: rgba(232, 199, 120, 0.16);
+  color: var(--gh-gold);
+  font-size: 8.5px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.gh-card-fee.is-free {
+  background: rgba(120, 190, 255, 0.16);
+  color: #bfe0ff;
+}
+
+.gh-card-cta {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  margin: 0 9px 9px;
+  border-radius: 50%;
+  background: linear-gradient(160deg, #ffe9a8, #d4a017);
+  color: #2b1c05;
+}
+
+.gh-card-cta.is-off {
+  background: rgba(160, 200, 240, 0.18);
+  color: #cfe3f7;
+}
+
+.gh-card.is-off .gh-card-main {
+  opacity: 0.72;
+}
+
+/* --------------------------------------------------------------- royal dice */
+.gh-dice {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  overflow: hidden;
+}
+
+.gh-dice-faces {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.gh-die {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border: 1px solid rgba(255, 215, 94, 0.45);
+  border-radius: 10px;
+  background:
+    radial-gradient(circle at 32% 24%, #fff6d2, #ffd75e 42%, #c8921c 100%);
+  box-shadow: 0 4px 12px rgba(3, 12, 28, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+  overflow: hidden;
+}
+
+.gh-die.is-art {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.gh-die img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.gh-die-pips {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  gap: 2px;
+  width: 72%;
+  height: 72%;
+}
+
+.gh-die-pips i {
+  border-radius: 50%;
+  background: transparent;
+}
+
+.gh-die-pips i.on {
+  background: #3a2405;
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.4);
+}
+
+.gh-dice-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.gh-dice-copy b {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  color: #fff;
+}
+
+.gh-dice-six {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+  background: linear-gradient(160deg, #ffe9a8, #d4a017);
+  color: #2b1c05;
+  font-size: 12px;
+  font-weight: 900;
+}
+
+.gh-dice-copy p {
+  margin: 0;
+  font-size: 10px;
+  line-height: 1.7;
+  color: var(--gh-muted);
+}
+
+.gh-dice-copy .gh-btn {
+  align-self: flex-start;
+  padding: 7px 12px;
+}
+
+/* the dragon sits inside the title row, so it can never cover a die face */
+.gh-dice-dragon {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  margin-inline-start: auto;
+  pointer-events: none;
+  filter: drop-shadow(0 0 10px rgba(255, 215, 94, 0.55));
+}
+
+.gh-dice-dragon svg {
+  width: 100%;
+  height: auto;
+}
+
+/* ------------------------------------------------------- «كل الألعاب» sheet */
+.gh-all {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.gh-all-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 7px;
+  border: 1px solid rgba(160, 200, 240, 0.18);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.045);
+  color: var(--gh-ink);
+  text-align: start;
+}
+
+.gh-all-row:disabled {
+  opacity: 0.6;
+}
+
+.gh-all-cover {
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  object-fit: cover;
+}
+
+.gh-all-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.gh-all-copy b {
+  font-size: 11.5px;
+  color: #fff;
+  overflow-wrap: anywhere;
+}
+
+.gh-all-copy span {
+  font-size: 9.5px;
+  color: var(--gh-muted);
+  overflow-wrap: anywhere;
+}
+
+/* ------------------------------------------------------- narrow phone sizes */
+@media (max-width: 380px) {
+  .gh-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .gh-card-main {
+    flex-direction: row;
+    align-items: stretch;
+  }
+
+  .gh-card-art {
+    flex: 0 0 40%;
+    width: 40%;
+    aspect-ratio: auto;
+  }
+
+  .gh-card-body {
+    flex: 1 1 auto;
+  }
+
+  .gh-card-cta {
+    align-self: center;
+    margin: 0 8px 0 0;
+  }
+
+  .gh-ach-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .gh-support span {
+    display: none;
+  }
+
+  .gh-login-days li span {
+    display: none;
+  }
+}
+
+@media (max-width: 340px) {
+  .gh-size {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .gh-room {
+    grid-template-columns: 30px minmax(0, 1fr) auto;
+  }
+
+  .gh-room-fee {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gh-snow i,
+  .gh-spin {
+    animation: none;
+  }
+}

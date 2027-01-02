@@ -83,7 +83,7 @@ export function RoyalLoveCard({
       </div>
       <div className="inline" style={{ justifyContent: 'space-between' }}>
         <span className="tiny muted">
-          الحب المزدوج: <b style={{ color: '#ffd75e' }}>{formatCoins(love.hearts)}</b> / 100
+          الحب المزدوج: <b style={{ color: '#8abbd3' }}>{formatCoins(love.hearts)}</b> / 100
         </span>
         <span className="tiny muted">{love.days} يوم ارتباط</span>
       </div>
@@ -99,7 +99,7 @@ export function RoyalLoveCard({
 
       {love.frame ? (
         <div className="tiny muted">
-          الإطار الملكي الفعّال: <b style={{ color: '#ffd75e' }}>{love.frame.name}</b>
+          الإطار الملكي الفعّال: <b style={{ color: '#8abbd3' }}>{love.frame.name}</b>
         </div>
       ) : null}
 
@@ -135,7 +135,7 @@ export function RoyalLoveCard({
       {love.isMine ? (
         confirming ? (
           <div className="stack" style={{ gap: 6 }}>
-            <div className="tiny" style={{ color: '#ff8fc4' }}>
+            <div className="tiny" style={{ color: '#9fceef' }}>
               إنهاء الارتباط يزيل الإطار والشارة عن الطرفين، ويُبقي السجل التاريخي.
             </div>
             <div className="inline" style={{ gap: 8 }}>

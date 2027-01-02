@@ -105,7 +105,7 @@ export function levelCardBadgeSize(level: number): number {
 export function LevelBadge({
   level,
   size = 22,
-  color = '#ffd75e',
+  color = '#8abbd3',
   imageUrl,
   className,
 }: {
@@ -147,7 +147,7 @@ export function LevelBadge({
           width: size,
           height: size,
           fontSize: Math.max(9, Math.round(size * 0.45)),
-          background: `linear-gradient(150deg, ${color} 0%, #b7791f 55%, #4a2c00 100%)`,
+          background: `linear-gradient(150deg, ${color} 0%, #417295 55%, #112839 100%)`,
           boxShadow: `0 0 ${Math.max(4, size / 3)}px ${color}88`,
         } as CSSProperties
       }
@@ -158,7 +158,7 @@ export function LevelBadge({
   );
 }
 
-function CrownGlyph({ size = 12, color = '#0d0714' }: { size?: number; color?: string }) {
+function CrownGlyph({ size = 12, color = '#070f14' }: { size?: number; color?: string }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
       <path
@@ -193,7 +193,7 @@ export function VipBadge({
           '--vip-color': vip.color,
           fontSize: Math.max(9, Math.round(size * 0.55)),
           padding: `1px ${Math.round(size * 0.35)}px`,
-          background: `linear-gradient(120deg, ${vip.color} 0%, #1a0f05 140%)`,
+          background: `linear-gradient(120deg, ${vip.color} 0%, #0a1015 140%)`,
         } as CSSProperties
       }
       title={`VIP ${vip.tier}${vip.titleAr ? ` — ${vip.titleAr}` : ''}`}
@@ -223,7 +223,7 @@ export function VipEntryBanner({ vip, name }: { vip: VipInfo; name: string }) {
     >
       <span className="vip-entry-beam" />
       <span className="vip-entry-crown">
-        <CrownGlyph size={16} color="#1a1000" />
+        <CrownGlyph size={16} color="#060e14" />
       </span>
       <span className="vip-entry-name">{name}</span>
       <span className="vip-entry-tier">

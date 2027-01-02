@@ -8,6 +8,24 @@
   so edits hot-reload (`tsx watch` / `vite`). Do not add a `Dockerfile` that copies source — it would freeze the edit loop.
 - `web` proxies `/api`, `/ws` (websocket) and `/uploads` to `api`, so everything is same-origin.
 
+## Production deploy (السيرفر الخاص)
+- `deploy/` holds the app's **own** server deployment: `docker-compose.prod.yml` (db + api + web),
+  `Dockerfile.api`, `Dockerfile.web`, `nginx.conf` and `.env.example`; steps in `docs/DEPLOY.md`.
+  These images copy the source on purpose (that is what a release is) — the "never bake source"
+  rule above is about the Base44 sandbox compose only, which stays environment-owned.
+- The browser talks to `web` (nginx) only: it serves `web/dist` and proxies `/api`, `/uploads` and
+  `/ws` to `api`, so sessions, cookies and the socket stay same-origin (no CORS, no VITE_API_URL).
+- **nginx must not use `try_files $uri $uri/ …`**: several routes share a name with a real asset
+  folder (`/games`, `/frames`, `/levels` live in `web/public`), and `$uri/` answers a 301 to
+  `/games/` instead of letting React Router render. `try_files $uri /index.html` is the correct rule.
+- The API image runs the TypeScript sources through `tsx` (`npm start`), so its `npm ci` keeps
+  devDependencies; uploads live in the `uploads` volume at `/data/uploads`.
+- Production must set `SEED_MEMBERS=off` and `SEED_ACTIVITY=off`, otherwise a fresh database gets
+  10,000 synthetic accounts and their 24/7 activity loop.
+- Verified by building and running the stack in the sandbox on a spare port: all three services
+  healthy, SPA + assets + `/api/health` + `/api/theme` 200, `/ws` upgrade 101, a real signup (201,
+  token, `/auth/me`) and `/api/admin/login` (200) against the fresh Postgres, then `down -v`.
+
 ## Database
 - Schema is applied automatically at API boot from `server/src/schema.sql` (all `CREATE ... IF NOT EXISTS`,
   idempotent). There is no separate migration service.
@@ -40,6 +58,64 @@
 - `web/src/components/GenderPicker.tsx` holds the shared cards, the ♂/♀ badge and the search filter chips;
   `GenderPrompt.tsx` is the first-entry sheet. New signups must pick a card before the form submits.
 
+## Seeded member accounts (حسابات الأعضاء)
+- `server/src/seedUsers.ts` inserts **real `users` rows** (`seed.<hex>@yalaphone.app`, `is_bot = false`), so they
+  appear everywhere a member does: the directory (`GET /api/users`), profile pages (`/u/:id`), rooms, the chat
+  list and the admin user list. Portraits are downloaded once into `uploads/seed/` and served from there.
+  CLI: `npx tsx src/seedUsers.ts` (2500 per gender, `--clean` removes them). The boot calls `ensureSeedMembers()`,
+  which tops the table up to `SEED_MEMBERS_PER_GENDER` (default **10,000**, female only) when it is thin — the
+  insert runs in the background in batches of 200, so a boot is never blocked by it;
+  `SEED_MEMBERS=off` leaves it untouched. Their password is `SEED_USER_PASSWORD` (default `Yalla1234`).
+- `server/src/memberActivity.ts` (`startMemberActivityLoop()`, 15 s tick) makes them interact through the same
+  tables and realtime events a real client uses: it answers the newest unanswered message of every direct thread
+  (`chat:typing` → `message:new`, and marks the member's own lines read), opens a conversation with an active
+  member who has had no seeded message in 24 h (it follows them first — the app requires a follow to start a
+  thread), and walks 2–3 of them into a random active room to post one chat line (`room_message`).
+  It runs **24/7** — no quiet hours: `SEED_OPENERS_PER_HOUR` (default 24) caps the greetings and
+  `SEED_ACTIVITY=off` disables the whole loop.
+- **«أي كلمة ترد عليه» — `server/src/seedChat.ts`.** `seedReply(text, { name, recent })` answers *any* line the
+  member writes in warm Iraqi dialect: greeting → «وعليكم السلام عمري», «ممكن نتعرف» → «أي قلبي عادي، شسمك انت؟»,
+  a question, a joke, sadness, food, work, love, thanks, goodbye… each rule carries 6–12 variants plus a generic
+  pool of 50 and a random soft tail, so replies never sound canned. `recent` (the thread's / room's last 12
+  seeded lines, read from `messages` / `room_messages`) is filtered out, so **the same sentence never repeats**.
+  `seedOpener(name)` is the first greeting of a new thread. Both DM replies and room replies use it.
+- **«الغرف مليانة» — `server/src/seedRooms.ts`.** Every active room keeps `SEED_ROOM_CROWD` (default **350**)
+  seeded members inside: real `room_presence` rows (`left_at IS NULL`, staggered `joined_at`), so the «العين»
+  list and its count are real numbers. **Presence only, never `room_members`**: that table is the
+  capacity-limited membership list (`roomCapacity` refuses a real member past the room's limit —
+  `FREE_ROOM_CAPACITY` is 1000), so writing the crowd there fills the room and answers every real join with
+  «الغرفة ممتلئة» `409 room_full`. `roomPeople()` counts a seeded row as live (they have no socket) and orders
+  `(u.email LIKE 'seed.%')` **last**, so a real member is always one of the five in the strip. `replyInRooms()`
+  answers the newest real room message that no seeded member answered yet, from a random seeded member present
+  in that room (`room_message`, typing-free).
+  Knobs: `SEED_ROOM_CROWD_MS` (default 120 s top-up), `SEED_ROOM_REPLY_MS` (default 7 s), `SEED_ROOM_MAX`
+  (rooms per pass, 12). `SEED_ACTIVITY=off` stops it with the rest.
+- **«حسابات الأعضاء تلعب» — `server/src/seedGames.ts`.** `seedLudoTable()` / `seedJackarooTable()` open real
+  **free** tables (`entry_fee = 0`, so `prize = 0` and no wallet is ever touched) filled with seeded accounts,
+  and the games' own loops play their seats: the Ludo bot loop now selects `u.is_bot = true OR u.email LIKE
+  'seed.%'`, and the Jackaroo loop plays an expired turn (seeded accounts have no socket). The games hub's live
+  counters (`GET /api/games`) therefore show real rooms and seated players. Knobs: `SEED_LUDO_TABLES` (3),
+  `SEED_JACKAROO_TABLES` (1), `SEED_GAMES_MS` (45 s).
+- Verified against the running API with a throwaway account (deleted afterwards): `GET /rooms/:id/people`
+  returned **351** (350 seeded + the caller, the caller first in `featured`), a real room message
+  («ممكن نتعرف») was answered ~10 s later by a seeded member («أي ممكن، بس خبرني شسمك أول»), and
+  `GET /api/games` reported `ludo {rooms: 5, players: 10}` / `jackaroo {rooms: 1, players: 4}` from seeded
+  tables in `playing`. Test messages and the account were removed.
+- **Always online (متصل الآن).** `toPublicUser()` counts a member online for 90 s after `last_seen_at`
+  (`recentlySeen`), so `sweepPresence()` stamps every seeded account once a minute (`SEED_PRESENCE_MS`,
+  default 45 s) — they stay online in the directory and its «متصل الآن» tab round the clock, even when the
+  app has been closed for days. That is the only writer of `users.last_seen_at` for these accounts.
+- Every seeded account owns a `wallets` row: an interrupted batch insert once left 200 of them without one
+  (the reward center and the profile card read `wallets` directly, so they showed an empty balance), and the
+  boot now tops any missing row up (`backfillSeedWallets()`, `ON CONFLICT DO NOTHING`).
+- They never send gifts, start calls or write a ledger row: a seeded account earns nothing and moves no money.
+
+## Owner account (حساب صاحب التطبيق)
+- `server/src/ownerAdmin.ts` → `ensureOwnerAccount()` runs at boot from the secret store: `OWNER_EMAIL` +
+  `OWNER_PASSWORD`. It flags that `users` row `is_admin` (the panel inside the app, plus every `/api/admin/*`
+  route with the member's own token) and upserts a `superadmin` row in `admin_users` whose **username is the
+  e-mail**, so `/admin/login` accepts the e-mail with the same password. With either variable unset it does nothing.
+
 ## Billing invariants (do not break)
 - Currency split: **gold is the games currency** (`game_settings.entry_fee`, `gold_transactions`),
   **diamonds are the gifts currency**. Gold is only credited by the admin/agents, never bought in the app.
@@ -69,6 +145,12 @@
   `GET /admin/settings` (and `/auth/me`), never hardcoded — a config change must not fail the suite.
   A confirmed recharge can also pay a level reward, so it asserts the `recharge` ledger row equals
   the package and that the balance grew by at least that much.
+- `docker compose exec -T api npx tsx src/tests/rewards.ts` — 112 real checks (reward center overview,
+  welcome gift once per account, every task claim with its duplicate guard, the attendance calendar with the
+  admin coin override, friend-invite codes/links/refusals, the first-recharge bonus through a confirmed
+  order, the admin rewards tab's settings/grant/logs, and the seeded members' data: presence sweep,
+  discovery cards, wallet rows, zero ledger rows, paging stability). It restores the settings it changes
+  and deletes the accounts it creates.
 - Type checks: `npx tsc --noEmit` in both `server/` and `web/`.
 
 ## Notifications (إشعارات يلا فون)
@@ -155,8 +237,17 @@
   `server/src/sms.ts` (Twilio / `SMS_PROVIDER_URL`) stays as the fallback. 6 digits, 5 minutes, one live code per
   phone+purpose (a new request cancels the old one), 5 attempts per code, 12 requests / 15 min throttle.
   Outside preview, no configured channel returns `502 otp_unavailable` instead of a fake success.
-- Sessions are 30-day JWTs carrying `ver = users.token_version`. `POST /api/auth/logout-all` bumps the column and
-  returns a fresh token, so every other device gets `401 session_revoked` on its next call. Passwords are bcrypt only;
+- Sessions are 30-day JWTs carrying `ver = users.token_version` **and** `sid = user_sessions.id`.
+  `server/src/sessions.ts` owns the rule «حساب واحد · جلسة نشطة واحدة»: every successful sign-in/registration
+  bumps `token_version`, marks the previous active row `replaced` and inserts the new row
+  (`createSession`, called from `/auth/register`, `/auth/login`, `/auth/google`, `/auth/logout-all`).
+  `currentUser()` checks the session **before** the generation: `replaced` → `401 session_replaced`,
+  ended → `401 session_revoked`. `realtime.ts` refuses a socket whose session is not active and
+  `closeUserSessions` closes the replaced device's sockets at login, so it cannot message, call or move money.
+  The client (`lib/api.ts`) turns those two codes into the `connect:session-ended` event rendered by
+  `components/SessionEndedNotice.tsx` (Arabic notice + «العودة إلى تسجيل الدخول»).
+  Admin → «إدارة جلسات المستخدمين 🔐» (`components/admin/SessionsTab.tsx`) reads `GET /api/admin/sessions
+  ?status=active|ended&q=` and ends one with `DELETE /api/admin/sessions/:id`. Passwords are bcrypt only;
   OTPs are bcrypt-hashed in `otp_codes`.
 - Every successful sign-in/registration writes `login_events` (method, IP, user agent) and updates
   `users.last_login_at`. Admin → «المستخدمون» shows verification pills, last login and a «سجل الدخول» sheet;
@@ -198,13 +289,16 @@
 - Admin panel: `/admin`, username `admin`. The password starts as the `ADMIN_PASSWORD` secret; once it is
   changed from the panel's **Security** tab, the stored hash wins (`admin_users.password_source = 'custom'`)
   and a boot no longer overwrites it. Setting the secret again only affects a row still on `'secret'`.
+- `ADMIN_EMAIL` (when set) is seeded into `admin_users.email` at boot, and `/admin/login` matches **either** the
+  e-mail or the `admin` username, so the panel can be opened with the admin's e-mail address.
 
 ## In-app admin mode (وضع الأدمن)
 - `users.is_admin = true` lets that app account call every `/api/admin/*` route with its **own user token**
   (`currentAdmin` accepts it and returns the general `admin_users` row, so audit columns that reference
   `admin_users(id)` stay valid). The admin panel row in Settings is rendered only for such accounts.
 - Activation: `POST /api/auth/admin-mode { password }` checks the password against `admin_users.username = 'admin'`
-  (bcrypt, throttled) and sets the flag; `DELETE /api/auth/admin-mode` turns it off. Nothing else sets the flag.
+  (bcrypt, throttled) and sets the flag; `DELETE /api/auth/admin-mode` turns it off. The only other writer is the
+  boot bootstrap `ensureOwnerAccount()` (see «Owner account»), which flags the `OWNER_EMAIL` account.
 - In-app powers currently wired: admin tools sheet on another user's profile (ban/unban, coin adjust via
   `/admin/users/:id/...`), and deleting any chat message with `DELETE /api/chat/messages/:id`
   (sender or `users.is_admin`; pushes `message:deleted` to the other members).
@@ -251,6 +345,12 @@
   `(n-1)²×10M` default, so a requirement edited in the admin panel survives a restart.
 - These privileges are catalog/display gates (plus `gifts.min_royal_level` for real gift gating and the
   level-50 VIP 5 grant); they are not enforced per cosmetic item.
+- **«صورة شخصية متحركة»** is enforced: the privilege `animated_avatar` opens at royal level 4 (and every level
+  above it — `schema.sql` appends the key to `royal_levels.privileges` for `level >= 4`). `PATCH /auth/me` calls
+  `assertAnimatedAvatarAllowed()` (`server/src/animatedAvatar.ts`, `ANIMATED_AVATAR_LEVEL = 4`): a GIF
+  (`/uploads/…gif`) is refused with `403 animated_avatar_locked` below that level, any static picture is always
+  allowed. `/auth/me` carries `royalLevel`, and the edit sheet shows the unlocked/locked hint
+  (`pages/Profile.tsx`); the picture is a normal `<img>`, so the browser animates the GIF.
 - Calculation mode (`app_settings.royal_calc_mode`, admin «طريقة احتساب الترقية»): `combined` (default)
   compares `required_diamonds` with paid recharge + real diamond consumption; `separate` requires BOTH
   `royal_levels.required_recharge` and `required_consumption`. A level with both thresholds at 0 keeps its
@@ -273,6 +373,133 @@
   every level 1..50 with its own inline-SVG badge (`web/src/components/profile/RoyalLevelBadge.tsx`,
   ornament grows by band: dots → laurel → wings → wings+crown → crown+rays → emperor crown) and the
   gifts it unlocks.
+
+## «مستوى الرويال» (تاج ROYAL 1–5 أسفل الصورة داخل الغرف والألعاب + خانه التاج)
+- The five crown files are the member's **own original artwork**: `web/public/royal/royal-1…5.webp` are the
+  `ROYAL_1…5.png` files of `YALLA_PHONE_ROYAL_ORIGINAL_IMAGES.zip` (they are WebP inside a `.png` name),
+  copied byte-for-byte. Never redraw, recolour, crop-and-recompose or replace them — the member's rule is
+  copy & paste, 100% identical (pink/gold, silver/blue, gold/violet, gold/green, gold/red crowns).
+- `royal_tiers` (`schema.sql`, one row per tier 1…5) holds only what the admin curates: `name_ar`,
+  `name_en`, `min_level` (the **real** royal level that opens the tier, default 1/10/20/35/50),
+  `privileges` (jsonb, one Arabic line per perk), `reward_diamonds` (the once-only reward of that tier)
+  and `is_active`. `crown_url` points at the shipped file.
+- **The tier is derived, never stored on the member** — and it is derived from **recharge points**, not
+  from the 50-level ladder (see «نقاط الرويال» below): `royalTierView()` (`server/src/royalTiers.ts`)
+  takes the highest active tier whose points the account has earned. The legacy `syncRoyalLevel` still runs
+  (its rewards and the gift gating are unchanged) but `level` is display-only now. `percent` is the progress
+  inside the current tier towards the next one; `royal_tiers.min_level` is kept for the admin board only.
+- API: `GET /api/royal/tiers` (user token, `no-store`), and admin `GET /api/admin/royal/tiers` +
+  `PUT /api/admin/royal/tiers/:tier` (inside `routes/adminRoyal.ts`, so `ADMIN_PATH_PERMISSIONS`
+  `/api/admin/royal` = `manage_royal`/`manage_vip` already covers them). The PUT refuses a level outside
+  1…50 or one that would break the ascending ladder (`400 tier_level_order`).
+- **ROYAL 0 — no crown by default.** Only a **paid recharge** opens a tier: an account that never recharged
+  (even one that spent diamonds on gifts) wears nothing. `royalTierView().tier` is `0` for it, and
+  `royalTierSql('u')` reads the same paid-recharge ledger for seats, lists and profiles (no join needed; an
+  existing `LEFT JOIN user_royal_state s` is simply unused).
+- **Where the crown appears** (the member's rule — this replaces the old five-card profile section):
+  **only inside the rooms and the games**, resting on the **bottom** of the picture (its upper half on the
+  photo, a little below its edge) — a mic seat (`MicSeat` → `.seat-ring .royal-crown`), the member profile
+  opened over a room (`UserProfileScreen`), and the player pictures of Ludo (`LudoMatch` → `.lt-avatar`) and
+  Jackaroo (`JackarooMatch` → `.jkr-seat-avatar`). **Tapping the crown opens «خانه التاج»**
+  (`components/RoyalCrownSheet.tsx`: the original artwork, the tier name, the level that opens it and its
+  privileges); the crown sits inside the seat/avatar button, so its own handler calls
+  `stopPropagation` and never opens the profile behind it.
+  **The member's own profile page (`ProfileHero`) wears the same bare crown** on the bottom edge of the
+  avatar picture (`.rpv2-avatar-ring .royal-crown.is-profile`, same arrangement as the room) and tapping it
+  opens the same «خانه التاج». It is the crown alone — **no card, chip, plate, rim or shadow around it** — and
+  the profile layout must not be reordered for it. The tier is also worn as the ROYAL pill beside the name
+  (`RoyalBadge`, see «شارة ROYAL بجانب الاسم» below); that is the badge the member asked to match VIP.
+- Components: `web/src/components/RoyalCrown.tsx` (`RoyalCrown`, with an optional `onClick` that turns it
+  into the tappable crown) + `RoyalCrownSheet.tsx`, one shared `GET /api/royal/tiers` through
+  `lib/royalTiers.ts` (module cache). `GET /api/users/:id` returns `royalTier`, every room mic carries
+  `user.royalTier`, and `ludoMatchDetail()` / `jackarooMatchDetail()` put it on every player
+  (`royalTierForUsers`), so a game seat wears the same real crown.
+- **شارة ROYAL بجانب الاسم (نظام الرتبة كما في VIP).** `web/src/components/RoyalBadge.tsx` draws the tier
+  as one **metallic royal badge** next to the member's name, the same idea as `VipBadge`. It is wired into
+  the profile hero (`ProfileHero`), the mic seat name row (`MicSeat`), the room chat bubble, the room eye
+  list, the member cards (`UserCard`, `UserProfileCard`, `UserProfileScreen`), the chat list and the chat
+  header. Tapping it (or the crown on the picture) opens
+  `RoyalInfoCard` in `components/RoyalCrownSheet.tsx`: rank, the level that opens it, the caller's own
+  level/progress and the privileges — **never** the raw artwork in an image window (only a 44px emblem).
+- **The five badges are `web/public/royal/badges/royal-1…5.svg`** — five separate designs in one language:
+  the same crown silhouette (pearl-tipped points, band, a gem per tier), the same serif «ROYAL n» wordmark
+  (`textLength` fixes its width, so all five align exactly), and one palette per tier — 1 rose gold/pink,
+  2 silver/sapphire, 3 gold/violet, 4 gold/emerald, 5 imperial gold/red. They are **transparent vector
+  artwork**: no card, no frame, no background, no image viewer — so a badge sits on any colour and stays
+  sharp from 18px (seat rows) to 30px (profile), and 44px in the admin tier card. `RoyalBadge` renders only the image (`size` = its
+  height, width follows the 3:1 artwork) inside a borderless button; the old crown-pill and its `<b>` text
+  are gone. They are *new* files — `royal-1…5.webp` / `crown-1…5.webp` stay untouched for «خانه التاج».
+  Regenerate a badge by editing its SVG (keep the viewBox `0 0 300 100` and the `textLength="192"` so the
+  five stay identical in size and alignment).
+  `royalTier` travels with the payload: room mics, `GET /users/:id`, room messages (`serializeRoomMessage`),
+  room people (`roomPeople`), chat conversation peers and the discovery feed (`royalTierSql('u')` +
+  `LEFT JOIN user_royal_state s`), and `toPublicUser()` reads it.
+- **The worn crown is `web/public/royal/crown-1…5.webp`**, not the card. The card is a phone
+  screenshot of a green royal page, so cropping it drew a green cover over the member's picture (the
+  «غلاف» complaint). Each `crown-N.webp` is the *same* artwork with that background keyed out
+  (`g - max(r,b)` ≥ 10 → transparent, colour channels untouched, tight crop), used by `crownArtForTier()`
+  in `lib/royalTiers.ts`; `royal-N.webp` stays untouched for «خانه التاج». Regenerate a cut-out by
+  keying the band `y 7.5%–24.5%`, `x 20%–80%` of the card — never redraw or recolour the crown.
+  `web/src/royalTiers.css` then only needs `background-size: contain` + `background-position: 50% 100%`
+  (no mask, no 300% zoom).
+- **`crown-1.webp` is additionally cleaned and trimmed** (the member's rule «كبّر التاج واخفِ الخطوط»): the
+  card's leftover golden arc line (with its two end circles) and the grey/green streaks above the crown were
+  cut out, and the file is cropped to the crown's own bounds +10px glow (414×261 → 175×141), so the crown now
+  fills its CSS box instead of 37% of it — that is the "bigger crown", no layout value changed. Regenerate it
+  by keeping the largest alpha component and dropping every component whose bbox is not inside that one's box
+  (+22px): never redraw or recolour the crown.
+- Admin tab: `/admin?tab=royal-tiers` → «مستويات الرويال 👑» (`components/admin/RoyalTiersTab.tsx`) —
+  the tier's badge, name, **مكافأة هذا الرويال (ماسات)**, level, privileges (one per line) and the show
+  switch; the card header shows the real badge and the points that open the tier. `PUT /api/admin/royal/tiers/:tier`
+  takes `rewardDiamonds` (0…1,000,000,000, else `400 invalid_reward`). There is no artwork upload on purpose.
+- Verified in the preview at 400px: `/profile` renders the bare crown on the avatar's lower edge (no chip, no
+  card) and tapping it opens «خانه التاج»; in a real
+  room the seated member's crown sits on the lower edge of the seat photo (crown box 197→249px against a
+  ring 153→241px, `pointer-events: auto`), and tapping it opens «خانه التاج» with «رويال 1», «يفتح عند
+  المستوى الملكي 1» and the tier's three privileges. `GET /api/ludo/matches/:id` returned
+  `players[].royalTier` (1 for the member, 0 for the bot). The check used one temporary paid
+  `payment_orders` row to turn the crown on and it was deleted afterwards (the account is back at ROYAL 0),
+  and the throwaway practice table was removed.
+- `preview.member@yalaphone.app` / `YallaPreview123` is the preview test member, declared in
+  `.base44/preview-login.json` (role `member`) so the sandbox QA can sign in and reach the profile/rooms.
+  Signing in replaces any other session of that same account — «حساب واحد · جلسة نشطة واحدة».
+
+## «نقاط الرويال» — ROYAL opens by recharge only (250 points / 1,000,000 diamonds)
+- **The rule (the member's rule):** ROYAL is earned by **paid recharge only** — every **1,000,000**
+  diamonds of paid recharge (`payment_orders.status = 'paid'`) add **250** royal points, and every
+  **7,000** points open the next tier: ROYAL 1 = 7,000 · 2 = 14,000 · 3 = 21,000 · 4 = 28,000 · 5 = 35,000.
+  An account that never recharged shows no crown and no ROYAL badge anywhere, even if it spent diamonds on
+  gifts. The five tiers keep the member's own crown artwork (`royal-1…5.webp` / `crown-1…5.webp`).
+- **One module:** `server/src/royalPoints.ts` — `pointsForRecharge()`, `tierForPoints()`, `royalPointsView()`
+  and `syncRoyalPoints()` (the only writer). `royalPointsTierSql(alias)` is the SQL twin for lists; it must
+  stay equal to the TS functions (`SUM(coins)` resolves to **numeric**, whose `/` keeps the fraction and whose
+  `::int` cast rounds — both steps are floored on purpose, an earlier version handed ROYAL 5 at 34,750 points).
+- **«مكافأة كل رويال» is the admin's number.** `royal_tiers.reward_diamonds` holds the diamonds each tier
+  pays once; the admin edits it per tier in `/admin?tab=royal-tiers` (0 = no reward). The old default
+  `tier × 100,000` is only the fallback for a tier without a row, and `schema.sql` fills the column
+  (`UPDATE … WHERE reward_diamonds IS NULL`) so a number the admin saved survives every boot.
+- **Paid once, announced once.** `user_royal_state.points_tier` is the highest tier already paid, and
+  `royal_tier_claims (user_id, tier)` is the payout ledger (a real `royal_tier_reward` diamond credit of
+  that tier's `reward_diamonds` through `moveCoins`, read inside the same transaction). Crossing a tier writes a `royal_tier` notification
+  («مبروك رويال n 👑»), emits the realtime `royal:tier`, and is a no-op on every later read. `confirmOrder()`
+  calls `syncRoyalPoints()` right after a confirmed recharge, so the tier opens at the moment of payment.
+- **The profile card** `web/src/components/profile/RoyalPointsCard.tsx` («رويال») sits with the counters in
+  `ProfileHero` (after `rp-stats`): the tier's crown, «ROYAL n» or «لم يُفتح بعد», `points / nextPoints`, a
+  progress bar and the next tier's reward; it reads `GET /api/royal/tiers` **fresh** on mount
+  (`loadRoyalTiers(true)`) so a recharge is never shown stale. Tapping it opens «خانه التاج».
+- **The celebration** `web/src/components/RoyalTierCelebration.tsx` (mounted in `App.tsx` next to
+  `LevelUpOverlay`) listens to `royal:tier` and shows «مبروك / رويال n / مكافأتها … ماسة» with the worn
+  `crown-N.webp` artwork; it dismisses itself after 7 s. `/api/royal/tiers` also returns `points` and
+  `unlocked` (the tiers that very read opened) for the card.
+- Verified: a throwaway account at 27,000,000 diamonds = 6,750 points stayed ROYAL 0, 28,000,000 = 7,000
+  points opened ROYAL 1 with a 100,000-diamond credit, ledger row, claim row and notification, and a second
+  read paid nothing again; a jump to 140,000,000 diamonds paid tiers 2–5 once each. The SQL twin matched the
+  TS ladder at 0 / 3,999,999 / 4,000,000 / 27,999,999 / 28,000,000 / 139,999,999 / 140,000,000 / 999,999,999.
+  In the preview at 400px the card showed «لم يُفتح بعد · 0 / 7,000», then ROYAL 1 (7,000 / 14,000) with the
+  «مبروك رويال 1» celebration, then ROYAL 2 (14,000 / 21,000) with the `crown-2` celebration; the temporary
+  paid order, the credits, the claims and the notifications were deleted afterwards and the account is back
+  at ROYAL 0. `src/tests/e2e.ts` 89/89; `src/tests/royal.ts` 66/67 — the one failure is the suite's own
+  cleanup (`DELETE /auth/me` for «alice» answering 401 after her session was replaced), unrelated to points.
 
 ## Room ads (إعلانات الغرفة)
 - `room_ads` is admin content: one row per horizontal banner (`title`, `gift_id`, `price`, `is_active`,
@@ -359,6 +586,29 @@
   «المدة» — `sortedTracks()`); «عشوائي» picks a random saved song (never the one already on) and plays it through
   the same `POST /music/play` route, so shuffle needs `canManage` like every other play. `Room.tsx` restores `musicPosition` on entry, respects `musicPlaying === false`
   (a legacy room without `musicTrackId` keeps autoplaying) and reports the position for managers only.
+  The manager's report **never writes `playing = false` while `document.hidden`** (the phone pauses media when
+  another app opens — that is not the room stopping the song), and returning to the app (`visibilitychange`,
+  window `focus`, Capacitor `appStateChange`) plays the room's song again from `musicPosition`, so switching
+  apps never leaves the room silent. A browser with a strict autoplay policy refuses that `play()`
+  (`NotAllowedError`); the Android WebView allows it (`setMediaPlaybackRequiresUserGesture(false)`).
+- **«تشغيل» بلا انتظار** (music must never feel slow): `Room.tsx` keeps one `<audio>` mounted with
+  `preload="auto"` plus a `pendingMusic` override (`{ url, position }`). Pressing play commits the new
+  source with `flushSync` **inside the tap** and calls `play()` there, so this device sounds at once while
+  `POST /music/play` finishes behind it. Both `POST /music/play` and `DELETE /music/tracks/:trackId`
+  broadcast `music: { url, trackId, position, playing }` inside the `room` event, and the room page
+  applies it from a plain `on('room')` listener (not the 400 ms coalesced one), so every other member
+  starts the same song immediately instead of waiting for their own full room refresh. The play answer
+  already carries `tracks`, so the panel updates without a second request. A preview browser driven by
+  synthetic clicks reports `navigator.userActivation.hasBeenActive === false` and refuses `play()` with
+  `NotAllowedError` — that is the automation, not the app; on a real tap (browser or WebView) it plays.
+- **«الموسيقى تكمل معك»** (leaving a saved room never cuts the song): `SavedRoomBubble` plays the saved room's
+  music outside its stage — it reads `GET /rooms/:id/music`, follows the `music` payload of the `room` event and
+  owns its own `<audio>`. Which room may keep playing is `web/src/lib/savedRoom.ts` (`sessionStorage` key
+  `yalal.saved-room-music`, per device and per session): «احتفاظ» / the header heart store the room id,
+  «خروج» and the bubble's × clear it — so a plain exit really leaves completely and reopening the app never
+  starts music by itself. The bubble carries a volume toggle (`.saved-room-bubble-music`). Entering the room
+  hands the song back to the stage (the bubble renders nothing there) and the stage's player pauses on unmount,
+  so the two never sound at once.
 - Re-adding the same URL never duplicates a row and never overwrites a title the member typed; the file name
   becomes the title only the first time. Verified against the running API: save → duplicate → title kept →
   position/playing → API restart (still there) → delete (room cleared), plus the panel flow in the preview
@@ -391,14 +641,25 @@
 - Admin: «نشاط الشحن والاستهلاك 🎁» tab; chest/reward images upload through `/api/admin/frames/upload`.
   Chests are disabled, never deleted, so user claims are never lost by an edit.
 
-## Activities screen sections (نشاط الشحن / التصنيفات والترتيب / نشاط دعم الاستهلاك)
-- `activity_sections` (one row per key: `recharge`, `leaderboards`, `consumption`) holds the header title,
-  subtitle and artwork of each of the three equal tabs on `/activities`; seeded once with `ON CONFLICT DO NOTHING`.
-- `GET /api/activities` returns `sections`; admin edits them in «نشاط الشحن والاستهلاك 🎁» →
-  «صور وعناوين الأقسام الثلاثة» via `PATCH /api/admin/activities/sections/:activity`
-  (`imageUrl: ''` clears the artwork, omitting it keeps it).
-- The middle tab reads the public boards live from `/api/leaderboards/supporters|rooms` (period chips), so no
-  ranking is stored twice. The old «أكثر الداعمين» card inside the consumption tab moved there.
+## Activities screen sections — three independent pages and routes
+- The three sections are **separate routes with separate pages and separate data**:
+  `/activities/recharge` (`pages/activities/RechargeActivity.tsx`), `/activities/consumption`
+  (`ConsumptionActivity.tsx`) and `/activities/leaderboards` (`LeaderboardsActivity.tsx`). `/activities`
+  redirects to the recharge page. The old single-tab `pages/Activities.tsx` is no longer routed.
+- Each page reads **only its own endpoint**: `GET /api/activities/recharge`, `/consumption`, `/leaderboards`.
+  `GET /api/activities` is kept for the home row (`activitiesOverview`). Shared UI lives in
+  `components/activities/` (`ActivityPageShell`, `ActivityLadder`, `ActivityRankCard`, `types.ts`).
+- `activity_sections` (one row per key) holds each section's title, subtitle, artwork **and its own config**:
+  `is_enabled`, `starts_at`, `ends_at`, `rules` = `{ period: day|week|month|all, limit }`. `active` = enabled
+  AND now inside the window; a disabled/expired section renders `SectionWindowNotice` on its page.
+- Real data only: recharge = `payment_orders` where `status='paid'` (period filtered on
+  `COALESCE(paid_at, created_at)`); consumption = `gift_send` diamond room gifts (`amount < 0`), so cancelled
+  rows never count; leaderboards = the live `supporterLeaderboard` / `roomLeaderboard` functions.
+- Admin has **one tab per section**: `activity-recharge` / `activity-consumption` / `activity-leaderboards`
+  (`components/admin/ActivitiesTab.tsx` takes a `section` prop). Each tab saves its own header
+  (`PATCH /api/admin/activities/sections/:section`) and config
+  (`PATCH /api/admin/activities/sections/:section/settings { isEnabled, startsAt, endsAt, rules }`), and shows
+  only its own chests/progress (ladders) or its own boards review (leaderboards).
 
 ## Official recharge agents (وكلاء الشحن)
 - `agents` is the single source of truth for an agency: `status` (`active` | `suspended` | `revoked`),
@@ -419,6 +680,109 @@
   recharge path with `idempotency_key = request:<id>`, so a double accept can never pay twice.
 - Gold is a second currency in `wallets.gold` (agent stock lives in `agents.gold_balance`); it is not spendable
   in the app yet, it is only credited by agents and shown in the wallet.
+
+## «ICE TOPUP» — نظام الوكلاء المعتمدين والشحن (`/topup`)
+- **A second, independent top-up system**: no fixed packages, no commissions and no profit
+  shares. The member asks for any amount inside the admin's limits, the price is computed from
+  the live rate, and the diamonds come out of the agency's own stock that it bought from the
+  administration. The legacy `agent_packages` / `agent_requests` flow is untouched.
+- Logic: `server/src/topup.ts` (settings, quote, request lifecycle, confirm/ship),
+  `server/src/topupStock.ts` (agency stock, purchases, ledger), `server/src/topupAgents.ts`
+  (public directory, blue verification, contact details, ratings, reports).
+  Routes `server/src/routes/topup.ts` (`/api/topup`) and `server/src/routes/adminTopup.ts`
+  (**`/api/admin/topup`**, mounted before the main admin router exactly like `/api/admin/push`,
+  so `requireAdmin()` never intercepts `/api/admin/login`). `ADMIN_PATH_PERMISSIONS` maps that
+  prefix to `manage_agents` / `manage_recharge`.
+- **Tables.** `topup_settings` (one row: `enabled`, `min_diamonds`, `max_diamonds`,
+  `price_per_1000_iqd`, `auto_enabled` + the celebration switches and thresholds);
+  `topup_requests` (member, agency, diamonds, `amount_iqd` + rate snapshot, status, note,
+  contact, `proof_url`, agent note, `confirmed_at`, `invoice_no`);
+  `topup_events` (append-only audit of every step);
+  `ice_stock` (per agency: `diamonds`, `total_purchased`, `total_shipped`);
+  `ice_stock_purchases` (the agency's purchase order + proof + invoice);
+  `ice_stock_ledger` (every stock movement with `balance_before`/`balance_after`,
+  unique `(agent_id, kind, ref_id)`); `agent_ratings` (unique `topup_id`); `agent_reports`.
+  `agents` gained `whatsapp`, `telegram`, `bio`, `verified`, `verified_at`, `verified_by`,
+  `available`, `listed` (all `ADD COLUMN IF NOT EXISTS`).
+- **The client never sends a price.** `priceFor()` = `round(diamonds × price_per_1000_iqd / 1000)`,
+  validated against the live min/max (`below_min` / `above_max`). `quote()` returns
+  `commissionIqd: 0` on purpose — nothing is split between the administration and the agency.
+- **Statuses**: `pending` → `reviewing` (proof attached) → `confirmed` («تم تأكيد استلام المبلغ»)
+  → `approved` («تم الشحن»), plus `rejected`, `cancelled` (member) and `suspended`
+  (administration). `topup_requests_one_open` (partial unique index on
+  `status IN ('pending','reviewing','confirmed')`) allows exactly one live request per member.
+- **Stock: the agency buys from the administration.** `POST /api/topup/agent/purchases` creates a
+  purchase priced by the server, `POST .../purchases/:id/proof` attaches the payment picture, and
+  **nothing is added to the stock until `POST /api/admin/topup/purchases/:id/approve`** — which
+  locks the stock row, writes the ledger row (`kind = 'purchase'`), adds the diamonds and issues
+  `invoiceNo('ICE-BUY', id)`. A second approval writes no ledger row and answers `409`.
+- **Shipping is the only path that moves diamonds.** `POST /api/topup/agent/requests/:id/confirm`
+  moves no money; `POST .../ship` runs one transaction: lock the request → lock the agency stock →
+  `deductStockForTopup()` (refuses with `402 insufficient_stock`) → `moveCoins(..., type: 'topup',
+  refId: requestId)` → status `approved` + `invoice_no` + the member notification. The stock
+  ledger's unique `(agent_id, kind, ref_id)` and the wallet's unique `(user_id, type, ref_id)`
+  make a retry physically unable to ship or credit twice (`409 already_shipped` /
+  `already_credited`). Shipping before confirming answers `409 not_confirmed`.
+- **Privacy**: `agentTopupPanel` filters by the caller's own `agent_id`, so an agency never sees
+  another agency's queue; shipping or confirming someone else's request answers `404`. The public
+  card (`publicAgents`) exposes picture, name, account ID, badge, handles, availability and rating
+  only — never stock, purchases or invoices.
+- **التوثيق الأزرق** is `agents.verified`, written only by `POST /api/admin/topup/agents/:id/verify`
+  (an agency calling it gets `401`/`403`). `POST .../listed` hides an agency from the public list
+  without deleting its row.
+- **الوكلاء المعتمدون من يلا فون** — `web/src/pages/AgentsDirectory.tsx` (`/topup/agents`) +
+  `web/src/components/topup/AgentCard.tsx`: crystal-framed picture, name with the blue badge (tap →
+  «وكيل شحن رسمي معتمد من يلا فون»), account ID, availability dot, real rating, WhatsApp
+  (`wa.me`) and Telegram (`t.me`) links, an in-app chat button (`POST /chat/conversations`) and
+  «طلب شحن» → `/topup?agent=<id>`. Search by name or account ID, chips الكل/متاح الآن/المعتمدون/
+  الأعلى تقييماً — all server-side through `GET /api/topup/agents`.
+- **Member page** `web/src/pages/Topup.tsx`: live price with steppers and chips, the account ID
+  fetched automatically (`desk.me.accountId` = `users.username`), the agency picker with the
+  verified badge, proof upload, the open-request card, «كل الوكلاء», the history with
+  «بطاقة الشحن» (receipt) and «قيّم الوكيل» after a completed top-up. It polls every 8 s while a
+  request is live (`visibleInterval`).
+- **Celebration levels** (`topup_settings.celebration_*`, admin tab «مستويات الاحتفال»): small =
+  `CrystalBurst` (a quick sparkle), medium/large/epic = `components/topup/CelebrationOverlay.tsx`
+  (frozen scene, crystal box that opens, flying gems, a counter that rises to the real amount).
+  A skip button and a 5 s self-dismiss are always there, sound/vibration are switches, and
+  `prefers-reduced-motion` renders it still. The member is never blocked by it.
+- **Receipt** `components/topup/TopupReceipt.tsx`: operation number, member, agency, diamonds,
+  amount, date and status, with «حفظ البطاقة» (drawn on a canvas → PNG download, nothing uploaded)
+  and «مشاركة» (`navigator.share`, else the clipboard).
+- **Ratings and reports**: `POST /api/topup/requests/:id/rating { stars, comment }` works only on
+  the caller's own **approved** request and once per request (`403 topup_not_completed`,
+  `409 already_rated`); `GET /api/topup/agents/:id/ratings` is public and the card's average is a
+  real `avg(stars)`. `POST /api/topup/agents/:id/report` files a complaint; the administration
+  resolves it in the panel.
+- **Agency panel** (`pages/AgentPanel.tsx`): «مخزوني وشراء الجواهر»
+  (`components/topup/AgentStockPanel.tsx` — stock, purchase form with the admin price, proof,
+  invoices, the stock ledger) and «ICE TOPUP · طلبات الشحن»
+  (`components/topup/AgentTopupQueue.tsx` — the queue with the member's real ID, diamonds, price and
+  proof, «تأكيد استلام المبلغ» then «تنفيذ الشحن», reject, volume stats, search by account ID).
+  The stock balance is shown so an agency never starts a shipment it cannot cover.
+- **Administration** (`/admin?tab=topup`, `components/admin/TopupTab.tsx`): the rate, the limits,
+  the enable/auto switches, the celebration levels, the agencies table with **توثيق / إلغاء
+  التوثيق** and **إخفاء / إظهار** and each agency's stock, the purchase orders with
+  **تأكيد الاستلام** / **رفض**, every top-up request with **إيقاف** / **رفع الإيقاف**, the
+  ratings list and the reports queue.
+- **Automated top-up is honest**: `autoTopupStatus()` reports a provider only when
+  `TOPUP_AUTO_PROVIDER` **and** `TOPUP_AUTO_KEY` are set on the server; `POST /api/topup/auto`
+  answers `503 auto_unavailable` otherwise (and `501` when configured but not wired).
+- **Verified**: `docker compose exec -T api npx tsx src/tests/topup.ts` — **80 real checks** with
+  four throwaway accounts (deleted at the end): the directory and its filters, the agency's own
+  contact details, the admin-only badge (self-verification refused), the server quote and the
+  min/max refusals, a purchase that adds **nothing** before the approval and exactly the purchased
+  diamonds after it (with the ledger's before/after and a refused second approval), a member
+  request → proof → `confirm` (crediting nothing) → `ship` crediting exactly the diamonds once and
+  deducting them from the stock once, the refused second shipment leaving both untouched, an
+  `insufficient_stock` refusal that credits nothing, reject, cancel, the admin freeze blocking the
+  agency, a rating only after completion and only once, the public average, the report and its
+  resolution, the celebration settings and `auto_unavailable`. `src/tests/e2e.ts` still passes
+  89/89 and both type checks are clean. In the preview at 400px: `/topup/agents` renders the cards
+  with the blue badge, the contact buttons and the search by account ID, `/topup` shows the picker
+  with the badge and «كل الوكلاء», no horizontal overflow and no console errors. The agency panel
+  itself was not opened in the preview (it needs an agency session); its endpoints are covered by
+  the suite. Test agencies were deleted afterwards.
 
 ## YALLA PHONE AI SECURITY (`server/src/security/`)
 - `moderateTextForUser()` gates private/room chat, profile name & bio, room names and voice transcripts;
@@ -481,12 +845,40 @@
   `/ludo/:id` (waiting room + board). The tile lives on `/games` and reads the same lobby payload.
 - Board geometry is `server/src/ludoBoard.ts` and is sent to the client as `board`, so piece positions can
   never drift from the rules: 52-cell `RING`, 5-cell `HOME_COLUMN` per colour, step 0..50 ring, 51..55 home
-  column, 56 = home. Bases are green TL, red TR, blue BR, yellow BL; start ring indexes 0/13/26/39, safe
-  squares = the four starts + index+8. Reference artwork `web/public/games/ludo-board.jpg` is the tile cover;
-  the playable board is an SVG replica of the same arrangement (exact piece coordinates).
+  column, 56 = home. Bases follow the reference screenshot: green TL, **yellow TR, blue BR, red BL**; start
+  ring indexes 0/13/26/39 (green/yellow/blue/red), safe squares = the four starts + index+8 (the star cells
+  `RING[8/21/34/47]` were read off the same artwork). Reference artwork `web/public/games/ludo-board.jpg` is
+  the tile cover; the playable board is an SVG replica of the same arrangement (exact piece coordinates).
 - **The server owns the game**: `POST /matches/:id/roll` picks the dice (`crypto.randomInt`),
-  `POST /matches/:id/move` validates it against `legalMoves`. Six = extra turn, capture = extra turn, piece
-  home = extra turn, three sixes in a row pass the turn, exact roll needed to finish.
+  `POST /matches/:id/move { piece, value }` spends one of the thrown numbers the player still holds and
+  validates it against `legalMoves`. Capture = extra throw, piece home = extra throw, exact roll needed to finish.
+- **Dice rule (the member's rule): a hand, not a single die.** Every throw in the turn is kept in
+  `state.pending` (`[6,6,4]` for a 6, a 6 and a 4), and the player chooses which of those numbers each
+  piece walks with — tap the piece, then pick the number (`{ piece, value }`); a number he did not throw
+  is refused (`409 illegal_move`), and the spent number leaves the hand. A **6** buys another throw
+  (`canThrow()`: nothing in hand, or `state.dice === 6`), a **1–5** ends the throwing, and the turn ends
+  once the hand is empty — unless the move captured or a piece reached home, which still earn another
+  throw. **Three sixes in a row (666) forfeit the turn at once** — the server clears the hand and the
+  dice, resets `state.sixes` and hands the turn to the next colour in the same request
+  (`reason = 'six_out'`, client toast «ثلاث ستات متتالية! انتهى دورك»). There is no window, no timer
+  and no paid 666 re-roll: the window, `state.sixOut`, `sixOutReroll`, `expireSixOut`/`scheduleSixOutExpiry`
+  and `ludo_settings.six_out_seconds` (the admin field «مهلة الثلاث ستات») were removed; the column itself
+  is left in the table, unused. `autoPlay` (expired turn) and the paid re-roll (`rerollLudoDice`, which
+  swaps the newest number in hand) follow the same rules, and a throw that is not a six resets `sixes`,
+  so 664/665 never trip it. `pendingValues()`/`pendingMoves()`/`canThrow()` are the shared helpers —
+  never read `state.dice` alone as "the move the player must make".
+- **Each player sees their own seat at the bottom.** `BOARD_ROTATION` in `web/src/pages/LudoMatch.tsx`
+  maps the viewer's colour to quarter turns (`red 0, blue 90, yellow 180, green 270`) and the board is
+  rendered with that `rotate`, so the viewer's own base always lands in the bottom-left corner above
+  their own card; the opponent cards are ordered clockwise from the viewer's seat. Only the **view**
+  turns — seats, colours, paths and every rule stay what the server holds. `LudoMatch` also keeps a
+  `clockSkew` (server `serverNow` − device clock) so the turn countdown runs on the server's second,
+  not the phone's.
+- Every throw is stamped on the board state (`state.rolls` counter + `state.rollBy` colour), and each seat's die
+  renders **its own** last throw from that stamp (`faces[color]` in `LudoMatch.tsx`), so an opponent's number is
+  never left sitting on the member's die and a repeated value (6 then 6 again) still tumbles instead of looking
+  like one roll counted twice. A passed throw reports why (`reason = 'six_out' | 'no_moves'`) and the client
+  toasts «ثلاث ستات متتالية! انتهى دورك» / «لا توجد حركة بهذا الرقم — انتقل الدور».
 - Computer player («لاعب آلي»): `POST /api/ludo/bot` opens a free practice table, `POST /api/ludo/matches/:id/bot`
   seats bots in the free seats of a waiting table (host only, entry fee must be 0 — a bot has no wallet, so no
   gold ever moves). Three reserved `is_bot` accounts (`000901…000903`, excluded from the ladder) take the
@@ -499,9 +891,10 @@
   `LUDO_REROLL_COST = 2` diamonds (`transactions.type = 'ludo_reroll'`, fresh uuid `ref_id` so every re-roll is
   its own charge). It keeps the turn and passes it only when the new value has no legal move. While a round is
   live the client re-reads the board every 4 s, so a missed socket event cannot leave the dice stuck.
-  `LUDO_REROLL_MATCH_CAP = 100` is the diamond budget per player **per match**: spent is summed from the
-  `ludo_reroll` ledger rows by `meta->>'matchId'`, and the route answers `403 reroll_limit` once it is used up
-  (detail carries `rerollSpent`/`rerollCap`, and the client locks the button).
+  `LUDO_REROLL_MATCH_LIMIT = 3` paid re-rolls per player **per match** (`LUDO_REROLL_MATCH_CAP` is their
+  diamond budget, `LUDO_REROLL_COST × 3 = 6`): spent is summed from the `ludo_reroll` ledger rows by
+  `meta->>'matchId'`, and the route answers `403 reroll_limit` once it is used up (detail carries
+  `rerollSpent`/`rerollCap`, and the client shows the remaining count and locks the button).
 - Table voice: `web/src/lib/ludoVoice.ts` opens a WebRTC mesh between the match players; offers/answers/
   candidates and each player's mute state travel over `ludo:voice`, relayed by `wsHandlers.ts` to the players of
   that match only. Mic open/mute sits next to the dice, and a player's avatar opens «بيانات اللاعب»
@@ -514,8 +907,11 @@
   so free tables work out of the box.
 - Resume: the whole board lives in `ludo_matches.state`, so a dropped player reopens the same turn. Each turn
   has `turn_deadline`; `startLudoLoop()` (5 s) rolls and plays the first legal move for an expired turn, but
-  **only while at least one player of that match is connected** — an empty table freezes instead of playing
-  itself. Leaving a live round forfeits it (`result = 'left'`); the furthest remaining player wins.
+  **never for a member who is at the table**: the loop skips the match while the player whose turn it is is
+  connected, so the die always stays theirs (a 6 is never replaced by a roll the server made for them). Only a
+  seat whose player has left the table is played for, and a table with nobody connected freezes instead of
+  playing itself. The client says «٦ — ارمِ مرة أخرى أو اضغط الحجر واختر أي رقم تريد» after a six, so the returning die is
+  never mistaken for a lost turn. Leaving a live round forfeits it (`result = 'left'`); the furthest remaining player wins.
 - Matchmaking (البحث التلقائي عن منافسين): `server/src/ludoMatchmaking.ts` + table `ludo_queue`
   (one row per account: `max_players`, `entry_fee`, `joined_at`, `last_seen_at`).
   `POST /api/ludo/queue` takes/keeps a place, `GET /api/ludo/queue` returns the status and **is the heartbeat**
@@ -547,6 +943,15 @@
 - Uploaded artwork keys the game reads: `image` for a board cover / table background / **dice face**
   (`LudoDice3D` paints it on every side, pips stay on top), and `spriteGreen`/`spriteRed`/`spriteBlue`/
   `spriteYellow` for pieces (`pieceSprite()` in `LudoBoard.tsx`; falls back to `sprite`, then to the drawn token).
+- **«متجر النرد المتحرك»** — seven gemstone dice (`dice-jade`, `dice-lapis`, `dice-amber`, `dice-pearl`,
+  `dice-tiger`, `dice-amethyst`, `dice-obsidian`) carry `style: 'gem'` with their palette in
+  `art.light/dark/glow`, and «نرد الأسد الملكي» (`dice-lion`, 150000💎) carries `style: 'lion'` plus a real
+  lion artwork at `web/public/games/dice/lion-face.jpg` as `art.image`. `web/src/ludo-dice-lux.css` (imported
+  after `ludo-gold.css`, which owns the plain ivory face) paints the glossy stone, the gold pips, the moving
+  light sweep (`ludoGemSheen`) and the lion's pulsing gold rim (`ludoLionPulse`) — pure CSS, no canvas and no
+  video, and it stops on `prefers-reduced-motion`. The store (`LudoShop.tsx`) previews every dice row with the
+  real `LudoDice3D` (`.ludo-shop-dice`, a slow sway), so what the member buys is what he sees on the table.
+  Adding another stone is one row in `STARTER_COSMETICS` with its palette — no client change.
 - Matchmaking fills empty seats with the computer accounts: `ludo_settings.bot_fill_seconds` (admin field
   «تعبئة المقاعد بعد», default 6, 0 = off) — after that wait `startBotFilledMatch()` seats the waiting members
   plus the `is_bot` accounts and starts the table, so one member can play a 2- or 4-seat round alone.
@@ -587,6 +992,133 @@
   seat 3 (`SEAT_COLORS`), so index-based lookups leave the opponent card empty.
 - Verified in the preview at the 400px viewport: no horizontal overflow on the three screens, the live table
   (4 seats) fits one screen, and the die settles on the server's number.
+
+## «قسم الألعاب» (the games hub) — the premium reference board
+- `web/src/pages/Games.tsx` is the hub, in the reference order: the member bar (`components/games/GamesTopBar.tsx`
+  — picture + level + VIP chip, «إضافة الرصيد» → `moneyEntryPath()`, gems pill, gold pill → `/wallet`,
+  «Support Center» → the real `components/support/SupportCenter.tsx` window, settings) · the VIP welcome strip
+  (real name + verified tick + royal level → `/royal`) · the wordmark with «PLAY · CHAT · CONNECT» · the **GAMES**
+  header with «All Games» · the six game cards · the task center strip (Daily Tasks · Achievements · Rewards ·
+  Events → `/tasks?tab=…`). `AppShell` is rendered `bare` (the page draws its own header); the app's bottom nav
+  stays, so «اللعبة» keeps its green active state.
+- **Six cards, one source of truth**: `components/games/hubGames.ts` (`HUB_GAMES`) holds the reference order
+  (Ludo · Yalla Cards · Jackaroo · Kerm · Um Alhajar · Tavla) with each game's photograph in
+  `web/public/games/covers/*.jpg`. `components/games/GameCard.tsx` renders one card (cover, name, live counter,
+  play disc, press effect). A game with a real screen carries `to`; **a game whose engine does not exist yet
+  keeps `to: null`** and the card shows «قريباً» with a locked disc — never a button that goes nowhere. Today
+  Ludo → `/ludo`, Jackaroo → `/jackaroo`, Kerm → `/game` (the carrom engine); Yalla Cards, Um Alhajar and Tavla
+  have no engine, so they are marked «قريباً».
+- **The counters are live and real.** `GET /api/games` (`server/src/routes/games.ts`) counts the open tables
+  (`status IN ('waiting','playing')`) and the distinct seated members of `ludo_matches`/`ludo_players`,
+  `jackaroo_matches`/`jackaroo_players` and `game_matches`/`game_players`, with `no-store`. The hub re-reads it
+  every 30 s through `visibleInterval`; a game the server does not report shows «لا لاعبين الآن» instead of a
+  number. The task strip's badge counts the finished-and-unclaimed tasks of `GET /api/rewards`.
+- **«All Games»** opens a `Sheet` listing every game with its Arabic name, its real status and its counter; a
+  row without an engine is disabled with «قريباً — اللعبة قيد التطوير». The sheet and the cards read the same
+  `HUB_GAMES`, so they can never disagree.
+- Styles: `web/src/gamesHome.css` (imported last by `main.tsx`), every class prefixed `gh-` and scoped to
+  `.gh-page`. This screen keeps its own emerald board on purpose (like the Ludo screens), so the admin palette
+  does not repaint it; nothing outside `.gh-page` inherits it. Under 360px the support pill collapses to its icon.
+- `components/games/YallaPhoneLogo.tsx` still draws the app's own «يلا فون / YALLA PHONE» wordmark as vector (the
+  repo ships no logo bitmap — do not swap in another game's logo or a static image). The old `GameArt.tsx`
+  vector cards are no longer mounted by the hub; the card artwork is the six photographs.
+- The page only **reads** the account: the balances come from `me.wallet` (`balance` = diamonds, `gold` = coins).
+
+## «مركز المهام» (TASK CENTER) — every task and reward in one place
+- `web/src/pages/TaskCenter.tsx` is `/tasks?tab=<daily|weekly|challenges|achievements|login|events|rewards>`,
+  reached from the hub's task strip. It owns **no** task table: it reads and claims through the systems that
+  already exist, so a task can never be counted twice.
+- Daily / Weekly → `GET /api/rewards` (`rewardCenter.rewardOverview`) and `POST /rewards/tasks/:key/claim`;
+  Challenge Tasks → the per-game missions of `GET /api/game-progress/:game` (ludo · jackaroo · carrom) and
+  `POST /game-progress/:game/missions/:key/claim`; Achievements → the same overview's `achievements`
+  (unlocked by the server, no claim); Login Rewards → the 7-day streak of the same payload
+  (`checkin.days[].items`, rendered as coins/gift chips) and `POST /login-rewards/claim`; Events →
+  `GET /api/activities` (`sections` with their `startsAt`/`endsAt`/`active`/`rules` plus `topRecharge` and
+  `topConsumption`), each opening `/activities/<key>`; Rewards → the caller's own reward history from the ledger.
+- `components/taskcenter/TaskCard.tsx` is the one card: title, hint, real progress bar, `progress / target`
+  (wrapped `dir="ltr"` so RTL does not mirror the pair), the reward and the claim button. The state comes from
+  the server (`completed` + `claimed`, `unlocked`), so a claimed reward is rendered as «مستلمة» and its button is
+  disabled; the server's claim row is the real duplicate guard (`409 task_claimed` / `mission_claimed`).
+- Styles: `web/src/taskcenter.css` (`tc-*`, scoped to `.tc-page`, same emerald board as the hub). After a claim
+  the page re-reads the payload it came from, so the balance and the state follow the server.
+- Verified in the preview at 400px: 6 cards with the live ludo counter (`4 لاعب متصل · 2 غرفة`), the «All Games»
+  sheet with 3 disabled rows and a real jump to `/ludo`, the task strip, the login-reward claim (500 → balance
+  500, button then «استلمت مكافأة اليوم» and disabled), the 7 day cells with their real items, the 12 challenge
+  cards over three games, the three live event sections with their windows, and the reward history row. No
+  console errors, no horizontal overflow.
+- **Sounds are synthesised, no audio files.** `web/src/lib/ludoSound.ts` serves Ludo **and** Jackaroo,
+  `web/src/lib/carromSound.ts` serves carrom. Every percussive sound is a short **filtered noise transient**
+  (the impact, band-passed and swept down as it decays) over a **pitched body** (the wood resonating), with
+  randomised timing and pitch, so dice clatter and pieces knock like real objects instead of beeping tones.
+  `playDiceRoll()` = cup rattle → tumbling hits that lose energy → the last die stops; `playDiceLand(value)` =
+  the solid knock of the die on its number. Keep the exported names (`playDiceRoll`, `playDiceLand`, `playMove`,
+  `playCapture`, `playHome`, `playWin`, `playTap`) — `LudoMatch.tsx` and `JackarooMatch.tsx` import them, and
+  everything still respects the effects switch (`ludoEffectsOn()`).
+
+## JACKAROO (جاكارو) — the games section's card game
+- Engine `server/src/jackaroo.ts`, geometry `server/src/jackarooBoard.ts`, routes
+  `server/src/routes/jackaroo.ts` (`/api/jackaroo`), web `/jackaroo` (lobby) and `/jackaroo/:id` (table).
+  The tile is on `/games` next to TON LUDO GOLD; the Ludo screens are untouched.
+- **A real game, not a picture.** Four seats (`blue` top, `yellow` right, `green` bottom, `red` left —
+  `SEAT_ORDER`), teams of two opposite seats (`TEAMS`: blue+green vs yellow+red), four marbles each,
+  a 52-card deck, four cards in hand. The whole match lives in `jackaroo_matches.state`
+  (deck, hands, marbles, the card being played), so a dropped player reopens the same table.
+- **A position is one number**: `-1` in the base, `0…59` steps on the 60-cell loop (its own start cell is 0,
+  starts 15 apart at `START_RING`), `60…64` the five home cells, `65` home. `MAX_STEP = 65`.
+- **Rules** (`CARD_STEPS`, `legalMarbles`): 2…10 move their value, J 11, Q 12, A 1, K 13; A and K also bring a
+  marble out of the base; landing exactly on an opponent sends it back to its base (a marble on its own start
+  cell is safe, partners never knock each other out); the last cell needs an exact count (overshoot → `409 no_move`);
+  a team wins when its eight marbles are home. A turn is two calls: `POST /play { cardId }` then
+  `POST /move { marble }`; `POST /pass` discards one card and is refused (`409 move_available`) while any card can move.
+- **Hands are private.** `serializeState(state, myColor)` sends only the caller's hand plus `handCounts`,
+  `deckCount` and the discard top; the realtime event `jackaroo:update` carries only `{ matchId, status, turnUserId }`
+  and the client refetches, so a socket can never leak another player's cards.
+- **Bots and clocks.** `ensureJackarooBots()` seeds `000911…000913` (`is_bot`, «جاكارو آلي»); `POST /api/jackaroo/bot`
+  opens a free practice table against three of them. `startJackarooLoop()` (1.5 s) plays the first legal card and
+  marble for a bot seat or an expired turn (`TURN_SECONDS = 45`), so a closed app never freezes the table.
+- **Board geometry is the server's** and ships as `board` (path, 60 loop cells, 5 home cells per colour, 4 base
+  slots per colour, the four suit badges, colours, teams). `loopCells()` samples the clover outline of the
+  reference table by arc length, so the dots always follow the rim. The client (`components/jackaroo/JackarooBoard.tsx`)
+  draws the beige clover plate, the gold rim, the brown dot loop, the suit badges, the marble trays and the
+  JACKAROO plate; `PlayingCard.tsx` renders the real card faces. Styles: `web/src/jackaroo.css` (dark green velvet,
+  imported by `main.tsx`).
+- **Screens follow the second reference**: green velvet background, top bar (players pill · trophy · settings),
+  opponents top-right, me bottom-left, the hand of cards above the dock (mic · emoji · invite · timer + «تمرير الدور»).
+- Verified against the running API with a throwaway account (28/28): four seats and two teams, my hand only,
+  out-of-turn refusal, the five-step move, a capture sending the opponent home, the safe start cell, an ace
+  leaving the base, an overshoot refused, pass refused while a card can move and allowed when none can, and a
+  full team win with `win`/`loss` written on all four rows. The loop was watched in the preview (a bot brought a
+  marble out with a King, deck 36 → 32, the turn came back to me) and the lobby/table screens were captured at 400px.
+
+## CARROM (كيرم) — the games section's carrom table
+- The old «أم الحجار» table was rebuilt as carrom. Engine `server/src/gamePhysics.ts`, rules and money
+  `server/src/game.ts`, routes `server/src/routes/game.ts` (`/api/game`), web `/game` (lobby) and `/game/:id`
+  (table). Tables and the entry fee/prize flow are unchanged (`game_matches`, `game_players`, gold ledger).
+- **The rack is classic carrom**: 9 white + 9 black coins and the red queen in the middle (queen at 500,500,
+  a ring of six at radius `2×STONE_RADIUS`, twelve at `4×STONE_RADIUS`). Geometry (board 1000, `RAIL` 70,
+  pockets at 108/892, base lines 806/918, `baselineFor`) is duplicated **on purpose** in
+  `server/src/gamePhysics.ts` and `web/src/lib/gameTypes.ts` — change both together.
+- **Scoring**: an own coin is 1 point and keeps the turn, an opponent coin gives them 1 point and passes the
+  turn, the queen is worth 3 but must be **covered** by an own coin on the same or the next shot
+  (`queenState` `board | pending | taken`) — uncovered it goes back to the middle. A striker in a pocket is a
+  foul: one of the shooter's pocketed coins returns to the board and the turn passes. Pocketing all nine own
+  coins wins outright; otherwise the higher score wins when the board empties or the shots run out.
+  `normalizeState()` fills the queen fields for matches stored before it existed.
+- **The client never simulates**: `POST /matches/:id/shoot { x, angle, power }` is answered with the frames,
+  and both clients animate them (`components/game/GameBoard.tsx` interpolates and draws the whole table on a
+  canvas: pre-rendered board per pixel size + sprite cache for the coins). Sounds are synthesised in
+  `web/src/lib/carromSound.ts` (click on a real collision, pocket drop, strike, win/lose).
+- **Controls** (`.cr-*` styles live in `web/src/carrom.css`): dragging the striker moves it along its base
+  line, a mostly vertical pull from the same gesture — or a drag anywhere else on the board — aims, and the
+  wooden bar under the board sets the power; its blue disc fires. The dock is the reference layout:
+  chat (left), the «كيرم / Carrom» wordmark, menu (right) — the emojis, mic, mute, report and leave live in
+  that menu sheet, so every old control is still reachable.
+- Verified: 26 API checks with two throwaway accounts (rack, queen cover/return/pending, foul + coin return,
+  out-of-turn `409`, clearing the nine coins finishes and pays, entries + prize in `gold_transactions`), and in
+  the preview at 375px (board colours sampled from the canvas: gold corner blocks, black pockets, maple bed,
+  red queen; a real drag sent a shot, the coins dropped and the HUD scores went 0/0 → 2/1). Test accounts,
+  the match and its ledger rows were removed and `game_settings` restored afterwards.
+
 ## Status link (رابط الحالة) referral bonus
 - Every member's share link is `<origin>/?ref=<account ID>`; the code is the numeric `users.username` and the
   owner earns `REFERRAL_REWARD = 50_000` diamonds for each **new account** that signs up through it.
@@ -605,8 +1137,17 @@
   never colliding with a member's `users.referral_code`), an optional note, and its own payout row
   (`accepted_by`, `accepted_at`, `reward`). `accepted_by` is unique, so one account accepts one invitation.
 - API (`server/src/routes/friendInvites.ts`, user token): `POST /api/friend-invites` creates one invite,
-  `GET /api/friend-invites` returns the caller's 50 latest invites (who joined each) plus totals.
+  `GET /api/friend-invites` returns the caller's 50 latest invites (who joined each) plus totals and calls
+  `ensureInviteCodes()` first, so a member always has **three** ready 8-character codes to copy.
   Logic lives in `server/src/friendInvites.ts` (`FRIEND_INVITE_REWARD = REFERRAL_REWARD`).
+- **«الصق كود الدعوة»** — invitations work inside the app, no link needed:
+  `POST /api/friend-invites/accept { code }` (`acceptInviteByCode`) claims a friend's code for the signed-in
+  account through the same single-use `acceptFriendInvite` (own code `400 own_invite`, used code `409 invite_used`,
+  account already invited `409 invite_already_claimed`, unknown `404 invite_not_found`). A member's own
+  `users.referral_code` («كود حالتك») is accepted there too via `findReferrer` + `grantReferralBonus`, so any code
+  the app shows can be pasted. UI: `web/src/components/profile/InviteCodesCard.tsx` in the profile «الدعوات» sheet
+  (codes + copy + «كود دعوة جديد» + the paste field), and the same optional field on the signup screen
+  (`pages/Auth.tsx`, sent as `ref`).
 - Redemption happens in signup: `applyReferral()` (`routes/auth.ts`) claims the invite inside a transaction
   before the status-link fallback. The claim is a conditional `UPDATE ... WHERE accepted_by IS NULL`, writes the
   `referrals` row (unique `referred_id`, so one reward per new account) and credits the inviter via
@@ -752,6 +1293,94 @@
   current one, the scenes render at the right level/tint (1, 7, 20, 33, 40, 50), the preview sheet opens for
   all 50 levels, `src/tests/royal.ts` 67/67 and `src/tests/e2e.ts` 88/88 still pass.
 
+## «ألوان التطبيق» (admin-controlled app palette)
+- The whole interface is painted from the CSS variables declared once in `web/src/styles.css` `:root`
+  (`--pink…`, `--gold…`, `--violet…`, `--bg…`, `--surface`, `--text`, `--muted…`). The General Admin edits them
+  in `/admin?tab=theme` → «ألوان التطبيق 🎨» (`web/src/components/admin/ThemeTab.tsx`); nothing is hardcoded per
+  screen, so one board recolours headers, cards, fields, buttons, sheets and the room stage.
+- Server: `server/src/theme.ts` holds `THEME_TOKENS` (the only editable keys, with Arabic labels and the code
+  default of each), stores the admin's map in the single `app_settings` row `app_theme`, and refuses anything
+  that is not `#rrggbb`. Routes: public `GET /api/theme` (`routes/theme.ts`, no auth, `no-store` — the welcome
+  and login screens need it) and admin `GET|PUT /api/admin/theme` + `POST /api/admin/theme/reset`
+  (`routes/adminTheme.ts`, mounted on bare `/api/admin` **after** the main admin router so it never intercepts
+  `/api/admin/login`). A save broadcasts the realtime `theme` event.
+- Client: `web/src/lib/theme.tsx` (`ThemeProvider` in `main.tsx`, inside `RealtimeProvider`) fetches the map,
+  writes it onto `document.documentElement` and reloads it on `theme`. `applyThemeColors()` is also used by the
+  admin tab for the live preview and to restore the saved palette when the tab closes unsaved.
+- **«قوالب جاهزة» (ready-made templates).** `THEME_PRESETS` in `server/src/theme.ts` holds six complete palettes —
+  `ice` (قالب تلجي ❄️, the shipped one), `green` (حشيشي 🌿), `fire` (ناري 🔥), `gold` (ذهبي 👑), `black` (اسود 🖤)
+  and `white` (ابيض 🤍). A template is the **whole** token map, never a patch, so applying one can never leave a
+  colour from the previous look behind. `POST /api/admin/theme/preset/:key` (`applyThemePreset`) writes it through
+  the same `updateTheme` path — one save, one realtime `theme` event — and an unknown key answers
+  `404 unknown_preset`. `GET /api/admin/theme` also returns `presets` (label, emoji, hint and four swatches) and
+  `preset` (`matchThemePreset`, the template the current palette equals, `null` for a hand-mixed palette).
+  `ThemeTab.tsx` renders them as cards (`.theme-presets` / `.theme-preset` in `styles.css`); the applied one keeps
+  a gold ring. A light template sets `surface` to a **dark** colour on purpose — `--card`/`--line` are mixed from
+  `--surface`, so a white screen needs dark overlays.
+- **The login screen follows the palette too.** `web/src/loginGate.css` (`.yl-*`, imported by `main.tsx`)
+  paints the frozen-glass card, the fields and the glowing ice button **from the tokens**
+  (`var(--pink)`, `var(--gold)`, `var(--bg-2)`…), so the admin board recolours it like every other screen.
+  It is `dir="rtl"` with Arabic labels.
+
+## «شاشة تسجيل الدخول» (the DEEP ICE BLUE login)
+- `web/src/pages/LoginGate.tsx` is the app's real `/login` route (`/` redirects here when signed out). Order:
+  `SupportBar` → the crystal-lit wordmark `components/login/YallaLogo.tsx` (ice/silver words, frosted crown,
+  headphone band, equalizer bars — inline SVG, no bitmap) → the frozen-glass card with **e-mail + password**
+  fields → «تسجيل الدخول» → «إنشاء حساب» / «استعادة كلمة المرور» → the other doors as chips → the Terms row.
+- **Every control does something real.** The card submits the one `login(identifier, password)` of `lib/auth`
+  → `POST /auth/login`; «إنشاء حساب» opens `/register`, «استعادة كلمة المرور» `/forgot`. The chips open the
+  phone card (`+964`), the account-ID card, Google (`/auth/google`, only when `/auth/providers` reports a client
+  id), guest (`/auth/guest`) and fingerprint (`/auth/webauthn/*`). «المزيد» lists Facebook and X, which have **no
+  provider on the server**, so they report that the method is not configured — never a fake signed-in state.
+- The Terms checkbox starts checked and is enforced by the client (`يرجى الموافقة على الشروط…`); it does not gate
+  any server route.
+- Components: `components/login/LoginSheet.tsx` (the account-ID / phone / e-mail card, own field state per open)
+  and `components/login/loginGlyphs.tsx` (the silver glyphs). The background is the ice gradient plus drifting
+  snow in `.yl-snow` (14 flakes, `prefers-reduced-motion` stops them).
+- Verified in the preview at 400px: no horizontal overflow, a real sign-in with a throwaway account landed on `/`
+  (the login-reward sheet then opened in the same palette), the phone/ID cards open with `+964 🇮🇶`, and a wrong
+  password answers the server's own message and stays on `/login`. The throwaway account was deleted afterwards.
+- Derived colours stay derived: `--card`/`--card-2`/`--line`/`--line-strong` are `color-mix()` over `--surface`
+  (so the surface picker moves every glass card and border), `--grad`/`--grad-soft`/`--shadow` are built from
+  `--pink`/`--violet`/`--blue`. Stylesheets must not hardcode the brand families — use the tokens
+  (`var(--gold)`, `var(--gold-soft)`, `color-mix(in srgb, var(--gold) 35%, transparent)`), otherwise that
+  element stops following the board. SVG scene artwork (`RoomPalaceScene`, entry scenes, ludo board) keeps its
+  own painted colours on purpose.
+- Verified in the preview at 400px: saving `--gold = #22d3ee` from the panel recoloured the seat ring, borders
+  and glows of the live room and `/api/theme` served the new value; «الألوان الافتراضية» restored `#ffd75e` in
+  the DOM and the API; the board renders 25 swatches in three groups with no console errors.
+- **The shipped palette is DEEP ICE BLUE (أزرق ثلجي عميق).** The official identity is exactly
+  `#79bde0` (الأزرق الثلجي العميق = `--pink`), `#367fa8` (الجليدي الداكن = `--magenta`/`--violet-deep`),
+  `#a9ddf5` (السماوي المتجمد = `--pink-bright`), `#ddf4ff` (الأزرق الشفاف = `--pink-soft`),
+  `#f8fcff` (الأبيض الثلجي = `--text`/`--surface`), `#ffffff` (الكريستالي) and `#c9d5df`
+  (الفضي الجليدي = `--gold`); backgrounds are the same family deepened (`--bg #071a26`, `--bg-2 #0b2a3c`,
+  `--bg-3 #103a52`), `--green` is the icy teal `#2fb3c4` (success/online) and `--red` the cool `#e4636f`.
+  `THEME_TOKENS` defaults and the `:root` fallbacks in `web/src/styles.css` are the single source of it.
+- **Every screen was repainted, not just the home page.** All warm/teal literals in `web/src/**/*.css`,
+  in the UI `.tsx`/`.ts` files (inline styles, SVG scenes, admin tabs) and in the authored scenes
+  `web/public/games/bg-space.svg` + `bg-palace.svg` were remapped by hue onto the ice window (195–215°);
+  a DOM audit of `/games` and `/ludo` now reports only hues 195 and 210. The boot splash inside
+  `web/index.html` carries the same colours.
+- **What deliberately keeps its own colours**: functional game colours (`lib/ludoTypes.ts`,
+  `lib/jackarooTypes.ts`, `lib/gameTypes.ts`, `lib/billiards.ts`, `components/game/GameBoard.tsx` — the
+  carrom table, Ludo seat colours come from the server), bought cosmetic artwork
+  (`AvatarFrame.tsx`, `VipEagleFrame.tsx`, `frames/PremiumAnimatedFrame.tsx`, `games/GameArt.tsx`) and the
+  Android channel colours in `lib/push.ts`/`lib/appNotify.ts`. The six hub cover photographs
+  (`web/public/games/covers/*.jpg`) are real photos and keep their own tones.
+- A stored `app_settings.app_theme` row still wins over these defaults — delete it (or press
+  «الألوان الافتراضية») to fall back to the shipped deep-ice palette. The `ice` preset in `THEME_PRESETS`
+  is that palette.
+- An admin-uploaded `app_main` background image (`BackgroundsProvider` → `--app-bg-image`) is content, not
+  theme: a purple/gold artwork keeps the app looking purple until it is replaced from the panel.
+
+## «تساقط الثلج» (snow on tap)
+- `web/src/lib/snow.tsx` (+ `web/src/snow.css`, imported by `main.tsx`) mounts `<SnowFall />` app-wide from
+  `App.tsx`. Every `pointerdown` spawns 12 flakes at the finger that drift, rotate and fade in ~1 s; the layer is
+  `pointer-events: none`, keeps at most 140 live flakes and removes each node when its animation ends, so no tap
+  is ever blocked. It respects `prefers-reduced-motion`.
+- Each member switches it in «الإعدادات» → «تساقط الثلج ❄️» (`useSnowSetting()`); the choice is per device
+  (`localStorage` key `yalal.snow`, default **on**) and every open `SnowFall` follows the switch immediately.
+
 ## «غرفة يلا فون الملكية» — the room stage (reference design)
 - The stage is the palace scene `web/src/components/room/RoomPalaceScene.tsx` (pure SVG: violet/rose sky,
   golden gate + Yalla Phone heart, rose bushes, marble floor). `RoomBackdrop` renders it for the `palace`
@@ -766,22 +1395,43 @@
   shadow) — the rank, the level bar and the seat count are not drawn there, they live in the sheet it
   opens. `RoomCup` renders the sheet only (controlled `open` /
   `onOpenChange`, `onSummary` feeds the header total); the open state and the total live in `Room.tsx`.
-- `RoomToolsSheet` holds **every** room property in one sheet opened from ⋯ (YouTube, music, games, multiplayer,
-  billiards, betting games, room settings, room management, members, upgrade, mic switcher, families, invite,
-  gift-ads switch). There is no tools strip under the bar — keep the single list, do not duplicate it.
-- Seats stay the room's real seats (`room_mics`); the reference look is CSS only: purple glass orb, white mic,
-  gold pedestal (`.seat-ring::after`) and the number pill on the orb. Two rows of five fill the same grid:
-  `.room-seats` uses `grid-auto-rows: auto`, a 6px row gap and `align-content: center` inside a `flex: 1 1 auto`
-  block, so the two rows sit tight and centred in the stage height. A free seat also carries the generic
-  `.empty` class, whose empty-state `padding: 36px` used to make every row ~58px taller than its content —
-  `.seat` resets `padding`/`gap` to keep it that way. The palace scene's wordmark sits in the sky above the
-  gate (`RoomPalaceScene`), never between the mic rows.
+  `.room-screen .room-top` is `z-index: 15` **on purpose**: the cup hangs over the members strip
+  (`.room-people`, 14) and, at the same level, the strip painted later in the DOM swallowed every tap, so
+  the cup looked like a dead icon. The sheet always renders (also with `cup_enabled` off, showing the
+  room's real activity from `GET /rooms/:id/cup` → `activity`: chat lines + gifts of the last 7 days),
+  and its «إرسال هدية للغرفة» opens the room gift store.
+- `RoomToolsSheet` holds **every** room property in one sheet opened from ⋯ (حفظ الغرفة, YouTube, music, games,
+  multiplayer, billiards, betting games, room settings, room management, members, upgrade, mic switcher, families,
+  invite, gift-ads switch). There is no tools strip under the bar — keep the single list, do not duplicate it.
+  «حفظ الغرفة» is the first tile and saves the room **without leaving** (`toggleSave()`). The header heart is
+  «احتفاظ مباشر» (`saveAndLeave()`): it pins the room, walks out and keeps its music playing in the app-wide
+  `SavedRoomBubble` — no leave question. The top back arrow / power opens the leave question with three answers:
+  «خروج» (`leaveRoom()` — out completely, nothing saved, music stops), «احتفاظ» (the heart's behaviour) and
+  «البقاء في الغرفة» (closes the sheet, nothing changes).
+- Seats stay the room's real seats (`room_mics`); the reference look is CSS only, in
+  `web/src/roomStageV2.css` (imported last by `main.tsx`): transparent rings over the room photo, no gold
+  pedestal (`.seat-ring::after` is cancelled), a dim seat number at the ring's edge, then the name and the
+  royal title under it. **Five seats per row, numbered right-to-left**: `.room-seats` is
+  `repeat(5, minmax(0, 1fr))` with a 14px row gap and `align-content: start` inside a `flex: 1 1 auto` block,
+  so a level-10 room (10 seats) draws the reference's two rows of five, مايك 1 (the owner) top-right under
+  the room name and 6·7·8·9·10 on the next row (`MicLayoutEditor` mirrors the same five columns, so the
+  editor matches the stage). The seat count itself is untouched — it still follows the room level. A free seat
+  also carries the generic `.empty` class, whose empty-state `padding: 36px` used to make every row ~58px
+  taller than its content — `.seat` resets `padding`/`gap` to keep it that way. The room name and its ID sit
+  in two dark boxes at the top right (`.rt-name-line` above `.rt-id`) with the room picture as a square
+  beside them; the room's **real** name (`rooms.name`) is drawn under that picture, centred, in a
+  transparent glass chip with a soft gold rim and a faint gold glow (`.rt-photo-col` → `.rt-name` in
+  `roomPurple.css`). `RoomHeader` hides the chip only when the name is empty **and** the viewer cannot
+  manage the room; an owner of an unnamed room sees «غرفة بدون اسم» and tapping the pill opens
+  «هوية الغرفة» to name it. `.room-top-right` is 78% wide so a normal Arabic name is never shortened
+  into «…» on a phone (the chip falls back to a smaller font under 380px). The palace scene's wordmark sits in the sky above the gate (`RoomPalaceScene`), never
+  between the mic rows.
 - «دخل الغرفة» lines: `postRoomJoinMessage()` (`server/src/rooms.ts`) writes one `room_messages` row with
   `type = 'join'` when a member's **first** socket enters a room (`wsHandlers.ts`, same guard as the royal entry)
   and broadcasts it as `room_message`. The line lives **one minute**: `web/src/lib/roomChat.ts`
-  (`joinLineFresh` + `useJoinLineClock`) drops it from `RoomChatPanel` and `RoomLiveChat` once it is older than
-  `JOIN_LINE_TTL_MS`, without deleting the row. `RoomChatPanel` draws it as a centred gold capsule
-  (`.room-join-line`, gradient name + sparkles) and `RoomLiveChat` as `.room-live-line.is-join`. The room screen
+  (`joinLineFresh` + `useJoinLineClock`) drops it from `RoomChatPanel` and `RoomStageChat` once it is older than
+  `JOIN_LINE_TTL_MS`, without deleting the row. Both draw it as the same centred gold capsule
+  (`.room-join-line`, gradient name + sparkles). The room screen
   re-reads the thread once after `room:join`, so the line is there even when the live event beat the mount.
 - **The room chat is wiped on every real entry and exit** (`wipeRoomChat` in `wsHandlers.ts` →
   `clearRoomMessages()`): the first socket of a member entering deletes the room's messages and broadcasts
@@ -793,6 +1443,15 @@
   so the order on screen is the order the rules were written in.
 - The room picture changed in «هوية الغرفة» is `rooms.avatar_url`; every room card shows `avatarUrl ?? coverUrl`
   (`Rooms.tsx`, `SavedRoomBubble`, leaderboards, staff panel). `rooms.cover_url` stays the stage/admin cover.
+- The stage is **one column with no floating boxes**: seats → «إشعار الغرفة» → «دردشة الغرفة»
+  (`RoomStageChat`: the real room thread drawn inside the room, one luxury glass bubble per message with
+  the sender's picture, name above the text, rank/VIP badges and their own coloured glowing frame; the block
+  is a glass column capped by `max-height: clamp(150px, 23vh, 210px)` and its list scrolls and sticks to the
+  newest line) → «هدايا اليوم» (`DailyGiftFab`, also a normal row) → the gift marquee. Only the dock is
+  `position: fixed`; every other stage block is in flow, so no row can cover another — that is also why the
+  in-room chat must never become `position: fixed` or a popup: the writing box lives in the dock
+  (`RoomBottomBar`) and the stage's `padding-bottom: 92px` keeps the chat clear of it. The full-history panel
+  (`RoomChatPanel`) is still reachable from the chat block's «الكل» and from the dock's chat button.
 - The dock (`RoomBottomBar`) is الهدايا · الألعاب · صندوق الرسائل · إرسال · المايك · الصوت, also `direction: ltr`.
   The mic moved here from the top bar (same `micButton` handler: take/leave a seat, mute while seated); the
   message box posts to the room thread through the same `sendMessage` the chat panel uses.
@@ -800,6 +1459,9 @@
   glow and the **live** count (`people.total` from `GET /rooms/:id/people`, websocket presence only — never a
   stored or fake number) in a translucent violet capsule. No box, border or background; the chip is a row, so
   it stays small and never overlaps the mics.
+- «بطاقة الملف السريع» (`UserProfileCard`, opened by tapping a mic seat) is a **full-width bottom sheet**:
+  `.room-profile-layer` has no side padding and `.room-profile-card` is `max-width: 100%` with a top-only radius
+  and `max-height: calc(100dvh - 24px)`, so it fills the phone with no gaps instead of floating in a corner.
 - Every member picture is a profile tap target: `Avatar` (`lib/ui.tsx`) takes `id` (navigates to `/u/:id`)
   or `onOpen` (the room passes its quick `UserProfileCard` and closes the open panel first). Chat-list
   pictures pass the peer id, room chat/members pass `onOpen`. The agents page (`pages/Agents.tsx`) passes the
@@ -1070,3 +1732,459 @@ Administrators rearrange a room's mic seats permanently, without touching the pe
   `support_tickets` receives the `support_message` notification (sender name + text, link `/staff`),
   both accounts deleted and the leftover conversation/messages removed afterwards. Preview at 400px:
   the «الدعم الفني» row with the «رسمي» badge sits first in the chat list.
+
+## «مركز الدعم» على شاشات المصادقة (support bar + window)
+- `web/src/components/support/SupportBar.tsx` is the green 3D bar («Having trouble logging in?» /
+  «Contact Support» + arrow, artwork in `SupportArt.tsx`, styles `web/src/supportCenter.css` — `sc-*`,
+  imported by `main.tsx`). **It is never hidden on an authentication screen**: it is mounted in
+  `pages/LoginGate.tsx`, `pages/Auth.tsx` (register + reset), `pages/VerifyEmail.tsx` and
+  `pages/GuestUpgrade.tsx`. `LoginGate`'s footer «مساعدة ودعم» opens the same window.
+- `SupportCenter.tsx` is the independent window: tabs **Live Chat / Submit a Ticket / FAQ** plus the live
+  desk status. It is one support system, not a second one:
+  - signed in → «Live Chat» opens the member's real ticket thread (`GET /api/support` → `/chats/:id`);
+  - signed out → a guest thread on the same desk. `support_guest_sessions` (`key` = 32 hex in
+    `localStorage` `yalal.support-guest`) maps the browser to a real `is_guest` `users` row, and
+    `ensureSupportTicket()` gives it an ordinary `support_tickets` row — so the admin/staff panel answers it
+    like any other ticket, `noteUserSupportMessage()` notifies the whole team and `scheduleSupportBotReply()`
+    acknowledges at once. The window polls `GET /api/support/guest/thread?key=` every 5 s (`visibleInterval`).
+- Public routes (`server/src/routes/support.ts`, no auth): `GET /api/support/center` (team status:
+  `online` when a team account was active in the app in the last 10 minutes or the desk replied in that
+  window, else `away`/`offline`, plus `support_contact`), `POST /api/support/guest/start`,
+  `GET /api/support/guest/thread`, `POST /api/support/guest/messages` (2000 chars, 12 per minute),
+  `POST /api/support/guest/ticket` (subject + details, answers the ticket id). An unknown key is
+  `404 guest_session_expired`; the client simply opens a new thread.
+- `web/src/lib/supportFaq.ts` holds `SUPPORT_FAQ`, shared by the window and `pages/Support.tsx` — edit the
+  answers in one place.
+- Verified against the running API (guest start → message → bot acknowledgement → ticket → bad key `404`,
+  empty body `400`) and in the preview at 400px on `/login` and `/register`: the bar renders, the window
+  opens with «فريق الدعم متصل الآن», a real guest message got the desk's reply, and «Submit a Ticket»
+  returned a ticket number. Test guest accounts and their tickets were deleted afterwards. The signed-in
+  «افتح محادثة الدعم» path was not driven (the preview was signed out).
+
+## «أرباح الإناث الموثّقات» (verified female earnings)
+- **A separate money system**, never the diamond wallet (`wallets`) and never the beans wallet
+  (`profit_wallets`). Tables: `female_verifications`, `female_earning_settings` (one row, id = 1),
+  `female_earning_wallets`, `female_earning_transactions` (append-only, unique `(user_id, kind, ref_id)`),
+  `female_gift_credits` (one row per gift send), `female_withdrawals`, `female_earning_audit`.
+- Logic lives in `server/src/femaleEarnings.ts`; routes `server/src/routes/femaleEarnings.ts`
+  (`/api/female-earnings`) and `server/src/routes/adminFemaleEarnings.ts`
+  (`/api/admin/female-earnings`, `requireAdmin()`; money writes also `requireRole('superadmin','accountant')`,
+  verification review `superadmin`/`moderator`).
+- **Verification is the gate.** A clip is submitted with `POST /api/female-earnings/verification`
+  (multipart `video`, `ageConfirmed` must be true, `users.gender` must be `female`); statuses
+  `pending → verified | rejected | recheck`. Only `verified` earns: `isVerifiedFemale()` re-reads the row
+  on every credit, so revoking a status stops the earnings immediately. The clip is stored in
+  `UPLOAD_DIR/private/verification` and streamed only by the owner (`GET /verification/video`) or an
+  administrator (`GET /admin/female-earnings/verifications/:userId/video`, which writes an audit row);
+  `/uploads/private` is answered with 404 before the static handler, so the volume path is never public.
+  `purgeExpiredVerificationVideos()` runs at boot and deletes a clip once `retention_until`
+  (`video_retention_days`, default 90) has passed — the review row itself stays.
+- **Message reward**: `creditMessageReward()` is called from `POST /chat/conversations/:id/messages`
+  (`creditMessageRewardSafe`, never blocks the message). It pays once for answering the newest real
+  incoming message of a male member in a 2-member `direct` conversation; the incoming message id is the
+  ledger `ref_id`, so a second reply to the same message pays nothing, and a deleted message no longer
+  exists to pay. `daily_message_limit` counts today's `message` rows by Baghdad date.
+- **Gift reward**: `creditGiftReward()` is called after a committed diamond gift in both gift routes
+  (`POST /gifts/send` and `POST /rooms/:id/gifts`) with the gift's `coins`. It counts
+  `gift_diamond_step` (1,000) diamonds per `gift_reward` (50) and carries the remainder on
+  `female_earning_wallets.gift_progress`, so no fraction is lost. A failed/refused send never reaches
+  the hook, and `female_gift_credits` makes a replay a no-op.
+- **Withdrawal**: `POST /api/female-earnings/withdrawals` freezes the rate, refuses more than
+  `max_withdrawal_usd` (100) or less than `min_withdrawal_usd`, and moves the diamonds from `available`
+  to `pending` in the same transaction. Admin review: `pending → approved → paid`, or `rejected`
+  (which releases the hold). Only `paid` adds to `withdrawn_usd`, so approval alone never counts as
+  money paid. A suspended wallet (`paused`) earns and withdraws nothing.
+- Client: `/earnings` (`web/src/pages/FemaleEarnings.tsx` + `web/src/femaleEarnings.css`, royal purple /
+  gold on dark cards), reached from «الإعدادات» → «توثيق الحساب وأرباح الإناث». The verified account shows
+  a gold crown badge by its name (`identityVerified` on `/auth/me` and on `PublicUser`).
+- Admin: `/admin?tab=female-earnings` («إدارة أرباح الإناث 💎», also in the hub's economy group) —
+  verification review with the private clip, wallets with suspension, message/gift reward monitoring,
+  withdrawal review and payment confirmation, the reward/rate/limit settings and the audit log.
+- Verified: `docker compose exec -T api npx tsx src/tests/femaleEarnings.ts` — 49 real checks (gender and
+  18+ gate, pending/approve, 5-diamond reply paid once, unverified earns nothing, 1,000 gift diamonds = 50
+  with the remainder carried, failed and replayed gifts credit nothing, daily limit, suspension, the
+  >100$ refusal, hold/approve/paid/reject and the audit log). It restores the settings it changes and
+  deletes its accounts. `src/tests/e2e.ts` still passes 89/89.
+
+## «الصفحة الرئيسية» (home screen) and its admin controls
+- `web/src/pages/Home.tsx` renders the reference order in one pass: top bar · rooms bar · banner rail ·
+  three ranking cards · country flags · room cards. The bottom navigation comes from `AppShell`
+  (`NAV` holds the explicit labels الرئيسية · اللعبة · المحادثات · الاتصالات · أنا, so the i18n keys are
+  no longer used there). Styles live in `web/src/home.css`, all scoped under `.hp`.
+- **The section order and visibility are data**: `GET /api/home` returns `{ banners, layout }`, and
+  `layout` (`app_settings.home_layout` = `{ order, hidden }`) is what the page maps over. Hiding or
+  reordering a section in the admin panel needs no code change.
+- `home_banners` is admin content: `title`, `subtitle`, `badge`, `image_url`, `link_url`, `is_active`,
+  `sort_order`. One starter banner is seeded only while the table is empty. Member read: `GET /api/home`;
+  admin CRUD: `/api/admin/home-banners` + `POST /api/admin/home-banners/upload`; layout: `/api/admin/home-layout`.
+  `link_url` must be an in-app path (`/activities`, `/wallet`…) — the rail never opens a new tab, because
+  Android's navigation guard hands `window.open`/`target="_blank"` to the system chooser.
+- The three ranking cards read `/api/leaderboards/home?period=week`: العشاق = diamonds spent on gifts,
+  الشرف = diamonds received, اللاعبون = gold won in games (`gold_transactions.type = 'game_prize'`).
+  Nothing is stored, so a card can never be written by hand; an empty ledger shows «لا يوجد بعد».
+- Room cards use `GET /api/rooms`, which also returns `present` (live websocket presence), `members`,
+  `member` (already walked in → the «غرفي» tab), `ownerName` and `ownerAvatarUrl`.
+- The rooms row follows the reference order: tabs «غرفي» · «اكتشاف» · «شائع», then the labelled
+  «إنشاء غرفة» button, search and the member directory. «غرفي» = owned or walked-into rooms,
+  «اكتشاف» = every active room, «شائع» = the same list sorted by live presence.
+- «أيقونة المستخدمين» opens `web/src/components/home/HomeMembersSheet.tsx` — the member directory
+  (search, tabs, gender filter, favourites, paging) that used to sit in the middle of the home page.
+- Hidden admin entry: pressing and holding the member name in the home top bar for 0.8 s opens `/admin`
+  (no visible button; a normal tap still opens the profile). The panel keeps its own login, so the gesture
+  only reveals the door, it never grants access.
+- Admin panel: «الرئيسية والبانرات 🖼️» → `web/src/components/admin/HomeTab.tsx` (banner CRUD, artwork
+  upload, show/hide, order, and the four section switches).
+
+## Boot, timeouts and the white-screen guards (لا تُزل هذه الطبقات)
+- `web/index.html` carries a static boot shell inside `#root` plus a plain-JS watchdog. It renders before any
+  app code, so a slow or failed bundle shows «جارٍ تشغيل التطبيق…» and, after 12 s (or on a script `error`),
+  a card with «إعادة المحاولة» / «العودة إلى تسجيل الدخول». `main.tsx` sets `window.__yalalBooted` and removes
+  `#boot-shell` right before `createRoot`. Keep both: they are the only guard when the JS never arrives.
+- `web/src/components/AppErrorBoundary.tsx` holds `AppErrorBoundary` (root boundary in `main.tsx`, plus a
+  per-route boundary keyed on `location.pathname` in `App.tsx`), `BootScreen`, `BootErrorScreen` and `BootGate`.
+  A lazy chunk that 404s after a new release (the classic “returns after a day to a blank page”) triggers one
+  guarded `location.reload()` via the `yalal.chunk-reload` sessionStorage stamp. The screens use inline styles on
+  purpose — they must paint when a stylesheet or a lazy chunk failed.
+- `Protected` never renders a signed-in screen without `me`: it shows `BootGate` (loading → error card with retry)
+  instead. `AuthProvider` retries a cold start 3 times, only signs out on 401/403, and re-reads the profile on
+  `visibilitychange`/`focus`/`online` after 5 minutes of idleness — a dropped connection must never look like a
+  logout. `bootError` (`network` | `timeout` | `server`) drives the Arabic message.
+- `api()` (`web/src/lib/api.ts`) aborts every request after 15 s (90 s for uploads) and answers `code: 'timeout'`;
+  a non-JSON body (a proxy error page) becomes `bad_response` instead of a raw `SyntaxError`. GETs retry once.
+- Realtime: the client sends `{event:'ping'}` every 25 s and the server answers `pong` (`wsHandlers.ts`); no answer
+  within 15 s closes the socket so the normal reconnect runs, and `visibilitychange`/`online` reconnect at once.
+  A reconnect refreshes the profile. Keep the server's `pong` reply — without it the client cannot tell a live
+  socket from one the network dropped during a long sleep.
+- `server/src/db.ts` sets `connectionTimeoutMillis`, `query_timeout`, `keepAlive` on the pool: after a long idle a
+  half-open socket fails fast instead of hanging a request (and the screen waiting for it) forever.
+- Verify the guards by stopping the API (`docker stop yalla-api-1`) and loading the app: it must show a real screen
+  (welcome for a visitor, the error card with «إعادة المحاولة» for a signed-in cold start), never a blank page.
+  The preview browser replaces its stored session on every fresh load, so a signed-in cold start cannot be produced
+  there automatically.
+
+## «متجر الهدايا الذهبي» (the gift store sheet, reference design)
+- Look only: `web/src/roomStageV2.css` under `.gift-store` (black translucent cards, gold + violet, four-column
+  grid, `gs-*` classes). `RoomGiftSheet` keeps every existing tab and every money rule — gifts / bag / daily /
+  lucky, `POST /rooms/:id/gifts`, `fromBag`, `requestId` idempotency, the admin daily toggles.
+- Search + rarity chips live in `GiftCatalog` (الكل · أسطوري · VIP · ملحمي · نادر · عادي · أعلام); the chips only
+  filter the list it already receives, so no new request and no change to the catalog the admin curates.
+- Quantity: the quick chips plus a manual number field (1–9999) write the same `quantity` the server prices.
+- «الإرسال المتكرر»: the `1×/2×/3×` button sets the delay (900/500/280 ms), `▶` repeats the selected gift until
+  `✕` or an empty wallet, and every repetition is its own request with its own `requestId` — so it can never
+  double-charge, and the balance is re-checked on each pass. `send(closeSheet=false)` keeps the sheet open while
+  the loop runs; a single «إرسال الهدية» still closes it as before.
+- «الحظ الذهبي» tab: golden balloons + the admin's real prize ladder from `GET /api/gifts`, the same
+  `POST /rooms/:id/lucky-gifts` spin, and «سجل أرباحك» read from the new read-only
+  `GET /api/rooms/:id/lucky-gifts` (the caller's own last 20 spins in that room).
+- Verified in the preview at 400px: 10 seats in two rows of five, the sheet's 4-column grid (221 real gifts),
+  search + chips, and three real gift sends — the ledger shows `gift_send` −24,000 for 3 × 8,000 and
+  `gift_host_earning` +2,400, with the mic button still live during the gift banner. Test room/account removed.
+
+## «ألعاب الرهان» (betting games: jackpot · roulette · rocket)
+- The stage itself is `web/src/components/betgames/BetGamesSurface.tsx` (styles `web/src/betGames.css` imported by
+  `main.tsx`, all classes prefixed `.bg-`). **It is played inside the room**, not in the games section: room tools →
+  «ألعاب الرهان» and the room games sheet both open `web/src/components/room/RoomBetGames.tsx`, which portals the
+  surface over the room (`.bg-layer`, z-index above `.room-screen`) with `onExit` closing it. `/bet-games` still
+  renders the same surface on its own route, but no page links to it any more. The room's own `roomGames`
+  betting rounds (diamonds) are a **different** system and were not touched.
+- **Currency is gold** (`wallets.gold`): the stake leaves the wallet when the round is created
+  (`gold_transactions.type = 'bet_stake'`) and the prize is credited with the same round id
+  (`'bet_payout'`), so the unique `(user_id, type, ref_id)` index makes a retried request physically unable to
+  charge or pay twice. Never move these to diamonds — the user's rule is gold only, no real-money gambling.
+- Tables: `bet_game_settings` (one row per game: `is_enabled`, `min_bet`, `max_bet`, `config` jsonb),
+  `bet_rounds` (history **and** idempotency ledger: `UNIQUE (user_id, request_id)`, `secret` numeric, `pick`,
+  `result`), `bet_game_events` (refused/cheat attempts). Logic: `server/src/bettingGames.ts`.
+- Results are drawn with `crypto.randomInt` on the server. The client only sends `bet` (+ `betType`/`number`
+  for roulette) and a `requestId`; repeating a `requestId` returns the stored round instead of charging again.
+- **Rocket**: the crash point is drawn at start and stored in `bet_rounds.secret`, never sent while the round is
+  `playing`. `rocketMultiplierAt(t) = min(max, exp(growth·t))` is the same function on both sides, but the cashout
+  is validated against **server** time (`created_at`), so the client cannot extend a flight. `GET
+  /api/bet-games/rocket/:id` is the poll that closes a round whose explosion passed; `settleStaleRockets()` also
+  runs at boot and on every hub read, and one open rocket per member is enforced (`409 round_open`).
+- Routes (`server/src/routes/betGames.ts`, user token): `GET /api/bet-games` (limits + published odds + gold +
+  history + stats + `openRound`), `POST /jackpot/spin`, `POST /roulette/spin`, `POST /rocket/start`,
+  `GET /rocket/:id`, `POST /rocket/:id/cashout`, `GET /history`.
+- Admin (`server/src/routes/adminBetGames.ts`, `/api/admin/bet-games`, `requireAdmin()`): `GET /overview`
+  (settings, per-game totals, the 100 newest rounds, the refused-attempt log) and `PATCH /settings/:game`.
+  **There is deliberately no route that edits a round** — the administration can only change the switch, the
+  limits and the odds, which apply to new rounds. UI: `/admin?tab=bet-games` (`components/admin/BetGamesTab.tsx`).
+- Defaults (seeded `ON CONFLICT DO NOTHING`, so an admin edit survives a boot): 50–5000 gold; jackpot symbols
+  `7️⃣×300/💎×120/👑×70/🔔×40/🍇×26/🍒×18/🍋×14` (pairs only for 7️⃣/💎/👑) ≈ 93% RTP; European roulette
+  (number ×36, colour/even/odd/low/high ×2, dozen ×3) ≈ 97.3%; rocket `houseEdge 0.05`, `growth 0.14`,
+  `maxMultiplier 100` (crash = `(1-edge)/U`, 5% instant at 1.00x → 95% RTP).
+- Verified with two throwaway accounts against the running API (28/28): registration, independent wallets, the
+  exact `gold_before − bet + payout` arithmetic on every spin, repeated `requestId` charging once, a repeated
+  cashout paying once, a forced low crash refusing the late cashout, `409` for a second open rocket, balance and
+  history surviving `logout-all` + login, and `gold_transactions` reconciling with `bet_rounds`; accounts deleted.
+  In the preview at 400px all three screens were driven (jackpot reels + result, roulette wheel landing on the
+  server's number, rocket flying → cashout +65) and the hub and the cards render with no
+  console errors. The admin tab itself was not opened automatically (it needs the admin password); its route
+  answers `401` without an admin token and both type-checks pass.
+
+## «الصلاحيات» — 50 صلاحية في خمس فئات (permissions)
+- **One catalog, one source of truth**: `server/src/permissionCatalog.ts` is pure data (no imports) and is read by
+  `permissions.ts`, `ranks.ts`, the admin hub, the ranks screen and the permissions screen. Never add a permission
+  key anywhere else — the ranks picker (`RANK_PERMISSIONS`) is now the same list.
+- **Five tiers** (`PERMISSION_GROUPS`): `general` (7 صلاحيات عامة, `MEMBER_PERMISSIONS`, active for every member and
+  never granted/revoked — shown read-only in the panel), then the **50 grantable** keys in
+  `GRANTABLE_PERMISSIONS`: `official` 18 · `agency` 12 · `admin` 12 · `super` 8. Each key carries the panel
+  `section` it opens.
+- **Backward compatible parents.** A key may name a broad `parent` (`manage_gift_codes` → `manage_gifts`,
+  `manage_royal` → `manage_vip`, `manage_home` → `system_settings`…). `expandPermissions()` adds every covered key,
+  so an older rank holding only the broad permission keeps all its screens. `/auth/me` `staffPermissions` and
+  `resolveStaff()` return the **expanded** list; the client only ever does `includes`.
+- **A granted member really opens the admin panel.** `currentAdmin()` now accepts an app member whose effective
+  permissions are non-empty (it still returns the general admin identity, so audit columns stay valid) and
+  `requireAdmin()` re-checks the request path against `ADMIN_PATH_PERMISSIONS` (longest prefix wins). A path that is
+  not listed — `/api/admin/me`, `/api/admin/password`, `/api/admin/login` — stays reserved for the official
+  administration, so a new admin route is never accidentally opened. Admin-token sessions and `users.is_admin` are
+  `*` and unaffected.
+- **Presets** (`PERMISSION_PRESETS`, one tap in the panel): موظف رسمي · موظف وكالة · **وكيل شحن** · **وكيل مضيفين** ·
+  أدمن · سوبر أدمن (`['*']`). `POST /api/admin/users/:id/permissions/preset/:preset`; grants/revokes stay
+  `requireRole('superadmin')` and every change is logged in `permission_grants_log`.
+- **Ranks seeded with the tier bundles** (`ON CONFLICT (key) DO NOTHING`): `official_staff` موظف رسمي,
+  `agency_staff` موظف وكالة, `host_agent` وكيل المضيفين (`agent_panel`, `manage_host_agents`,
+  `manage_host_earnings`, `view_users`), `admin_staff` أدمن رسمي. The existing `recharge_agent` rank keeps its row.
+- **وكيل الشحن ووكيل المضيفين** are two permissions over the same `agents` table (`manage_agents` /
+  `manage_host_agents`): the agency row itself is still created from `/admin` → «وكلاء الشحن والمضيفين», and the
+  host side is completed by `manage_host_earnings` (أرباح الإناث الموثّقات = المضيفون).
+- **Verified** against the running API with throwaway accounts (18/18): a member without grants gets `403`; a
+  `manage_gifts` grant expands to the four gift screens and opens `/api/admin/gifts` while `/api/admin/agents`,
+  `/api/admin/me` and `/api/admin/password` stay `403`; the catalog returns exactly 50 grantable keys with the
+  18/12/12/8 split, 5 tiers, 7 general keys and 6 presets; granting a preset is superadmin-only; `manage_host_agents`
+  opens `/api/admin/agents/overview` while `female-earnings` stays closed without `manage_host_earnings`; the four
+  new ranks exist with their bundles. Accounts and grants were deleted afterwards.
+
+## «مستوى كل لعبة ومهامها ونقاط إنجازاتها» (per-game progression)
+- One module, three games: `server/src/gameProgress.ts` + `server/src/routes/gameProgress.ts`
+  (`/api/game-progress/:game`, `POST /api/game-progress/:game/missions/:key/claim`), tables
+  `game_progress (user_id, game)`, `game_xp_events` (unique `(user_id, game, kind, ref_id)` — the idempotency
+  guard, exactly like `xp_events`), `game_mission_claims` (composite PK per period).
+- The game key is `ludo` | `jackaroo` | `carrom`. `xpForGameLevel(L) = 80*(L-1) + 12*(L-1)²`, cap 50.
+  A finished match awards 60 XP (win) / 20 XP (play) through `awardGameProgress`, called fire-and-forget from
+  `afterMatch()` in `ludo.ts` and `game.ts` and from `emitEnded()` in `jackaroo.ts`, so a progression failure
+  can never break a match.
+- `played`/`won`/mission progress are **read from the real rows** (`ludo_players`+`ludo_matches`,
+  `jackaroo_players`+`jackaroo_matches`, `game_players`+`game_matches`, plus the `ludo_reroll` ledger), never
+  stored and never sent by the client. Missions are 3 daily + 1 weekly per game; rewards are **gold**
+  (`moveGold`, `gold_transactions.type = 'game_mission'`) — gold is the games currency.
+- Six achievements per game (played 1/10/50, won 1/5/25) unlock automatically and are worth points; the points
+  are added once through `game_xp_events` (`kind = 'achievement'`), and `gameProgressOverview` awards any newly
+  deserved one on read, so no background loop is needed.
+- Client: `web/src/components/game/GameProgressPanel.tsx` + `web/src/gameProgress.css` (all classes `gp-*`,
+  scoped under `.gp-card`), mounted in the three lobbies (`Ludo.tsx`, `Jackaroo.tsx`, `Game.tsx`). It renders
+  nothing when the request fails, so an unmounted route can never show an empty card.
+
+## Ludo table cosmetics — what is actually visible in play
+- `.lt-screen` in `ludo-table.css` used to force **every** die to a white cube with black pips, which beat the
+  stone/lion styles on equal specificity because that file is imported last. Those rules are now scoped with
+  `:not(.style-gem):not(.style-lion):not(.style-crown):not(.has-face-art)`, so a bought die keeps its own face on
+  the table (that was the «النرد يطلع أبيض» complaint).
+- The die is **still**: the `ludoDiceReady` wobble and the shop's `ludoShopDiceIdle` sway are gone. Only a real
+  throw animates (tumble → landing).
+- Piece walk speed is `CELL_MS = 150` in `usePieceMotion.ts` (was 82); the base-exit hop is `1.6×` that.
+- An equipped table/board really shows: the table scrim in `ludo-table.css` is `0.16 → 0.42` (was `0.42 → 0.66`)
+  and the board cover is painted at `opacity 0.92` (was `0.4`) over the frame. The shop previews a table/board the
+  way it looks in the match (`.ludo-shop-art.kind-table/.kind-board`), not as a raw JPG.
+- «نرد التاج الأبيض» (`dice-crown`, 95000💎, `style: 'crown'`) carries `web/public/games/dice/crown-face.svg`;
+  `.ludo-dice3d.style-crown` in `ludo-dice-lux.css` paints it (white marble, gold crown, gold pips, no motion).
+- The shop recharges **inside itself**: `components/ludo/LudoDiamondSheet.tsx` lists the real
+  `recharge_packages` and creates the order through `POST /wallet/orders` (+ «أبلغ عن الدفع» →
+  `/wallet/orders/:id/mark-paid`), so buying a diamond die never sends the member out to `/agents`.
+
+## JACKAROO — fixed blockers
+- A **waiting** room stores `state = '{}'`, which is truthy but has no `marbles`; `jackarooMatchDetail()` read it
+  and threw, so `GET /api/jackaroo/matches/:id` answered **500** for every room that had not started — the whole
+  game was unplayable (the client bounced back to the lobby and the lobby then hid every play button). The state
+  is now only accepted when `Array.isArray(state.marbles)`.
+- A free seat is the lowest unused `seat` number (`[0,1,2,3].find(...)`), not `players.length`: after a
+  non-last seat left, the next joiner used to collide with the unique `(match_id, seat)` index and 500.
+- The lobby polls `GET /api/jackaroo` every 5 s (`visibleInterval`), because `jackaroo:update` only reaches the
+  players of a table — a room opened by someone else never appeared.
+- `startJackarooLoop()` skips the turn of a **connected** member (same rule as Ludo); only a bot or an absent
+  seat is played for.
+- A King leaving the base really walks its 13 steps (`applyMove`), as the rules sheet says, and a marble that
+  reached home (65) is drawn in the innermost home cell instead of jumping back into its base tray.
+
+## «اللعب الآلي الذكي» — Smart Auto Player (every game)
+- **One switch, three games.** `server/src/smartAuto.ts` owns the whole feature: table
+  `game_auto_play (match_id, user_id, game, enabled)` (PK `(match_id, user_id)`), the shared
+  `startSmartAutoLoop()` (1.5 s) and the only writer of the flag. The bot never has a second
+  engine — it calls the game's own `autoPlay()` (ludo, jackaroo) or `autoShoot()` (carrom), so the
+  dice, the rules, the money and the realtime events are exactly a real turn's.
+- **Who may be played for.** The loop joins `game_auto_play` on the match's **`turn_user_id`**, so the
+  bot only ever plays the absent member's own turn — never an opponent's, never two moves at once.
+  The match row is locked inside each game's `autoPlay`, which is the real duplicate guard.
+- **One driver per match.** `startLudoLoop()` and `startJackarooLoop()` now skip a match whose on-turn
+  player has auto play on (`NOT EXISTS` on `game_auto_play`), so the old «expired turn / offline seat»
+  path can never race the smart loop into two moves.
+- API: `POST /api/auto-play/:game/:matchId { enabled }` → `{ enabled }`, `GET` the same path reads the
+  stored flag (a reconnect adopts it instead of guessing). `:game` is `ludo` | `jackaroo` | `carrom`
+  (`AUTO_PLAY_GAMES`); anything else is `404 unknown_game`, a non-player `403 not_a_player`, and a
+  waiting/finished table answers `{ enabled: false }` without storing anything.
+- Client: `web/src/lib/smartAutoPlay.ts` (`useSmartAutoPlay({ game, matchId, active })` →
+  `{ auto, restored }`). Five seconds without a touch/key press, a hidden page or a window `blur`
+  turns the bot on; the first `pointerdown`/`keydown`/`touchstart` (or coming back to the page) turns
+  it off at once and shows «تم استعادة التحكم» for 2.5 s. Unmount sends `{enabled:true}` — leaving the
+  table keeps the bot playing, which is the point. `wheel`/`scroll` only restart the idle clock.
+  `active` is `status === 'playing'` **and** I am a player, so a waiting room or a finished table
+  never enables anything.
+- Indicator: `web/src/components/game/AutoPlayBadge.tsx` + `web/src/autoPlay.css` (`sap-*`, tokens
+  only, `pointer-events: none`, fixed out of flow). «🤖 اللعب الآلي نشط» while on,
+  «تم استعادة التحكم» for the 2.5 s after a return. Mounted in `LudoMatch.tsx`, `JackarooMatch.tsx`
+  and `GameMatch.tsx` (**not** `Game.tsx`, which is the carrom lobby).
+- Carrom had no bot before: `autoShoot(matchId)` (`server/src/game.ts`) aims at the shooter's nearest
+  own coin from its own base line (`atan2` to the stone, power 0.62–0.80) and goes through the same
+  `shoot()` path, so `last_action_at` stays fresh and the 3-minute carrom forfeit never fires while
+  the member is away.
+- Verified against the running API with throwaway accounts (deleted afterwards): ludo board `v` 1 → 10
+  in 7 s with the flag on, then **frozen** (14 → 14) on the member's own turn once it was off; jackaroo
+  turn left the member's seat while on and stayed theirs while off; carrom `shots.white` 0 → 3 in 7 s,
+  turn then passing to black. Refusals: `401` anonymous, `404 unknown_game`, `404 match_not_found`.
+  `npx tsc --noEmit` clean in `server/` and `web/`.
+
+## «YALLA PREMIUM ROOM» — نظام الغرف الصوتية الاحترافي
+- **Additive only.** `server/src/schemaRoomPro.sql` (loaded by `db.ts` right after `schema.sql`) adds
+  columns to `rooms` and the new tables; it never redefines an existing one, so every room, member,
+  message, gift and ledger row survives a boot. Existing tables are reused, not duplicated:
+  `rooms` · `room_mics` · `room_members` · `room_presence` · `room_roles` · `room_mutes` · `room_bans` ·
+  `room_invites` · `room_messages` · `room_likes` · `saved_rooms`.
+- **New tables**: `room_mic_requests` (partial unique index = one live request per member/room),
+  `room_seat_reservations` (unique per seat), `room_mod_permissions` (one row per override),
+  `room_activity_logs` (append-only), `room_polls` + `room_poll_votes` (PK = one vote per member),
+  `room_events`, `room_follows`, `room_reports`, `room_designs`.
+- **New room columns**: `room_type` (public/private/friends/official/event/gaming/podcast), `privacy`
+  (public/private/friends/invite), `password_hash` (bcrypt only), `max_seats` (≤ `MAX_SEAT_CAP` 20; the
+  room level still decides the real seats), `mode`, `status`, `allow_invites`, `allow_comments`,
+  `allow_gifts`, `show_members`, `entry_sound`, `mic_template`, `last_active_at`, `design`.
+- **Logic**: `server/src/roomPro.ts` (permissions, seats, requests, reservations, the privacy gate,
+  analytics, activity log), routes `server/src/routes/roomPro.ts` mounted on `/api/rooms` **before** the
+  main room router (so `/discovery` is not swallowed by `/:id`).
+- **The 12 moderator permissions** are the spec's own list (`ROOM_PERMISSIONS`, Arabic labels in
+  `ROOM_PERMISSION_LABELS`). Owner / vice owner / official administration hold all of them; a supervisor
+  starts from `SUPERVISOR_DEFAULT_PERMISSIONS` (least privilege) and the owner adds or removes single keys
+  through `room_mod_permissions`. A moderator can never change their own set, a vice owner cannot be
+  edited, and every change is logged.
+- **Seat states** are computed, never stored twice: `occupied | muted | locked | reserved | requested |
+  available` from `room_mics` + the live reservation + the pending request of that position.
+  `seatMember()` locks the seat row and refuses a reserved seat for anyone but its holder.
+- **The privacy gate is server-side.** `assertRoomEntry()` runs in `GET /api/rooms/:id` and
+  `POST /api/rooms/:id/members/join`: a banned member is refused, staff always passes, `friends` needs a
+  real friendship with the owner, `invite` needs a `room_invites` row, `private` needs the bcrypt password
+  (a member who already joined keeps access). A passed gate leaves a **5-minute** grant, and only for a
+  gated room — a public room never leaves one behind, so turning a room private really closes it.
+- **Analytics are read, never stored**: visits / unique visitors / present now / average session /
+  messages / gifts / speakers / events / followers / busiest hour come from `room_presence`,
+  `room_messages`, `gift_sends`, `room_xp_events`, `room_events`, `room_follows` — no counter can be
+  inflated from the client.
+- **Client**: `web/src/components/room/RoomProPanel.tsx` (`web/src/roomPro.css`, imported by `main.tsx`)
+  is the «الغرفة الاحترافية» sheet opened from the room's ⋯ list. Tabs: المقاعد (request / cancel /
+  unseat / reserve / release / move / lock-all), الطلبات (approve / reject), التصويت, الفعاليات,
+  الصلاحيات (the 12 keys per supervisor, owner only) and الإحصائيات + سجل النشاط. Every action calls the
+  API and re-reads the server's answer; a button the member may not use is disabled from the server's
+  `can` flags, and the server refuses it again anyway.
+- **Verified**: `docker compose exec -T api npx tsx src/tests/roomPro.ts` — **62 real checks** with four
+  throwaway accounts and a real room (deleted at the end): settings ownership, the mic queue
+  (request → duplicate → approve → seated → double-approve 409 → reject), lock-all refusing new requests,
+  reservations, seat moves and unseating, the 12-key catalog, the least-privilege supervisor default, the
+  owner's revoke really blocking the action (403 `room_permission_denied`) while the kept permission still
+  works, self-grant refusals, polls (create / vote / duplicate 409 / close / closed-vote 409), events
+  (create / live / unknown kind → community / short title 400), the invite-only and password gates
+  (403 `invite_only`, `room_password_required`, `room_password_wrong`, then allowed), follows, analytics,
+  the append-only log and reports, and the discovery filters. `src/tests/e2e.ts` still passes **89/89** and
+  both type checks are clean.
+- **Not verified**: the panel's own screens were not opened in the preview — the room stage needs a
+  signed-in session and the preview's session had been replaced («تم تسجيل الدخول من جهاز آخر»), so the
+  sheet is covered by the API suite and the type check only. Sign in to the preview and open a room → ⋯ →
+  «الغرفة الاحترافية» to see it.
+
+## «فقاعات الدردشة» (room chat bubbles)
+- Seven looks, all real DOM: royal gold, romantic rose (floating hearts), neon violet, ice crystal
+  (facet sheen), emerald, black-and-gold (official ranks) and the VIP bubble. Component
+  `web/src/components/room/RoomChatBubble.tsx` — picture, name, level badge, VIP badge, text, time —
+  rendered by `RoomChatPanel` in place of the old plain rows. Styles: `web/src/chatBubbles.css`
+  (`cb-*`, imported by `main.tsx`); the bubbles are translucent gradients with a breathing glow and a
+  slow light sweep, sized to their content (`flex: 0 1 auto`, `max-width: min(84%, 420px)`), and every
+  animation stops on `prefers-reduced-motion`. Never put them on `position: fixed`: they live inside
+  the chat sheet's scroll list, so they can neither cover the mics nor block the dock or the input.
+- **Inside the room stage a message is a floating glass bubble** (the member's rule: «فقاعات زجاجية
+  عائمة بإطار مضيء بلون كل عضو»): `.rcs-list .cb-bubble` in `chatBubbles.css` paints a cool frosted
+  panel (`backdrop-filter: blur(9px)`, a translucent deep-ice gradient) with a soft 1px frame from the
+  sender's own `--cb-border`, a gentle `--cb-glow` halo and a light inner top edge, so the bubble
+  floats over the room background while the picture, the name, the rank/VIP badges, the text and the
+  time stay readable. The bubble's decorations (`::before` pulsing ring, `::after` crystal/sparkle,
+  `.cb-sheen`, `.cb-hearts`) stay hidden inside the stage to keep it calm, and `.room-chat-stage`
+  itself is `background: none` (no glass column either). The stage's header row (`.rcs-head`:
+  «دردشة الغرفة» + «الكل») is `display: none` there — the member asked for the messages alone on the
+  room; the full history still opens from the dock's chat button.
+  The chat panel keeps the filled skins. The override must stay **after** the skin rules (equal
+  specificity, source order wins).
+- Which bubble a message wears is decided in `bubbleKeyFor()` (`web/src/lib/chatBubbles.tsx`): a VIP
+  subscription or `level >= vipMinLevel` → `vip`, an official rank → `black`, everyone else → a stable
+  FNV-1a hash of their account id over the five member colours (same member, same colour, every reload).
+- The server sends the data the bubble needs: `ROOM_MESSAGE_SELECT` in `server/src/rooms.ts` now joins
+  `vipJoins('u')` + `VIP_FIELDS` and selects `u.level`, and `serializeRoomMessage()` returns `level`
+  and `vip`, so `room_message` / `GET /rooms/:id/messages` carry them with no extra request.
+- The palette is admin-owned: `server/src/chatBubbles.ts` (seven skins × `bg`/`border`/`text`/`glow`
+  plus `vipMinLevel`), stored in the single `app_settings` row `chat_bubbles`. Public read
+  `GET /api/chat-bubbles` (`routes/chatBubbles.ts`), admin `GET|PUT|DELETE /api/admin/chat-bubbles`
+  (`routes/adminChatBubbles.ts`, mapped to `manage_cards` in `ADMIN_PATH_PERMISSIONS`). A save
+  broadcasts `chat_bubbles`; `ChatBubblesProvider` (in `main.tsx`) writes the colours onto
+  `document.documentElement` as `--cb-<key>-bg|border|text|glow`, so every open room chat recolours
+  without a reload. `applyBubbleColors()` is also the admin tab's live preview.
+- Admin screen: `/admin?tab=chat-bubbles` → «فقاعات الدردشة 💬» (`components/admin/ChatBubblesTab.tsx`),
+  also in the hub's quick tools. Each skin is previewed with the real `RoomChatBubble` (`variant` prop
+  forces one look); four colour pickers per skin + the VIP level, «حفظ الفقاعات» and «الافتراضي».
+- Verified against the running API (a room message now carries `level`/`vip`, anonymous admin call 401)
+  and in the preview at 400px: real messages from five accounts rendered as bubbles in three different
+  colours (a seeded member's message arrived live over the socket), typing in the compose box, sending
+  and the in-bubble delete all worked (6 → 5 rows), no console errors and no horizontal overflow.
+  The admin tab itself was not opened automatically (it needs the admin password).
+
+## «النرد الملكي» — ROYAL DICE (admin-controlled luxury dice)
+- **The result is never ours.** The number still comes from `rollLudoDice` (`server/src/ludo.ts`,
+  `crypto.randomInt`) and from the board state the server owns. `server/src/royalDice.ts` only stores how a
+  throw *looks*; nothing in the dice tables is read by the rules, by billing or by a payout. Never let the
+  client send a face/result, and never make a design affect a roll.
+- **Two layers, on purpose.** `royal_dice_settings` + `royal_dice_designs` are what the admin edits;
+  `royal_dice_published` is the single snapshot the game reads. «حفظ التعديلات» writes the first two,
+  «نشر التعديلات» (`publishRoyalDice`) writes the snapshot — so a design can be prepared without players
+  seeing it. `royal_dice_history` is the append-only audit **and** the backup: every publish/restore/reset and
+  every design change appends the full published payload with the acting admin's name, so
+  `POST /api/admin/royal-dice/restore/:id` is a real rollback of what players see (it also rewrites the
+  settings row, so the panel matches). `reset` returns the shipped defaults without deleting saved designs.
+- **API.** Public `GET /api/royal-dice` (`routes/royalDice.ts`, no auth, `Cache-Control: public, max-age=30`)
+  returns the normalised payload; `server/src/royalDice.ts` also keeps a 30 s in-process cache, dropped by
+  `invalidateRoyalDiceCache()` on every publish/restore/reset. Admin `routes/adminRoyalDice.ts`
+  (`/api/admin/royal-dice`): `GET /` (settings + designs + published + history + defaults), `PUT /settings`,
+  `POST|PATCH|DELETE /designs[/:id]`, `POST /upload`, `POST /publish`, `POST /restore/:id`, `POST /reset`.
+- **Permission.** `ADMIN_PATH_PERMISSIONS` maps `/api/admin/royal-dice` to the one key `manage_royal_dice`
+  (catalog: admin tier, `section: 'games'`, **no parent** on purpose). The general admin holds `*`; any other
+  administrator or staff member is refused until the general admin grants that exact key — that is the rule
+  «لا يستطيع أي مشرف آخر تغيير صور النرد أو الفيديو إلا بصلاحية».
+- **Files.** `royalDiceUpload` (`routes/uploads.ts`) accepts PNG/JPG/WebP/GIF, MP4/WebM and
+  MP3/M4A/OGG/WAV/AAC up to 80 MB into the persistent `uploads` volume; the URL is what the design stores.
+  Uploaded files are **not** unlinked on a design edit/delete — the published snapshot may still reference
+  them — so clearing a slot clears the URL, not the file.
+- **Client.** `web/src/lib/royalDice.ts` (`useRoyalDice()`, 60 s module cache + one in-flight promise, and
+  `playRoyalDiceSound()`). `LudoDice3D` gained `faceImages` (index 0 = face 1), `spinMs` and `flat`;
+  `components/ludo/RoyalDiceSix.tsx` is the celebration (`pointer-events: none`, no dimmed backdrop, muted
+  video + the admin's own sound file, self-dismiss after `celebrateMs`). `LudoMatch.tsx` passes the published
+  size/spin/faces, plays the uploaded throw sound instead of the synthesised one when it exists, and opens the
+  celebration **once per real throw**: the trigger is the server's own `state.rolls` counter, guarded by
+  `seenRoll`, so a re-read, a re-render or a repeated 6 can never replay it. 1–5 never celebrate.
+- **Panel.** `/admin?tab=royal-dice` → «ROYAL DICE CONTROL 🎲» (`components/admin/RoyalDiceTab.tsx` +
+  `RoyalDiceDesignForm.tsx`, styles `web/src/royalDice.css`): enable/disable, 3D switch, sound switch, size
+  (28–140), spin (200–2000 ms), celebration (0.8–15 s), volume, the active design, a live preview with
+  «معاينة الرمي» / «معاينة احتفال ٦», the designs list (6 faces + full artwork + video + two sounds, edit,
+  delete, select), publish, and the history with a «استعادة» button per entry. The hub lists it under
+  «الألعاب والمحتوى» only for a holder of `manage_royal_dice`.
+- **Verified.** API (throwaway accounts, deleted afterwards): a normal member gets `403`; a flagged admin
+  uploads a PNG (`201`), creates a design, saves `size 84 / spin 900 / threeD false`, publishes (the public
+  payload serves exactly that, face URLs included), publishes a second version and restores the older one —
+  the public payload really reverts (`96 → 70`). In the preview: the panel renders with its sliders, the
+  design picker, the live dice and the log; «معاينة احتفال ٦» shows the celebration layer; and on a real free
+  table against the computer player the die measured `--dice-size: 84px` with the uploaded artwork as its
+  face background. `src/tests/e2e.ts` 89/89 and both type checks are clean. The celebration in a live match
+  was **not** observed (a 6 is the server's random throw) — it is proven through the panel's preview of the
+  same component. Test design, uploads, table and the temporary admin flag were all removed afterwards.

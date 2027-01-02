@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
-import { api } from '../lib/api';
+import { api, assetUrl } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { useCall } from '../lib/call';
 import { useI18n } from '../lib/i18n';
+import { moneyEntryPath } from '../lib/moneyEntry';
 import { useRealtime } from '../lib/realtime';
 import {
   Avatar,
@@ -20,6 +21,7 @@ import { ProfileHero, type ConnectionKind } from '../components/profile/ProfileH
 import type { ProfileFunction } from '../components/profile/ProfileFunctions';
 import { ConnectionsSheet } from '../components/profile/ConnectionsSheet';
 import { StatusLinkCard } from '../components/profile/StatusLinkCard';
+import { InviteCodesCard } from '../components/profile/InviteCodesCard';
 import { StaffDashboardCard } from '../components/profile/StaffDashboardCard';
 import { LevelBadge, VipBadge, formatXp } from '../components/ProgressionBadges';
 import { ProfileCustomize } from '../components/ProfileCustomize';
@@ -40,6 +42,9 @@ interface ProfileResponse {
   love?: LoveProfileSummary | null;
   isSelf: boolean;
 }
+
+/** «صورة شخصية متحركة» — the royal level that unlocks an animated (GIF) picture. */
+const ANIMATED_AVATAR_LEVEL = 4;
 
 export function Profile() {
   const { me, refresh } = useAuth();
@@ -62,6 +67,12 @@ export function Profile() {
   const [age, setAge] = useState(me?.user.age ? String(me.user.age) : '');
   const [country, setCountry] = useState(me?.user.country ?? 'IQ');
   const [gender, setGender] = useState<string | null>(me?.user.gender ?? null);
+  const [height, setHeight] = useState(me?.user.heightCm ? String(me.user.heightCm) : '');
+  const [city, setCity] = useState(me?.user.city ?? '');
+  const [occupation, setOccupation] = useState(me?.user.occupation ?? '');
+  /* «صور الألبوم»: تظهر في الملف وأعلى المحادثة، وتُحتسب في مهام المركز. */
+  const [photos, setPhotos] = useState<{ id: string; url: string }[]>([]);
+  const [photoBusy, setPhotoBusy] = useState(false);
   const [busy, setBusy] = useState(false);
   /** The equipped profile entry plays once per session (never on every re-render). */
   const [profileEntryOpen, setProfileEntryOpen] = useState(false);
@@ -98,8 +109,27 @@ export function Profile() {
     setAge(me.user.age ? String(me.user.age) : '');
     setCountry(me.user.country ?? 'IQ');
     setGender(me.user.gender ?? null);
+    setHeight(me.user.heightCm ? String(me.user.heightCm) : '');
+    setCity(me.user.city ?? '');
+    setOccupation(me.user.occupation ?? '');
     void loadStats();
   }, [userId, loadStats]);
+
+  // صور الألبوم تُقرأ من الخادم عند فتح ورقة التعديل.
+  useEffect(() => {
+    if (!editOpen || !userId) return;
+    let alive = true;
+    api<{ photos: { id: string; url: string }[] }>(`/users/${userId}/photos`)
+      .then((response) => {
+        if (alive) setPhotos(response.photos ?? []);
+      })
+      .catch(() => {
+        if (alive) setPhotos([]);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [editOpen, userId]);
 
   // Keep the counters live: refresh friends / followers / following / earnings when a
   // relevant event arrives or the app regains focus, instead of freezing on load values.
@@ -130,12 +160,23 @@ export function Profile() {
 
   if (!me) return null;
 
+  const animatedAvatarAllowed = (me.royalLevel ?? 1) >= ANIMATED_AVATAR_LEVEL;
+
   const save = async () => {
     setBusy(true);
     try {
       await api('/auth/me', {
         method: 'PATCH',
-        body: { displayName: name, bio, country, gender: gender ?? undefined, age: age ? Number(age) : undefined },
+        body: {
+          displayName: name,
+          bio,
+          country,
+          gender: gender ?? undefined,
+          age: age ? Number(age) : undefined,
+          heightCm: height ? Number(height) : undefined,
+          city,
+          occupation,
+        },
       });
       await refresh();
       setEditOpen(false);
@@ -163,6 +204,41 @@ export function Profile() {
     } finally {
       setBusy(false);
       event.target.value = '';
+    }
+  };
+
+  /** «ألبوم الصور»: كل صورة تُرفع إلى /uploads ثم تُسجَّل على الحساب. */
+  const uploadPhoto = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    const form = new FormData();
+    form.append('file', file);
+    setPhotoBusy(true);
+    try {
+      const upload = await api<{ url: string }>('/uploads', { method: 'POST', form });
+      const response = await api<{ photo: { id: string; url: string } }>('/users/me/photos', {
+        method: 'POST',
+        body: { url: upload.url },
+      });
+      setPhotos((current) => (current.some((item) => item.id === response.photo.id) ? current : [...current, response.photo]));
+      toast.push('أُضيفت الصورة إلى ألبومك', 'success');
+    } catch (error) {
+      toast.push((error as Error).message, 'error');
+    } finally {
+      setPhotoBusy(false);
+      event.target.value = '';
+    }
+  };
+
+  const removePhoto = async (photoId: string) => {
+    setPhotoBusy(true);
+    try {
+      await api(`/users/me/photos/${photoId}`, { method: 'DELETE' });
+      setPhotos((current) => current.filter((item) => item.id !== photoId));
+    } catch (error) {
+      toast.push((error as Error).message, 'error');
+    } finally {
+      setPhotoBusy(false);
     }
   };
 
@@ -199,12 +275,23 @@ export function Profile() {
           stats={stats ? { ...stats, invites } : null}
           functions={functions}
           sections={[
+            ...(me.user.gender === 'female'
+              ? [
+                  {
+                    key: 'earnings',
+                    label: lang === 'ar' ? 'سحب الأرباح' : 'Withdraw earnings',
+                    icon: 'wallet',
+                    tone: 'gold',
+                    onClick: () => navigate('/earnings'),
+                  },
+                ]
+              : []),
             {
               key: 'activities',
               label: lang === 'ar' ? 'نشاط الشحن' : 'Recharge activity',
               icon: 'gift',
               tone: 'gold',
-              onClick: () => navigate('/activities'),
+              onClick: () => navigate('/activities/recharge'),
             },
             {
               key: 'frames',
@@ -238,8 +325,8 @@ export function Profile() {
           onSettings={() => navigate('/settings')}
           onCustomize={() => setCustomizeOpen(true)}
           onEdit={() => setEditOpen(true)}
-          onWallet={() => navigate('/wallet')}
-          onGold={() => navigate('/wallet')}
+          onWallet={() => navigate(moneyEntryPath(me.user.gender))}
+          onGold={() => navigate(moneyEntryPath(me.user.gender))}
           onRooms={() => navigate('/rooms')}
           onConnections={setConnections}
           onInvites={() => setInvitesOpen(true)}
@@ -345,8 +432,23 @@ export function Profile() {
             <Avatar user={me.user} size={84} />
             <label className="btn btn-ghost btn-sm">
               <Icon name="image" size={15} /> {t('chooseAvatar')}
-              <input type="file" accept="image/*" hidden onChange={(event) => void uploadAvatar(event)} />
+              <input
+                type="file"
+                accept="image/*,.gif"
+                hidden
+                onChange={(event) => void uploadAvatar(event)}
+              />
             </label>
+            {/* «صورة متحركة» — GIF avatars open at royal level 4 (and every level above it). */}
+            <div className="tiny muted center">
+              {animatedAvatarAllowed
+                ? lang === 'ar'
+                  ? 'ميزة ملكية: تقدر ترفع صورة متحركة (GIF)'
+                  : 'Royal perk: you can upload an animated (GIF) picture'
+                : lang === 'ar'
+                  ? `الصورة المتحركة تُفتح من المستوى الملكي ${ANIMATED_AVATAR_LEVEL}`
+                  : `Animated pictures open at royal level ${ANIMATED_AVATAR_LEVEL}`}
+            </div>
           </div>
           <div className="field">
             <label>{t('name')}</label>
@@ -369,9 +471,64 @@ export function Profile() {
             />
           </div>
           <CountryPicker value={country} onChange={setCountry} label={t('country')} />
+          <div className="row" style={{ gap: 8 }}>
+            <div className="field grow">
+              <label>الطول (سم)</label>
+              <input
+                className="input"
+                type="number"
+                min={100}
+                max={250}
+                value={height}
+                onChange={(event) => setHeight(event.target.value)}
+                dir="ltr"
+                placeholder="165"
+              />
+            </div>
+            <div className="field grow">
+              <label>المدينة</label>
+              <input
+                className="input"
+                value={city}
+                onChange={(event) => setCity(event.target.value)}
+                placeholder="بغداد"
+              />
+            </div>
+          </div>
+          <div className="field">
+            <label>المهنة</label>
+            <input
+              className="input"
+              value={occupation}
+              onChange={(event) => setOccupation(event.target.value)}
+              placeholder="طالبة / مهندس / ..."
+              maxLength={60}
+            />
+          </div>
           <div className="field">
             <label>{t('bio')}</label>
             <textarea className="textarea" value={bio} onChange={(event) => setBio(event.target.value)} />
+          </div>
+
+          <div className="field">
+            <label>صور الألبوم ({photos.length}/12)</label>
+            <div className="album-grid">
+              {photos.map((photo) => (
+                <span key={photo.id} className="album-item">
+                  <img src={assetUrl(photo.url)} alt="" loading="lazy" />
+                  <button type="button" onClick={() => void removePhoto(photo.id)} aria-label="حذف">
+                    <Icon name="x" size={11} />
+                  </button>
+                </span>
+              ))}
+              {photos.length < 12 ? (
+                <label className="album-add">
+                  {photoBusy ? <span className="spinner" /> : <Icon name="plus" size={18} />}
+                  <input type="file" accept="image/*" hidden onChange={(event) => void uploadPhoto(event)} />
+                </label>
+              ) : null}
+            </div>
+            <span className="tiny muted">الصور تظهر في ملفك وأعلى محادثاتك، وتُكمل مهمة الألبوم.</span>
           </div>
           <button className="btn btn-primary btn-block" onClick={() => void save()} disabled={busy}>
             {busy ? <span className="spinner" /> : t('save')}
@@ -390,6 +547,7 @@ export function Profile() {
       <ConnectionsSheet kind={connections} userId={me.user.id} onClose={() => setConnections(null)} />
 
       <Sheet open={invitesOpen} onClose={() => setInvitesOpen(false)} title={t('invites')}>
+        <InviteCodesCard />
         <StatusLinkCard />
       </Sheet>
     </AppShell>
@@ -604,6 +762,11 @@ export function UserProfile() {
                 <Icon name="check" size={12} /> {t('verified')}
               </span>
             ) : null}
+            {user.identityVerified ? (
+              <span className="royal-verified is-gold">
+                <Icon name="crown" size={12} /> {lang === 'ar' ? 'توثيق الهوية' : 'Verified identity'}
+              </span>
+            ) : null}
             {user.isAgent ? (
               <span className="agent-badge">
                 <Icon name="shield" size={11} />
@@ -702,7 +865,7 @@ export function UserProfile() {
         {data.earnings ? (
           <section className="card">
             <div className="tiny muted">{t('earnings')}</div>
-            <div style={{ fontSize: 24, fontWeight: 800, color: '#ffd75e' }}>
+            <div style={{ fontSize: 24, fontWeight: 800, color: '#8abbd3' }}>
               {formatCoins(data.earnings.total)} {t('coins')}
             </div>
             <div className="tiny muted">

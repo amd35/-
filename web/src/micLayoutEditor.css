@@ -6,7 +6,7 @@
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  background: rgba(8, 3, 14, 0.78);
+  background: rgba(4, 8, 13, 0.78);
   backdrop-filter: blur(6px);
 }
 
@@ -15,12 +15,12 @@
   max-width: 520px;
   padding: 14px 12px calc(14px + env(safe-area-inset-bottom));
   border-radius: 22px 22px 0 0;
-  border-top: 1px solid rgba(255, 210, 74, 0.42);
+  border-top: 1px solid color-mix(in srgb, var(--gold) 42%, transparent);
   background:
-    radial-gradient(circle at 50% 0%, rgba(255, 45, 149, 0.18), transparent 62%),
-    linear-gradient(180deg, #23122f, #140a1d);
+    radial-gradient(circle at 50% 0%, color-mix(in srgb, var(--pink-bright) 18%, transparent), transparent 62%),
+    linear-gradient(180deg, #12202f, #0a131d);
   box-shadow: 0 -14px 40px rgba(0, 0, 0, 0.55);
-  color: #f6ecff;
+  color: #f0f7fb;
 }
 
 .mle-head {
@@ -40,14 +40,14 @@
   align-items: center;
   gap: 6px;
   font-size: 14px;
-  color: #ffd24a;
+  color: var(--gold);
 }
 
 .mle-head p {
   margin: 4px 0 0;
   font-size: 11.5px;
   line-height: 1.5;
-  color: rgba(246, 236, 255, 0.72);
+  color: rgba(240, 247, 251, 0.72);
 }
 
 .mle-close {
@@ -57,9 +57,9 @@
   display: grid;
   place-items: center;
   border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  background: rgba(255, 255, 255, 0.06);
-  color: #f6ecff;
+  border: 1px solid color-mix(in srgb, var(--surface) 16%, transparent);
+  background: color-mix(in srgb, var(--surface) 6%, transparent);
+  color: #f0f7fb;
 }
 
 .mle-grid {
@@ -77,8 +77,8 @@
   gap: 3px;
   padding: 8px 2px 5px;
   border-radius: 14px;
-  border: 1px dashed rgba(255, 255, 255, 0.14);
-  background: rgba(255, 255, 255, 0.045);
+  border: 1px dashed color-mix(in srgb, var(--surface) 14%, transparent);
+  background: color-mix(in srgb, var(--surface) 4.5%, transparent);
   /* The finger drags a seat, not the page. */
   touch-action: none;
   user-select: none;
@@ -91,14 +91,14 @@
 }
 
 .mle-seat.is-empty {
-  border-color: rgba(255, 210, 74, 0.2);
+  border-color: color-mix(in srgb, var(--gold) 20%, transparent);
 }
 
 .mle-seat.is-selected {
   border-style: solid;
-  border-color: #ffd24a;
-  background: rgba(255, 210, 74, 0.14);
-  box-shadow: 0 0 0 1px rgba(255, 210, 74, 0.35) inset;
+  border-color: var(--gold);
+  background: color-mix(in srgb, var(--gold) 14%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--gold) 35%, transparent) inset;
 }
 
 .mle-seat.is-dragging {
@@ -107,9 +107,9 @@
 
 .mle-seat.is-drop-target {
   border-style: solid;
-  border-color: #ff2d95;
-  background: rgba(255, 45, 149, 0.16);
-  box-shadow: 0 0 16px rgba(255, 45, 149, 0.5);
+  border-color: #38a7f5;
+  background: color-mix(in srgb, var(--pink-bright) 16%, transparent);
+  box-shadow: 0 0 16px color-mix(in srgb, var(--pink-bright) 50%, transparent);
 }
 
 .mle-num {
@@ -118,7 +118,7 @@
   inset-inline-start: 5px;
   font-size: 10px;
   font-weight: 700;
-  color: #ffd24a;
+  color: var(--gold);
 }
 
 .mle-empty {
@@ -127,9 +127,9 @@
   display: grid;
   place-items: center;
   border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  background: rgba(255, 255, 255, 0.05);
-  color: rgba(246, 236, 255, 0.6);
+  border: 1px solid color-mix(in srgb, var(--surface) 18%, transparent);
+  background: color-mix(in srgb, var(--surface) 5%, transparent);
+  color: rgba(240, 247, 251, 0.6);
 }
 
 .mle-name {
@@ -138,14 +138,14 @@
   white-space: nowrap;
   text-overflow: ellipsis;
   font-size: 10px;
-  color: rgba(246, 236, 255, 0.82);
+  color: rgba(240, 247, 251, 0.82);
 }
 
 .mle-mute {
   position: absolute;
   top: 4px;
   inset-inline-end: 4px;
-  color: #ff7aa8;
+  color: #81c5f8;
 }
 
 .mle-actions {

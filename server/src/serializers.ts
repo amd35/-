@@ -29,6 +29,10 @@ export interface PublicUser {
   gender: string | null;
   country: string | null;
   age: number | null;
+  /** Discovery card details the member fills from «تعديل الملف». */
+  heightCm: number | null;
+  city: string | null;
+  occupation: string | null;
   online: boolean;
   lastSeenAt: string | null;
   createdAt: string;
@@ -42,8 +46,12 @@ export interface PublicUser {
   level: number;
   /** Active VIP subscription, or null. Independent of the level. */
   vip: VipInfo | null;
+  /** The crown tier the member wears (0 = ROYAL 0 — no badge). */
+  royalTier: number;
   /** Royal title earned from an activity chest (shown in voice rooms). */
   title: string | null;
+  /** Approved female identity verification — shows the gold badge by the name. */
+  identityVerified: boolean;
   /** The official support account — shows the verified support badge. */
   isSupport: boolean;
   /** Approved recharge agency — shows the official agent badge. */
@@ -83,6 +91,8 @@ interface FrameColumns {
 }
 
 interface UserLike extends FrameColumns, RankColumns, VipColumns {
+  /** Selected by `royalTierSql('u')` when the query joins `user_royal_state s`. */
+  royal_tier?: number | null;
   id: string;
   username: string;
   level?: number | null;
@@ -92,6 +102,9 @@ interface UserLike extends FrameColumns, RankColumns, VipColumns {
   gender?: string | null;
   country?: string | null;
   age?: number | null;
+  height_cm?: number | null;
+  city?: string | null;
+  occupation?: string | null;
   last_seen_at?: string | Date | null;
   created_at?: string | Date;
   phone_verified?: boolean | null;
@@ -99,7 +112,15 @@ interface UserLike extends FrameColumns, RankColumns, VipColumns {
   is_support?: boolean | null;
   agent_status?: string | null;
   title?: string | null;
+  /** Female identity verification approved by the general administration. */
+  identity_verified?: boolean | null;
 }
+
+/** Selected alongside a users row: the gold identity-verification badge. */
+export const IDENTITY_FIELD = `EXISTS(
+    SELECT 1 FROM female_verifications fv
+    WHERE fv.user_id = u.id AND fv.status = 'verified'
+  ) AS identity_verified`;
 
 /** Resolves the live agency status so the badge disappears the moment it is revoked. */
 export function agentJoins(userAlias: string): string {
@@ -231,6 +252,9 @@ export function toPublicUser(row: UserLike): PublicUser {
     gender: row.gender ?? null,
     country: row.country ?? null,
     age: row.age ?? null,
+    heightCm: row.height_cm != null ? Number(row.height_cm) : null,
+    city: row.city ?? null,
+    occupation: row.occupation ?? null,
     online: isOnline(row.id) || recentlySeen(row.last_seen_at),
     lastSeenAt: row.last_seen_at ? new Date(row.last_seen_at).toISOString() : null,
     createdAt: row.created_at ? new Date(row.created_at).toISOString() : new Date().toISOString(),
@@ -239,7 +263,9 @@ export function toPublicUser(row: UserLike): PublicUser {
     rank: rankFromRow(row),
     level: Number(row.level ?? 1) || 1,
     vip: vipFromRow(row),
+    royalTier: Number(row.royal_tier ?? 0),
     isSupport: Boolean(row.is_support),
+    identityVerified: Boolean(row.identity_verified),
     isAgent: row.agent_status === 'active',
     title: row.title ?? null,
   };
@@ -248,8 +274,9 @@ export function toPublicUser(row: UserLike): PublicUser {
 export async function getPublicUser(userId: string): Promise<PublicUser | null> {
   const row = await one<UserLike>(
     `SELECT u.id, u.username, u.level, u.display_name, u.avatar_url, u.bio, u.gender, u.country, u.age,
+            u.height_cm, u.city, u.occupation,
             u.last_seen_at, u.created_at, u.phone_verified, u.email_verified, u.is_support, u.title,
-            ${FRAME_FIELDS}, ${RANK_FIELDS}, ${VIP_FIELDS}, ${AGENT_FIELD}
+            ${FRAME_FIELDS}, ${RANK_FIELDS}, ${VIP_FIELDS}, ${AGENT_FIELD}, ${IDENTITY_FIELD}
      FROM users u ${frameJoins('u')} ${rankJoins('u')} ${vipJoins('u')} ${agentJoins('u')}
      WHERE u.id = $1`,
     [userId]

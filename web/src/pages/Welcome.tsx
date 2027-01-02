@@ -19,9 +19,9 @@ function HeartPhoneMark() {
     <svg viewBox="0 0 64 64" className="heart-mark" aria-hidden="true">
       <defs>
         <linearGradient id="heart-mark-fill" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#ff5fa2" />
-          <stop offset="55%" stopColor="#b045ff" />
-          <stop offset="100%" stopColor="#6d5cff" />
+          <stop offset="0%" stopColor="#9adcff" />
+          <stop offset="55%" stopColor="#3fa9e8" />
+          <stop offset="100%" stopColor="#2a7fc4" />
         </linearGradient>
       </defs>
       <path
@@ -41,21 +41,21 @@ function CoupleArt() {
     <svg viewBox="0 0 240 150" className="couple-art" aria-hidden="true">
       <defs>
         <radialGradient id="couple-glow" cx="50%" cy="52%" r="52%">
-          <stop offset="0%" stopColor="#ff5fa2" stopOpacity="0.9" />
-          <stop offset="55%" stopColor="#a855f7" stopOpacity="0.4" />
-          <stop offset="100%" stopColor="#a855f7" stopOpacity="0" />
+          <stop offset="0%" stopColor="#9adcff" stopOpacity="0.9" />
+          <stop offset="55%" stopColor="#4fb0e8" stopOpacity="0.4" />
+          <stop offset="100%" stopColor="#4fb0e8" stopOpacity="0" />
         </radialGradient>
         <linearGradient id="couple-body" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#5b3a80" />
-          <stop offset="100%" stopColor="#1b1029" />
+          <stop offset="0%" stopColor="#26485f" />
+          <stop offset="100%" stopColor="#0a1822" />
         </linearGradient>
         <linearGradient id="couple-heart" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#ff8ac2" />
-          <stop offset="100%" stopColor="#ff2f7d" />
+          <stop offset="0%" stopColor="#c9ecff" />
+          <stop offset="100%" stopColor="#38a9e8" />
         </linearGradient>
       </defs>
       <circle cx="120" cy="80" r="72" fill="url(#couple-glow)" />
-      <g fill="url(#couple-body)" stroke="rgba(180,140,255,0.22)" strokeWidth="1">
+      <g fill="url(#couple-body)" stroke="rgba(150,205,255,0.22)" strokeWidth="1">
         <path d="M40 146c0-28 17-48 38-48s38 20 38 48Z" />
         <circle cx="78" cy="66" r="18" />
         <path d="M124 146c0-28 17-48 38-48s38 20 38 48Z" />
@@ -73,9 +73,9 @@ function GoogleMark() {
   return (
     <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true">
       <path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5a5.6 5.6 0 0 1-2.4 3.7v3h3.9c2.3-2.1 3.5-5.2 3.5-8.9Z" />
-      <path fill="#34A853" d="M12 24c3.2 0 5.9-1.1 7.9-2.9l-3.9-3c-1.1.7-2.4 1.2-4 1.2-3.1 0-5.7-2.1-6.6-4.9H1.4v3.1A12 12 0 0 0 12 24Z" />
-      <path fill="#FBBC05" d="M5.4 14.4a7.2 7.2 0 0 1 0-4.6V6.7H1.4a12 12 0 0 0 0 10.8l4-3.1Z" />
-      <path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A12 12 0 0 0 1.4 6.7l4 3.1C6.3 6.9 8.9 4.8 12 4.8Z" />
+      <path fill="#477895" d="M12 24c3.2 0 5.9-1.1 7.9-2.9l-3.9-3c-1.1.7-2.4 1.2-4 1.2-3.1 0-5.7-2.1-6.6-4.9H1.4v3.1A12 12 0 0 0 12 24Z" />
+      <path fill="#3c8bc4" d="M5.4 14.4a7.2 7.2 0 0 1 0-4.6V6.7H1.4a12 12 0 0 0 0 10.8l4-3.1Z" />
+      <path fill="#d54a5d" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A12 12 0 0 0 1.4 6.7l4 3.1C6.3 6.9 8.9 4.8 12 4.8Z" />
     </svg>
   );
 }

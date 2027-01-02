@@ -6,9 +6,10 @@ import { useRealtime } from '../lib/realtime';
 import { Avatar, formatCoins, Icon, Sheet, Spinner, useToast } from '../lib/ui';
 import { AppShell } from '../components/AppShell';
 import { CurrencyIcon } from '../components/CurrencyIcon';
+import { GameProgressPanel } from '../components/game/GameProgressPanel';
 import type { GameSnapshot } from '../lib/gameTypes';
 
-/** «أم الحجار» lobby: black-and-gold stage, entry fee, real players only. */
+/** «كيرم» (CARROM) lobby: black-and-gold stage, entry fee, real players only. */
 export default function Game() {
   const { me } = useAuth();
   const { on } = useRealtime();
@@ -148,7 +149,7 @@ export default function Game() {
     const url = `${window.location.origin}/game`;
     try {
       if (navigator.share) {
-        await navigator.share({ title: 'أم الحجار', text: 'تعال نلعب أم الحجار معاً!', url });
+        await navigator.share({ title: 'كيرم', text: 'تعال نلعب كيرم معاً!', url });
         return;
       }
       await navigator.clipboard.writeText(url);
@@ -168,14 +169,14 @@ export default function Game() {
   };
 
   return (
-    <AppShell title="أم الحجار" subtitle="لعبة الحجارة الأسطورية" active="games">
+    <AppShell title="كيرم" subtitle="CARROM — لعبة الكيرم" active="games">
       <div className="page game-page" dir="rtl">
         <section className="game-hero">
           <span className="game-hero-crown" aria-hidden="true">
             👑
           </span>
-          <h1>أم الحجار</h1>
-          <p className="game-hero-sub">لعبة الحجارة الرائعة — أونلاين مع لاعبين حقيقيين</p>
+          <h1>كيرم</h1>
+          <p className="game-hero-sub">CARROM — لوحة خشبية وأحجار وملكة حمراء، أونلاين مع لاعبين حقيقيين</p>
           <div className="game-hero-board" aria-hidden="true">
             <span className="game-hero-ring" />
             <span className="game-hero-stone white s1" />
@@ -214,6 +215,8 @@ export default function Game() {
               <span className="game-online-dot" aria-hidden="true" />
               {data?.online ?? 0} لاعب متصل الآن
             </div>
+
+            <GameProgressPanel game="carrom" />
 
             {data?.active ? (
               <section className="game-panel game-resume">

@@ -1,0 +1,265 @@
+/* أنماط الأقسام المنظّمة: تبويبات موحّدة · اختصارات · مركز الأقسام · البحث الشامل */
+
+.sec-tabs {
+  overflow-x: auto;
+  flex-wrap: nowrap;
+  scrollbar-width: none;
+}
+
+.sec-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.sec-tabs .tab {
+  white-space: nowrap;
+  flex: 0 0 auto;
+}
+
+.sec-search {
+  margin-block-end: 10px;
+}
+
+.sec-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 14px 0 8px;
+  font-size: 14px;
+}
+
+.sec-count {
+  padding: 1px 8px;
+  font-size: 11px;
+}
+
+.sec-shortcuts {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-block-end: 4px;
+  scrollbar-width: none;
+}
+
+.sec-shortcuts::-webkit-scrollbar {
+  display: none;
+}
+
+.sec-shortcut {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+  min-width: 150px;
+  padding: 10px 12px;
+  border-radius: 16px;
+  border: 1px solid var(--line, rgba(255, 255, 255, 0.08));
+  background: var(--card, rgba(255, 255, 255, 0.05));
+  color: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.sec-shortcut-icon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--pink, #da6373) 18%, transparent);
+  color: var(--pink-soft, #e6939e);
+  flex: 0 0 auto;
+}
+
+.sec-shortcut-txt {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.sec-shortcut-txt b {
+  font-size: 12.5px;
+}
+
+.sec-shortcut-txt em {
+  font-style: normal;
+  font-size: 10.5px;
+  opacity: 0.6;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* مركز الأقسام */
+.hub {
+  display: grid;
+  gap: 12px;
+}
+
+.hub-card {
+  display: block;
+  width: 100%;
+  text-align: start;
+  padding: 14px;
+  border-radius: 20px;
+  border: 1px solid var(--line, rgba(255, 255, 255, 0.08));
+  background: var(--card, rgba(255, 255, 255, 0.05));
+  color: inherit;
+  cursor: pointer;
+}
+
+.hub-card-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.hub-card-icon {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 13px;
+  background: color-mix(in srgb, var(--pink, #da6373) 20%, transparent);
+  color: var(--pink-soft, #e6939e);
+  flex: 0 0 auto;
+}
+
+.hub-card-title {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.hub-card-title b {
+  font-size: 14.5px;
+}
+
+.hub-card-title em {
+  font-style: normal;
+  font-size: 11px;
+  opacity: 0.62;
+}
+
+.hub-card-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-block-start: 10px;
+}
+
+.hub-chip {
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  border: 1px solid var(--line, rgba(255, 255, 255, 0.12));
+  background: var(--card-2, rgba(255, 255, 255, 0.05));
+  color: inherit;
+  cursor: pointer;
+}
+
+.hub-chip:active {
+  transform: scale(0.97);
+}
+
+/* البحث الشامل */
+.search-group {
+  display: grid;
+  gap: 8px;
+}
+
+.search-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 16px;
+  border: 1px solid var(--line, rgba(255, 255, 255, 0.07));
+  background: var(--card, rgba(255, 255, 255, 0.04));
+  color: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.search-row-icon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 11px;
+  background: var(--card-2, rgba(255, 255, 255, 0.08));
+  flex: 0 0 auto;
+}
+
+.search-row-txt {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.search-row-txt b {
+  font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.search-row-txt em {
+  font-style: normal;
+  font-size: 11px;
+  opacity: 0.6;
+}
+
+/* الدعم الفني */
+.support-hero {
+  display: grid;
+  gap: 10px;
+  padding: 16px;
+  border-radius: 20px;
+  border: 1px solid var(--line, rgba(255, 255, 255, 0.08));
+  background: var(--card, rgba(255, 255, 255, 0.05));
+}
+
+.support-hero b {
+  font-size: 15px;
+}
+
+.support-hero p {
+  margin: 0;
+  font-size: 12px;
+  opacity: 0.75;
+  line-height: 1.7;
+}
+
+.support-faq {
+  display: grid;
+  gap: 8px;
+}
+
+.support-faq details {
+  padding: 12px 14px;
+  border-radius: 16px;
+  border: 1px solid var(--line, rgba(255, 255, 255, 0.08));
+  background: var(--card, rgba(255, 255, 255, 0.03));
+}
+
+.support-faq summary {
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  list-style: none;
+}
+
+.support-faq summary::-webkit-details-marker {
+  display: none;
+}
+
+.support-faq p {
+  margin: 8px 0 0;
+  font-size: 12px;
+  line-height: 1.8;
+  opacity: 0.75;
+}

@@ -1,0 +1,73 @@
+# YALLA PHONE — the production stack for the app's own server.
+#
+#   cd <repo>            # the repository root
+#   cp deploy/.env.example deploy/.env   # then fill the values
+#   docker compose -f deploy/docker-compose.prod.yml up -d --build
+#
+# The browser only ever talks to `web` (nginx): it serves the built SPA and proxies
+# /api, /uploads and /ws to `api`, so sessions, cookies and the WebSocket stay
+# same-origin. The database and the uploads volume are the only state.
+name: yalla-phone
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: yalla
+      POSTGRES_USER: yalla
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in deploy/.env}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U yalla -d yalla']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  api:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.api
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      PORT: 4000
+      UPLOAD_DIR: /data/uploads
+      # Built from the compose password so the two can never drift apart.
+      DATABASE_URL: postgres://yalla:${POSTGRES_PASSWORD}@db:5432/yalla
+    volumes:
+      - uploads:/data/uploads
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      # The API applies the schema and seeds at boot, so give it a long start grace.
+      test:
+        - CMD-SHELL
+        - node -e "fetch('http://127.0.0.1:4000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+      interval: 20s
+      timeout: 5s
+      retries: 5
+      start_period: 150s
+
+  web:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.web
+    ports:
+      - '${WEB_PORT:-80}:80'
+    depends_on:
+      - api
+    restart: unless-stopped
+    healthcheck:
+      test: ['CMD-SHELL', 'wget -q --spider http://127.0.0.1/ || exit 1']
+      interval: 20s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+volumes:
+  db-data:
+  uploads:

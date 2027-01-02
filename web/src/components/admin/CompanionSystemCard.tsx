@@ -120,21 +120,21 @@ export default function CompanionSystemCard() {
   return (
     <div className="stack">
       <div className="stat-grid">
-        <Stat label="كل الشخصيات" value={String(data.stats.total)} accent="#c084fc" />
+        <Stat label="كل الشخصيات" value={String(data.stats.total)} accent="#93c8ed" />
         <Stat
           label="صور مرخّصة"
           value={`${data.stats.withPhoto}`}
           hint={`${data.stats.pendingPhoto} بانتظار صورة`}
-          accent="#4ade80"
+          accent="#63a1c5"
         />
-        <Stat label="محظورة" value={String(data.stats.banned)} accent="#f87171" />
-        <Stat label="محادثات" value={String(data.stats.conversations)} accent="#f472b6" />
+        <Stat label="محظورة" value={String(data.stats.banned)} accent="#e38693" />
+        <Stat label="محادثات" value={String(data.stats.conversations)} accent="#7cbcea" />
         <Stat label="مشتركون بالرسائل" value={String(data.stats.subscribers)} accent="#60a5fa" />
         <Stat
           label="رسائل 24 ساعة"
           value={`${data.stats.personaMessages24h} / ${data.stats.userMessages24h}`}
           hint="من الشخصيات / من الأعضاء"
-          accent="#fbbf24"
+          accent="#5499cb"
         />
       </div>
 
@@ -156,13 +156,13 @@ export default function CompanionSystemCard() {
           <span className="tiny">في الانتظار: {data.stats.pendingOutbox}</span>
         </div>
         {!data.engine.keyConfigured ? (
-          <p className="tiny" style={{ color: '#fbbf24', margin: 0, lineHeight: 1.7 }}>
+          <p className="tiny" style={{ color: '#5499cb', margin: 0, lineHeight: 1.7 }}>
             لا يوجد مفتاح مزوّد، لذلك تعمل الردود بالمحرك المحلي. أضف السر <code>AI_API_KEY</code> من صفحة
             الأسرار لتشغيل النموذج الحقيقي — التكلفة تُحسب من الاستهلاك الفعلي.
           </p>
         ) : null}
         {!data.budget.allowed ? (
-          <p className="tiny" style={{ color: '#f87171', margin: 0 }}>
+          <p className="tiny" style={{ color: '#e38693', margin: 0 }}>
             الميزانية مستنفدة: الرسائل التلقائية تتوقف حتى تُرفع الميزانية أو يبدأ يوم جديد.
           </p>
         ) : null}

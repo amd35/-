@@ -26,7 +26,7 @@ export function LoveHeart({
   onClick,
   className = '',
   label = 'كيف نجمع القلوب؟',
-  color = '#ff2d75',
+  color = '#4aa3e2',
 }: {
   size?: number;
   onClick?: () => void;
@@ -74,9 +74,9 @@ export function MiniHeart({ size = 26 }: { size?: number }) {
     >
       <defs>
         <linearGradient id="rl-mini-grad" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#ffd75e" />
-          <stop offset="45%" stopColor="#ff2d75" />
-          <stop offset="100%" stopColor="#8a2be2" />
+          <stop offset="0%" stopColor="#8abbd3" />
+          <stop offset="45%" stopColor="#4aa3e2" />
+          <stop offset="100%" stopColor="#3095dd" />
         </linearGradient>
       </defs>
       <path

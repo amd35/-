@@ -10,15 +10,15 @@ export function FolderGlyph({ size = 30, style }: { size?: number; style?: CSSPr
     <svg width={size} height={size} viewBox="0 0 32 32" fill="none" style={style} aria-hidden="true">
       <path
         d="M3.4 8.6c0-1.6 1.3-2.9 2.9-2.9h6.2c.7 0 1.4.3 1.9.8l1.7 1.9h9.6c1.6 0 2.9 1.3 2.9 2.9v12.1c0 1.6-1.3 2.9-2.9 2.9H6.3a2.9 2.9 0 0 1-2.9-2.9V8.6z"
-        fill="#4caf50"
+        fill="#5d869e"
       />
-      <path d="M3.4 12.6h25.2v2.1H3.4z" fill="#2f8f43" opacity="0.55" />
-      <path d="M6.3 9.4h19.4l-1.1 1.4H6.3z" fill="#8ce39c" opacity="0.7" />
+      <path d="M3.4 12.6h25.2v2.1H3.4z" fill="#3f687f" opacity="0.55" />
+      <path d="M6.3 9.4h19.4l-1.1 1.4H6.3z" fill="#9bbfd4" opacity="0.7" />
       <path
         d="M3.4 15.2c0-1.1.9-2 2-2h21.2c1.1 0 2 .9 2 2v8.4c0 1.1-.9 2-2 2H5.4c-1.1 0-2-.9-2-2v-8.4z"
-        fill="#3fa34d"
+        fill="#507a92"
       />
-      <path d="M5.6 16.4h20.8l-1.6 7.6H7.2z" fill="#6fdc8c" opacity="0.45" />
+      <path d="M5.6 16.4h20.8l-1.6 7.6H7.2z" fill="#81afca" opacity="0.45" />
     </svg>
   );
 }

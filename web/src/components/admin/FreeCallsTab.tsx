@@ -71,7 +71,7 @@ export default function FreeCallsTab() {
   return (
     <div className="stack">
       <div className="stat-grid">
-        <Stat label="المحاولات المستخدمة اليوم" value={formatCoins(data?.totals.used ?? 0)} accent="#ffd75e" />
+        <Stat label="المحاولات المستخدمة اليوم" value={formatCoins(data?.totals.used ?? 0)} accent="#8abbd3" />
         <Stat label="حسابات تستخدم المجاني" value={formatCoins(data?.totals.users ?? 0)} />
         <Stat label="يوم بغداد" value={data?.today ?? '—'} />
         <Stat label="التجديد" value="00:00 بتوقيت بغداد" hint="من السيرفر، يُتجاهل وقت الجهاز" />

@@ -59,6 +59,17 @@ const FAMILY_NAMES = [
   'الكردي', 'الشهرستاني', 'الجبلاوي', 'الرحمه',
 ];
 
+/** «بطاقة الاكتشاف»: مدينة ومهنة وطول لكل حساب مبذور، حتى تبدو القائمة كالمرجع. */
+const CITIES = [
+  'بغداد', 'البصرة', 'الموصل', 'أربيل', 'النجف', 'كربلاء',
+  'السليمانية', 'الأنبار', 'ديالى', 'ذي قار', 'بابل', 'كركوك',
+];
+
+const OCCUPATIONS = [
+  'طالبة', 'مهندسة', 'طبيبة', 'مدرسة', 'مصممة', 'محاسبة', 'صيدلانية', 'إعلامية',
+  'Free...', 'ممرضة', 'محامية', 'مترجمة',
+];
+
 const BIOS = [
   'أحب الهدوء والقهوة ☕',
   'من بغداد ❤️',
@@ -165,20 +176,21 @@ function makeName(gender: 'female' | 'male'): string {
   return `${first} ${family}`;
 }
 
-async function clean() {
+export async function cleanSeedMembers(): Promise<number> {
   const removed = await q<{ count: string }>(
     `WITH del AS (DELETE FROM users WHERE email LIKE $1 RETURNING 1) SELECT count(*)::text AS count FROM del`,
     [SEED_MARK]
   );
-  console.log(`[seed] removed ${removed[0]?.count ?? 0} seeded accounts`);
+  const count = Number(removed[0]?.count ?? 0);
+  console.log(`[seed] removed ${count} seeded accounts`);
+  return count;
 }
 
-async function main() {
-  if (process.argv.includes('--clean')) {
-    await clean();
-    return;
-  }
-
+/** Inserts `perGender` real-looking member accounts per requested gender. Idempotent. */
+export async function seedMembers(
+  perGender = PER_GENDER,
+  genders: Array<'female' | 'male'> = ['female', 'male']
+): Promise<number> {
   const portraits = await downloadPortraits();
   console.log(`[seed] portraits ready: ${portraits.length}`);
 
@@ -192,8 +204,8 @@ async function main() {
   const passwordHash = await bcrypt.hash(SEED_PASSWORD, 8);
   let inserted = 0;
 
-  for (const gender of ['female', 'male'] as const) {
-    const missing = Math.max(0, PER_GENDER - (have.get(gender) ?? 0));
+  for (const gender of genders) {
+    const missing = Math.max(0, perGender - (have.get(gender) ?? 0));
     const pool_ = portraits.filter((portrait) => portrait.gender === gender);
     if (missing > 0 && pool_.length === 0) {
       console.warn(`[seed] no ${gender} portraits available — skipping ${gender} accounts`);
@@ -210,7 +222,8 @@ async function main() {
         const lv = level();
         rows.push(
           `($${base + 1}, $${base + 2}, $${base + 3}, $${base + 4}, $${base + 5}, $${base + 6},` +
-            ` $${base + 7}, $${base + 8}, $${base + 9}, $${base + 10}, $${base + 11}, $${base + 12}, $${base + 13})`
+            ` $${base + 7}, $${base + 8}, $${base + 9}, $${base + 10}, $${base + 11}, $${base + 12}, $${base + 13},` +
+            ` $${base + 14}, $${base + 15}, $${base + 16})`
         );
         values.push(
           `seed.${crypto.randomBytes(6).toString('hex')}@${EMAIL_DOMAIN}`,
@@ -225,13 +238,16 @@ async function main() {
           created,
           seen,
           lv.level,
-          lv.xp
+          lv.xp,
+          crypto.randomInt(150, 181),
+          pick(CITIES),
+          pick(OCCUPATIONS)
         );
       }
       const created_ = await q<{ id: string }>(
         `INSERT INTO users
            (email, display_name, password_hash, avatar_url, bio, gender, country, age,
-            last_seen_at, created_at, last_login_at, level, xp)
+            last_seen_at, created_at, last_login_at, level, xp, height_cm, city, occupation)
          VALUES ${rows.join(', ')}
          ON CONFLICT (email) DO NOTHING
          RETURNING id`,
@@ -248,11 +264,87 @@ async function main() {
   }
 
   console.log(`[seed] done — inserted ${inserted} accounts (password: ${SEED_PASSWORD})`);
+  return inserted;
 }
 
-main()
-  .catch((err) => {
-    console.error('[seed] failed', err);
-    process.exitCode = 1;
-  })
-  .finally(() => pool.end());
+/**
+ * Boot hook: tops the community up to SEED_MEMBERS_PER_GENDER (default 10,000) female
+ * member accounts when the table is thin, so a fresh database is never a ghost town.
+ * Set `SEED_MEMBERS=off` to keep the table exactly as it is.
+ */
+/**
+ * Older seeded rows were created before the discovery card had a city, an
+ * occupation and a height. This fills them once, deterministically from the id,
+ * so the member list always shows the full card without touching real accounts.
+ */
+async function backfillDiscoveryCards(): Promise<void> {
+  await q(
+    `UPDATE users SET
+       height_cm = 150 + (abs(hashtext(id::text)) % 31),
+       city = (ARRAY['بغداد','البصرة','الموصل','أربيل','النجف','كربلاء',
+                     'السليمانية','الأنبار','ديالى','ذي قار','بابل','كركوك'])
+              [1 + (abs(hashtext(id::text || 'city')) % 12)],
+       occupation = (ARRAY['طالبة','مهندسة','طبيبة','مدرسة','مصممة','محاسبة',
+                           'صيدلانية','إعلامية','Free...','ممرضة','محامية','مترجمة'])
+              [1 + (abs(hashtext(id::text || 'job')) % 12)]
+     WHERE email LIKE $1 AND height_cm IS NULL`,
+    [SEED_MARK]
+  );
+}
+
+/**
+ * A batch insert can be cut short (a boot restart, a concurrent top-up), which left
+ * a few seeded accounts without their wallet row. Every read that does not create a
+ * wallet on demand (the reward center, the profile card) showed them an empty
+ * balance, so the boot tops the rows up — `ON CONFLICT DO NOTHING`, so it is free.
+ */
+async function backfillSeedWallets(): Promise<void> {
+  await q(
+    `INSERT INTO wallets (user_id)
+     SELECT u.id FROM users u
+      WHERE u.email LIKE $1
+        AND NOT EXISTS (SELECT 1 FROM wallets w WHERE w.user_id = u.id)
+     ON CONFLICT DO NOTHING`,
+    [SEED_MARK]
+  );
+}
+
+export async function ensureSeedMembers(): Promise<void> {
+  if (process.env.SEED_MEMBERS === 'off') return;
+  const perGender = Number(process.env.SEED_MEMBERS_PER_GENDER || 10_000);
+  if (!Number.isFinite(perGender) || perGender <= 0) return;
+  await backfillDiscoveryCards().catch((error) => {
+    console.warn('[seed] discovery backfill skipped', (error as Error).message);
+  });
+  await backfillSeedWallets().catch((error) => {
+    console.warn('[seed] wallet backfill skipped', (error as Error).message);
+  });
+  const existing = await q<{ count: string }>(
+    `SELECT count(*)::text AS count FROM users WHERE email LIKE $1 AND gender = 'female'`,
+    [SEED_MARK]
+  );
+  const have = Number(existing[0]?.count ?? 0);
+  if (have >= perGender) return;
+  // `seedMembers` subtracts the accounts already in the table itself.
+  const inserted = await seedMembers(perGender, ['female']);
+  console.log(`[seed] boot top-up inserted ${inserted} member accounts`);
+}
+
+async function main() {
+  if (process.argv.includes('--clean')) {
+    await cleanSeedMembers();
+    return;
+  }
+  await seedMembers(PER_GENDER);
+}
+
+// The module is imported by the boot sequence, so the CLI runs only when invoked directly.
+const invokedDirectly = process.argv[1]?.replace(/\\/g, '/').endsWith('/seedUsers.ts') ?? false;
+if (invokedDirectly) {
+  main()
+    .catch((err) => {
+      console.error('[seed] failed', err);
+      process.exitCode = 1;
+    })
+    .finally(() => pool.end());
+}

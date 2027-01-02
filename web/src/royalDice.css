@@ -1,0 +1,457 @@
+/* ROYAL DICE (النرد الملكي) ---------------------------------------------------
+   Two things live here and nothing else:
+   1. the flat die the admin gets when «حركة 3D» is switched off, and the spin
+      duration the panel controls (`--dice-spin`), which only changes how long the
+      cube tumbles — never which number it settles on;
+   2. the «احتفال الرقم ٦» layer and the admin panel's own layout.
+   Everything is painted from the app's tokens, so the board's palette still owns
+   the colours. Loaded after ludo-dice-lux.css. */
+
+/* the tumble keeps its keyframes; only its duration follows the admin's slider */
+.ludo-dice3d-cube.tumbling {
+  animation-duration: var(--dice-spin, 0.62s);
+}
+
+/* «حركة 3D» off: the same die drawn flat — same face, same number, no cube */
+.ludo-dice3d-flat {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  padding: 12%;
+  width: var(--dice-size);
+  height: var(--dice-size);
+  border-radius: calc(var(--dice-size) * 0.2);
+  background-color: #e5f0f5;
+  background-image: radial-gradient(circle at 30% 24%, #ffffff 0%, var(--dice-light) 48%, var(--dice-dark) 130%);
+  background-size: cover;
+  background-position: center;
+  box-shadow:
+    inset 0 0 12px rgba(0, 0, 0, 0.25),
+    inset 0 2px 4px color-mix(in srgb, var(--surface) 70%, transparent),
+    0 0 14px color-mix(in srgb, var(--dice-glow) 45%, transparent);
+}
+
+.ludo-dice3d-flat.tumbling {
+  animation: rdsFlatShake 0.16s linear infinite;
+}
+
+.ludo-dice3d-flat.landing {
+  animation: rdsFlatLand 0.34s ease-out;
+}
+
+@keyframes rdsFlatShake {
+  0% { transform: translateY(0) rotate(-5deg); }
+  50% { transform: translateY(-9%) rotate(6deg); }
+  100% { transform: translateY(0) rotate(-5deg); }
+}
+
+@keyframes rdsFlatLand {
+  0% { transform: translateY(-8%) scale(1.07); }
+  55% { transform: translateY(3%) scale(0.96); }
+  100% { transform: translateY(0) scale(1); }
+}
+
+/* ═══════════════════════════════════════════ احتفال الرقم ٦ ═══════════════════ */
+/* Transient and transparent on purpose: no dimmed backdrop, no pointer capture,
+   so the table stays readable and every tap still reaches the board. */
+.rds6-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.rds6-rays {
+  position: absolute;
+  width: min(120vw, 560px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    color-mix(in srgb, var(--gold) 34%, transparent) 8deg,
+    transparent 18deg,
+    transparent 60deg,
+    color-mix(in srgb, var(--gold) 26%, transparent) 68deg,
+    transparent 78deg,
+    transparent 140deg,
+    color-mix(in srgb, var(--gold) 30%, transparent) 148deg,
+    transparent 158deg,
+    transparent 230deg,
+    color-mix(in srgb, var(--gold) 24%, transparent) 238deg,
+    transparent 248deg,
+    transparent 320deg,
+    color-mix(in srgb, var(--gold) 30%, transparent) 328deg,
+    transparent 338deg
+  );
+  opacity: 0.55;
+  animation: rds6Rays 4s linear infinite;
+}
+
+@keyframes rds6Rays {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.rds6-stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: min(52vw, 240px);
+}
+
+.rds6-stage::before {
+  content: '';
+  position: absolute;
+  inset: -22%;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--gold) 42%, transparent) 0%,
+    color-mix(in srgb, var(--gold) 12%, transparent) 45%,
+    transparent 70%
+  );
+  animation: rds6Halo 1.6s ease-in-out infinite;
+}
+
+@keyframes rds6Halo {
+  0%, 100% { opacity: 0.55; transform: scale(0.94); }
+  50% { opacity: 1; transform: scale(1.06); }
+}
+
+.rds6-video {
+  position: relative;
+  width: 100%;
+  max-height: 42vh;
+  object-fit: contain;
+  /* a transparent WebM/HEVC plays cleanly over the dark table with screen blending */
+  mix-blend-mode: screen;
+  animation: rds6In 0.4s ease-out;
+}
+
+.rds6-number {
+  position: absolute;
+  font-size: min(40vw, 180px);
+  font-weight: 900;
+  line-height: 1;
+  color: color-mix(in srgb, var(--gold) 55%, transparent);
+  opacity: 0.22;
+  text-shadow: 0 0 40px color-mix(in srgb, var(--gold) 60%, transparent);
+  animation: rds6In 0.5s ease-out;
+}
+
+/* no uploaded video: the drawn golden dragon (admin switch «تنين ذهبي على ٦») */
+.rds6-dragon-wrap {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: min(56vw, 240px);
+  aspect-ratio: 1;
+  animation: rds6DragonIn 0.55s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+
+.rds6-dragon {
+  position: relative;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 0 18px color-mix(in srgb, var(--gold) 65%, transparent));
+  animation: rds6DragonRoar 1.4s ease-in-out 0.55s infinite;
+}
+
+@keyframes rds6DragonIn {
+  0% { opacity: 0; transform: scale(0.45) rotate(-8deg); }
+  70% { opacity: 1; transform: scale(1.08) rotate(2deg); }
+  100% { opacity: 1; transform: scale(1) rotate(0deg); }
+}
+
+@keyframes rds6DragonRoar {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-4px) scale(1.035); }
+}
+
+.rds6-dragon-mane {
+  animation: rds6Mane 1.8s ease-in-out infinite;
+  transform-origin: 120px 120px;
+}
+
+@keyframes rds6Mane {
+  0%, 100% { opacity: 0.75; transform: scale(0.98); }
+  50% { opacity: 1; transform: scale(1.03); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rds6-dragon-wrap,
+  .rds6-dragon,
+  .rds6-dragon-mane {
+    animation: none;
+  }
+}
+
+/* no uploaded video and the dragon switched off: a drawn royal burst */
+.rds6-burst {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 150px;
+  height: 150px;
+}
+
+.rds6-gem {
+  position: absolute;
+  width: 58px;
+  height: 58px;
+  rotate: 45deg;
+  border-radius: 12px;
+  background: linear-gradient(140deg, #ffffff, color-mix(in srgb, var(--gold) 80%, white) 40%, var(--gold) 100%);
+  box-shadow:
+    0 0 26px color-mix(in srgb, var(--gold) 70%, transparent),
+    inset 0 0 12px rgba(255, 255, 255, 0.8);
+  animation: rds6Gem 1.4s ease-in-out infinite;
+}
+
+.rds6-gem.small {
+  width: 26px;
+  height: 26px;
+  translate: 56px -34px;
+  animation-delay: 0.35s;
+}
+
+.rds6-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid color-mix(in srgb, var(--gold) 70%, transparent);
+  animation: rds6Ring 1.6s ease-out infinite;
+}
+
+.rds6-ring.late {
+  animation-delay: 0.8s;
+}
+
+@keyframes rds6Gem {
+  0%, 100% { transform: scale(0.92) rotate(45deg); }
+  50% { transform: scale(1.06) rotate(45deg); }
+}
+
+@keyframes rds6Ring {
+  0% { transform: scale(0.4); opacity: 0.9; }
+  100% { transform: scale(1.5); opacity: 0; }
+}
+
+.rds6-sparks {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+
+.rds6-sparks i {
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #ffffff, var(--gold) 70%, transparent);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--gold) 80%, transparent);
+  animation: rds6Spark 1.5s ease-out infinite;
+  animation-delay: var(--rds-delay, 0ms);
+}
+
+@keyframes rds6Spark {
+  0% { transform: translate(0, 0) scale(0.6); opacity: 0; }
+  25% { opacity: 1; }
+  100% { transform: translate(var(--rds-x, 0), var(--rds-y, 0)) scale(0.2); opacity: 0; }
+}
+
+@keyframes rds6In {
+  from { opacity: 0; transform: scale(0.8); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+/* ═══════════════════════════════════════ ROYAL DICE CONTROL (panel) ══════════ */
+.rds-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 9px 12px;
+  border-radius: 14px;
+  border: 1px solid var(--line, rgba(255, 255, 255, 0.1));
+  background: var(--card-2, rgba(255, 255, 255, 0.04));
+}
+
+.rds-status-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #e4636f;
+  box-shadow: 0 0 10px #e4636f;
+}
+
+.rds-status-dot[data-on='1'] {
+  background: #2fb3c4;
+  box-shadow: 0 0 10px #2fb3c4;
+}
+
+.rds-preview {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px;
+  border-radius: 16px;
+  border: 1px solid var(--line, rgba(255, 255, 255, 0.1));
+  background:
+    radial-gradient(circle at 18% 20%, color-mix(in srgb, var(--gold) 12%, transparent), transparent 60%),
+    var(--card-2, rgba(255, 255, 255, 0.04));
+}
+
+.rds-preview-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.rds-faces {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.rds-face-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 7px;
+  border-radius: 12px;
+  border: 1px solid var(--line, rgba(255, 255, 255, 0.1));
+  background: var(--card-2, rgba(255, 255, 255, 0.04));
+}
+
+.rds-face-preview {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 10px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--surface) 80%, transparent);
+  color: var(--gold, #c9d5df);
+  font-size: 16px;
+  font-weight: 900;
+}
+
+.rds-face-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.rds-media-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.rds-media-block {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 9px;
+  border-radius: 12px;
+  border: 1px solid var(--line, rgba(255, 255, 255, 0.1));
+}
+
+.rds-thumb {
+  width: 40px;
+  height: 40px;
+  border-radius: 9px;
+  object-fit: cover;
+  border: 1px solid var(--line, rgba(255, 255, 255, 0.12));
+}
+
+.rds-video-preview {
+  width: 100%;
+  max-height: 180px;
+  border-radius: 12px;
+  background: #000;
+}
+
+.rds-audio {
+  width: 100%;
+  height: 34px;
+}
+
+.rds-design {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px;
+  border-radius: 12px;
+  border: 1px solid var(--line, rgba(255, 255, 255, 0.08));
+}
+
+.rds-design.is-active {
+  border-color: color-mix(in srgb, var(--gold) 55%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--gold) 30%, transparent) inset;
+}
+
+.rds-design-art {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 11px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--surface) 70%, transparent);
+  font-size: 18px;
+}
+
+.rds-design-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.rds-history {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 9px;
+  border-radius: 11px;
+  border: 1px solid var(--line, rgba(255, 255, 255, 0.07));
+  flex-wrap: wrap;
+}
+
+@media (max-width: 380px) {
+  .rds-faces {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .rds-preview {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rds6-rays,
+  .rds6-gem,
+  .rds6-ring,
+  .rds6-sparks i,
+  .rds6-stage::before,
+  .rds6-video,
+  .rds6-number,
+  .ludo-dice3d-flat.tumbling {
+    animation: none;
+  }
+
+  .rds6-sparks i {
+    opacity: 0.7;
+  }
+}

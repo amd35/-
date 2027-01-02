@@ -16,6 +16,7 @@ import {
   vipJoins,
 } from '../serializers';
 import { loveProfileSummary } from '../love';
+import { royalTierForUsers, royalTierSql } from '../royalTiers';
 import { HttpError, asyncHandler, intParam, isUuid } from '../utils';
 
 const router = Router();
@@ -48,6 +49,10 @@ interface FeedRow {
   gender: string | null;
   country: string | null;
   age: number | null;
+  height_cm: number | null;
+  city: string | null;
+  occupation: string | null;
+  photo_count: number;
   last_seen_at: string | null;
   created_at: string;
   is_favorite: boolean;
@@ -58,6 +63,7 @@ interface FeedRow {
 
 const FEED_WHERE = `
   WHERE u.id <> $1 AND u.is_banned = false AND u.is_bot = false AND u.is_support = false
+    AND u.is_guest = false
     AND NOT EXISTS (
       SELECT 1 FROM blocked_users bb
       WHERE (bb.user_id = $1 AND bb.blocked_id = u.id)
@@ -66,8 +72,11 @@ const FEED_WHERE = `
 
 const FEED_SELECT = `
   SELECT u.id, u.username, u.level, u.display_name, u.avatar_url, u.bio, u.gender, u.country, u.age,
+         u.height_cm, u.city, u.occupation,
+         (SELECT count(*)::int FROM user_photos p WHERE p.user_id = u.id) AS photo_count,
          u.last_seen_at, u.created_at, u.phone_verified, u.email_verified,
          ${FRAME_FIELDS}, ${RANK_FIELDS}, ${VIP_FIELDS}, ${AGENT_FIELD},
+         ${royalTierSql('u')} AS royal_tier,
     EXISTS (SELECT 1 FROM favorites f WHERE f.user_id = $1 AND f.target_id = u.id) AS is_favorite,
     EXISTS (SELECT 1 FROM friendships fr WHERE fr.status = 'accepted'
             AND ((fr.requester_id = $1 AND fr.addressee_id = u.id)
@@ -75,6 +84,7 @@ const FEED_SELECT = `
     EXISTS (SELECT 1 FROM follows fo WHERE fo.follower_id = $1 AND fo.following_id = u.id) AS is_following,
     EXISTS (SELECT 1 FROM blocked_users b WHERE b.user_id = $1 AND b.blocked_id = u.id) AS is_blocked
   FROM users u
+  LEFT JOIN user_royal_state s ON s.user_id = u.id
   ${frameJoins('u')}
   ${rankJoins('u')}
   ${vipJoins('u')}
@@ -88,8 +98,21 @@ function decorate(row: FeedRow) {
     isFriend: row.is_friend,
     isFollowing: row.is_following,
     isBlocked: row.is_blocked,
+    photoCount: Number(row.photo_count ?? 0),
   };
 }
+
+/**
+ * The home discovery tabs. «التوصيات» keeps active members first, «أونلاين» only
+ * shows them, «جديد» is the newest accounts and «رائج» the highest levels. Every
+ * order is computed by Postgres, so paging stays consistent.
+ */
+const FEED_ORDER: Record<string, string> = {
+  recommended: `ORDER BY (u.last_seen_at > now() - interval '90 seconds') DESC, u.last_seen_at DESC NULLS LAST`,
+  online: `ORDER BY u.last_seen_at DESC NULLS LAST`,
+  new: 'ORDER BY u.created_at DESC',
+  popular: 'ORDER BY u.level DESC, u.last_seen_at DESC NULLS LAST',
+};
 
 router.get(
   '/',
@@ -102,7 +125,7 @@ router.get(
     const offset = intParam(req.query.offset, 0, 0, 1_000_000);
     // The "all" tab pages through the whole directory; the other tabs are filtered
     // client-side, so they keep reading a single (large) slice.
-    const paged = filter === 'all';
+    const paged = ['all', 'recommended', 'new', 'popular'].includes(filter);
     // «بنت أو ولد»: the directory can be narrowed to one account gender.
     const gender = ['male', 'female'].includes(String(req.query.gender || ''))
       ? String(req.query.gender)
@@ -127,7 +150,7 @@ router.get(
       total = Number(counted?.count ?? 0);
     }
 
-    let sql = `${FEED_SELECT}${searchSql} ORDER BY u.last_seen_at DESC NULLS LAST`;
+    let sql = `${FEED_SELECT}${searchSql} ${FEED_ORDER[filter] ?? FEED_ORDER.recommended}`;
     if (paged) {
       params.push(limit);
       sql += ` LIMIT $${params.length}`;
@@ -142,10 +165,12 @@ router.get(
     if (filter === 'online') list = list.filter((user) => user.online);
     if (filter === 'favorites') list = list.filter((user) => user.isFavorite);
     if (filter === 'friends') list = list.filter((user) => user.isFriend);
-    list.sort((a, b) => {
-      if (a.online !== b.online) return a.online ? -1 : 1;
-      return new Date(b.lastSeenAt || 0).getTime() - new Date(a.lastSeenAt || 0).getTime();
-    });
+    if (!['new', 'popular'].includes(filter)) {
+      list.sort((a, b) => {
+        if (a.online !== b.online) return a.online ? -1 : 1;
+        return new Date(b.lastSeenAt || 0).getTime() - new Date(a.lastSeenAt || 0).getTime();
+      });
+    }
     res.json({ users: list.slice(0, limit), total: paged ? total : list.length });
   })
 );
@@ -244,6 +269,54 @@ router.get(
   })
 );
 
+/** «صور الألبوم»: the photo strip shown on the profile and at the top of a chat. */
+router.get(
+  '/:id/photos',
+  requireAuth(),
+  asyncHandler(async (req, res) => {
+    const rows = await q<{ id: string; url: string; created_at: string }>(
+      'SELECT id, url, created_at FROM user_photos WHERE user_id = $1 ORDER BY sort_order, created_at LIMIT 24',
+      [req.params.id]
+    );
+    res.json({ photos: rows });
+  })
+);
+
+router.post(
+  '/me/photos',
+  requireAuth(),
+  asyncHandler(async (req, res) => {
+    const me = reqUser(req).id;
+    const url = String(req.body?.url ?? '').trim();
+    if (!url || url.length > 500) throw new HttpError(400, 'رابط الصورة غير صالح', 'invalid_photo');
+    const count = await one<{ n: number }>(
+      'SELECT count(*)::int AS n FROM user_photos WHERE user_id = $1',
+      [me]
+    );
+    if (Number(count?.n ?? 0) >= 12) {
+      throw new HttpError(400, 'الألبوم ممتلئ (12 صورة)', 'album_full');
+    }
+    const row = await one<{ id: string; url: string; created_at: string }>(
+      `INSERT INTO user_photos (user_id, url, sort_order)
+       VALUES ($1, $2, COALESCE((SELECT max(sort_order) + 1 FROM user_photos WHERE user_id = $1), 0))
+       ON CONFLICT (user_id, url) DO UPDATE SET sort_order = user_photos.sort_order
+       RETURNING id, url, created_at`,
+      [me, url]
+    );
+    res.status(201).json({ photo: row });
+  })
+);
+
+router.delete(
+  '/me/photos/:photoId',
+  requireAuth(),
+  asyncHandler(async (req, res) => {
+    const me = reqUser(req).id;
+    await q('DELETE FROM user_photos WHERE id = $1 AND user_id = $2', [req.params.photoId, me]);
+    res.json({ ok: true });
+  })
+);
+
 router.get(
   '/:id',
   requireAuth(),
@@ -256,11 +329,15 @@ router.get(
       targetId === me
         ? await one<FeedRow>(
             `SELECT u.id, u.username, u.level, u.display_name, u.avatar_url, u.bio, u.gender, u.country,
-                    u.age, u.last_seen_at, u.created_at, u.phone_verified, u.email_verified,
+                    u.age, u.height_cm, u.city, u.occupation,
+                    (SELECT count(*)::int FROM user_photos p WHERE p.user_id = u.id) AS photo_count,
+                    u.last_seen_at, u.created_at, u.phone_verified, u.email_verified,
                     ${FRAME_FIELDS}, ${RANK_FIELDS}, ${VIP_FIELDS},
+                    ${royalTierSql('u')} AS royal_tier,
                     false AS is_favorite, false AS is_friend, false AS is_following,
                     false AS is_blocked, ${AGENT_FIELD}
-             FROM users u ${frameJoins('u')} ${rankJoins('u')} ${vipJoins('u')} ${agentJoins('u')}
+             FROM users u LEFT JOIN user_royal_state s ON s.user_id = u.id
+             ${frameJoins('u')} ${rankJoins('u')} ${vipJoins('u')} ${agentJoins('u')}
              WHERE u.id = $1`,
             [me]
           )
@@ -333,8 +410,15 @@ router.get(
     );
     // ROYAL LOVE — the relationship card is part of both partners' profiles.
     const love = await loveProfileSummary(row.id, me);
+    const photos = await q<{ id: string; url: string; created_at: string }>(
+      'SELECT id, url, created_at FROM user_photos WHERE user_id = $1 ORDER BY sort_order, created_at LIMIT 24',
+      [row.id]
+    );
+    /* The crown tier the profile wears above the picture (0 = ROYAL 0). */
+    const royalTier = (await royalTierForUsers([row.id])).get(row.id) ?? 0;
     res.json({
-      user: decorate(row),
+      user: { ...decorate(row), royalTier },
+      photos,
       counts: {
         friends: Number(counts?.friends || 0),
         followers: Number(counts?.followers || 0),

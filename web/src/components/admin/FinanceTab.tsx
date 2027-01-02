@@ -219,15 +219,15 @@ export default function FinanceTab() {
     <div className="stack">
       <div className="stat-grid">
         <Stat label="رصيد الماس الكلي" value={formatCoins(totals?.diamonds ?? 0)} accent="#9fe3ff" />
-        <Stat label="رصيد الذهب الكلي" value={formatCoins(totals?.gold ?? 0)} accent="#ffd75e" />
-        <Stat label="فاصوليا متاحة" value={formatCoins(totals?.beansAvailable ?? 0)} accent="#86efac" />
+        <Stat label="رصيد الذهب الكلي" value={formatCoins(totals?.gold ?? 0)} accent="#8abbd3" />
+        <Stat label="فاصوليا متاحة" value={formatCoins(totals?.beansAvailable ?? 0)} accent="#98c4dd" />
         <Stat label="فاصوليا معلّقة (طلبات سحب)" value={formatCoins(totals?.beansPending ?? 0)} />
         <Stat label="إجمالي الفاصوليا الموزعة" value={formatCoins(totals?.beansEarned ?? 0)} />
         <Stat label="فاصوليا مسحوبة" value={formatCoins(totals?.beansWithdrawn ?? 0)} />
-        <Stat label="طلبات سحب قيد المراجعة" value={totals?.pendingPayouts ?? 0} accent="#ffd75e" />
-        <Stat label="صافي المدفوع (بالعملة)" value={formatCoins(totals?.paidPayouts ?? 0)} accent="#86efac" />
+        <Stat label="طلبات سحب قيد المراجعة" value={totals?.pendingPayouts ?? 0} accent="#8abbd3" />
+        <Stat label="صافي المدفوع (بالعملة)" value={formatCoins(totals?.paidPayouts ?? 0)} accent="#98c4dd" />
         <Stat label="إيراد الهدايا (ماس)" value={formatCoins(totals?.giftDiamonds ?? 0)} />
-        <Stat label="إيراد الهدايا (ذهب)" value={formatCoins(totals?.giftGold ?? 0)} accent="#ffd75e" />
+        <Stat label="إيراد الهدايا (ذهب)" value={formatCoins(totals?.giftGold ?? 0)} accent="#8abbd3" />
       </div>
 
       <AdminCard
@@ -412,7 +412,7 @@ export default function FinanceTab() {
                     </div>
                     <div className="tiny muted">
                       عمولة {formatCoins(fee)} ({Number(row.fee_percent)}%) · صافي{' '}
-                      <b style={{ color: '#86efac' }}>
+                      <b style={{ color: '#98c4dd' }}>
                         {formatCoins(net)} {row.currency}
                       </b>
                     </div>
@@ -432,7 +432,7 @@ export default function FinanceTab() {
                     <span className={`pill ${STATUS_CLASS[row.status] ?? 'pill-gold'}`} style={{ fontSize: 10 }}>
                       {STATUS_LABEL[row.status] ?? row.status}
                     </span>
-                    {row.reject_reason ? <div className="tiny" style={{ color: '#fca5a5' }}>{row.reject_reason}</div> : null}
+                    {row.reject_reason ? <div className="tiny" style={{ color: '#edb4bc' }}>{row.reject_reason}</div> : null}
                     {row.transfer_ref ? (
                       <div className="tiny muted" dir="ltr">
                         Ref: {row.transfer_ref}

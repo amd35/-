@@ -20,6 +20,7 @@ import { notify } from '../notify';
 import { markRoomInvitesJoined, shareRoomInvite, type InviteRoomRow } from '../roomInvites';
 import { GiftRow, assertGiftLevel } from '../gifts';
 import { bagQuantity, takeFromBag } from '../giftBag';
+import { creditGiftRewardSafe } from '../femaleEarnings';
 import { cupSnapshot, ensureCompetition, recordCupGift } from '../roomCup';
 import { ROOM_FRAME_DURATION_SECONDS, listRoomFrames, type RoomFrameRow } from '../roomFrames';
 import { awardRoomChatXp, micSlotsForLevel } from '../roomLevels';
@@ -32,6 +33,7 @@ import {
   toggleRoomLike,
 } from '../roomMembers';
 import { purchaseRoomUpgrade, roomStoreSnapshot } from '../roomStore';
+import { assertRoomEntry } from '../roomPro';
 import { getSettings } from '../settings';
 import { isPlayableMusicUrl, listRoomMusic, musicState, saveRoomTrack } from '../roomMusic';
 import { pickLuckyPrize } from '../luckyGifts';
@@ -65,7 +67,24 @@ router.get(
   '/',
   requireAuth(),
   asyncHandler(async (req, res) => {
-    res.json({ rooms: await listRooms(reqUser(req).id) });
+    const rooms = await listRooms(reqUser(req).id);
+    // «عدد الأعضاء المتصلين»: live websocket presence, never a stored counter — plus the
+    // seeded member accounts that really are inside the room (`room_presence`, they have
+    // no socket of their own), so the card matches the eye list.
+    const seated = await q<{ room_id: string; n: number }>(
+      `SELECT p.room_id, count(*)::int AS n
+         FROM room_presence p
+         JOIN users u ON u.id = p.user_id
+        WHERE p.left_at IS NULL AND u.email LIKE 'seed.%'
+        GROUP BY p.room_id`
+    );
+    const seededBy = new Map(seated.map((row) => [row.room_id, Number(row.n)]));
+    res.json({
+      rooms: rooms.map((room) => ({
+        ...room,
+        present: roomPresenceUserIds(room.id).length + (seededBy.get(room.id) ?? 0),
+      })),
+    });
   })
 );
 
@@ -131,6 +150,9 @@ router.get(
   requireAuth(),
   asyncHandler(async (req, res) => {
     const me = reqUser(req).id;
+    // «الخصوصية»: a private / friends / invite-only room opens only for a member
+    // who passed the gate (or holds the invitation / the password / a friendship).
+    await assertRoomEntry(req.params.id, me);
     const room = await getRoomDetail(req.params.id, me);
     // Walking into the invited room is what marks the share «دخل الغرفة».
     await markRoomInvitesJoined(req.params.id, me);
@@ -614,6 +636,16 @@ router.post(
       xp: xpForCoins('gift', Number(outcome.coins), xpSettings),
     });
 
+    // أرباح الإناث: a paid diamond room gift pays the verified recipient's
+    // earnings wallet (every 1,000 gift diamonds = 50).
+    if (outcome.currency === 'diamond') {
+      await creditGiftRewardSafe({
+        recipientId,
+        giftSendId: outcome.sendId,
+        diamonds: Number(outcome.coins) || 0,
+      });
+    }
+
     const message = await roomMessageById(outcome.messageId);
     broadcast('room_message', { roomId, message });
 
@@ -724,6 +756,35 @@ router.post(
       currency: outcome.currency,
       fromBag,
       bagLeft: fromBag ? await bagQuantity(me, outcome.giftId) : null,
+    });
+  })
+);
+
+/**
+ * «سجل أرباحك» في قسم الحظ: the caller's own spins in this room, newest first.
+ * Read-only — the ledger stays the only source of truth.
+ */
+router.get(
+  '/:id/lucky-gifts',
+  requireAuth(),
+  asyncHandler(async (req, res) => {
+    const me = reqUser(req).id;
+    const roomId = req.params.id;
+    const rows = await q<{ id: string; cost: string; prize: string; created_at: string }>(
+      `SELECT id, cost, prize, created_at
+         FROM lucky_gift_spins
+        WHERE room_id = $1 AND user_id = $2
+        ORDER BY created_at DESC
+        LIMIT 20`,
+      [roomId, me]
+    );
+    res.json({
+      spins: rows.map((row) => ({
+        id: row.id,
+        cost: Number(row.cost),
+        prize: Number(row.prize),
+        createdAt: row.created_at,
+      })),
     });
   })
 );
@@ -1159,6 +1220,7 @@ router.post(
   asyncHandler(async (req, res) => {
     const me = reqUser(req).id;
     const roomId = req.params.id;
+    await assertRoomEntry(roomId, me, req.body?.password === undefined ? undefined : String(req.body.password));
     await joinRoomMember(roomId, me);
     broadcast('room_members', { roomId });
     broadcast('room', { roomId });
@@ -1342,7 +1404,12 @@ router.post(
                 music_playing = false, music_updated_at = now() WHERE id = $1`,
         [room.id]
       );
-      broadcast('room', { roomId: room.id });
+      // The music state rides along, so every member's stage stops the song at once instead
+      // of waiting for its own full room refresh.
+      broadcast('room', {
+        roomId: room.id,
+        music: { url: null, trackId: null, position: 0, playing: false },
+      });
       const cleared = await one<RoomRow>('SELECT * FROM rooms WHERE id = $1', [room.id]);
       res.json({
         room: await getRoomDetail(room.id, me),
@@ -1369,7 +1436,11 @@ router.post(
               music_playing = true, music_updated_at = now() WHERE id = $1`,
       [room.id, track.url, track.id, position]
     );
-    broadcast('room', { roomId: room.id });
+    // Carrying the song itself in the event lets every member start it immediately.
+    broadcast('room', {
+      roomId: room.id,
+      music: { url: track.url, trackId: track.id, position, playing: true },
+    });
     const fresh = await one<RoomRow>('SELECT * FROM rooms WHERE id = $1', [room.id]);
     res.json({
       room: await getRoomDetail(room.id, me),
@@ -1468,8 +1539,8 @@ router.delete(
        WHERE id = $1 AND music_track_id = $2`,
       [room.id, track.id]
     );
-    broadcast('room', { roomId: room.id });
     const fresh = await one<RoomRow>('SELECT * FROM rooms WHERE id = $1', [room.id]);
+    broadcast('room', { roomId: room.id, music: musicState(fresh!) });
     res.json({ room: await getRoomDetail(room.id, me), tracks: await listRoomMusic(room.id), state: musicState(fresh!) });
   })
 );

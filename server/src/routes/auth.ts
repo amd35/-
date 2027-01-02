@@ -13,6 +13,7 @@ import {
   requireAuth,
   signUserToken,
 } from '../auth';
+import { assertAnimatedAvatarAllowed } from '../animatedAvatar';
 import { equippedCosmetics, equippedFrameInfo } from '../frames';
 import { agentFor, commissionRate } from '../agents';
 import { adminLookForUser } from '../adminLook';
@@ -22,8 +23,10 @@ import { findReferrer, grantReferralBonus } from '../referrals';
 import { acceptFriendInvite } from '../friendInvites';
 import { activeVip, awardDailyActivity, getLevelState } from '../progression';
 import { activeRankFor, isOfficialAdmin, serializeRankInfo } from '../ranks';
-import { directPermissions } from '../permissions';
+import { directPermissions, expandPermissions } from '../permissions';
 import { getPublicUser } from '../serializers';
+import { createSession } from '../sessions';
+import { closeUserSessions } from '../realtime';
 import { getSettings } from '../settings';
 import { sendSms, smsConfigured } from '../sms';
 import { appBaseUrl, mailConfigured, resetEmail, sendMail, verificationEmail } from '../mail';
@@ -75,6 +78,10 @@ interface UserRow {
   gender: string | null;
   country: string | null;
   age: number | null;
+  /** بطاقة الاكتشاف: الطول والمدينة والمهنة. */
+  height_cm?: number | null;
+  city?: string | null;
+  occupation?: string | null;
   title?: string | null;
   is_admin: boolean;
   is_banned: boolean;
@@ -89,6 +96,11 @@ interface UserRow {
   phone_verified?: boolean;
   email_verified?: boolean;
   random_calls_allowed?: boolean;
+  /** «دخول زائر»: a temporary read-only account (never a real member). */
+  is_guest?: boolean;
+  guest_expires_at?: string | null;
+  /** The administration handed out a temporary password; it must be replaced first. */
+  must_change_password?: boolean;
 }
 
 function serializeSelf(row: UserRow, frame: Awaited<ReturnType<typeof equippedFrameInfo>>) {
@@ -104,6 +116,9 @@ function serializeSelf(row: UserRow, frame: Awaited<ReturnType<typeof equippedFr
     gender: row.gender,
     country: row.country,
     age: row.age ?? null,
+    heightCm: row.height_cm != null ? Number(row.height_cm) : null,
+    city: row.city ?? null,
+    occupation: row.occupation ?? null,
     // The royal/activity title the member wears (shown under the name in rooms).
     title: row.title ?? null,
     isAdmin: row.is_admin,
@@ -121,8 +136,43 @@ function serializeSelf(row: UserRow, frame: Awaited<ReturnType<typeof equippedFr
     googleLinked: Boolean(row.google_sub),
     randomCallsAllowed: row.random_calls_allowed !== false,
     lastLoginAt: row.last_login_at ?? null,
+    // «دخول زائر» + «كلمة مرور مؤقتة»: the client renders the guest banner (with the
+    // upgrade button) and the forced password screen from these two flags.
+    isGuest: Boolean(row.is_guest),
+    guestExpiresAt: row.guest_expires_at ?? null,
+    mustChangePassword: Boolean(row.must_change_password),
   };
 }
+
+/**
+ * «دخول زائر» — a temporary read-only account, created on the spot. It is a real
+ * users row (so the interface, realtime and profile load normally) with no password,
+ * no wallet credit and no permissions: currentUser() refuses every write and the room
+ * stage for it, and it expires by itself.
+ */
+const GUEST_TTL_HOURS = 12;
+
+router.post(
+  '/guest',
+  asyncHandler(async (req, res) => {
+    const created = await tx(async (c) => {
+      const { rows } = await c.query<UserRow>(
+        `INSERT INTO users (display_name, provider, is_guest, guest_expires_at)
+         VALUES ('زائر', 'guest', true, now() + ($1 || ' hours')::interval)
+         RETURNING *`,
+        [GUEST_TTL_HOURS]
+      );
+      await c.query('INSERT INTO wallets (user_id) VALUES ($1)', [rows[0].id]);
+      return rows[0];
+    });
+    await recordLogin(created.id, 'guest', req);
+    const session = await createSession(created.id, req);
+    res.status(201).json({
+      token: signUserToken(created.id, session.version, session.sessionId),
+      ...(await buildMe(created.id)),
+    });
+  })
+);
 
 /** When set, an unverified email blocks password login. */
 const REQUIRE_EMAIL_VERIFICATION = process.env.REQUIRE_EMAIL_VERIFICATION === '1';
@@ -249,19 +299,39 @@ export async function buildMe(userId: string) {
   // rank. `*` means the official administration. The server re-checks every
   // request, so this list only drives which tabs the client renders.
   const granted = await directPermissions(userId);
+  // `expandPermissions` also returns the finer permissions a broad grant covers
+  // (holding `manage_gifts` covers `manage_gift_codes`…), so the panel never
+  // hides a section the server would allow.
   const staffPermissions: string[] = row.is_admin || isOfficialAdmin(rank)
     ? ['*']
-    : [...new Set([...(Array.isArray(rank?.permissions) ? rank.permissions : []), ...granted])];
+    : expandPermissions([...(Array.isArray(rank?.permissions) ? rank.permissions : []), ...granted]);
   // Daily activity XP is awarded once per Baghdad day, on the first app load.
   await awardDailyActivity(userId);
   const level = await getLevelState(userId);
   const vip = await activeVip(userId);
+  // «المستوى الملكي»: the client needs it to show which looks (an animated
+  // picture, for example) the account may use before it tries them.
+  const royal = await one<{ level: number }>(
+    'SELECT level FROM user_royal_state WHERE user_id = $1',
+    [userId]
+  );
   const agent = await agentFor(userId);
+  // «توثيق الحساب»: the member's own verification state drives the gold badge
+  // and the earnings screen, so it travels with every /auth/me.
+  const identity = await one<{ status: string }>(
+    'SELECT status FROM female_verifications WHERE user_id = $1',
+    [userId]
+  );
   return {
-    user: serializeSelf(row, await equippedFrameInfo(userId)),
+    user: {
+      ...serializeSelf(row, await equippedFrameInfo(userId)),
+      identityVerified: identity?.status === 'verified',
+      identityStatus: identity?.status ?? 'none',
+    },
     rank: rank ? serializeRankInfo(rank) : null,
     staffPermissions,
     level,
+    royalLevel: Number(royal?.level ?? 1),
     vip,
     cosmetics: await equippedCosmetics(userId),
     adminLook: await adminLookForUser(userId),
@@ -398,8 +468,11 @@ router.post(
     );
     await recordLogin(created.id, 'register', req);
 
+    // One active session per account: the new device takes over, any older one ends.
+    const session = await createSession(created.id, req);
+    closeUserSessions(created.id, session.sessionId);
     res.status(201).json({
-      token: signUserToken(created.id, created.token_version ?? 0),
+      token: signUserToken(created.id, session.version, session.sessionId),
       ...(await buildMe(created.id)),
       emailVerification,
     });
@@ -439,7 +512,12 @@ router.post(
     }
     await clearAttempts(identifier, 'login');
     await recordLogin(user.id, 'password', req);
-    res.json({ token: signUserToken(user.id, user.token_version ?? 0), ...(await buildMe(user.id)) });
+    const session = await createSession(user.id, req);
+    closeUserSessions(user.id, session.sessionId);
+    res.json({
+      token: signUserToken(user.id, session.version, session.sessionId),
+      ...(await buildMe(user.id)),
+    });
   })
 );
 
@@ -760,17 +838,15 @@ router.post(
   })
 );
 
-// «الخروج من جميع الأجهزة»: bump the session generation; this device gets a fresh token.
+// «الخروج من جميع الأجهزة»: every other session ends; this device gets a fresh one.
 router.post(
   '/logout-all',
   requireAuth(),
   asyncHandler(async (req, res) => {
     const me = reqUser(req).id;
-    const row = await one<{ token_version: number }>(
-      'UPDATE users SET token_version = token_version + 1 WHERE id = $1 RETURNING token_version',
-      [me]
-    );
-    res.json({ token: signUserToken(me, Number(row?.token_version ?? 1)) });
+    const session = await createSession(me, req, 'logout_all');
+    closeUserSessions(me, session.sessionId);
+    res.json({ token: signUserToken(me, session.version, session.sessionId) });
   })
 );
 
@@ -815,7 +891,12 @@ router.post(
     if (newUserId) await applyReferral(req.body?.ref, newUserId);
     if (user.is_banned) throw new HttpError(403, 'This account is banned', 'banned');
     await recordLogin(user.id, 'google', req);
-    res.json({ token: signUserToken(user.id, user.token_version ?? 0), ...(await buildMe(user.id)) });
+    const session = await createSession(user.id, req);
+    closeUserSessions(user.id, session.sessionId);
+    res.json({
+      token: signUserToken(user.id, session.version, session.sessionId),
+      ...(await buildMe(user.id)),
+    });
   })
 );
 
@@ -895,11 +976,50 @@ router.post(
     if (!row?.password_hash || !(await bcrypt.compare(current, row.password_hash))) {
       throw new HttpError(401, 'Current password is wrong', 'invalid_credentials');
     }
-    await q('UPDATE users SET password_hash = $2 WHERE id = $1', [
+    // A temporary password stops being temporary the moment the member replaces it.
+    await q('UPDATE users SET password_hash = $2, must_change_password = false WHERE id = $1', [
       user.id,
       await bcrypt.hash(next, 10),
     ]);
     res.json({ ok: true });
+  })
+);
+
+/** A readable, high-entropy password (no look-alike characters). */
+function generatePassword(): string {
+  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789@#$%&*';
+  return Array.from(crypto.randomBytes(14))
+    .map((byte) => alphabet[byte % alphabet.length])
+    .join('');
+}
+
+/**
+ * «توليد كلمة مرور» from inside the account, after proving identity with the current
+ * password. The new password is shown to its owner exactly once and only its bcrypt
+ * hash is stored.
+ */
+router.post(
+  '/generate-password',
+  requireAuth(),
+  asyncHandler(async (req, res) => {
+    const user = reqUser(req);
+    const current = String(req.body?.currentPassword || '');
+    const row = await one<{ password_hash: string | null }>(
+      'SELECT password_hash FROM users WHERE id = $1',
+      [user.id]
+    );
+    if (!row?.password_hash) {
+      throw new HttpError(400, 'هذا الحساب بلا كلمة مرور — استخدم «نسيت كلمة المرور»', 'no_password');
+    }
+    if (!(await bcrypt.compare(current, row.password_hash))) {
+      throw new HttpError(401, 'Current password is wrong', 'invalid_credentials');
+    }
+    const password = generatePassword();
+    await q('UPDATE users SET password_hash = $2, must_change_password = false WHERE id = $1', [
+      user.id,
+      await bcrypt.hash(password, 10),
+    ]);
+    res.json({ password });
   })
 );
 
@@ -976,6 +1096,20 @@ router.patch(
     if (displayName !== null && displayName.length < 2) {
       throw new HttpError(400, 'Name is too short', 'invalid_display_name');
     }
+    // بطاقة الاكتشاف: الطول والمدينة والمهنة تظهر بجانب العمر والدولة.
+    const heightCm =
+      req.body?.heightCm === undefined || req.body.heightCm === null || req.body.heightCm === ''
+        ? null
+        : Number(req.body.heightCm);
+    if (heightCm !== null && (!Number.isInteger(heightCm) || heightCm < 100 || heightCm > 250)) {
+      throw new HttpError(400, 'Height must be between 100 and 250', 'invalid_height');
+    }
+    const city =
+      req.body?.city !== undefined ? String(req.body.city || '').trim().slice(0, 60) || null : null;
+    const occupation =
+      req.body?.occupation !== undefined
+        ? String(req.body.occupation || '').trim().slice(0, 60) || null
+        : null;
 
     // YALLA PHONE AI SECURITY — profile name, bio and avatar are checked server-side.
     if ((displayName && displayName.trim()) || (bio && bio.trim())) {
@@ -994,6 +1128,8 @@ router.patch(
     }
     if (avatarUrl) {
       await assertCapability(user.id, 'avatar');
+      // «صورة متحركة» — GIF avatars open at royal level 4 (and every level above it).
+      await assertAnimatedAvatarAllowed(user.id, avatarUrl);
       const media = await moderateAttachmentForUser({
         userId: user.id,
         url: avatarUrl,
@@ -1014,9 +1150,12 @@ router.patch(
          gender = COALESCE($5, gender),
          country = COALESCE($6, country),
          age = COALESCE($7, age),
-         random_calls_allowed = COALESCE($8::boolean, random_calls_allowed)
+         random_calls_allowed = COALESCE($8::boolean, random_calls_allowed),
+         height_cm = COALESCE($9, height_cm),
+         city = COALESCE($10, city),
+         occupation = COALESCE($11, occupation)
        WHERE id = $1`,
-      [user.id, displayName, bio, avatarUrl, gender, country, age, randomCallsAllowed]
+      [user.id, displayName, bio, avatarUrl, gender, country, age, randomCallsAllowed, heightCm, city, occupation]
     );
     res.json(await buildMe(user.id));
   })

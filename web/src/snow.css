@@ -1,0 +1,71 @@
+/* «تساقط الثلج» — the flake layer painted by `lib/snow.tsx`.
+   It sits above the app but never takes a pointer, so every tap still reaches
+   the button under it. */
+
+.snow-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  pointer-events: none;
+  overflow: hidden;
+  contain: strict;
+}
+
+.snow-flake {
+  position: absolute;
+  width: var(--flake-size, 7px);
+  height: var(--flake-size, 7px);
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 35% 32%,
+    #ffffff 0%,
+    rgba(226, 244, 255, 0.95) 55%,
+    rgba(170, 220, 250, 0.15) 100%
+  );
+  box-shadow: 0 0 7px rgba(206, 238, 255, 0.9);
+  opacity: 0;
+  transform: translate(-50%, -50%);
+  animation-name: snow-drift;
+  animation-timing-function: cubic-bezier(0.25, 0.55, 0.35, 1);
+  animation-fill-mode: forwards;
+  will-change: transform, opacity;
+}
+
+.snow-flake.is-star {
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: #e6f6ff;
+  font-size: calc(var(--flake-size, 7px) + 5px);
+  line-height: 1;
+  text-shadow: 0 0 8px rgba(198, 234, 255, 0.95);
+}
+
+.snow-flake.is-star::before {
+  content: '❄';
+  display: block;
+  transform: translate(-50%, -50%);
+}
+
+@keyframes snow-drift {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.35);
+  }
+  18% {
+    opacity: 1;
+    transform: translate(calc(-50% + var(--flake-dx, 0px) * 0.18), calc(-50% - var(--flake-lift, 24px)))
+      scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--flake-dx, 0px)), calc(-50% + var(--flake-fall, 120px)))
+      scale(0.8) rotate(var(--flake-rotate, 0deg));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .snow-flake {
+    animation-duration: 400ms !important;
+  }
+}

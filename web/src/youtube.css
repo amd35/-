@@ -15,8 +15,8 @@
   overscroll-behavior: contain;
   padding: max(14px, env(safe-area-inset-top)) 14px calc(28px + env(safe-area-inset-bottom));
   background:
-    radial-gradient(120% 70% at 50% -10%, #3a1d5e 0%, #1d0f2e 42%, #0c0713 100%),
-    #0c0713;
+    radial-gradient(120% 70% at 50% -10%, #1d4b5e 0%, #0f1d2e 42%, #070d13 100%),
+    #070d13;
   animation: fadeIn 0.18s ease both;
 }
 
@@ -42,9 +42,9 @@
   width: 44px;
   height: 44px;
   border-radius: 15px;
-  background: linear-gradient(150deg, rgba(255, 193, 7, 0.22), rgba(139, 92, 246, 0.24));
-  border: 1px solid rgba(255, 193, 7, 0.4);
-  box-shadow: 0 10px 24px -14px rgba(255, 193, 7, 0.9);
+  background: linear-gradient(150deg, color-mix(in srgb, var(--gold-bright) 22%, transparent), color-mix(in srgb, var(--violet) 24%, transparent));
+  border: 1px solid color-mix(in srgb, var(--gold-bright) 40%, transparent);
+  box-shadow: 0 10px 24px -14px color-mix(in srgb, var(--gold-bright) 90%, transparent);
   flex: none;
 }
 
@@ -57,7 +57,7 @@
   margin: 0;
   font-size: 18px;
   letter-spacing: 0.2px;
-  background: linear-gradient(90deg, #ffe6a3, #fff 55%, #d7c4ff);
+  background: linear-gradient(90deg, var(--gold-soft), #fff 55%, #cce7f7);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -76,8 +76,8 @@
   border-radius: 50%;
   display: grid;
   place-items: center;
-  color: #f3e9ff;
-  background: rgba(255, 255, 255, 0.07);
+  color: #edf7fb;
+  background: color-mix(in srgb, var(--surface) 7%, transparent);
   border: 1px solid var(--line-strong);
 }
 
@@ -88,9 +88,9 @@
   gap: 10px;
   padding: 12px;
   border-radius: 20px;
-  background: linear-gradient(160deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.03));
-  border: 1px solid rgba(255, 193, 7, 0.24);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 18px 34px -26px rgba(139, 92, 246, 0.9);
+  background: linear-gradient(160deg, color-mix(in srgb, var(--surface) 8%, transparent), color-mix(in srgb, var(--surface) 3%, transparent));
+  border: 1px solid color-mix(in srgb, var(--gold-bright) 24%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--surface) 6%, transparent), 0 18px 34px -26px color-mix(in srgb, var(--violet) 90%, transparent);
 }
 
 .yt-link-field {
@@ -100,13 +100,13 @@
   padding: 0 12px;
   height: 48px;
   border-radius: 15px;
-  background: rgba(8, 4, 14, 0.72);
+  background: rgba(4, 9, 14, 0.72);
   border: 1px solid var(--line-strong);
 }
 
 .yt-link-field:focus-within {
-  border-color: rgba(255, 193, 7, 0.62);
-  box-shadow: 0 0 0 3px rgba(255, 193, 7, 0.12);
+  border-color: color-mix(in srgb, var(--gold-bright) 62%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--gold-bright) 12%, transparent);
 }
 
 .yt-link-field input {
@@ -135,13 +135,13 @@
   gap: 8px;
   height: 48px;
   border-radius: 15px;
-  border: 1px solid rgba(255, 224, 150, 0.55);
-  color: #2b1600;
+  border: 1px solid rgba(155, 209, 250, 0.55);
+  color: #0a1521;
   font-size: 14px;
   font-weight: 800;
   font-family: inherit;
-  background: linear-gradient(180deg, #ffe27a 0%, #ffc107 46%, #d99a04 100%);
-  box-shadow: 0 12px 26px -14px rgba(255, 193, 7, 0.95), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+  background: linear-gradient(180deg, var(--gold) 0%, var(--gold-bright) 46%, var(--gold-deep) 100%);
+  box-shadow: 0 12px 26px -14px color-mix(in srgb, var(--gold-bright) 95%, transparent), inset 0 1px 0 color-mix(in srgb, var(--surface) 65%, transparent);
 }
 
 .yt-play-btn:active {
@@ -161,18 +161,18 @@
   border-radius: 14px;
   font-size: 12.5px;
   line-height: 1.6;
-  color: #ffd9de;
-  background: rgba(239, 68, 68, 0.14);
-  border: 1px solid rgba(239, 68, 68, 0.4);
+  color: #e1edf7;
+  background: color-mix(in srgb, var(--red) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--red) 40%, transparent);
 }
 
 /* ── player ─────────────────────────────────────────────── */
 .yt-now {
   border-radius: 22px;
   overflow: hidden;
-  background: linear-gradient(170deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.025));
-  border: 1px solid rgba(139, 92, 246, 0.42);
-  box-shadow: 0 26px 50px -32px rgba(139, 92, 246, 0.95);
+  background: linear-gradient(170deg, color-mix(in srgb, var(--surface) 8%, transparent), color-mix(in srgb, var(--surface) 2.5%, transparent));
+  border: 1px solid color-mix(in srgb, var(--violet) 42%, transparent);
+  box-shadow: 0 26px 50px -32px color-mix(in srgb, var(--violet) 95%, transparent);
 }
 
 .yt-stage {
@@ -208,7 +208,7 @@
   inset: 0;
   display: grid;
   place-items: center;
-  background: rgba(6, 3, 12, 0.82);
+  background: rgba(3, 7, 12, 0.82);
   pointer-events: none;
 }
 
@@ -217,7 +217,7 @@
   align-items: center;
   gap: 8px;
   padding: 9px 10px;
-  background: rgba(10, 5, 18, 0.85);
+  background: rgba(5, 11, 18, 0.85);
   border-top: 1px solid var(--line);
 }
 
@@ -231,15 +231,15 @@
   font-family: inherit;
   font-size: 11.5px;
   font-weight: 700;
-  color: #f1e9ff;
-  background: rgba(255, 255, 255, 0.07);
+  color: #edf7fb;
+  background: color-mix(in srgb, var(--surface) 7%, transparent);
   border: 1px solid var(--line-strong);
   flex: none;
 }
 
 .yt-ctl.off {
-  color: #ffb3bf;
-  border-color: rgba(239, 68, 68, 0.45);
+  color: #b7ddfb;
+  border-color: color-mix(in srgb, var(--red) 45%, transparent);
 }
 
 .yt-volume {
@@ -251,7 +251,7 @@
 
 .yt-volume input {
   width: 100%;
-  accent-color: #ffc107;
+  accent-color: var(--gold-bright);
 }
 
 .yt-now-bar {
@@ -290,20 +290,20 @@
   display: grid;
   place-items: center;
   border-radius: 12px;
-  color: #d9cbef;
-  background: rgba(255, 255, 255, 0.06);
+  color: #cce2ee;
+  background: color-mix(in srgb, var(--surface) 6%, transparent);
   border: 1px solid var(--line-strong);
 }
 
 .yt-icon-btn.on {
-  color: #2b1600;
-  background: linear-gradient(180deg, #ffe27a, #ffc107 60%, #d99a04);
-  border-color: rgba(255, 224, 150, 0.7);
+  color: #0a1521;
+  background: linear-gradient(180deg, var(--gold), var(--gold-bright) 60%, var(--gold-deep));
+  border-color: rgba(155, 209, 250, 0.7);
 }
 
 .yt-icon-btn.danger {
-  color: #ffb3bf;
-  border-color: rgba(239, 68, 68, 0.4);
+  color: #b7ddfb;
+  border-color: color-mix(in srgb, var(--red) 40%, transparent);
 }
 
 /* ── empty player ───────────────────────────────────────── */
@@ -315,14 +315,14 @@
   padding: 26px 20px;
   text-align: center;
   border-radius: 22px;
-  background: linear-gradient(160deg, rgba(139, 92, 246, 0.16), rgba(214, 51, 132, 0.1));
-  border: 1px dashed rgba(255, 193, 7, 0.34);
+  background: linear-gradient(160deg, color-mix(in srgb, var(--violet) 16%, transparent), color-mix(in srgb, var(--pink) 10%, transparent));
+  border: 1px dashed color-mix(in srgb, var(--gold-bright) 34%, transparent);
 }
 
 .yt-empty p {
   margin: 0;
   font-size: 12.5px;
-  color: #d8cbea;
+  color: #cbe1ea;
   max-width: 300px;
   line-height: 1.7;
 }
@@ -333,7 +333,7 @@
   gap: 8px;
   padding: 4px;
   border-radius: 16px;
-  background: rgba(255, 255, 255, 0.045);
+  background: color-mix(in srgb, var(--surface) 4.5%, transparent);
   border: 1px solid var(--line);
 }
 
@@ -354,10 +354,10 @@
 }
 
 .yt-tab.active {
-  color: #24120a;
-  background: linear-gradient(180deg, #ffe27a, #ffc107 55%, #d99a04);
-  border-color: rgba(255, 224, 150, 0.65);
-  box-shadow: 0 10px 22px -14px rgba(255, 193, 7, 0.95);
+  color: #0a1624;
+  background: linear-gradient(180deg, var(--gold), var(--gold-bright) 55%, var(--gold-deep));
+  border-color: rgba(155, 209, 250, 0.65);
+  box-shadow: 0 10px 22px -14px color-mix(in srgb, var(--gold-bright) 95%, transparent);
 }
 
 .yt-count {
@@ -372,7 +372,7 @@
 }
 
 .yt-tab:not(.active) .yt-count {
-  background: rgba(255, 255, 255, 0.08);
+  background: color-mix(in srgb, var(--surface) 8%, transparent);
 }
 
 .yt-list {
@@ -390,7 +390,7 @@
   gap: 8px;
   padding: 8px;
   border-radius: 16px;
-  background: rgba(255, 255, 255, 0.045);
+  background: color-mix(in srgb, var(--surface) 4.5%, transparent);
   border: 1px solid var(--line);
 }
 
@@ -414,7 +414,7 @@
   flex: none;
   border-radius: 10px;
   object-fit: cover;
-  background: #120a1d;
+  background: #0a131d;
 }
 
 .yt-row-text {
@@ -459,13 +459,16 @@
    they can stay on the mic while it plays. Gold frame, violet glass, compact player. */
 .room-yt-stage {
   position: relative;
+  /* The player keeps its own height: inside the room's flex column it used to be
+     squeezed along with the seats, so the video shrank whenever it was opened. */
+  flex: 0 0 auto;
   border-radius: 18px;
   overflow: hidden;
-  background: linear-gradient(165deg, rgba(58, 24, 92, 0.94), rgba(13, 7, 22, 0.96));
-  border: 1px solid rgba(255, 193, 7, 0.46);
+  background: linear-gradient(165deg, rgba(24, 72, 92, 0.94), rgba(7, 14, 22, 0.96));
+  border: 1px solid color-mix(in srgb, var(--gold-bright) 46%, transparent);
   box-shadow:
-    0 0 0 1px rgba(139, 92, 246, 0.22) inset,
-    0 20px 38px -26px rgba(255, 193, 7, 0.85);
+    0 0 0 1px color-mix(in srgb, var(--violet) 22%, transparent) inset,
+    0 20px 38px -26px color-mix(in srgb, var(--gold-bright) 85%, transparent);
 }
 
 .room-yt-head {
@@ -473,8 +476,8 @@
   align-items: center;
   gap: 7px;
   padding: 6px 8px;
-  background: linear-gradient(90deg, rgba(214, 51, 132, 0.26), rgba(139, 92, 246, 0.2));
-  border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--pink) 26%, transparent), color-mix(in srgb, var(--violet) 20%, transparent));
+  border-bottom: 1px solid color-mix(in srgb, var(--surface) 9%, transparent);
 }
 
 .room-yt-title {
@@ -482,7 +485,7 @@
   min-width: 0;
   font-size: 11.5px;
   font-weight: 700;
-  color: #f6f0ff;
+  color: #f3f9fc;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -496,9 +499,9 @@
   font-family: inherit;
   font-size: 10.5px;
   font-weight: 800;
-  color: #2b1600;
-  background: linear-gradient(180deg, #ffe27a, #ffc107 58%, #d99a04);
-  border: 1px solid rgba(255, 224, 150, 0.62);
+  color: #0a1521;
+  background: linear-gradient(180deg, var(--gold), var(--gold-bright) 58%, var(--gold-deep));
+  border: 1px solid rgba(155, 209, 250, 0.62);
 }
 
 .room-yt-close {
@@ -508,13 +511,15 @@
   display: grid;
   place-items: center;
   border-radius: 9px;
-  color: #f3e9ff;
-  background: rgba(255, 255, 255, 0.08);
+  color: #edf7fb;
+  background: color-mix(in srgb, var(--surface) 8%, transparent);
   border: 1px solid var(--line-strong);
 }
 
+/* Tall enough for a full 16:9 frame on a phone, so YouTube does not letterbox the
+   clip inside a shorter box. */
 .room-yt-stage .yt-frame {
-  max-height: 178px;
+  max-height: 240px;
 }
 
 .room-yt-stage .yt-controls {
@@ -538,8 +543,8 @@
   padding: 6px 9px;
   font-size: 10.5px;
   line-height: 1.5;
-  color: #ffd9de;
-  background: rgba(239, 68, 68, 0.18);
+  color: #e1edf7;
+  background: color-mix(in srgb, var(--red) 18%, transparent);
 }
 
 /* The seats normally float 18px upward and centre themselves in the stage. With the
@@ -548,4 +553,7 @@
 .room-yt-stage + .room-seats {
   margin: 0;
   transform: none;
+  /* The mic rows keep their size too: the stage scrolls instead of squeezing
+     the seats into the space the player took. */
+  flex: 0 0 auto;
 }

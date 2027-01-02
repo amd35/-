@@ -14,6 +14,15 @@ export const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
   max: 12,
   idleTimeoutMillis: 30_000,
+  // After a long idle period (a phone that slept for a day, a suspended
+  // database, a restarted host) a pooled socket can be half-open: without these
+  // deadlines `pool.query` waits forever and the request — and the screen that
+  // is waiting for it — never finishes. keepAlive drops such a socket instead.
+  connectionTimeoutMillis: 8_000,
+  query_timeout: 60_000,
+  keepAlive: true,
+  keepAliveInitialDelayMillis: 10_000,
+  application_name: 'yalla-phone',
 });
 
 pool.on('error', (err) => {
@@ -62,6 +71,12 @@ export async function migrate(): Promise<void> {
   const schema = fs.readFileSync(path.join(here, 'schema.sql'), 'utf8');
   await pool.query(schema);
 
+  // «نظام الغرف الصوتية الاحترافي» — additive, idempotent, applied right after
+  // the base schema so every room feature finds its columns on a fresh database
+  // and on an existing one.
+  const roomPro = fs.readFileSync(path.join(here, 'schemaRoomPro.sql'), 'utf8');
+  await pool.query(roomPro);
+
   // Admin credentials come from the platform secret store, never from source.
   // Once the password is changed in the admin panel (password_source = 'custom'),
   // the stored hash wins and a boot no longer overwrites it.
@@ -75,6 +90,12 @@ export async function migrate(): Promise<void> {
        WHERE admin_users.password_source = 'secret'`,
       [hash]
     );
+  }
+
+  // The admin can sign in with this e-mail instead of the 'admin' username.
+  const adminEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase();
+  if (adminEmail) {
+    await pool.query('UPDATE admin_users SET email = $1 WHERE username = $2', [adminEmail, 'admin']);
   }
   console.log('[db] schema ready');
 }

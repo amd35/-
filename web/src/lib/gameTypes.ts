@@ -1,13 +1,16 @@
-/** Shared «أم الحجار» client types (mirrors the server payloads). */
+/** Shared «كيرم» (CARROM) client types (mirrors the server payloads). */
 
 export type StoneColor = 'white' | 'black';
+export type StoneTone = StoneColor | 'queen';
 
 export interface StoneState {
   id: string;
-  color: StoneColor;
+  color: StoneTone;
   x: number;
   y: number;
 }
+
+export type QueenState = 'board' | 'pending' | 'taken';
 
 export interface MatchState {
   stones: StoneState[];
@@ -16,6 +19,9 @@ export interface MatchState {
   scores: Record<StoneColor, number>;
   shots: Record<StoneColor, number>;
   pocketed: Record<StoneColor, number>;
+  queenState: QueenState;
+  queenPendingBy: StoneColor | null;
+  queenOwner: StoneColor | null;
 }
 
 export interface GamePlayer {
@@ -25,6 +31,7 @@ export interface GamePlayer {
   color: StoneColor;
   score: number;
   shots: number;
+  level: number;
 }
 
 export interface GameMessage {
@@ -93,20 +100,31 @@ export interface GameSnapshot {
 }
 
 export const BOARD_SIZE = 1000;
-export const STONE_RADIUS = 22;
-export const STRIKER_RADIUS = 27;
-export const POCKET_RADIUS = 54;
+export const RAIL = 70;
+export const PLAY_MIN = RAIL;
+export const PLAY_MAX = BOARD_SIZE - RAIL;
+export const STONE_RADIUS = 21;
+export const STRIKER_RADIUS = 33;
+export const POCKET_RADIUS = 46;
 export const MAX_SHOTS = 30;
+export const STONES_PER_SIDE = 9;
+
+/** Base lines of the bottom half; the top half mirrors them. */
+export const BASE_LINE_NEAR = 806;
+export const BASE_LINE_FAR = 918;
+
+const POCKET_OFFSET = 108;
 
 export const POCKETS = [
-  { x: 72, y: 72 },
-  { x: BOARD_SIZE - 72, y: 72 },
-  { x: 72, y: BOARD_SIZE - 72 },
-  { x: BOARD_SIZE - 72, y: BOARD_SIZE - 72 },
+  { x: POCKET_OFFSET, y: POCKET_OFFSET },
+  { x: BOARD_SIZE - POCKET_OFFSET, y: POCKET_OFFSET },
+  { x: POCKET_OFFSET, y: BOARD_SIZE - POCKET_OFFSET },
+  { x: BOARD_SIZE - POCKET_OFFSET, y: BOARD_SIZE - POCKET_OFFSET },
 ];
 
 export function baselineFor(color: StoneColor): number {
-  return color === 'white' ? 900 : 100;
+  const middle = (BASE_LINE_NEAR + BASE_LINE_FAR) / 2;
+  return color === 'white' ? middle : BOARD_SIZE - middle;
 }
 
 export const GAME_EMOJIS = ['❤️', '🌹', '😂', '👏', '🔥', '👑', '😮', '😡', '👍', '💪', '🎉', '😎'];

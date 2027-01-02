@@ -225,7 +225,7 @@ export default function LuckyGiftsTab() {
                 <td>{spin.display_name || spin.username || '—'}</td>
                 <td>{spin.room_name || '—'}</td>
                 <td dir="ltr">{formatCoins(spin.cost)}</td>
-                <td dir="ltr" style={{ color: spin.prize > 0 ? '#ffd75e' : undefined }}>
+                <td dir="ltr" style={{ color: spin.prize > 0 ? '#8abbd3' : undefined }}>
                   {formatCoins(spin.prize)}
                 </td>
                 <td className="tiny muted">

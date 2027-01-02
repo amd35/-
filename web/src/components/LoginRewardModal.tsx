@@ -52,21 +52,21 @@ function CrownMark({ size = 34 }: { size?: number }) {
     <svg width={size} height={size} viewBox="0 0 64 44" aria-hidden="true">
       <defs>
         <linearGradient id="lr-crown" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#fff4c4" />
-          <stop offset="45%" stopColor="#ffd24d" />
-          <stop offset="100%" stopColor="#b97a12" />
+          <stop offset="0%" stopColor="#d4e6ef" />
+          <stop offset="45%" stopColor="#75aed7" />
+          <stop offset="100%" stopColor="#386d93" />
         </linearGradient>
       </defs>
       <path
         d="M4 38 9 12l13 10L32 4l10 18 13-10 5 26Z"
         fill="url(#lr-crown)"
-        stroke="#ffe9a3"
+        stroke="#bcd8e6"
         strokeWidth="1.4"
         strokeLinejoin="round"
       />
-      <circle cx="32" cy="9" r="3.2" fill="#ff5fa2" />
-      <circle cx="11" cy="15" r="2.4" fill="#8b5cf6" />
-      <circle cx="53" cy="15" r="2.4" fill="#4f46e5" />
+      <circle cx="32" cy="9" r="3.2" fill="#75b9e9" />
+      <circle cx="11" cy="15" r="2.4" fill="#5c8ff6" />
+      <circle cx="53" cy="15" r="2.4" fill="#467be5" />
     </svg>
   );
 }

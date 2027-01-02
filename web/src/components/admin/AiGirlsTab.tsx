@@ -290,9 +290,9 @@ export default function AiGirlsTab() {
       ) : null}
 
       <div className="stat-grid">
-        <Stat label="كل الشخصيات" value={String(data?.stats.total ?? 0)} accent="#c084fc" />
-        <Stat label="المفعّلة" value={String(data?.stats.active ?? 0)} accent="#4ade80" />
-        <Stat label="مكالمات AI" value={String(data?.stats.calls ?? 0)} accent="#f472b6" />
+        <Stat label="كل الشخصيات" value={String(data?.stats.total ?? 0)} accent="#93c8ed" />
+        <Stat label="المفعّلة" value={String(data?.stats.active ?? 0)} accent="#63a1c5" />
+        <Stat label="مكالمات AI" value={String(data?.stats.calls ?? 0)} accent="#7cbcea" />
       </div>
 
       <AdminCard
@@ -451,13 +451,13 @@ export default function AiGirlsTab() {
                 <td>
                   <b>{persona.name}</b>
                   <div className="tiny muted">{persona.code}</div>
-                  {persona.isBanned ? <div className="tiny" style={{ color: '#f87171' }}>محظورة</div> : null}
+                  {persona.isBanned ? <div className="tiny" style={{ color: '#e38693' }}>محظورة</div> : null}
                 </td>
                 <td className="tiny">
                   {persona.avatarUrl ? (
-                    <span style={{ color: '#4ade80' }}>مرخّصة</span>
+                    <span style={{ color: '#63a1c5' }}>مرخّصة</span>
                   ) : (
-                    <span style={{ color: '#fbbf24' }}>مؤقتة</span>
+                    <span style={{ color: '#5499cb' }}>مؤقتة</span>
                   )}
                 </td>
                 <td>{persona.dialect}</td>

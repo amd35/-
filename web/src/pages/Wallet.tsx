@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { api } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { useI18n } from '../lib/i18n';
+import { moneyEntryPath } from '../lib/moneyEntry';
 import { useRealtime } from '../lib/realtime';
 import {
   EmptyState,
@@ -84,6 +86,8 @@ export default function Wallet() {
   const { me } = useAuth();
   const { onCoalesced } = useRealtime();
   const toast = useToast();
+  const navigate = useNavigate();
+  const isFemale = me?.user.gender === 'female';
 
   const [data, setData] = useState<WalletData | null>(null);
   const [packages, setPackages] = useState<Package[]>([]);
@@ -202,14 +206,32 @@ export default function Wallet() {
             </div>
           </div>
           <div className="inline" style={{ marginTop: 14, gap: 8 }}>
-            <button className="btn btn-gold btn-sm grow" onClick={() => document.getElementById('packages')?.scrollIntoView({ behavior: 'smooth' })}>
-              <Icon name="plus" size={15} /> {t('recharge')}
+            {isFemale ? (
+              <>
+                <button className="btn btn-gold btn-sm grow" onClick={() => navigate('/earnings')}>
+                  <Icon name="wallet" size={15} /> {lang === 'ar' ? 'سحب الأرباح' : 'Withdraw earnings'}
+                </button>
+                <button className="btn btn-ghost btn-sm" onClick={() => navigate('/agents')}>
+                  <Icon name="users" size={15} /> {lang === 'ar' ? 'وكلاء الشحن' : 'Agents'}
+                </button>
+              </>
+            ) : (
+              <button className="btn btn-gold btn-sm grow" onClick={() => navigate('/agents')}>
+                <Icon name="users" size={15} /> {lang === 'ar' ? 'الشحن عبر الوكلاء' : 'Recharge via agents'}
+              </button>
+            )}
+            <button className="btn btn-primary btn-sm grow" onClick={() => navigate('/topup')}>
+              <Icon name="sparkle" size={15} /> ICE TOPUP
             </button>
           </div>
           <p className="tiny muted" style={{ marginTop: 8 }}>
-            {lang === 'ar'
-              ? 'الماس لإرسال الهدايا، والذهب يُضاف من وكلاء الشحن الرسميين.'
-              : 'Diamond is for sending gifts; gold is credited by official recharge agents.'}
+            {isFemale
+              ? lang === 'ar'
+                ? 'الشحن والسحب يتمّان عبر وكلاء الشحن الرسميين — أرباحك تُسحب من صفحة الأرباح.'
+                : 'Recharge and withdrawal go through official agents — withdraw your earnings from the earnings page.'
+              : lang === 'ar'
+                ? 'الشحن يتم عبر وكلاء الشحن الرسميين فقط.'
+                : 'Recharge is handled by official recharge agents.'}
           </p>
           <GiftCodeButton block onRedeemed={() => void load()} />
         </section>
@@ -220,13 +242,25 @@ export default function Wallet() {
             <span className="tiny muted">{lang === 'ar' ? 'الماس والذهب' : 'Diamond & gold'}</span>
           </div>
           <div className="currency-grid">
-            <div className="currency-card diamond">
+            <div
+              className="currency-card diamond"
+              role="button"
+              tabIndex={0}
+              style={{ cursor: 'pointer' }}
+              onClick={() => navigate(moneyEntryPath(me?.user.gender))}
+            >
               <CurrencyIcon code="DIAMOND" size={26} />
               <span>{lang === 'ar' ? 'DIAMOND · الماس' : 'DIAMOND'}</span>
               <b>{formatCoins(diamond.balance)}</b>
               <span className="tiny muted">{lang === 'ar' ? 'هدايا الغرف والدردشة' : 'Room & chat gifts'}</span>
             </div>
-            <div className="currency-card gold">
+            <div
+              className="currency-card gold"
+              role="button"
+              tabIndex={0}
+              style={{ cursor: 'pointer' }}
+              onClick={() => navigate(moneyEntryPath(me?.user.gender))}
+            >
               <CurrencyIcon code="GOLD" size={26} />
               <span>{lang === 'ar' ? 'GOLD · الذهب' : 'GOLD'}</span>
               <b>{formatCoins(gold.balance)}</b>
@@ -384,7 +418,7 @@ export default function Wallet() {
                     key={method.id}
                     className={`row ${provider === method.id ? '' : 'static'}`}
                     style={{
-                      borderColor: provider === method.id ? 'rgba(214,51,132,0.6)' : undefined,
+                      borderColor: provider === method.id ? 'rgba(51, 146, 214, 0.6)' : undefined,
                       opacity: method.enabled ? 1 : 0.45,
                       background: 'transparent',
                       textAlign: 'start',

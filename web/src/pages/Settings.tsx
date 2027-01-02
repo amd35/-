@@ -10,6 +10,7 @@ import { AppShell } from '../components/AppShell';
 import { GiftCodeSheet } from '../components/GiftCodeSheet';
 import { LoginMethodsSheet } from '../components/auth/LoginMethodsSheet';
 import { NotificationPrefsSheet } from '../components/NotificationPrefsSheet';
+import { useSnowSetting } from '../lib/snow';
 
 type SheetKind =
   | 'gift'
@@ -53,6 +54,8 @@ export default function Settings() {
   const free = me?.freeCalls;
   const countdown = useCountdown(free?.nextResetAt);
   const notify = useNotify();
+  /** «تساقط الثلج» — each member's own switch, kept on the device. */
+  const [snow, setSnow] = useSnowSetting();
   const [notifState, setNotifState] = useState<'granted' | 'denied' | 'prompt'>('prompt');
 
   useEffect(() => {
@@ -111,7 +114,7 @@ export default function Settings() {
     try {
       await api('/auth/me', { method: 'DELETE', body: { password: deletePassword } });
       logout();
-      navigate('/welcome', { replace: true });
+      navigate('/login', { replace: true });
     } catch (error) {
       toast.push((error as Error).message, 'error');
     } finally {
@@ -219,6 +222,17 @@ export default function Settings() {
             </span>
           </div>
 
+          <div className="row" onClick={() => setSnow(!snow)}>
+            <Icon name="sparkle" size={19} />
+            <div className="row-main">
+              <div className="row-title">تساقط الثلج ❄️</div>
+              <div className="row-sub">ثلج يتساقط عند لمس أي مكان في التطبيق</div>
+            </div>
+            <span className={`pill ${snow ? 'pill-green' : ''}`}>
+              {snow ? 'مفعّل' : 'متوقف'}
+            </span>
+          </div>
+
           <div className="row" onClick={() => setSheet('gift')}>
             <Icon name="gift" size={19} />
             <div className="row-main">
@@ -242,6 +256,15 @@ export default function Settings() {
             <div className="row-main">
               <div className="row-title">العائلات</div>
               <div className="row-sub">عائلتي والعائلات الأعلى نشاطاً</div>
+            </div>
+            <Icon name="arrowLeft" size={17} />
+          </div>
+
+          <div className="row" onClick={() => navigate('/earnings')}>
+            <Icon name="crown" size={19} />
+            <div className="row-main">
+              <div className="row-title">توثيق الحساب وأرباح الإناث</div>
+              <div className="row-sub">توثيق الهوية • أرباح الرسائل والهدايا • السحب بالدولار</div>
             </div>
             <Icon name="arrowLeft" size={17} />
           </div>
@@ -357,10 +380,29 @@ export default function Settings() {
             <Icon name="arrowLeft" size={17} />
           </div>
 
-          <div className="row" onClick={() => setSheet('support')}>
+          <div className="row" onClick={() => navigate('/support')}>
             <Icon name="chat" size={19} />
             <div className="row-main">
               <div className="row-title">{t('support')}</div>
+              <div className="row-sub">محادثة رسمية مع فريق الدعم</div>
+            </div>
+            <Icon name="arrowLeft" size={17} />
+          </div>
+
+          <div className="row" onClick={() => navigate('/explore')}>
+            <Icon name="layers" size={19} />
+            <div className="row-main">
+              <div className="row-title">مركز الأقسام</div>
+              <div className="row-sub">كل أقسام التطبيق في مكان واحد</div>
+            </div>
+            <Icon name="arrowLeft" size={17} />
+          </div>
+
+          <div className="row" onClick={() => navigate('/search')}>
+            <Icon name="search" size={19} />
+            <div className="row-main">
+              <div className="row-title">البحث الشامل</div>
+              <div className="row-sub">أعضاء · غرف · أقسام</div>
             </div>
             <Icon name="arrowLeft" size={17} />
           </div>
@@ -454,7 +496,7 @@ export default function Settings() {
             className="btn btn-block logout-btn"
             onClick={() => {
               logout();
-              navigate('/welcome', { replace: true });
+              navigate('/login', { replace: true });
             }}
           >
             <Icon name="logout" size={17} /> {t('logout')}
@@ -526,15 +568,6 @@ export default function Settings() {
       <Sheet open={sheet === 'privacy'} onClose={() => setSheet(null)} title={t('privacy')}>
         <p className="tiny muted" style={{ lineHeight: 1.9 }}>
           {t('privacyBody')}
-        </p>
-      </Sheet>
-
-      <Sheet open={sheet === 'support'} onClose={() => setSheet(null)} title={t('support')}>
-        <p className="tiny muted" style={{ lineHeight: 1.9 }}>
-          {t('supportBody')}
-        </p>
-        <p className="tiny" style={{ marginTop: 8 }} dir="ltr">
-          {me?.config.supportContact}
         </p>
       </Sheet>
 

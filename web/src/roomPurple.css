@@ -1,0 +1,745 @@
+/* ==========================================================================
+   YALLA PHONE — «غرفة الصوت» (التصميم المرجعي)
+   سماء فضائية بنفسجية + مدينة ليلية مضيئة، مايكات بنفسجية، رسائل داكنة،
+   وقائمة جانبية (اليوم الذهبي · الرخصة PASS · الموسيقى).
+   طبقة عرض فقط: لا تلمس أي منطق أو صلاحية أو بيانات.
+   ========================================================================== */
+
+.room-screen {
+  --rq-violet: #8a3ff5;
+  --rq-violet-deep: #4a1a9c;
+  --rq-violet-soft: #c4a4ff;
+  --rq-line: rgba(168, 118, 255, 0.55);
+  --rq-glass: rgba(26, 9, 54, 0.72);
+  background: #160531;
+}
+
+/* ------------------------------------------------------------- الخلفية */
+.room-screen .room-bg {
+  background: #160531;
+}
+
+.room-screen .room-bg:not(.has-media) .room-bg-fire,
+.room-screen .room-bg:not(.has-media) .room-bg-smoke,
+.room-screen .room-bg:not(.has-media) .room-bg-embers,
+.room-screen .room-bg:not(.has-media) .room-bg-wings,
+.room-screen .room-bg:not(.has-media) .room-bg-vignette {
+  display: none;
+}
+
+.room-screen .room-bg-palace-scene {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* ------------------------------------------------------- الشريط العلوي */
+.room-screen .room-top {
+  padding: 4px 4px 0;
+  align-items: center;
+  gap: 6px;
+  /* The trophy hangs below the bar and over the members strip, so the bar must
+     paint (and receive taps) above that strip — otherwise the cup is unclickable. */
+  z-index: 15;
+}
+
+.room-screen .room-top-left {
+  max-width: 30%;
+  flex-wrap: nowrap;
+  gap: 0;
+}
+
+.room-screen .rt-btn {
+  width: 32px;
+  height: 32px;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: #fff;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.room-screen .rt-power {
+  color: #fff;
+}
+
+.room-screen .rt-power svg {
+  width: 21px;
+  height: 21px;
+  stroke-width: 2.1;
+}
+
+.room-screen .rt-more span {
+  margin-top: -9px;
+  font-size: 19px;
+  letter-spacing: 1px;
+  color: #fff;
+}
+
+/* البار العلوي في المرجع: خروج + خيارات + شعار الغرفة/ID/صورة المالك فقط. */
+.room-screen .rt-back,
+.room-screen .rt-add,
+.room-screen .rt-logo,
+.room-screen .room-head-save {
+  display: none;
+}
+
+.room-screen .room-top-right {
+  flex: 1 1 auto;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-end;
+  /* Wide enough for the room's real name under the owner picture, so the name is
+     never shortened into «…» on a phone. */
+  max-width: 78%;
+  gap: 0;
+}
+
+.room-screen .rt-pill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  /* The name sits under the owner's picture inside this pill, so it grows a little
+     instead of clipping the name away. */
+  min-height: 48px;
+  max-width: 100%;
+  padding: 2px 6px;
+  border: 1px solid var(--rq-line);
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(58, 22, 110, 0.92), rgba(22, 8, 46, 0.94));
+  box-shadow:
+    0 0 16px rgba(140, 80, 255, 0.45),
+    inset 0 0 14px rgba(120, 60, 220, 0.35);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.room-screen .rt-head-text {
+  flex-direction: row;
+  align-items: center;
+  gap: 9px;
+}
+
+.room-screen .rt-name-line {
+  padding: 0;
+  border: 0;
+  background: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.room-screen .rt-crown,
+.room-screen .rt-spark {
+  display: none;
+}
+
+/* صورة المالك والاسم تحتها في وسطها تماماً. */
+.room-screen .rt-photo-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  /* A long name can never push the pill past the header or off the screen:
+     it stays inside this column and ends with «…». */
+  max-width: min(46vw, 168px);
+}
+
+/* اسم الغرفة الحقيقي (rooms.name): خلفية زجاجية شفافة، حواف ذهبية ناعمة،
+   خط أبيض واضح بإضاءة ذهبية خفيفة، في منتصف صورة المالك وتحتها.
+   لا overflow ولا z-index يخفيه، والاسم لا يعتمد على وجود الصورة. */
+.room-screen .rt-name {
+  display: block;
+  max-width: 100%;
+  padding: 0 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 226, 150, 0.5);
+  background: rgba(24, 10, 44, 0.42);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  box-shadow:
+    0 0 10px rgba(245, 195, 59, 0.22),
+    inset 0 0 8px rgba(255, 255, 255, 0.07);
+  color: #fff;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 800;
+  line-height: 1.5;
+  text-align: center;
+  text-shadow:
+    0 0 8px rgba(245, 195, 59, 0.6),
+    0 1px 2px rgba(0, 0, 0, 0.65);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* الشاشات الضيقة جداً (أندرويد صغير): خط أصغر ليبقى الاسم كاملاً بلا قص. */
+@media (max-width: 379px) {
+  .room-screen .rt-name {
+    font-size: 10.5px;
+    padding: 0 7px;
+  }
+}
+
+/* شعار الغرفة: ميدالية ذهبية تحمل مستوى الغرفة الحقيقي. */
+.room-screen .rt-level {
+  width: 34px;
+  height: 34px;
+  min-width: 34px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 226, 150, 0.9);
+  background: radial-gradient(circle at 34% 26%, #ffe9a6, #f0b32c 46%, #a9660a 100%);
+  box-shadow:
+    0 0 10px rgba(245, 195, 59, 0.65),
+    inset 0 0 6px rgba(120, 60, 0, 0.55);
+  color: #3a2205;
+  font-size: 13px;
+  font-weight: 900;
+}
+
+.room-screen .rt-id {
+  padding: 0;
+  background: none;
+  color: #fff;
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: 0.2px;
+}
+
+.room-screen .rt-photo {
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  border: 1px solid rgba(214, 180, 255, 0.85);
+  background: #2a1050;
+  box-shadow: 0 0 10px rgba(150, 90, 255, 0.55);
+}
+
+/* كأس الغرفة وعداد الجواهر: لوحة بنفسجية على يمين شريط الأعضاء. */
+.room-screen .rt-cup {
+  position: absolute;
+  top: calc(100% + 2px);
+  right: 0;
+  z-index: 16;
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 12px 0 16px;
+  border: 0;
+  border-radius: 0;
+  background: linear-gradient(180deg, #8a35e0, #4d1290);
+  box-shadow: 0 0 14px rgba(150, 70, 255, 0.55);
+  direction: rtl;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 11px 50%);
+}
+
+.room-screen .rt-cup-art {
+  font-size: 18px;
+  line-height: 1;
+}
+
+.room-screen .rt-cup-diamonds b {
+  font-size: 14px;
+  font-weight: 900;
+  color: #6df2ff;
+  background: none;
+  -webkit-text-fill-color: #6df2ff;
+  filter: drop-shadow(0 0 6px rgba(109, 242, 255, 0.65));
+}
+
+/* ------------------------------------------------------- شريط الأعضاء */
+.room-screen .room-people {
+  justify-content: flex-end;
+  gap: 8px;
+  min-height: 46px;
+  padding: 4px 2px 6px;
+}
+
+.room-screen .room-people-row {
+  flex: 0 1 auto;
+  align-items: center;
+  gap: 7px;
+}
+
+.room-screen .rp-person {
+  width: auto;
+}
+
+.room-screen .rp-name {
+  display: none;
+}
+
+.room-screen .rp-avatar {
+  padding: 2px;
+  background: rgba(255, 255, 255, 0.05);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.45),
+    0 2px 8px rgba(0, 0, 0, 0.24);
+}
+
+.room-screen .rp-avatar .avatar {
+  border: 0;
+}
+
+.room-screen .rp-eye {
+  flex: 0 0 auto;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid rgba(170, 130, 255, 0.7);
+  border-radius: 50%;
+  background: linear-gradient(180deg, rgba(52, 20, 100, 0.9), rgba(20, 7, 44, 0.95));
+  box-shadow: 0 0 12px rgba(140, 80, 255, 0.4);
+}
+
+.room-screen .rp-eye span {
+  display: none;
+}
+
+.room-screen .rp-eye b {
+  color: #fff;
+  font-size: 13px;
+}
+
+.room-screen .rp-eye svg {
+  width: 11px;
+  height: 11px;
+  opacity: 0.8;
+}
+
+/* ------------------------------------------------------------- المايكات */
+.room-screen .room-seats {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--rs-row-gap, 20px) var(--rs-col-gap, 2px);
+  padding: 6px 0 0;
+  margin-top: 2px;
+  /* The seats take only their own height; the empty city below stays free for
+     the side rail, exactly like the reference stage. */
+  flex: 0 0 auto;
+}
+
+.room-screen .room-seats .seat {
+  padding: 0;
+}
+
+.room-screen .seat-hit {
+  gap: 0;
+  padding: 0 0 var(--rs-seat-pad, 26px);
+}
+
+/* مايكات زجاجية شفافة تماماً: لا ألوان، لا خلفية معتمة، ولا ضباب (blur) —
+   إطار زجاجي رقيق مع لمعة بيضاء خفيفة، والصورة تبقى واضحة داخله.
+   كل المقاسات تأتي من نظام القياسات في roomGlass.css. */
+.room-screen .room-seats .seat .seat-ring {
+  width: var(--rs-ring, clamp(50px, 15vw, 72px));
+  height: var(--rs-ring, clamp(50px, 15vw, 72px));
+  padding: var(--rs-rim, 3px);
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  background: rgba(255, 255, 255, 0.035);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.5),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.08),
+    0 4px 14px rgba(0, 0, 0, 0.26);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+/* الانعكاس الزجاجي: لمعة بيضاء ناعمة أعلى الكرة، مقصوصة على شكلها. */
+.room-screen .room-seats .seat .seat-ring::before {
+  content: '';
+  position: absolute;
+  inset: 1px 1px auto;
+  height: 46%;
+  border-radius: 999px 999px 70% 70% / 999px 999px 100% 100%;
+  background:
+    radial-gradient(circle at 26% 22%, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0) 62%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0));
+  pointer-events: none;
+  z-index: 1;
+}
+
+.room-screen .room-seats .seat .seat-ring::after {
+  content: none;
+}
+
+.room-screen .room-seats .seat .seat-glow {
+  background: radial-gradient(closest-side, rgba(210, 240, 255, 0.32), transparent 72%);
+}
+
+.room-screen .room-seats .seat .seat-empty {
+  color: #ffffff;
+  filter: drop-shadow(0 0 8px rgba(226, 246, 255, 0.85))
+    drop-shadow(0 0 16px rgba(178, 222, 248, 0.4));
+}
+
+.room-screen .room-seats .seat .seat-empty svg {
+  width: 26px;
+  height: 26px;
+}
+
+/* رقم المايك: شفاف تماماً، أسفل الكرة بضبط، بلا خلفية أو ضباب. */
+.room-screen .room-seats .seat .seat-num {
+  inset-inline: 0;
+  top: calc(100% + 2px);
+  bottom: auto;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  color: #ffffff;
+  font-size: var(--rs-num, 10px);
+  font-weight: 700;
+  line-height: 1.1;
+  text-align: center;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
+  transform: none;
+}
+
+.room-screen .room-seats .seat.empty .seat-name {
+  display: none;
+}
+
+/* الاسم فوق الـ ID: الاسم سطر واضح بارز، والرقم تحته بحجم أصغر. */
+.room-screen .room-seats .seat-name {
+  flex-wrap: wrap;
+  gap: 1px 2px;
+  margin-top: var(--rs-name-top, 24px);
+  height: auto;
+  color: #ffffff;
+  font-size: var(--rs-name, 10.5px);
+  line-height: 1.15;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+}
+
+.room-screen .room-seats .seat-name-text {
+  flex: 1 0 100%;
+  max-width: 100%;
+  min-width: 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  text-align: center;
+  white-space: normal;
+}
+
+.room-screen .room-seats .seat-id {
+  display: block;
+  max-width: 100%;
+  margin-top: 1px;
+  overflow: hidden;
+  color: rgba(233, 246, 255, 0.78);
+  font-size: var(--rs-id, 8.5px);
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  line-height: 1.2;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.room-screen .room-seats .seat-title {
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--rq-violet-soft);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.room-screen .room-seats .seat.taken .seat-ring {
+  border-color: rgba(255, 255, 255, 0.62);
+}
+
+.room-screen .room-seats .seat.empty .seat-ring {
+  border-color: rgba(255, 255, 255, 0.42);
+  box-shadow:
+    0 8px 18px rgba(4, 10, 20, 0.3),
+    inset 0 1px 1px rgba(255, 255, 255, 0.6),
+    inset 0 -10px 18px rgba(255, 255, 255, 0.07);
+}
+
+.room-screen .room-seats .seat.mine .seat-ring {
+  border-color: rgba(255, 255, 255, 0.9);
+  box-shadow:
+    0 0 0 1.5px rgba(255, 255, 255, 0.42),
+    0 0 20px rgba(198, 232, 252, 0.45),
+    inset 0 1px 1px rgba(255, 255, 255, 0.8);
+}
+
+/* شارتا الكتم والقفل زجاجيتان أيضاً، بلا خلفيات ملوّنة قوية. */
+.room-screen .room-seats .seat .seat-mute,
+.room-screen .room-seats .seat .seat-lock {
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  background: rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.5);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  color: #ffffff;
+}
+
+/* مؤشر الصوت: توهج شفاف بارد حول الزجاج عند تشغيل المايك. */
+.room-screen .room-seats .seat.speaking .seat-ring {
+  border-color: rgba(255, 255, 255, 0.95);
+  box-shadow:
+    0 0 0 1.5px rgba(255, 255, 255, 0.5),
+    0 0 22px rgba(205, 240, 255, 0.65),
+    0 0 42px rgba(160, 218, 248, 0.4),
+    inset 0 1px 1px rgba(255, 255, 255, 0.85);
+}
+
+.room-screen .room-seats .seat.speaking .seat-glow {
+  background: radial-gradient(closest-side, rgba(228, 248, 255, 0.45), transparent 70%);
+}
+
+/* ------------------------------------------------------------- الرسائل */
+.room-screen .room-live-chat {
+  align-items: flex-start;
+  gap: 8px;
+  max-height: none;
+  overflow: visible;
+  margin-top: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+/* رسالة الدخول: بطاقة بنفسجية متوهجة بمعرّف صاحبها وصورته. */
+.room-screen .room-live-line.is-join {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: auto;
+  max-width: 92%;
+  padding: 6px 8px;
+  border: 1px solid rgba(196, 150, 255, 0.9);
+  border-radius: 16px;
+  background: linear-gradient(95deg, rgba(124, 40, 216, 0.95), rgba(78, 20, 148, 0.95));
+  box-shadow:
+    0 0 18px rgba(160, 80, 255, 0.6),
+    inset 0 0 14px rgba(210, 170, 255, 0.22);
+}
+
+.room-screen .rl-avatar {
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+  overflow: hidden;
+  border: 1.5px solid rgba(230, 200, 255, 0.9);
+  border-radius: 50%;
+  background: rgba(20, 6, 40, 0.8);
+}
+
+.room-screen .rl-avatar img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.room-screen .rl-body {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  text-align: right;
+}
+
+.room-screen .rl-top {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.room-screen .room-live-line.is-join b {
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  background: none;
+  -webkit-text-fill-color: #fff;
+}
+
+.room-screen .rl-owner {
+  padding: 0 5px;
+  border: 1px solid rgba(235, 215, 255, 0.6);
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.16);
+  color: #f3e6ff;
+  font-size: 8.5px;
+  font-style: normal;
+  font-weight: 700;
+}
+
+.room-screen .rl-text {
+  overflow: hidden;
+  color: #fdf6ff;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* --------------------------------------------------- صندوق الترحيب */
+.room-screen .room-notice {
+  margin: 10px 0 0;
+}
+
+.room-screen .room-rules-card {
+  padding: 10px 12px;
+  border: 1px solid rgba(150, 110, 230, 0.35);
+  border-radius: 16px;
+  background: rgba(5, 2, 12, 0.82);
+  box-shadow: 0 0 18px rgba(90, 40, 180, 0.25);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+.room-screen .room-rules-head {
+  justify-content: center;
+  padding: 0;
+}
+
+.room-screen .room-rules-head > span {
+  display: none;
+}
+
+.room-screen .room-rules-list {
+  align-items: center;
+  gap: 3px;
+}
+
+.room-screen .room-rules-list li {
+  justify-content: center;
+  gap: 0;
+  text-align: center;
+}
+
+.room-screen .room-rule-no {
+  display: none;
+}
+
+.room-screen .room-rule-text {
+  color: #f4efff;
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+
+/* ------------------------------------------------- القائمة الجانبية */
+.room-rail {
+  position: absolute;
+  inset-inline-end: 0;
+  bottom: calc(62px + env(safe-area-inset-bottom, 0px));
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 0 4px;
+}
+
+.rr-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  width: 64px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.rr-item:active {
+  transform: scale(0.94);
+}
+
+.rr-art {
+  display: grid;
+  place-items: center;
+}
+
+.rr-emblem svg {
+  width: 50px;
+  height: 50px;
+  filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.6)) drop-shadow(0 0 10px rgba(245, 195, 59, 0.4));
+}
+
+.rr-pass {
+  width: 52px;
+  height: 34px;
+  border: 2px solid #fff6d0;
+  border-radius: 6px;
+  transform: rotate(-8deg);
+  background: linear-gradient(160deg, #ffe680, #f6b93b 60%, #d98d12);
+  box-shadow:
+    0 4px 10px rgba(0, 0, 0, 0.5),
+    0 0 12px rgba(246, 185, 59, 0.5);
+  color: #2b4fb8;
+  font-family: system-ui, sans-serif;
+  font-size: 13px;
+  font-style: italic;
+  font-weight: 900;
+  letter-spacing: 0.5px;
+}
+
+.rr-disc {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  border: 1px solid rgba(190, 160, 255, 0.5);
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 50%, #2a2a33 0 38%, #101018 39% 100%);
+  box-shadow: 0 0 10px rgba(120, 70, 220, 0.5);
+}
+
+.rr-disc-hole {
+  position: absolute;
+  inset: 0;
+  width: 12px;
+  height: 12px;
+  margin: auto;
+  border-radius: 50%;
+  background: radial-gradient(circle, #14141c 0 22%, #f4f2fb 24% 100%);
+}
+
+.rr-label {
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+}
+
+/* --------------------------------------------------------- شريط الأسفل */
+.room-screen .room-dock {
+  border-top: 1px solid rgba(140, 90, 230, 0.35);
+  background: linear-gradient(180deg, rgba(24, 8, 52, 0) 0%, rgba(18, 5, 40, 0.94) 38%, rgba(12, 3, 30, 0.98) 100%);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+/* «هدايا اليوم» انتقلت إلى القائمة الجانبية، فلا تتكرر كزر عائم. */
+.room-screen .daily-fab {
+  display: none;
+}

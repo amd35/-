@@ -238,7 +238,7 @@ export default function SupportTab() {
       {mode === 'inbox' ? (
         <>
           <div className="stat-grid">
-            <Stat label="بلاغات جديدة" value={overview?.stats.unread ?? 0} accent="#ff5fa2" />
+            <Stat label="بلاغات جديدة" value={overview?.stats.unread ?? 0} accent="#75b9e9" />
             <Stat label="مفتوحة" value={overview?.stats.open ?? 0} />
             <Stat label="مغلقة" value={overview?.stats.closed ?? 0} />
             <Stat label="بلاغات اليوم" value={overview?.stats.today ?? 0} />

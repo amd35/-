@@ -155,9 +155,9 @@ export function BotVoice({ active, muted }: { active: boolean; muted: boolean })
 
 function drawLina(ctx: CanvasRenderingContext2D, w: number, h: number, time: number, speaking: boolean) {
   const bg = ctx.createLinearGradient(0, 0, w, h);
-  bg.addColorStop(0, '#2a1050');
-  bg.addColorStop(0.55, '#3a1150');
-  bg.addColorStop(1, '#120a24');
+  bg.addColorStop(0, '#103550');
+  bg.addColorStop(0.55, '#113650');
+  bg.addColorStop(1, '#0a1324');
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, w, h);
 
@@ -172,8 +172,8 @@ function drawLina(ctx: CanvasRenderingContext2D, w: number, h: number, time: num
     ctx.fill();
     ctx.globalAlpha = 1;
   };
-  blob(w * 0.18 + Math.sin(time * 0.5) * 22, h * 0.22, 280, '#ff4fa3', 0.4);
-  blob(w * 0.88 + Math.cos(time * 0.42) * 22, h * 0.72, 320, '#5b6bff', 0.32);
+  blob(w * 0.18 + Math.sin(time * 0.5) * 22, h * 0.22, 280, '#68b2e6', 0.4);
+  blob(w * 0.88 + Math.cos(time * 0.42) * 22, h * 0.72, 320, '#5b92ff', 0.32);
 
   ctx.globalAlpha = 0.18;
   ctx.fillStyle = '#ffffff';
@@ -193,8 +193,8 @@ function drawLina(ctx: CanvasRenderingContext2D, w: number, h: number, time: num
 
   // shoulders
   const body = ctx.createLinearGradient(0, 150, 0, 380);
-  body.addColorStop(0, '#3a2154');
-  body.addColorStop(1, '#22123a');
+  body.addColorStop(0, '#213f54');
+  body.addColorStop(1, '#12293a');
   ctx.fillStyle = body;
   ctx.beginPath();
   ctx.moveTo(-200, 380);
@@ -204,26 +204,26 @@ function drawLina(ctx: CanvasRenderingContext2D, w: number, h: number, time: num
   ctx.fill();
 
   // neck
-  ctx.fillStyle = '#e8b89f';
+  ctx.fillStyle = '#afc7d8';
   ctx.fillRect(-34, 110, 68, 92);
 
   // hair behind
-  ctx.fillStyle = '#2a1533';
+  ctx.fillStyle = '#152733';
   ctx.beginPath();
   ctx.ellipse(0, 8, 152, 178, 0, 0, Math.PI * 2);
   ctx.fill();
 
   // face
   const skin = ctx.createLinearGradient(0, -120, 0, 140);
-  skin.addColorStop(0, '#fde0d0');
-  skin.addColorStop(1, '#f0bda4');
+  skin.addColorStop(0, '#dae9f3');
+  skin.addColorStop(1, '#eba9b2');
   ctx.fillStyle = skin;
   ctx.beginPath();
   ctx.ellipse(0, 0, 108, 130, 0, 0, Math.PI * 2);
   ctx.fill();
 
   // fringe
-  ctx.fillStyle = '#2a1533';
+  ctx.fillStyle = '#152733';
   ctx.beginPath();
   ctx.moveTo(-112, -18);
   ctx.quadraticCurveTo(-98, -152, 0, -154);
@@ -254,7 +254,7 @@ function drawLina(ctx: CanvasRenderingContext2D, w: number, h: number, time: num
   ctx.beginPath();
   ctx.ellipse(42, 8, 20, 15 * blink, 0, 0, Math.PI * 2);
   ctx.fill();
-  ctx.fillStyle = '#3b1a4a';
+  ctx.fillStyle = '#1a364a';
   ctx.beginPath();
   ctx.ellipse(-42 + look, 8, 9, 10 * blink, 0, 0, Math.PI * 2);
   ctx.fill();
@@ -263,7 +263,7 @@ function drawLina(ctx: CanvasRenderingContext2D, w: number, h: number, time: num
   ctx.fill();
 
   // brows
-  ctx.strokeStyle = '#2a1533';
+  ctx.strokeStyle = '#152733';
   ctx.lineWidth = 5;
   ctx.lineCap = 'round';
   ctx.beginPath();
@@ -277,7 +277,7 @@ function drawLina(ctx: CanvasRenderingContext2D, w: number, h: number, time: num
 
   // blush
   ctx.globalAlpha = 0.35;
-  ctx.fillStyle = '#ff7fa8';
+  ctx.fillStyle = '#e797a2';
   ctx.beginPath();
   ctx.ellipse(-64, 44, 22, 12, 0, 0, Math.PI * 2);
   ctx.fill();
@@ -289,19 +289,19 @@ function drawLina(ctx: CanvasRenderingContext2D, w: number, h: number, time: num
   // mouth — opens with her voice
   const open = speaking ? 0.3 + 0.7 * Math.abs(Math.sin(time * 11)) : 0;
   const mouthHeight = 9 + open * 36;
-  ctx.fillStyle = '#c2557a';
+  ctx.fillStyle = '#5595c2';
   ctx.beginPath();
   ctx.ellipse(0, 80, 26, mouthHeight / 2, 0, 0, Math.PI * 2);
   ctx.fill();
   if (open > 0.08) {
-    ctx.fillStyle = '#7d2140';
+    ctx.fillStyle = '#21577d';
     ctx.beginPath();
     ctx.ellipse(0, 81, 17, Math.max(2, mouthHeight / 2 - 6), 0, 0, Math.PI * 2);
     ctx.fill();
   }
 
   // earrings
-  ctx.fillStyle = '#ffd75e';
+  ctx.fillStyle = '#8abbd3';
   ctx.beginPath();
   ctx.arc(-108, 72, 7, 0, Math.PI * 2);
   ctx.fill();
@@ -312,8 +312,8 @@ function drawLina(ctx: CanvasRenderingContext2D, w: number, h: number, time: num
   ctx.restore();
 
   const vignette = ctx.createLinearGradient(0, h * 0.55, 0, h);
-  vignette.addColorStop(0, 'rgba(10,6,16,0)');
-  vignette.addColorStop(1, 'rgba(10,6,16,0.85)');
+  vignette.addColorStop(0, 'rgba(6, 12, 16, 0)');
+  vignette.addColorStop(1, 'rgba(6, 12, 16, 0.85)');
   ctx.fillStyle = vignette;
   ctx.fillRect(0, h * 0.55, w, h * 0.45);
 }

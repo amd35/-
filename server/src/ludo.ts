@@ -17,6 +17,8 @@ import type { PoolClient } from 'pg';
 import { one, q, tx } from './db';
 import { emitToUsers, onlineUserIds } from './realtime';
 import { notify } from './notify';
+import { GAME_PLAY_XP, GAME_WIN_XP, awardGameProgress } from './gameProgress';
+import { royalTierForUsers } from './royalTiers';
 import { moveCoins, moveGold } from './wallet';
 import { moderateTextForUser } from './security/service';
 import { HttpError } from './utils';
@@ -39,6 +41,8 @@ export interface LudoSettings {
   turnSeconds: number;
   /** Seconds of searching before the computer accounts fill a free table (0 = off). */
   botFillSeconds: number;
+  /** Diamonds a paid re-roll of the dice already on the table costs. */
+  rerollCost: number;
 }
 
 interface MatchRow {
@@ -78,7 +82,17 @@ export interface LudoState {
   pieces: Record<LudoColor, number[]>;
   turn: LudoColor;
   dice: number | null;
+  /**
+   * Every number thrown in this turn that the player may still spend. The player
+   * picks which one moves which piece, so a 6·6·4 turn can be played 4 then 6 then
+   * 6 instead of being forced into the order the dice happened to throw.
+   */
+  pending?: number[];
   sixes: number;
+  /** How many throws the table has seen — the client re-animates the die on every change. */
+  rolls?: number;
+  /** Colour that threw last, so each player's die shows only their own throw. */
+  rollBy?: LudoColor | null;
   finished: LudoColor[];
   last: {
     color: LudoColor;
@@ -101,8 +115,10 @@ export async function getLudoSettings(): Promise<LudoSettings> {
     app_percent: number;
     turn_seconds: number;
     bot_fill_seconds: number;
+    reroll_cost: number;
   }>(
-    `SELECT enabled, entry_fee, min_entry, max_entry, app_percent, turn_seconds, bot_fill_seconds
+    `SELECT enabled, entry_fee, min_entry, max_entry, app_percent, turn_seconds, bot_fill_seconds,
+            reroll_cost
        FROM ludo_settings WHERE id = true`
   );
   return {
@@ -113,6 +129,7 @@ export async function getLudoSettings(): Promise<LudoSettings> {
     appPercent: Number(row?.app_percent ?? 10),
     turnSeconds: Math.max(10, Math.min(90, Number(row?.turn_seconds ?? 25))),
     botFillSeconds: Math.max(0, Math.min(120, Number(row?.bot_fill_seconds ?? 6))),
+    rerollCost: Math.max(0, Math.min(1000, Number(row?.reroll_cost ?? LUDO_REROLL_COST))),
   };
 }
 
@@ -128,6 +145,9 @@ export async function updateLudoSettings(patch: Record<string, unknown>): Promis
   if ('botFillSeconds' in patch) {
     next.botFillSeconds = Math.max(0, Math.min(120, Math.trunc(Number(patch.botFillSeconds) || 0)));
   }
+  if ('rerollCost' in patch) {
+    next.rerollCost = Math.max(0, Math.min(1000, Math.trunc(Number(patch.rerollCost) || 0)));
+  }
   if (next.minEntry > next.maxEntry) {
     throw new HttpError(400, 'الحد الأدنى أكبر من الحد الأعلى', 'invalid_limits');
   }
@@ -135,7 +155,8 @@ export async function updateLudoSettings(patch: Record<string, unknown>): Promis
   await q(
     `UPDATE ludo_settings
         SET enabled = $1, entry_fee = $2, min_entry = $3, max_entry = $4, app_percent = $5,
-            turn_seconds = $6, bot_fill_seconds = $7, updated_at = now()
+            turn_seconds = $6, bot_fill_seconds = $7, reroll_cost = $8,
+            updated_at = now()
       WHERE id = true`,
     [
       next.enabled,
@@ -145,6 +166,7 @@ export async function updateLudoSettings(patch: Record<string, unknown>): Promis
       next.appPercent,
       next.turnSeconds,
       next.botFillSeconds,
+      next.rerollCost,
     ]
   );
   return next;
@@ -159,7 +181,18 @@ function freshState(colors: LudoColor[]): LudoState {
     blue: [-1, -1, -1, -1],
     yellow: [-1, -1, -1, -1],
   };
-  return { v: 1, pieces, turn: colors[0], dice: null, sixes: 0, finished: [], last: null };
+  return {
+    v: 1,
+    pieces,
+    turn: colors[0],
+    dice: null,
+    pending: [],
+    sixes: 0,
+    rolls: 0,
+    rollBy: null,
+    finished: [],
+    last: null,
+  };
 }
 
 /** Piece indexes the player may move with this dice value. */
@@ -174,6 +207,27 @@ export function legalMoves(state: LudoState, color: LudoColor, dice: number): nu
     if (pos + dice <= HOME_STEP) moves.push(index);
   });
   return moves;
+}
+
+/** Numbers thrown in this turn that the player may still spend on a move. */
+export function pendingValues(state: LudoState): number[] {
+  if (Array.isArray(state.pending)) return state.pending;
+  // A board stored before the pool existed still has its single die in play.
+  return state.dice === null ? [] : [state.dice];
+}
+
+/** Every piece the player can move with any of the numbers still in hand. */
+export function pendingMoves(state: LudoState, color: LudoColor): number[] {
+  const moves = new Set<number>();
+  for (const value of pendingValues(state)) {
+    for (const piece of legalMoves(state, color, value)) moves.add(piece);
+  }
+  return [...moves].sort((a, b) => a - b);
+}
+
+/** A throw is allowed while nothing is in hand, or while the last throw was a six. */
+export function canThrow(state: LudoState): boolean {
+  return pendingValues(state).length === 0 || state.dice === 6;
 }
 
 function applyMove(state: LudoState, color: LudoColor, piece: number, dice: number) {
@@ -250,10 +304,12 @@ function seatsOf(players: PlayerRow[]): LudoColor[] {
 }
 
 /**
- * Corner each seat takes: 0 = top-left, 1 = bottom-right, 2 = top-right, 3 = bottom-left.
- * A two-player table therefore sits on **opposite** corners instead of side by side.
+ * Corner each seat takes on the fixed reference board (green TL, yellow TR, blue BR,
+ * red BL): 0 = bottom-left, 1 = top-right, 2 = top-left, 3 = bottom-right.
+ * Seat 0 is the host, so their own base sits at the bottom-left next to their card and
+ * a two-player table always takes **opposite** corners, exactly like the reference.
  */
-const SEAT_COLORS: LudoColor[] = ['green', 'blue', 'red', 'yellow'];
+const SEAT_COLORS: LudoColor[] = ['red', 'yellow', 'green', 'blue'];
 
 function colorForSeat(seat: number): LudoColor {
   return SEAT_COLORS[seat % SEAT_COLORS.length];
@@ -326,8 +382,8 @@ const LUDO_BOT_SEEDS = [
   { username: '000903', displayName: 'لاعب آلي ٣' },
 ];
 
-/** Bots take the yellow base first, so a two-seat table puts the bot on yellow. */
-const BOT_SEAT_ORDER = [3, 2, 1, 0];
+/** Bots take the seat opposite the host first, so a two-seat table is diagonal. */
+const BOT_SEAT_ORDER = [1, 2, 3, 0];
 
 export async function ensureLudoBots(): Promise<string[]> {
   const ids: string[] = [];
@@ -396,14 +452,61 @@ export async function quickBotMatch(userId: string, input: { maxPlayers?: unknow
       `INSERT INTO ludo_matches (mode, host_id, max_players, entry_fee) VALUES ('public', $1, $2, 0) RETURNING *`,
       [userId, maxPlayers]
     );
-    await c.query(`INSERT INTO ludo_players (match_id, user_id, color, seat) VALUES ($1, $2, 'green', 0)`, [
+    await c.query(`INSERT INTO ludo_players (match_id, user_id, color, seat) VALUES ($1, $2, $3, 0)`, [
       match.rows[0].id,
       userId,
+      colorForSeat(0),
     ]);
     await c.query('DELETE FROM ludo_queue WHERE user_id = $1', [userId]);
     return match.rows[0];
   });
   return addLudoBots(userId, created.id);
+}
+
+/**
+ * A free public table between seeded member accounts, so the lobby really has
+ * players at tables. The entry fee is 0 on purpose: a seeded account never moves
+ * gold, and a 0 fee means `prize` is 0, so no wallet is touched at the end.
+ */
+export async function seedLudoTable(): Promise<boolean> {
+  const settings = await getLudoSettings();
+  if (!settings.enabled) return false;
+  const players = await q<{ id: string }>(
+    `SELECT id FROM users
+      WHERE email LIKE 'seed.%' AND is_banned = false
+      ORDER BY random() LIMIT 2`
+  );
+  if (players.length < 2) return false;
+
+  const outcome = await tx(async (c) => {
+    const match = await c.query<MatchRow>(
+      `INSERT INTO ludo_matches (mode, host_id, max_players, entry_fee)
+       VALUES ('public', $1, 2, 0) RETURNING *`,
+      [players[0].id]
+    );
+    for (let seat = 0; seat < 2; seat += 1) {
+      await c.query(
+        `INSERT INTO ludo_players (match_id, user_id, color, seat) VALUES ($1, $2, $3, $4)
+         ON CONFLICT DO NOTHING`,
+        [match.rows[0].id, players[seat].id, colorForSeat(seat), seat]
+      );
+    }
+    const started = await startMatchTx(c, match.rows[0]);
+    if (!started) return null;
+    return {
+      matchId: match.rows[0].id,
+      players: started.players,
+      turnUserId: started.turnUserId,
+      state: started.state,
+    };
+  });
+  if (!outcome) return false;
+  emitUpdate(
+    outcome.players,
+    { id: outcome.matchId, status: 'playing', turnUserId: outcome.turnUserId },
+    outcome.state
+  );
+  return true;
 }
 
 /**
@@ -415,9 +518,11 @@ export function startLudoBotLoop(): ReturnType<typeof setInterval> {
   return setInterval(() => {
     void (async () => {
       try {
+        // The computer accounts and the seeded member accounts («حسابات الأعضاء»)
+        // are both played for, so a table they opened never sits frozen.
         const due = await q<MatchRow>(
           `SELECT m.* FROM ludo_matches m JOIN users u ON u.id = m.turn_user_id
-            WHERE m.status = 'playing' AND u.is_bot = true
+            WHERE m.status = 'playing' AND (u.is_bot = true OR u.email LIKE 'seed.%')
             LIMIT 20`
         );
         for (const match of due) {
@@ -425,10 +530,10 @@ export function startLudoBotLoop(): ReturnType<typeof setInterval> {
           if (!turnUserId) continue;
           try {
             const state = match.state as LudoState;
-            if (state.dice === null) {
+            if (canThrow(state)) {
               await rollLudoDice(turnUserId, match.id);
             } else {
-              const moves = legalMoves(state, state.turn, state.dice);
+              const moves = pendingMoves(state, state.turn);
               if (moves.length) await moveLudoPiece(turnUserId, match.id, moves[0]);
             }
           } catch {
@@ -459,8 +564,9 @@ const STARTER_COSMETICS: {
   sort_order: number;
 }[] = [
   // ---- قطع اللعب (أحجار اللودو) -------------------------------------------
-  { slug: 'piece-classic', name: 'أحجار كلاسيكية', kind: 'piece', price: 0, currency: 'diamond', sort_order: 1,
-    art: { light: '#ffffff', dark: '#2a1440', glow: '#ffd166', style: 'classic', sprite: pieceSprite('classic') } },
+  // The free starter piece is the reference table's gold crown coin, drawn by the client.
+  { slug: 'piece-classic', name: 'عملات ذهبية', kind: 'piece', price: 0, currency: 'diamond', sort_order: 1,
+    art: { light: '#fff6cf', dark: '#9a6512', glow: '#ffd166', style: 'classic' } },
   { slug: 'piece-gold', name: 'قطع ذهبية', kind: 'piece', price: 5000, currency: 'gold', sort_order: 2,
     art: { light: '#fff6cf', dark: '#9a6512', glow: '#ffcf40', style: 'gold', sprite: pieceSprite('gold') } },
   { slug: 'piece-crystal', name: 'قطع كريستالية', kind: 'piece', price: 15000, currency: 'diamond', sort_order: 3,
@@ -485,6 +591,30 @@ const STARTER_COSMETICS: {
     art: { light: '#ffe9e9', dark: '#d81e3f', glow: '#ff7b8f', style: 'ruby' } },
   { slug: 'dice-legendary', name: 'نرد أسطوري', kind: 'dice', price: 250000, currency: 'diamond', sort_order: 12,
     art: { light: '#3a1f66', dark: '#ffe27a', glow: '#ffd166', style: 'legendary' } },
+
+  // ---- نرد الأحجار الكريمة (متجر النرد المتحرك) ----------------------------
+  // The palette of each row paints its stone (light → dark) and the gold pips read
+  // on top, so a new stone is a row here — no client change.
+  { slug: 'dice-jade', name: 'نرد يشب أخضر', kind: 'dice', price: 12000, currency: 'diamond', sort_order: 13,
+    art: { light: '#d9f7e4', dark: '#0f7a4a', glow: '#4ade80', style: 'gem' } },
+  { slug: 'dice-lapis', name: 'نرد لازورد أزرق', kind: 'dice', price: 16000, currency: 'diamond', sort_order: 14,
+    art: { light: '#cfe3ff', dark: '#1a3fa8', glow: '#6ea8ff', style: 'gem' } },
+  { slug: 'dice-amber', name: 'نرد عنبر عسلي', kind: 'dice', price: 20000, currency: 'diamond', sort_order: 15,
+    art: { light: '#ffe9b8', dark: '#b06b12', glow: '#ffb347', style: 'gem' } },
+  { slug: 'dice-pearl', name: 'نرد لؤلؤي أبيض', kind: 'dice', price: 22000, currency: 'diamond', sort_order: 16,
+    art: { light: '#ffffff', dark: '#c9c2d6', glow: '#ffe9f3', style: 'gem' } },
+  { slug: 'dice-tiger', name: 'نرد عين النمر', kind: 'dice', price: 35000, currency: 'diamond', sort_order: 17,
+    art: { light: '#ffe6a8', dark: '#6b3f12', glow: '#ffcf40', style: 'gem' } },
+  { slug: 'dice-amethyst', name: 'نرد جمشت بنفسجي', kind: 'dice', price: 42000, currency: 'diamond', sort_order: 18,
+    art: { light: '#e9d5ff', dark: '#4b1d8f', glow: '#b78bff', style: 'gem' } },
+  { slug: 'dice-obsidian', name: 'نرد أوبسيديان أسود', kind: 'dice', price: 48000, currency: 'diamond', sort_order: 19,
+    art: { light: '#5b5b6b', dark: '#0a0a12', glow: '#9aa6c8', style: 'gem' } },
+  // «نرد الأسد الملكي»: a real gold lion face on every side, with a pulsing royal glow.
+  { slug: 'dice-lion', name: 'نرد الأسد الملكي', kind: 'dice', price: 150000, currency: 'diamond', sort_order: 20,
+    art: { light: '#3a2410', dark: '#0b0703', glow: '#ffcf40', style: 'lion', image: '/games/dice/lion-face.jpg' } },
+  // «نرد التاج الأبيض»: white marble stone with a gold crown, standing still on the table.
+  { slug: 'dice-crown', name: 'نرد التاج الأبيض', kind: 'dice', price: 95000, currency: 'diamond', sort_order: 21,
+    art: { light: '#ffffff', dark: '#bcc7dd', glow: '#dfe9ff', style: 'crown', image: '/games/dice/crown-face.svg' } },
 
   // ---- تأثيرات الفوز ------------------------------------------------------
   { slug: 'effect-gold', name: 'انفجار ذهبي', kind: 'effect', price: 0, currency: 'diamond', sort_order: 13,
@@ -554,6 +684,16 @@ export async function ensureLudoCosmetics(): Promise<void> {
             SET art = art || jsonb_build_object('sprite', $2::text)
           WHERE slug = $1 AND NOT (art ? 'sprite')`,
         [item.slug, item.art.sprite]
+      );
+    }
+    // The free starter piece became the reference's gold coin: drop its old coloured
+    // sprite, but only while it is still the seeded path (an admin upload stays).
+    if (item.slug === 'piece-classic') {
+      await q(
+        `UPDATE ludo_cosmetics
+            SET art = art - 'sprite'
+          WHERE slug = 'piece-classic' AND art->>'sprite' = $1`,
+        [pieceSprite('classic')]
       );
     }
   }
@@ -1021,8 +1161,8 @@ export async function createLudoRoom(
       [mode, userId, maxPlayers, fee, mode === 'private' ? code : null]
     );
     await c.query(
-      `INSERT INTO ludo_players (match_id, user_id, color, seat) VALUES ($1, $2, 'green', 0)`,
-      [match.rows[0].id, userId]
+      `INSERT INTO ludo_players (match_id, user_id, color, seat) VALUES ($1, $2, $3, 0)`,
+      [match.rows[0].id, userId, colorForSeat(0)]
     );
     await c.query('DELETE FROM ludo_queue WHERE user_id = $1', [userId]);
     return match.rows[0];
@@ -1063,9 +1203,10 @@ export async function quickLudoMatch(userId: string, input: { maxPlayers?: unkno
       `INSERT INTO ludo_matches (mode, host_id, max_players, entry_fee) VALUES ('public', $1, $2, $3) RETURNING *`,
       [userId, maxPlayers, fee]
     );
-    await c.query(`INSERT INTO ludo_players (match_id, user_id, color, seat) VALUES ($1, $2, 'green', 0)`, [
+    await c.query(`INSERT INTO ludo_players (match_id, user_id, color, seat) VALUES ($1, $2, $3, 0)`, [
       created.rows[0].id,
       userId,
+      colorForSeat(0),
     ]);
     return { matchId: created.rows[0].id, status: 'waiting' as const, mode: 'public', code: null, players: [userId] };
   });
@@ -1115,7 +1256,7 @@ export async function ludoMatchDetail(matchId: string, userId: string) {
   const players = await matchPlayers(matchId);
   const me = players.find((player) => player.user_id === userId);
   if (!me) throw new HttpError(403, 'أنت لست لاعباً في هذه المباراة', 'not_a_player');
-  const [messages, skins, gold, diamonds, settings] = await Promise.all([
+  const [messages, skins, gold, diamonds, settings, royalTiers] = await Promise.all([
     q<{ id: string; user_id: string; kind: string; body: string; created_at: string }>(
       `SELECT id, user_id, kind, body, created_at FROM ludo_messages
         WHERE match_id = $1 ORDER BY created_at ASC LIMIT 60`,
@@ -1125,6 +1266,7 @@ export async function ludoMatchDetail(matchId: string, userId: string) {
     goldBalance(userId),
     coinBalance(userId),
     getLudoSettings(),
+    royalTierForUsers(players.map((player) => player.user_id)),
   ]);
   return {
     match: {
@@ -1141,9 +1283,11 @@ export async function ludoMatchDetail(matchId: string, userId: string) {
       turnUserId: match.turn_user_id,
       turnDeadline: match.turn_deadline,
       turnSeconds: settings.turnSeconds,
-      rerollCost: LUDO_REROLL_COST,
+      rerollCost: settings.rerollCost,
       rerollSpent: await rerollSpent(matchId, userId),
-      rerollCap: LUDO_REROLL_MATCH_CAP,
+      rerollCap: settings.rerollCost * LUDO_REROLL_MATCH_LIMIT,
+      /** The server's clock, so the table's countdown never runs on the device's own time. */
+      serverNow: Date.now(),
       state: match.state,
       startedAt: match.started_at,
       endedAt: match.ended_at,
@@ -1159,6 +1303,8 @@ export async function ludoMatchDetail(matchId: string, userId: string) {
       isBot: Boolean(player.is_bot),
       isHost: player.user_id === match.host_id,
       skin: skins[player.user_id] ?? {},
+      /** The crown tier the player wears (0 = ROYAL 0 — no crown). */
+      royalTier: royalTiers.get(player.user_id) ?? 0,
     })),
     myColor: me.color,
     messages: messages.map((row) => ({
@@ -1192,7 +1338,7 @@ async function bumpTurn(
   );
 }
 
-/** Roll: only the player on turn, once per turn. The server picks the value. */
+/** Roll: only the player on turn, and only while the turn still has a throw in it. */
 export async function rollLudoDice(userId: string, matchId: string) {
   const settings = await getLudoSettings();
   const outcome = await tx(async (c) => {
@@ -1202,24 +1348,49 @@ export async function rollLudoDice(userId: string, matchId: string) {
     if (match.status !== 'playing') throw new HttpError(409, 'المباراة لم تبدأ بعد', 'match_not_playing');
     if (match.turn_user_id !== userId) throw new HttpError(409, 'ليس دورك الآن', 'not_your_turn');
     const state = match.state as LudoState;
-    if (state.dice !== null) throw new HttpError(409, 'حرّك حجرك أولاً', 'move_pending');
+    if (!canThrow(state)) throw new HttpError(409, 'حرّك حجرك أولاً', 'move_pending');
 
     const players = await matchPlayers(matchId, c);
     const seats = seatsOf(players);
     const dice = randomInt(1, 7);
     state.v += 1;
     state.dice = dice;
+    // The throw joins the numbers still in hand: the player spends whichever he likes.
+    state.pending = [...pendingValues(state), dice];
     state.sixes = dice === 6 ? state.sixes + 1 : 0;
+    state.rolls = (state.rolls ?? 0) + 1;
+    state.rollBy = state.turn;
 
-    const moves = legalMoves(state, state.turn, dice);
-    let passed = false;
-    if (state.sixes >= 3 || moves.length === 0) {
-      // Three sixes in a row, or nothing can move: the turn passes.
+    const moves = pendingMoves(state, state.turn);
+
+    // 666: three sixes in a row forfeit the turn — it passes to the next player at once.
+    if (state.sixes >= 3) {
       state.dice = null;
+      state.pending = [];
       state.sixes = 0;
       state.turn = nextColor(state, seats);
       state.v += 1;
-      passed = true;
+      const turnUserId = players.find((player) => player.color === state.turn)?.user_id ?? userId;
+      await bumpTurn(c, matchId, state, turnUserId, settings.turnSeconds);
+      return {
+        players: players.map((player) => player.user_id),
+        state,
+        turnUserId,
+        passed: true,
+        reason: 'six_out' as const,
+        dice,
+        moves: [] as number[],
+      };
+    }
+
+    // Nothing in hand can move anything and no extra throw is left: the turn passes.
+    const passed = moves.length === 0 && dice !== 6;
+    if (passed) {
+      state.dice = null;
+      state.pending = [];
+      state.sixes = 0;
+      state.turn = nextColor(state, seats);
+      state.v += 1;
     }
     const turnUserId = passed
       ? players.find((player) => player.color === state.turn)?.user_id ?? userId
@@ -1230,26 +1401,38 @@ export async function rollLudoDice(userId: string, matchId: string) {
       state,
       turnUserId,
       passed,
+      reason: (passed ? 'no_moves' : null) as 'no_moves' | null,
       dice,
       moves: passed ? [] : moves,
     };
   });
 
   emitUpdate(outcome.players, { id: matchId, status: 'playing', turnUserId: outcome.turnUserId }, outcome.state);
-  return { state: outcome.state, turnUserId: outcome.turnUserId, passed: outcome.passed, moves: outcome.moves };
+  return {
+    state: outcome.state,
+    turnUserId: outcome.turnUserId,
+    passed: outcome.passed,
+    reason: outcome.reason,
+    dice: outcome.dice,
+    moves: outcome.moves,
+  };
 }
 
 /** A paid re-roll costs this many diamonds, charged through the normal wallet ledger. */
 export const LUDO_REROLL_COST = 2;
 
-/** Diamonds one player may spend on re-rolls in a single match before the button locks. */
-export const LUDO_REROLL_MATCH_CAP = 100;
+/** Paid re-rolls one player gets in a single match before the button locks. */
+export const LUDO_REROLL_MATCH_LIMIT = 3;
+
+/** Diamond budget of those re-rolls (the ledger keeps the diamonds spent). */
+export const LUDO_REROLL_MATCH_CAP = LUDO_REROLL_COST * LUDO_REROLL_MATCH_LIMIT;
 
 /** How much this player already spent on re-rolls in this match (read from the ledger). */
 async function rerollSpent(matchId: string, userId: string): Promise<number> {
   const row = await one<{ spent: string }>(
     `SELECT COALESCE(SUM(-amount), 0)::text AS spent FROM transactions
-      WHERE user_id = $1 AND type = 'ludo_reroll' AND meta->>'matchId' = $2`,
+      WHERE user_id = $1 AND type = 'ludo_reroll' AND meta->>'matchId' = $2
+        AND COALESCE(meta->>'kind', '') <> 'six_out'`,
     [userId, matchId]
   );
   return Number(row?.spent ?? 0);
@@ -1269,31 +1452,38 @@ export async function rerollLudoDice(userId: string, matchId: string) {
     if (match.status !== 'playing') throw new HttpError(409, 'المباراة لم تبدأ بعد', 'match_not_playing');
     if (match.turn_user_id !== userId) throw new HttpError(409, 'ليس دورك الآن', 'not_your_turn');
     const state = match.state as LudoState;
-    if (state.dice === null) throw new HttpError(409, 'ارمِ النرد أولاً', 'roll_first');
+    if (!pendingValues(state).length) throw new HttpError(409, 'ارمِ النرد أولاً', 'roll_first');
 
+    const cost = settings.rerollCost;
+    const cap = cost * LUDO_REROLL_MATCH_LIMIT;
     const spent = await rerollSpent(matchId, userId);
-    if (spent + LUDO_REROLL_COST > LUDO_REROLL_MATCH_CAP) {
+    if (cost > 0 && spent + cost > cap) {
       throw new HttpError(
         403,
-        `انتهى حد إعادة الرمي في هذه المباراة (${LUDO_REROLL_MATCH_CAP} ماسة)`,
+        `انتهى حد إعادة الرمي في هذه المباراة (${LUDO_REROLL_MATCH_LIMIT} مرات فقط)`,
         'reroll_limit'
       );
     }
 
-    try {
-      await moveCoins(c, {
-        userId,
-        amount: -LUDO_REROLL_COST,
-        type: 'ludo_reroll',
-        refType: 'ludo_match',
-        refId: randomUUID(),
-        meta: { matchId, cost: LUDO_REROLL_COST },
-      });
-    } catch (error) {
-      if ((error as HttpError).status === 402) {
-        throw new HttpError(402, `تحتاج ${LUDO_REROLL_COST} ماسات لإعادة الرمي`, 'insufficient_diamonds');
+    if (cost > 0) {
+      try {
+        await moveCoins(c, {
+          userId,
+          amount: -cost,
+          type: 'ludo_reroll',
+          refType: 'ludo_match',
+          refId: randomUUID(),
+          meta: { matchId, cost },
+        });
+      } catch (error) {
+        if ((error as HttpError).status === 402) {
+          throw new HttpError(402, `تحتاج ${cost} جواهر لإعادة الرمي`, 'insufficient_diamonds', {
+            balance: await coinBalance(userId),
+            required: cost,
+          });
+        }
+        throw error;
       }
-      throw error;
     }
 
     const players = await matchPlayers(matchId, c);
@@ -1301,16 +1491,41 @@ export async function rerollLudoDice(userId: string, matchId: string) {
     const dice = randomInt(1, 7);
     state.v += 1;
     state.dice = dice;
+    // The paid re-roll swaps the newest number in hand for a fresh throw.
+    const kept = pendingValues(state);
+    kept[kept.length - 1] = dice;
+    state.pending = kept;
     state.sixes = dice === 6 ? state.sixes + 1 : 0;
+    state.rolls = (state.rolls ?? 0) + 1;
+    state.rollBy = state.turn;
 
-    const moves = legalMoves(state, state.turn, dice);
-    let passed = false;
-    if (state.sixes >= 3 || moves.length === 0) {
+    const moves = pendingMoves(state, state.turn);
+    // A re-roll that lands on a third six forfeits the turn like any other 666.
+    if (state.sixes >= 3) {
       state.dice = null;
+      state.pending = [];
       state.sixes = 0;
       state.turn = nextColor(state, seats);
       state.v += 1;
-      passed = true;
+      const turnUserId = players.find((player) => player.color === state.turn)?.user_id ?? userId;
+      await bumpTurn(c, matchId, state, turnUserId, settings.turnSeconds);
+      return {
+        players: players.map((player) => player.user_id),
+        state,
+        turnUserId,
+        passed: true,
+        reason: 'six_out' as const,
+        dice,
+        moves: [] as number[],
+      };
+    }
+    const passed = moves.length === 0 && dice !== 6;
+    if (passed) {
+      state.dice = null;
+      state.pending = [];
+      state.sixes = 0;
+      state.turn = nextColor(state, seats);
+      state.v += 1;
     }
     const turnUserId = passed
       ? players.find((player) => player.color === state.turn)?.user_id ?? userId
@@ -1321,6 +1536,7 @@ export async function rerollLudoDice(userId: string, matchId: string) {
       state,
       turnUserId,
       passed,
+      reason: (passed ? 'no_moves' : null) as 'no_moves' | null,
       dice,
       moves: passed ? [] : moves,
     };
@@ -1331,11 +1547,12 @@ export async function rerollLudoDice(userId: string, matchId: string) {
     state: outcome.state,
     turnUserId: outcome.turnUserId,
     passed: outcome.passed,
+    reason: outcome.reason,
     dice: outcome.dice,
     moves: outcome.moves,
     diamonds: await coinBalance(userId),
     rerollSpent: await rerollSpent(matchId, userId),
-    rerollCap: LUDO_REROLL_MATCH_CAP,
+    rerollCap: settings.rerollCost * LUDO_REROLL_MATCH_LIMIT,
   };
 }
 
@@ -1399,11 +1616,21 @@ async function afterMatch(playerIds: string[], matchId: string, winnerId: string
       won ? `فزت بالمباراة وحصلت على ${prize} ذهب.` : 'حظاً أوفر في المباراة القادمة!',
       { matchId, won }
     ).catch(() => undefined);
+    // Per-game progression (level, missions, achievements). The match id is the
+    // reference, so a replayed finish can never award the same round twice, and a
+    // failure here can never break the match.
+    void awardGameProgress(
+      userId,
+      'ludo',
+      won ? 'game_win' : 'game_play',
+      matchId,
+      won ? GAME_WIN_XP : GAME_PLAY_XP
+    ).catch(() => undefined);
   }
 }
 
-/** Move: validated against the dice value the server rolled. */
-export async function moveLudoPiece(userId: string, matchId: string, piece: number) {
+/** Move: the player spends one of the numbers he threw on the piece he chooses. */
+export async function moveLudoPiece(userId: string, matchId: string, piece: number, value?: number) {
   const settings = await getLudoSettings();
   const outcome = await tx(async (c) => {
     const found = await c.query<MatchRow>('SELECT * FROM ludo_matches WHERE id = $1 FOR UPDATE', [matchId]);
@@ -1412,32 +1639,47 @@ export async function moveLudoPiece(userId: string, matchId: string, piece: numb
     if (match.status !== 'playing') throw new HttpError(409, 'المباراة لم تبدأ بعد', 'match_not_playing');
     if (match.turn_user_id !== userId) throw new HttpError(409, 'ليس دورك الآن', 'not_your_turn');
     const state = match.state as LudoState;
-    if (state.dice === null) throw new HttpError(409, 'ارمِ النرد أولاً', 'roll_first');
-    const dice = state.dice;
-    const moves = legalMoves(state, state.turn, dice);
-    if (!moves.includes(piece)) throw new HttpError(409, 'هذه الحركة غير مسموحة', 'illegal_move');
+    const pending = pendingValues(state);
+    if (!pending.length) throw new HttpError(409, 'ارمِ النرد أولاً', 'roll_first');
+    const color = state.turn;
+    // The player picks which of the numbers he threw this piece walks with.
+    const usable = pending.filter((candidate) => legalMoves(state, color, candidate).includes(piece));
+    if (!usable.length) throw new HttpError(409, 'هذه الحركة غير مسموحة', 'illegal_move');
+    const requested = Math.trunc(Number(value));
+    // A number the player did not throw is refused, never silently swapped for another.
+    const dice = Number.isFinite(requested) ? requested : usable[0];
+    if (!usable.includes(dice)) throw new HttpError(409, 'هذه الحركة غير مسموحة', 'illegal_move');
 
     const players = await matchPlayers(matchId, c);
     const seats = seatsOf(players);
-    const color = state.turn;
     const from = state.pieces[color][piece];
     const { to, captured } = applyMove(state, color, piece, dice);
     state.last = { color, piece, from, to, dice, captured };
-    state.dice = null;
     state.v += 1;
+
+    // The spent number leaves the hand; a number that can move nothing leaves it too,
+    // so a turn can never stick on a value no piece can use.
+    const left = pending.slice();
+    left.splice(left.indexOf(dice), 1);
+    state.pending = left.filter((candidate) => legalMoves(state, color, candidate).length > 0);
 
     const finishedPiece = to === HOME_STEP;
     const won = state.pieces[color].every((pos) => pos === HOME_STEP);
     if (won && !state.finished.includes(color)) state.finished.push(color);
-    const extraTurn = !won && (dice === 6 || captured.length > 0 || finishedPiece);
+    // A capture or a piece reaching home still earns another throw; otherwise the turn
+    // ends once every number he threw has been spent.
+    const extraTurn = !won && (state.pending.length > 0 || captured.length > 0 || finishedPiece);
 
-    if (!won) {
-      if (extraTurn) {
-        state.sixes = dice === 6 ? state.sixes : 0;
-      } else {
-        state.sixes = 0;
-        state.turn = nextColor(state, seats);
-      }
+    if (won) {
+      state.dice = null;
+      state.pending = [];
+    } else if (extraTurn) {
+      if (!state.pending.length) state.dice = null;
+    } else {
+      state.dice = null;
+      state.pending = [];
+      state.sixes = 0;
+      state.turn = nextColor(state, seats);
     }
 
     const turnUserId = won
@@ -1578,7 +1820,7 @@ export async function postLudoMessage(userId: string, matchId: string, kind: 'te
  * the first legal move so the others are not stuck. It never acts for a match whose
  * players are all offline — that game simply waits for them to come back.
  */
-async function autoPlay(matchId: string) {
+export async function autoPlay(matchId: string) {
   const settings = await getLudoSettings();
   const outcome = await tx(async (c) => {
     const found = await c.query<MatchRow>('SELECT * FROM ludo_matches WHERE id = $1 FOR UPDATE', [matchId]);
@@ -1588,32 +1830,42 @@ async function autoPlay(matchId: string) {
     const seats = seatsOf(players);
     const state = match.state as LudoState;
     let dice = state.dice;
-    if (dice === null) {
+    if (canThrow(state)) {
       dice = randomInt(1, 7);
       state.dice = dice;
+      state.pending = [...pendingValues(state), dice];
       state.sixes = dice === 6 ? state.sixes + 1 : 0;
+      state.rolls = (state.rolls ?? 0) + 1;
+      state.rollBy = state.turn;
     }
-    const moves = legalMoves(state, state.turn, dice);
+    const moves = pendingMoves(state, state.turn);
     let finished = false;
     let winnerId: string | null = null;
     let prize = 0;
 
     if (state.sixes >= 3 || moves.length === 0) {
       state.dice = null;
+      state.pending = [];
       state.sixes = 0;
       state.turn = nextColor(state, seats);
       state.v += 1;
     } else {
       const color = state.turn;
       const piece = moves[0];
+      const pending = pendingValues(state);
+      const chosen = pending.find((candidate) => legalMoves(state, color, candidate).includes(piece)) ?? pending[0];
       const from = state.pieces[color][piece];
-      const applied = applyMove(state, color, piece, dice);
-      state.last = { color, piece, from, to: applied.to, dice, captured: applied.captured };
-      state.dice = null;
+      const applied = applyMove(state, color, piece, chosen);
+      state.last = { color, piece, from, to: applied.to, dice: chosen, captured: applied.captured };
       state.v += 1;
+      const left = pending.slice();
+      left.splice(left.indexOf(chosen), 1);
+      state.pending = left.filter((candidate) => legalMoves(state, color, candidate).length > 0);
       const won = state.pieces[color].every((pos) => pos === HOME_STEP);
-      const extraTurn = !won && (dice === 6 || applied.captured.length > 0 || applied.to === HOME_STEP);
+      const extraTurn = !won && (state.pending.length > 0 || applied.captured.length > 0 || applied.to === HOME_STEP);
       if (won) {
+        state.dice = null;
+        state.pending = [];
         state.finished.push(color);
         winnerId = players.find((player) => player.color === color)?.user_id ?? null;
         const results: Record<string, 'win' | 'loss'> = {};
@@ -1621,7 +1873,11 @@ async function autoPlay(matchId: string) {
         const settled = await settleMatch(c, match, winnerId, 'timeout_finish', results);
         prize = settled.prize;
         finished = true;
-      } else if (!extraTurn) {
+      } else if (extraTurn) {
+        if (!state.pending.length) state.dice = null;
+      } else {
+        state.dice = null;
+        state.pending = [];
         state.sixes = 0;
         state.turn = nextColor(state, seats);
       }
@@ -1661,8 +1917,13 @@ export function startLudoLoop(): ReturnType<typeof setInterval> {
             WHERE status = 'waiting' AND created_at < now() - interval '20 minutes'`
         );
         const due = await q<MatchRow>(
-          `SELECT * FROM ludo_matches
+          `SELECT * FROM ludo_matches m
             WHERE status = 'playing' AND turn_deadline IS NOT NULL AND turn_deadline < now()
+              -- «اللعب الآلي الذكي» owns its own match: one driver only, never two moves at once.
+              AND NOT EXISTS (
+                SELECT 1 FROM game_auto_play a
+                 WHERE a.match_id = m.id AND a.user_id = m.turn_user_id AND a.enabled
+              )
             LIMIT 40`
         );
         if (!due.length) return;
@@ -1670,6 +1931,11 @@ export function startLudoLoop(): ReturnType<typeof setInterval> {
         for (const match of due) {
           const players = await matchPlayers(match.id);
           if (!players.some((player) => online.has(player.user_id))) continue;
+          // The die belongs to whoever is at the table: an online member keeps the turn until
+          // they press it, so a six is never replaced by a roll the server made for them. Only a
+          // seat whose player has actually left the table is played for, so no match stalls.
+          const onTurn = players.find((player) => player.user_id === match.turn_user_id);
+          if (onTurn && online.has(onTurn.user_id)) continue;
           await autoPlay(match.id);
         }
       } catch (error) {

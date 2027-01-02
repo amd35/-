@@ -132,18 +132,18 @@ export default function FinancialTab() {
   return (
     <div className="stack">
       <div className="stat-grid">
-        <Stat label="إجمالي أرباح الإدارة (مكالمات)" value={formatCoins(earnings.data?.total ?? 0)} accent="#86efac" />
+        <Stat label="إجمالي أرباح الإدارة (مكالمات)" value={formatCoins(earnings.data?.total ?? 0)} accent="#98c4dd" />
         <Stat label="أرباح الإدارة اليوم (مكالمات)" value={formatCoins(earnings.data?.today ?? 0)} />
         <Stat label="إجمالي أرباح المستضيفين" value={formatCoins(totals?.host_earnings ?? 0)} />
-        <Stat label="إجمالي الماس المخصومة" value={formatCoins(totals?.coins_charged ?? 0)} accent="#ffd75e" />
+        <Stat label="إجمالي الماس المخصومة" value={formatCoins(totals?.coins_charged ?? 0)} accent="#8abbd3" />
         <Stat label="إيرادات الشحن (دينار)" value={formatCoins(totals?.recharge_iqd ?? 0)} />
         <Stat label="الماس المسحوبة" value={formatCoins(totals?.withdrawals_coins ?? 0)} />
       </div>
 
       <div className="stat-grid">
-        <Stat label="إيراد الهدايا الكلي" value={formatCoins(giftTx.data?.totals.revenue ?? 0)} accent="#ffd75e" />
+        <Stat label="إيراد الهدايا الكلي" value={formatCoins(giftTx.data?.totals.revenue ?? 0)} accent="#8abbd3" />
         <Stat label="أرباح مستلمي الهدايا" value={formatCoins(giftTx.data?.totals.recipientPayout ?? 0)} />
-        <Stat label="عمولة التطبيق من الهدايا" value={formatCoins(giftTx.data?.totals.adminShare ?? 0)} accent="#86efac" />
+        <Stat label="عمولة التطبيق من الهدايا" value={formatCoins(giftTx.data?.totals.adminShare ?? 0)} accent="#98c4dd" />
         <Stat label="عمولة الهدايا اليوم" value={formatCoins(giftTx.data?.totals.today ?? 0)} />
         <Stat label="عدد الهدايا المرسلة" value={giftTx.data?.totals.count ?? 0} />
       </div>

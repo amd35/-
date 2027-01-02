@@ -1,0 +1,573 @@
+/* «كيرم» (CARROM) — the table screen, following the reference artwork:
+   dark maroon stage with a red glow, the wooden board, the power bar and the
+   gold dock with the CARROM wordmark. Scoped to .cr-* only. */
+
+.cr-screen {
+  position: relative;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 12px 14px;
+  overflow: hidden;
+  background:
+    radial-gradient(120% 55% at 50% -8%, #761c28 0%, #461017 38%, #23080c 70%, #040d14 100%);
+  color: #fff;
+}
+
+.cr-glow {
+  position: absolute;
+  inset: -10% -20% auto -20%;
+  height: 46%;
+  pointer-events: none;
+  background: radial-gradient(60% 100% at 50% 0%, rgba(218, 99, 115, 0.4), rgba(218, 99, 115, 0) 70%);
+  filter: blur(6px);
+}
+
+.cr-back {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  z-index: 3;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: #c2dbed;
+  background: rgba(0, 0, 0, 0.24);
+  border: 1px solid rgba(131, 182, 219, 0.32);
+}
+
+/* ---------------------------------------------------------------- top seats */
+
+.cr-hud {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 520px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 6px;
+  direction: ltr;
+  padding-top: 36px;
+}
+
+.cr-side {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  direction: ltr;
+  min-width: 0;
+}
+
+.cr-side.is-right {
+  justify-content: flex-end;
+}
+
+.cr-face {
+  position: relative;
+  width: 60px;
+  height: 60px;
+  padding: 2px;
+  border-radius: 15px;
+  flex: 0 0 auto;
+  background: linear-gradient(150deg, #d1e4ed, #83b6db 42%, #457ca3 100%);
+  box-shadow:
+    0 0 0 1px rgba(208, 227, 237, 0.5),
+    0 6px 14px rgba(0, 0, 0, 0.55);
+}
+
+.cr-face > *:first-child {
+  border-radius: 13px;
+  overflow: hidden;
+}
+
+.cr-side.live .cr-face {
+  box-shadow:
+    0 0 0 2px rgba(174, 207, 231, 0.9),
+    0 0 18px rgba(129, 181, 218, 0.65),
+    0 6px 14px rgba(0, 0, 0, 0.55);
+}
+
+.cr-star {
+  position: absolute;
+  top: -9px;
+  left: -9px;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 1px 6px 1px 5px;
+  font-size: 10px;
+  font-weight: 900;
+  line-height: 1.4;
+  color: #11222f;
+  background: linear-gradient(#deecf3, #83b6db 55%, #5086ac);
+  border-radius: 9px;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.5);
+}
+
+.cr-side.is-right .cr-star {
+  left: auto;
+  right: -9px;
+}
+
+.cr-name {
+  font-size: 15px;
+  font-weight: 800;
+  color: #fff;
+  text-shadow: 0 2px 5px rgba(0, 0, 0, 0.75);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 92px;
+}
+
+.cr-coins {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  flex: 0 0 auto;
+}
+
+.cr-coin-stack {
+  position: relative;
+  width: 66px;
+  height: 40px;
+}
+
+.cr-coin-stack i {
+  position: absolute;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 28%, #e3eef4, #83b6db 38%, #528ab2 72%, #2b536f 100%);
+  box-shadow:
+    inset 0 0 0 2px rgba(40, 74, 98, 0.45),
+    0 3px 7px rgba(0, 0, 0, 0.5);
+}
+
+.cr-coin-stack i:nth-child(1) {
+  left: 0;
+  top: 6px;
+}
+
+.cr-coin-stack i:nth-child(2) {
+  left: 16px;
+  top: 0;
+}
+
+.cr-coin-stack i:nth-child(3) {
+  left: 32px;
+  top: 8px;
+}
+
+.cr-coins b {
+  font-size: 19px;
+  font-weight: 900;
+  color: #fff;
+  text-shadow: 0 2px 5px rgba(0, 0, 0, 0.75);
+}
+
+.cr-scores {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 520px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  direction: ltr;
+  padding: 0 8px;
+  margin-top: -10px;
+}
+
+.cr-score {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 23px;
+  font-weight: 900;
+  color: #fff;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.8);
+}
+
+.cr-pip {
+  width: 27px;
+  height: 27px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.cr-pip.is-white {
+  background: radial-gradient(circle at 34% 28%, #e5f0f5, #cfdde7 46%, #7d96a8 100%);
+  box-shadow:
+    0 0 0 2px rgba(47, 77, 99, 0.5),
+    0 2px 5px rgba(0, 0, 0, 0.55);
+}
+
+.cr-pip.is-black {
+  background: radial-gradient(circle at 34% 28%, #6f6f7a, #24262b 48%, #05070a 100%);
+  box-shadow:
+    0 0 0 2px rgba(255, 255, 255, 0.2),
+    0 2px 5px rgba(0, 0, 0, 0.55);
+}
+
+.cr-clock {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: rgba(194, 219, 237, 0.55);
+}
+
+/* ------------------------------------------------------------------- table */
+
+.cr-table {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 520px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin-top: 2px;
+}
+
+.cr-board-wrap {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+}
+
+.cr-board {
+  display: block;
+  border-radius: 22px;
+  touch-action: none;
+  box-shadow:
+    0 0 0 2px rgba(127, 180, 218, 0.28),
+    0 18px 36px rgba(0, 0, 0, 0.6);
+}
+
+.cr-board.is-live {
+  box-shadow:
+    0 0 0 2px rgba(174, 207, 231, 0.7),
+    0 0 26px rgba(107, 168, 212, 0.4),
+    0 18px 36px rgba(0, 0, 0, 0.6);
+}
+
+/* wooden power bar with the blue striker disc in the middle */
+.cr-power {
+  position: relative;
+  width: 100%;
+  height: 46px;
+  border-radius: 23px;
+  background: linear-gradient(#b4cdde, #7ea1ba 46%, #557790);
+  box-shadow:
+    inset 0 2px 4px rgba(255, 255, 255, 0.45),
+    inset 0 -3px 6px rgba(34, 60, 78, 0.5),
+    0 8px 16px rgba(0, 0, 0, 0.45);
+}
+
+.cr-power.is-locked {
+  opacity: 0.75;
+}
+
+.cr-power-track {
+  position: absolute;
+  inset: 9px 20px;
+  border-radius: 15px;
+  background: linear-gradient(#385569, #1e303d);
+  box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.65);
+  overflow: hidden;
+  touch-action: none;
+}
+
+.cr-power-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 15px;
+  background: linear-gradient(90deg, #83b6db, #68a6d3);
+  box-shadow: 0 0 12px rgba(127, 180, 218, 0.6);
+  transition: width 60ms linear;
+}
+
+.cr-power-knob {
+  position: absolute;
+  top: 50%;
+  width: 20px;
+  height: 20px;
+  margin-left: -10px;
+  border-radius: 50%;
+  transform: translateY(-50%);
+  background: radial-gradient(circle at 34% 30%, #e3eef4, #83b6db 45%, #3c6c8e 100%);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
+  pointer-events: none;
+}
+
+.cr-shoot {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 52px;
+  height: 52px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(150deg, #d1e4ed, #83b6db 45%, #3c6c8e 100%);
+  box-shadow:
+    0 0 0 2px rgba(222, 236, 243, 0.6),
+    0 6px 14px rgba(0, 0, 0, 0.55);
+}
+
+.cr-shoot:disabled {
+  filter: grayscale(0.35) brightness(0.85);
+  cursor: default;
+}
+
+.cr-shoot-disc {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 28%, #def0fa, #9fd2ef 26%, #42a6e0 55%, #146fa8 82%, #083a5c 100%);
+  box-shadow:
+    inset 0 0 0 2px rgba(255, 255, 255, 0.45),
+    0 2px 5px rgba(0, 0, 0, 0.5);
+}
+
+.cr-shoot-disc::after {
+  content: '';
+  display: block;
+  width: 12px;
+  height: 12px;
+  margin: 12px auto 0;
+  border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+  background: rgba(255, 255, 255, 0.9);
+}
+
+.cr-hint {
+  position: relative;
+  z-index: 2;
+  font-size: 12px;
+  font-weight: 600;
+  color: rgba(194, 219, 237, 0.8);
+  text-align: center;
+  padding: 0 18px;
+  line-height: 1.5;
+}
+
+/* -------------------------------------------------------------------- dock */
+
+.cr-dock {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 520px;
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 4px 6px 0;
+  /* Chat on the left, menu on the right, exactly like the reference dock. */
+  direction: ltr;
+}
+
+.cr-round {
+  position: relative;
+  width: 62px;
+  height: 62px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #152b3a;
+  background: radial-gradient(circle at 34% 28%, #e3eef4, #83b6db 38%, #528ab2 74%, #2b536f 100%);
+  box-shadow:
+    0 0 0 3px rgba(131, 182, 219, 0.3),
+    0 10px 20px rgba(0, 0, 0, 0.55);
+}
+
+.cr-badge {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 10px;
+  background: #ce3045;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 900;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+}
+
+.cr-bars {
+  display: grid;
+  gap: 4px;
+}
+
+.cr-bars i {
+  display: block;
+  width: 24px;
+  height: 3px;
+  border-radius: 2px;
+  background: #152b3a;
+}
+
+.cr-logo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.cr-logo-crown {
+  width: 52px;
+  margin-bottom: -8px;
+  filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.55));
+}
+
+.cr-logo-plate {
+  font-size: 29px;
+  font-weight: 900;
+  letter-spacing: 0.01em;
+  padding: 2px 26px 5px;
+  color: #83b6db;
+  border-radius: 10px 10px 16px 16px;
+  background: linear-gradient(#8b202f, #50131b);
+  box-shadow:
+    inset 0 0 0 2px rgba(131, 182, 219, 0.75),
+    0 6px 14px rgba(0, 0, 0, 0.55);
+  text-shadow: 0 2px 0 #3f0f15;
+}
+
+.cr-logo-ribbon {
+  margin-top: -7px;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+  padding: 2px 16px 3px;
+  color: #bcd7eb;
+  border-radius: 0 0 12px 12px;
+  background: linear-gradient(#ac283a, #6d1a25);
+  box-shadow: inset 0 0 0 1.5px rgba(131, 182, 219, 0.6);
+}
+
+/* -------------------------------------------------------- waiting & sheets */
+
+.cr-waiting {
+  position: relative;
+  z-index: 2;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  text-align: center;
+  padding: 24px 0;
+}
+
+.cr-code {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 10px 22px;
+  border-radius: 14px;
+  background: rgba(0, 0, 0, 0.3);
+  border: 1px solid rgba(131, 182, 219, 0.35);
+}
+
+.cr-code b {
+  font-size: 22px;
+  letter-spacing: 0.18em;
+  color: #83b6db;
+}
+
+.cr-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.cr-menu-emojis {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 8px;
+}
+
+.cr-menu-emojis button {
+  height: 44px;
+  border-radius: 12px;
+  font-size: 20px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(131, 182, 219, 0.18);
+}
+
+.cr-menu-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 700;
+  color: #d2e1eb;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(131, 182, 219, 0.18);
+}
+
+.cr-menu-row.on {
+  border-color: rgba(131, 182, 219, 0.6);
+  color: #83b6db;
+}
+
+.cr-menu-row:disabled {
+  opacity: 0.45;
+}
+
+.cr-menu-row.danger {
+  color: #f1c2c8;
+  border-color: rgba(224, 121, 135, 0.35);
+}
+
+.cr-menu-fee {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  justify-content: center;
+  font-size: 12px;
+  color: rgba(194, 219, 237, 0.7);
+}
+
+@media (max-height: 720px) {
+  .cr-face {
+    width: 50px;
+    height: 50px;
+  }
+
+  .cr-round {
+    width: 54px;
+    height: 54px;
+  }
+
+  .cr-logo-plate {
+    font-size: 25px;
+  }
+
+  .cr-logo-crown {
+    width: 44px;
+  }
+}

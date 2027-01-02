@@ -73,7 +73,7 @@ export default function SecurityTab() {
           </Field>
           {error ? <div className="error-text">{error}</div> : null}
           {saved ? (
-            <div className="tiny" style={{ color: '#86efac' }}>
+            <div className="tiny" style={{ color: '#98c4dd' }}>
               <Icon name="check" size={13} /> تم تغيير كلمة المرور — استخدمها في تسجيل الدخول القادم
             </div>
           ) : null}

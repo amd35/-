@@ -70,14 +70,14 @@ export function RankBadge({
       <defs>
         <linearGradient id={gradientId} x1="0" y1="0" x2="1" y2="1">
           <stop offset="0%" stopColor={rank.color} stopOpacity="0.95" />
-          <stop offset="55%" stopColor="#2a1440" stopOpacity="0.98" />
-          <stop offset="100%" stopColor="#120a1e" stopOpacity="1" />
+          <stop offset="55%" stopColor="#142e40" stopOpacity="0.98" />
+          <stop offset="100%" stopColor="#0a161e" stopOpacity="1" />
         </linearGradient>
       </defs>
-      <circle cx="32" cy="32" r="29" fill={`url(#${gradientId})`} stroke="#ffd75e" strokeWidth="2.5" />
-      <circle cx="32" cy="32" r="23.5" fill="rgba(9,5,16,0.72)" stroke={rank.color} strokeWidth="1.4" />
-      <path d="M17 26.5 21.5 14 27.5 22 32 11.5 36.5 22 42.5 14 47 26.5Z" fill="#ffd75e" />
-      <rect x="17" y="28" width="30" height="4.2" rx="1.4" fill="#f0a92b" />
+      <circle cx="32" cy="32" r="29" fill={`url(#${gradientId})`} stroke="#8abbd3" strokeWidth="2.5" />
+      <circle cx="32" cy="32" r="23.5" fill="rgba(5, 11, 16, 0.72)" stroke={rank.color} strokeWidth="1.4" />
+      <path d="M17 26.5 21.5 14 27.5 22 32 11.5 36.5 22 42.5 14 47 26.5Z" fill="#8abbd3" />
+      <rect x="17" y="28" width="30" height="4.2" rx="1.4" fill="#5797c4" />
       <text
         x="32"
         y="50"

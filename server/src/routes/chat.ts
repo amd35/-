@@ -4,6 +4,7 @@ import { reqUser, requireAuth } from '../auth';
 import { botIntro, botUserId, ensureBotConversation, scheduleBotReply } from '../bot';
 import { ensureDirectConversation } from '../directConversations';
 import { emitToUser, isOnline } from '../realtime';
+import { royalTierSql } from '../royalTiers';
 import { notify } from '../notify';
 import {
   FRAME_FIELDS,
@@ -33,6 +34,7 @@ import {
   supportUserId,
 } from '../support';
 import { onChatMessage } from '../love';
+import { creditMessageRewardSafe } from '../femaleEarnings';
 import { HttpError, asyncHandler, intParam, isUuid } from '../utils';
 import {
   assertCapability,
@@ -74,6 +76,7 @@ router.get(
               peer.id AS peer_id, peer.username AS peer_username, peer.display_name AS peer_name,
               peer.avatar_url AS peer_avatar, peer.last_seen_at AS peer_last_seen, peer.level AS peer_level,
               peer.gender AS peer_gender, peer.is_support AS peer_is_support, peer.is_bot AS peer_is_bot,
+              ${royalTierSql('peer')} AS peer_royal_tier,
               ${FRAME_FIELDS},
               ${RANK_FIELDS}, ${VIP_FIELDS},
               lm.body AS last_body, lm.type AS last_type, lm.sender_id AS last_sender,
@@ -84,6 +87,7 @@ router.get(
        JOIN conversation_members mine ON mine.conversation_id = c.id AND mine.user_id = $1
        JOIN conversation_members other ON other.conversation_id = c.id AND other.user_id <> $1
        JOIN users peer ON peer.id = other.user_id
+       LEFT JOIN user_royal_state s ON s.user_id = peer.id
        ${frameJoins('peer')}
        ${rankJoins('peer')}
        ${vipJoins('peer')}
@@ -111,6 +115,7 @@ router.get(
           rank: rankFromRow(row),
           level: Number(row.peer_level ?? 1) || 1,
           vip: vipFromRow(row),
+          royalTier: Number(row.peer_royal_tier ?? 0),
           online: isOnline(row.peer_id),
           lastSeenAt: row.peer_last_seen,
           isSupport: Boolean(row.peer_is_support),
@@ -211,8 +216,9 @@ router.get(
       frame_rarity: string | null;
     }>(
       `SELECT u.id, u.username, u.level, u.display_name, u.avatar_url, u.last_seen_at, u.is_support, ${FRAME_FIELDS},
-              ${RANK_FIELDS}, ${VIP_FIELDS}
+              ${RANK_FIELDS}, ${VIP_FIELDS}, ${royalTierSql('u')} AS royal_tier
        FROM conversation_members cm JOIN users u ON u.id = cm.user_id
+       LEFT JOIN user_royal_state s ON s.user_id = u.id
        ${frameJoins('u')}
        ${rankJoins('u')}
        ${vipJoins('u')}
@@ -367,6 +373,15 @@ router.post(
       }
     }
 
+    // أرباح الإناث: a verified female earns once for answering a real incoming
+    // private message. Receiving alone pays nothing, and a failure never blocks
+    // the message itself.
+    await creditMessageRewardSafe({
+      conversationId,
+      senderId: me,
+      messageId: message.id,
+    });
+
     // The recipient is online, so the message is delivered the moment it is sent.
     let deliveredAt: string | null = null;
     if (peer && isOnline(peer.user_id)) {
@@ -514,6 +529,49 @@ router.delete(
     }
     await q('DELETE FROM conversations WHERE id = $1', [conversationId]);
     res.json({ deleted: true });
+  })
+);
+
+/**
+ * «ترجمة الرسائل» — a real translation, so it needs a configured provider. With
+ * `OPENAI_API_KEY` set the message is translated; without it the route answers 503
+ * and the client says the feature is unavailable instead of showing fake text.
+ */
+router.post(
+  '/translate',
+  requireAuth(),
+  asyncHandler(async (req, res) => {
+    const text = String(req.body?.text ?? '').trim().slice(0, 1000);
+    if (!text) throw new HttpError(400, 'لا يوجد نص لترجمته', 'empty_text');
+    const target = String(req.body?.to ?? '').trim() === 'en' ? 'English' : 'Arabic';
+    const key = process.env.OPENAI_API_KEY;
+    if (!key) throw new HttpError(503, 'خدمة الترجمة غير مفعّلة الآن', 'translate_unavailable');
+    try {
+      const response = await fetch('https://api.openai.com/v1/chat/completions', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', authorization: `Bearer ${key}` },
+        body: JSON.stringify({
+          model: 'gpt-4o-mini',
+          messages: [
+            {
+              role: 'system',
+              content: `Translate the message into ${target}. Answer with the translation only, no notes.`,
+            },
+            { role: 'user', content: text },
+          ],
+          max_tokens: 400,
+          temperature: 0.2,
+        }),
+        signal: AbortSignal.timeout(12_000),
+      });
+      if (!response.ok) throw new Error('provider');
+      const data = (await response.json()) as { choices?: Array<{ message?: { content?: string } }> };
+      const translated = data.choices?.[0]?.message?.content?.trim();
+      if (!translated) throw new Error('empty');
+      res.json({ text, translation: translated, to: target });
+    } catch {
+      throw new HttpError(503, 'تعذّرت الترجمة الآن، حاول لاحقاً', 'translate_failed');
+    }
   })
 );
 

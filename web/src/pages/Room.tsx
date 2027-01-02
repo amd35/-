@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { flushSync } from 'react-dom';
 import { useNavigate, useParams } from 'react-router-dom';
 import { api, assetUrl } from '../lib/api';
 import { useAuth } from '../lib/auth';
@@ -6,6 +7,8 @@ import { useI18n } from '../lib/i18n';
 import { useRealtime } from '../lib/realtime';
 import { Icon, Sheet, Spinner, useToast } from '../lib/ui';
 import { giftBarsHidden, setGiftBarsHidden, useGiftBarsHidden } from '../lib/giftBars';
+import { writeSavedMusicRoom } from '../lib/savedRoom';
+import { isNative } from '../lib/native';
 import {
   RoomGiftSheet,
   type RepeatGiftInfo,
@@ -27,21 +30,24 @@ import { RoomMembersPanel, type PresenceUser } from '../components/room/RoomMemb
 import { RoomInvitePanel } from '../components/room/RoomInvitePanel';
 import { RoomSettingsPanel, type RoomSettingsPatch } from '../components/room/RoomSettingsPanel';
 import { RoomIdentitySheet, type RoomIdentityPatch } from '../components/room/RoomIdentitySheet';
-import { RoomMusicPanel } from '../components/room/RoomMusicPanel';
+import { RoomMusicPanel, type RoomMusicTrack } from '../components/room/RoomMusicPanel';
 import { YouTubeWatch } from '../components/youtube/YouTubeWatch';
 import { YouTubeIcon } from '../components/youtube/YouTubeIcon';
 import { RoomYouTubeStage, type RoomWatch } from '../components/room/RoomYouTubeStage';
 import { RoomToolsSheet, type RoomTool } from '../components/room/RoomTopTools';
 import { RoomPeopleStrip } from '../components/room/RoomPeopleStrip';
-import { RoomLiveChat } from '../components/room/RoomLiveChat';
+import { RoomSideRail } from '../components/room/RoomSideRail';
+import { RoomStageChat } from '../components/room/RoomStageChat';
 import { RoomPeopleSheet } from '../components/room/RoomPeopleSheet';
 import { RoomMuteDialog } from '../components/room/RoomMuteDialog';
 import { RoomNoticeBoard } from '../components/room/RoomNoticeBoard';
 import { RoomGamesSheet } from '../components/room/RoomGamesSheet';
 import { RoomBilliards } from '../components/room/RoomBilliards';
+import { RoomBetGames } from '../components/room/RoomBetGames';
 import { RoomChatPanel } from '../components/room/RoomChatPanel';
 import { RoomCup, type CupSummary } from '../components/room/RoomCup';
 import { RoomFramesSheet, type WornFrame } from '../components/room/RoomFramesSheet';
+import { RoomProPanel } from '../components/room/RoomProPanel';
 import { RoomStoreSheet } from '../components/room/RoomStoreSheet';
 import { MicSlotsSheet } from '../components/room/MicSlotsSheet';
 import { MicLayoutEditor } from '../components/room/MicLayoutEditor';
@@ -106,11 +112,15 @@ export default function Room() {
   // «غرفة المشاهدة»: the one video the whole room watches together.
   const [watch, setWatch] = useState<RoomWatch | null>(null);
   const [toolsOpen, setToolsOpen] = useState(false);
+  // «الغرفة الاحترافية»: المقاعد والطلبات والتصويت والفعاليات والصلاحيات والإحصائيات.
+  const [proOpen, setProOpen] = useState(false);
   // «كأس الغرفة» lives in the header; its sheet and diamond total are shared here.
   const [cupOpen, setCupOpen] = useState(false);
   const [cupDiamonds, setCupDiamonds] = useState<number | null>(null);
   const [gamesOpen, setGamesOpen] = useState(false);
   const [billiardsOpen, setBilliardsOpen] = useState(false);
+  /** «ألعاب الرهان» بالذهب — مكينة الحظ · روليت الحظ · الصاروخ، تُلعب داخل الغرفة. */
+  const [betGamesOpen, setBetGamesOpen] = useState(false);
   const [presence, setPresence] = useState<PresenceUser[]>([]);
   // «الأعضاء الخمسة + قائمة العين»: the real entry order from the server.
   const [people, setPeople] = useState<RoomPeopleData | null>(null);
@@ -132,6 +142,11 @@ export default function Room() {
   const [busyTier, setBusyTier] = useState<string | null>(null);
   const [forcedMute, setForcedMute] = useState(0);
   const [musicMuted, setMusicMuted] = useState(false);
+  /**
+   * The song a manager just pressed. It starts on this device the moment of the tap, while the
+   * server request that tells the rest of the room is still on its way.
+   */
+  const [pendingMusic, setPendingMusic] = useState<{ url: string; position: number } | null>(null);
   /** Pressing the top back arrow asks first: leave the room or stay in it. */
   const [leaveAsk, setLeaveAsk] = useState(false);
   const announcementRef = useRef<GiftAnnouncement | null>(null);
@@ -183,7 +198,7 @@ export default function Room() {
   });
 
   const handleCupSummary = useCallback((summary: CupSummary | null) => {
-    setCupDiamonds(summary?.enabled ? summary.diamondsSpent : null);
+    setCupDiamonds(summary ? summary.diamondsSpent : null);
   }, []);
 
   const load = useCallback(async () => {
@@ -342,6 +357,25 @@ export default function Room() {
     setLuckySpin(luckyQueue.current.shift() ?? null);
   }, []);
 
+  // The song change arrives inside the event, so this device starts it at once instead of
+  // waiting for the full room refresh below.
+  useEffect(() => {
+    const off = on('room', (data) => {
+      if (data.roomId !== id) return;
+      const music = (data as { music?: { url?: string | null; playing?: boolean; position?: number } }).music;
+      if (!music) return;
+      const url = String(music.url || '');
+      if (!url || music.playing === false) {
+        setPendingMusic(null);
+        const audio = musicRef.current;
+        if (audio) audio.pause();
+        return;
+      }
+      setPendingMusic({ url, position: Math.max(0, Number(music.position) || 0) });
+    });
+    return off;
+  }, [on, id]);
+
   // Seats, roles, background and music change: refresh the stage.
   useEffect(() => {
     // Seats, roles and level-up events arrive in bursts; one refresh per burst
@@ -434,7 +468,7 @@ export default function Room() {
         'error'
       );
       send('room:leave', { roomId: id });
-      navigate('/rooms');
+      navigate('/');
     });
     return () => {
       offPresence();
@@ -459,7 +493,7 @@ export default function Room() {
       if (data.roomId !== id) return;
       toast.push('تمت إزالتك من الغرفة', 'info');
       send('room:leave', { roomId: id });
-      navigate('/rooms');
+      navigate('/');
     });
     // «هدية المليون»: the crowd that walked into this room.
     const offBigGift = on('room_big_gift', (data) => {
@@ -479,6 +513,9 @@ export default function Room() {
   useEffect(() => {
     if (!connected || !id) return;
     send('room:join', { roomId: id });
+    // A reconnect (dropped socket, sleeping phone) comes back to the same stage:
+    // re-read the room so the seat, the music and the settings are the server's.
+    void load();
     // The server wipes the chat on every entry and posts the «دخل الغرفة» line;
     // re-read the thread once so the line is there even when the live event
     // arrived before this screen subscribed.
@@ -491,7 +528,7 @@ export default function Room() {
       clearTimeout(timer);
       send('room:leave', { roomId: id });
     };
-  }, [connected, id, send]);
+  }, [connected, id, send, load]);
 
   // «الدخولية الملكية»: the animation everyone in the room sees when a member
   // with an equipped entry walks in. The member's own screen already plays it.
@@ -524,13 +561,35 @@ export default function Room() {
     audio.volume = 0.7;
     audio.muted = musicMuted;
     // A room whose saved song was stopped stays stopped; a legacy room (no saved track)
-    // keeps playing as before.
-    if (room?.musicPlaying === false && room?.musicTrackId) {
+    // keeps playing as before. A song a manager just pressed is never paused here.
+    if (!pendingMusic && room?.musicPlaying === false && room?.musicTrackId) {
       audio.pause();
       return;
     }
     void audio.play().catch(() => undefined);
-  }, [room?.musicUrl, room?.musicTrackId, room?.musicPlaying, musicMuted]);
+  }, [room?.musicUrl, room?.musicTrackId, room?.musicPlaying, musicMuted, pendingMusic]);
+
+  // Pressing «تشغيل» must be heard at once: the pressed song starts here immediately and the
+  // server roundtrip (which tells the rest of the room) finishes behind it.
+  useEffect(() => {
+    const audio = musicRef.current;
+    if (!audio || !pendingMusic) return;
+    audio.volume = 0.7;
+    audio.muted = false;
+    const start = Math.max(0, pendingMusic.position || 0);
+    if (start > 1) {
+      const seek = () => {
+        try {
+          audio.currentTime = start;
+        } catch {
+          /* the file is not seekable yet */
+        }
+      };
+      if (audio.readyState >= 1) seek();
+      else audio.addEventListener('loadedmetadata', seek, { once: true });
+    }
+    void audio.play().catch(() => undefined);
+  }, [pendingMusic]);
 
   // The room remembers where its song stopped: walking back in — or signing in on another
   // device — resumes the same track at the same spot instead of starting over.
@@ -578,6 +637,10 @@ export default function Room() {
     };
     const onPause = () => {
       playing = false;
+      // The phone pauses media when the member opens another app or locks the screen.
+      // That is not the room stopping the song, so the saved state must not flip to
+      // «متوقفة» — otherwise the music never comes back when they return.
+      if (document.hidden) return;
       send(false, true);
     };
     audio.addEventListener('timeupdate', onTime);
@@ -590,6 +653,57 @@ export default function Room() {
       send(playing, true);
     };
   }, [id, room?.musicUrl, room?.musicTrackId, room?.canManage]);
+
+  // Walking out stops this stage's player at once; the saved room's bubble takes the song over.
+  useEffect(() => {
+    const audio = musicRef.current;
+    return () => {
+      audio?.pause();
+    };
+  }, []);
+
+  // Coming back to the app must not leave a silent room: the phone pauses the <audio>
+  // element while another app is on screen, so play the room's song again from its
+  // saved second instead of staying quiet until somebody presses play.
+  useEffect(() => {
+    const audio = musicRef.current;
+    if (!audio || !room?.musicUrl) return;
+    let cancelled = false;
+    let removeNative: (() => void) | undefined;
+    const resume = () => {
+      if (document.hidden || musicMuted) return;
+      if (room.musicPlaying === false && room.musicTrackId) return;
+      const saved = Number(room.musicPosition) || 0;
+      if (saved > 1 && Math.abs(audio.currentTime - saved) > 2) {
+        try {
+          audio.currentTime = saved;
+        } catch {
+          /* the file is not seekable yet */
+        }
+      }
+      if (audio.paused) void audio.play().catch(() => undefined);
+    };
+    const onVisible = () => {
+      if (!document.hidden) resume();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('focus', resume);
+    if (isNative) {
+      void import('@capacitor/app')
+        .then(({ App }) => App.addListener('appStateChange', ({ isActive }) => isActive && resume()))
+        .then((handle) => {
+          if (cancelled) void handle.remove();
+          else removeNative = () => void handle.remove();
+        })
+        .catch(() => undefined);
+    }
+    return () => {
+      cancelled = true;
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('focus', resume);
+      removeNative?.();
+    };
+  }, [room?.musicUrl, room?.musicTrackId, room?.musicPlaying, room?.musicPosition, musicMuted]);
 
   // A different room starts with a clean announcement queue.
   useEffect(() => {
@@ -797,6 +911,20 @@ export default function Room() {
   const tools: RoomTool[] = useMemo(() => {
     const list: RoomTool[] = [
       {
+        key: 'save',
+        label: room?.saved ? 'إزالة الغرفة من المحفوظة' : 'حفظ الغرفة',
+        icon: <Icon name="heart" size={16} fill={room?.saved ? 'currentColor' : undefined} />,
+        onClick: () => void toggleSave(),
+        badge: room?.saved ? 'محفوظة' : undefined,
+      },
+      {
+        key: 'pro',
+        label: 'الغرفة الاحترافية',
+        icon: <Icon name="crown" size={16} />,
+        onClick: () => setProOpen(true),
+        badge: 'جديد',
+      },
+      {
         key: 'youtube',
         label: 'يوتيوب',
         icon: <YouTubeIcon size={17} />,
@@ -817,6 +945,13 @@ export default function Room() {
         icon: <span className="room-tool-emoji">🎱</span>,
         onClick: () => setBilliardsOpen(true),
         badge: 'جديد',
+      },
+      {
+        key: 'bet-games',
+        label: 'ألعاب الرهان',
+        icon: <span className="room-tool-emoji">🎰</span>,
+        onClick: () => setBetGamesOpen(true),
+        badge: 'ذهب',
       },
       {
         key: 'betting',
@@ -893,7 +1028,7 @@ export default function Room() {
     }
     return list;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [room?.canManage, room?.canEditMicLayout, giftBarsOff, id]);
+  }, [room?.canManage, room?.canEditMicLayout, room?.saved, giftBarsOff, id]);
 
   const sendMessage = async (body: string, announcement = false): Promise<boolean> => {
     if (sending) return false;
@@ -958,14 +1093,37 @@ export default function Room() {
     coverUrl?: string;
     durationSeconds?: number;
     position?: number;
-  }) => {
-    const response = await api<{ room: RoomData }>(`/rooms/${id}/music/play`, {
-      method: 'POST',
-      body: input,
-    });
-    setRoom(response.room);
-    setMusicMuted(false);
-    toast.push(input.url ? 'تم تشغيل الأغنية للجميع' : 'تم إيقاف الموسيقى', 'success');
+  }): Promise<RoomMusicTrack[]> => {
+    // Sound first: this device starts the song on the tap itself, so the listener never waits
+    // for the server. The request that tells the rest of the room finishes behind it.
+    if (input.url) {
+      // The new source is committed right here, inside the tap, so the sound starts without
+      // any browser autoplay delay and never waits for the network.
+      flushSync(() => {
+        setMusicMuted(false);
+        setPendingMusic({ url: input.url, position: Math.max(0, Number(input.position) || 0) });
+      });
+      const audio = musicRef.current;
+      if (audio) {
+        audio.muted = false;
+        audio.volume = 0.7;
+        void audio.play().catch(() => undefined);
+      }
+    }
+    try {
+      const response = await api<{ room: RoomData; tracks: RoomMusicTrack[] }>(`/rooms/${id}/music/play`, {
+        method: 'POST',
+        body: input,
+      });
+      setRoom(response.room);
+      setMusicMuted(false);
+      setPendingMusic(null);
+      toast.push(input.url ? 'تم تشغيل الأغنية للجميع' : 'تم إيقاف الموسيقى', 'success');
+      return response.tracks ?? [];
+    } catch (error) {
+      setPendingMusic(null);
+      throw error;
+    }
   };
 
   /** Removes a song from the saved list; the audio file itself stays where it is. */
@@ -1069,6 +1227,28 @@ export default function Room() {
     }
   };
 
+  /**
+   * The header heart: «احتفاظ» once and out — the room stays pinned and its music keeps
+   * playing in the app-wide saved-room bubble, with no leave question.
+   */
+  const saveAndLeave = async () => {
+    if (saveBusy) return;
+    setSaveBusy(true);
+    try {
+      if (!room?.saved) {
+        const state = await api<{ saved: boolean }>(`/rooms/${id}/save`, { method: 'POST' });
+        setRoom((current) => (current ? { ...current, saved: state.saved } : current));
+        window.dispatchEvent(new Event('rooms:saved'));
+      }
+      toast.push('تم حفظ الغرفة — الموسيقى تكمل معك', 'success');
+      leaveRoom(true);
+    } catch (error) {
+      toast.push((error as Error).message, 'error');
+    } finally {
+      setSaveBusy(false);
+    }
+  };
+
   const toggleLike = async () => {
     try {
       const state = await api<{ liked: boolean; likes: number }>(`/rooms/${id}/like`, { method: 'POST' });
@@ -1120,9 +1300,14 @@ export default function Room() {
     }
   };
 
-  const leaveRoom = () => {
+  /**
+   * Leaving the room. «احتفاظ» keeps the room's song playing in the app-wide saved-room
+   * bubble (`keepMusic`); a plain «خروج» leaves completely and the music stops with it.
+   */
+  const leaveRoom = (keepMusic = false) => {
+    writeSavedMusicRoom(keepMusic ? id : null);
     send('room:leave', { roomId: id });
-    navigate('/rooms');
+    navigate('/');
   };
 
   // My own entry in the strip carries the room-level mute state.
@@ -1235,7 +1420,8 @@ export default function Room() {
           <RoomHeader
             name={room.name}
             code={room.code}
-            avatar={room.avatarUrl}
+            avatar={room.owner?.avatarUrl ?? room.avatarUrl}
+            canManage={room.canManage}
             level={room.level}
             levelXp={room.levelXp}
             levelXpFloor={room.levelXpFloor}
@@ -1260,7 +1446,7 @@ export default function Room() {
               <button
                 type="button"
                 className={`room-back room-head-save${room.saved ? ' on' : ''}`}
-                onClick={() => void toggleSave()}
+                onClick={() => void saveAndLeave()}
                 aria-pressed={room.saved}
                 aria-label={room.saved ? 'الغرفة محفوظة' : 'حفظ الغرفة'}
                 title={room.saved ? 'الغرفة محفوظة' : 'حفظ الغرفة'}
@@ -1290,8 +1476,6 @@ export default function Room() {
             onOpenUser={setProfileUserId}
           />
 
-          <RoomLiveChat messages={messages} onOpen={() => setPanel('chat')} />
-
           {announcement && !giftBarsOff ? (
             <RoomGiftAnnouncement
               key={announcement.id}
@@ -1317,6 +1501,11 @@ export default function Room() {
             open={cupOpen}
             onOpenChange={setCupOpen}
             onSummary={handleCupSummary}
+            onGifts={() => {
+              setCupOpen(false);
+              setGiftTab('gifts');
+              setGiftOpen(true);
+            }}
           />
 
           {watch?.videoId ? (
@@ -1354,17 +1543,49 @@ export default function Room() {
             ))}
           </section>
 
+          {/* إشعار الغرفة (الصندوق الأسود) ثم رسائل الغرفة تحته، كما في المرجع. */}
           <RoomNoticeBoard
             rules={room.rules}
             canManage={room.canManage}
             onEditRules={() => setPanel('settings')}
           />
 
+          {/* The room chat lives inside the room: real glass bubbles over the
+              background, in its own row so it never covers a mic. */}
+          <RoomStageChat
+            messages={messages}
+            meId={me?.user.id ?? null}
+            canModerate={room.canModerate}
+            onDelete={(messageId) => void deleteMessage(messageId)}
+            onOpenUser={setProfileUserId}
+            onOpenFull={() => setPanel('chat')}
+          />
+
+          {myMic && voiceModerationSupported() ? (
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm room-safety-toggle"
+              title="بموافقتك يُحوَّل كلامك إلى نص لفحص المخالفات فقط"
+              onClick={() => setSafetyMonitor((value) => !value)}
+            >
+              <Icon name="shield" size={14} /> {safetyMonitor ? 'إيقاف مراقبة السلامة' : 'مراقبة السلامة الصوتية'}
+            </button>
+          ) : null}
+
+          {/* «هدايا اليوم»: its own stage row, so it never covers a control. */}
+          <DailyGiftFab
+            onOpen={() => {
+              setGiftTarget(null);
+              setGiftTab('daily');
+              setGiftOpen(true);
+            }}
+          />
+
           <RoomGiftMarquee initial={room.lastGift ?? null} />
         </div>
       ) : (
         <div className="room-loading">
-          <button type="button" className="btn btn-ghost" onClick={() => navigate('/rooms')}>
+          <button type="button" className="btn btn-ghost" onClick={() => navigate('/')}>
             <Icon name="arrowLeft" size={15} /> {t('roomsTitle')}
           </button>
         </div>
@@ -1389,16 +1610,17 @@ export default function Room() {
         />
       ) : null}
 
-      {myMic && voiceModerationSupported() ? (
-        <button
-          type="button"
-          className="btn btn-ghost btn-sm"
-          title="بموافقتك يُحوَّل كلامك إلى نص لفحص المخالفات فقط"
-          style={{ position: 'fixed', insetInlineEnd: 12, bottom: 92, zIndex: 40, fontSize: 11 }}
-          onClick={() => setSafetyMonitor((value) => !value)}
-        >
-          <Icon name="shield" size={14} /> {safetyMonitor ? 'إيقاف مراقبة السلامة' : 'مراقبة السلامة الصوتية'}
-        </button>
+      {/* القائمة الجانبية: اليوم الذهبي · الرخصة PASS · الموسيقى. */}
+      {room && !loading ? (
+        <RoomSideRail
+          onDaily={() => {
+            setGiftTarget(null);
+            setGiftTab('daily');
+            setGiftOpen(true);
+          }}
+          onPass={() => setPanel('identity')}
+          onMusic={() => setPanel('music')}
+        />
       ) : null}
 
       {/* Remote voice streams (peer-to-peer, audio only). */}
@@ -1413,9 +1635,15 @@ export default function Room() {
             }}
           />
         ))}
-        {room?.musicUrl ? (
-          <audio ref={musicRef} src={assetUrl(room.musicUrl)} loop playsInline muted={musicMuted} />
-        ) : null}
+        {/* Always mounted with preload, so a pressed song starts without waiting for a mount. */}
+        <audio
+          ref={musicRef}
+          src={assetUrl(pendingMusic?.url || room?.musicUrl)}
+          preload="auto"
+          loop
+          playsInline
+          muted={musicMuted}
+        />
       </div>
 
       {room ? (
@@ -1499,9 +1727,18 @@ export default function Room() {
               setBettingGame(game);
               setBettingOpen(true);
             }}
+            onBetGames={() => setBetGamesOpen(true)}
             onGames={() => navigate('/games')}
           />
+          <RoomBetGames open={betGamesOpen} onClose={() => setBetGamesOpen(false)} />
           <RoomToolsSheet open={toolsOpen} tools={tools} onClose={() => setToolsOpen(false)} />
+          <RoomProPanel
+            open={proOpen}
+            onClose={() => setProOpen(false)}
+            roomId={id ?? ''}
+            meId={me?.user?.id ?? ''}
+            canManage={Boolean(room?.canManage)}
+          />
 
           {room?.canEditMicLayout ? (
             <MicLayoutEditor
@@ -1590,15 +1827,6 @@ export default function Room() {
             onSent={(message, repeat) => {
               append(message);
               if (repeat) setRepeatGift(repeat);
-            }}
-          />
-
-          {/* «هدايا اليوم»: a small looping ad in the corner, it never covers a control. */}
-          <DailyGiftFab
-            onOpen={() => {
-              setGiftTarget(null);
-              setGiftTab('daily');
-              setGiftOpen(true);
             }}
           />
 
@@ -1714,8 +1942,18 @@ export default function Room() {
       <Sheet open={leaveAsk} onClose={() => setLeaveAsk(false)} title="مغادرة الغرفة" center>
         <p className="room-mic-confirm-text">هل تريد مغادرة الغرفة أم البقاء فيها؟</p>
         <div className="room-mic-confirm-actions">
-          <button type="button" className="btn btn-primary" onClick={leaveRoom}>
-            مغادرة الغرفة
+          <button type="button" className="btn btn-primary" onClick={() => leaveRoom()}>
+            خروج
+          </button>
+          <button
+            type="button"
+            className="btn btn-ghost"
+            onClick={() => {
+              setLeaveAsk(false);
+              void saveAndLeave();
+            }}
+          >
+            احتفاظ
           </button>
           <button type="button" className="btn btn-ghost" onClick={() => setLeaveAsk(false)}>
             البقاء في الغرفة

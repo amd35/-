@@ -134,7 +134,7 @@ const EMPTY_RANK = {
   description: '',
   dailyCoins: 0,
   commissionPercent: 0,
-  color: '#ffc107',
+  color: '#4b96bb',
   badgeImageUrl: '',
   permissions: [] as string[],
   durationDays: 0,
@@ -154,6 +154,14 @@ export default function RanksTab() {
   const toast = useToast();
   const overview = useAdminData<Overview>('/ranks/manage/overview');
   const cosmetics = useAdminData<{ frames: CosmeticOption[] }>('/admin/frames');
+  // The shared catalog (50 صلاحية) drives the picker, so a new permission never
+  // has to be added in two places.
+  const catalog = useAdminData<{ permissions: { key: string; label: string }[] }>(
+    '/admin/permissions/catalog'
+  );
+  const permissionOptions = catalog.data?.permissions?.length
+    ? [{ key: '*', label: 'جميع الصلاحيات (سوبر أدمن)' }, ...catalog.data.permissions]
+    : PERMISSION_OPTIONS;
   const [form, setForm] = useState({ ...EMPTY_RANK });
   const [boxForm, setBoxForm] = useState({ ...EMPTY_BOX });
   const [uploading, setUploading] = useState(false);
@@ -427,7 +435,7 @@ export default function RanksTab() {
         <Stat
           label="ماس وزّعتها البوكسات اليوم"
           value={formatCoins(overview.data?.coinsToday ?? 0)}
-          accent="#ffd75e"
+          accent="#8abbd3"
         />
       </div>
 
@@ -579,7 +587,7 @@ export default function RanksTab() {
         <div className="field">
           <label>الصلاحيات</label>
           <div className="rank-perm-picker">
-            {PERMISSION_OPTIONS.map((option) => {
+            {permissionOptions.map((option) => {
               const checked = form.permissions.includes(option.key);
               return (
                 <button

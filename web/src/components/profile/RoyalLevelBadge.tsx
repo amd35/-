@@ -16,7 +16,7 @@ export function royalLevelBand(level: number): number {
   return 0;
 }
 
-const BAND_TINT = ['#9aa7bb', '#5ec8f2', '#a78bfa', '#f472b6', '#f59e0b', '#ffd700'];
+const BAND_TINT = ['#9aa7bb', '#5ec8f2', '#8bb0fa', '#7cbcea', '#408bc0', '#4693b9'];
 
 interface RoyalLevelBadgeProps {
   level: number;
@@ -47,8 +47,8 @@ export function RoyalLevelBadge({ level, color, size = 40, locked = false, class
       <defs>
         <radialGradient id={gradId} cx="50%" cy="30%" r="75%">
           <stop offset="0%" stopColor={tint} stopOpacity="0.6" />
-          <stop offset="60%" stopColor="#241238" />
-          <stop offset="100%" stopColor="#0a0512" />
+          <stop offset="60%" stopColor="#122838" />
+          <stop offset="100%" stopColor="#050d12" />
         </radialGradient>
       </defs>
 
@@ -79,11 +79,11 @@ export function RoyalLevelBadge({ level, color, size = 40, locked = false, class
       ) : null}
 
       <circle cx="32" cy="32" r="25" fill={`url(#${gradId})`} stroke={tint} strokeWidth="2.4" />
-      <circle cx="32" cy="32" r="20.5" fill="rgba(6,3,12,0.62)" stroke="#ffd75e" strokeWidth="0.9" opacity="0.85" />
+      <circle cx="32" cy="32" r="20.5" fill="rgba(3, 8, 12, 0.62)" stroke="#8abbd3" strokeWidth="0.9" opacity="0.85" />
 
       {/* Laurel: first band above the base. */}
       {band === 1 ? (
-        <g stroke="#8be08b" strokeWidth="1.5" strokeLinecap="round" fill="none" opacity="0.9">
+        <g stroke="#99bdd2" strokeWidth="1.5" strokeLinecap="round" fill="none" opacity="0.9">
           <path d="M15 44c-4-4-5-9-4-14" />
           <path d="M49 44c4-4 5-9 4-14" />
         </g>
@@ -91,7 +91,7 @@ export function RoyalLevelBadge({ level, color, size = 40, locked = false, class
 
       {/* Dotted ring: base band. */}
       {band === 0 ? (
-        <g fill="#ffd75e" opacity="0.7">
+        <g fill="#8abbd3" opacity="0.7">
           {[0, 90, 180, 270].map((deg) => (
             <circle
               key={deg}
@@ -124,15 +124,15 @@ export function RoyalLevelBadge({ level, color, size = 40, locked = false, class
               ? 'M20 12 23 2l4 5 5-7 5 7 4-5 3 10Z'
               : 'M23 11 25.5 3l3.5 4 3-5 3 5 3.5-4L42 11Z'
           }
-          fill="#ffd75e"
-          stroke="#7a4a05"
+          fill="#8abbd3"
+          stroke="#1f4560"
           strokeWidth="1.1"
           strokeLinejoin="round"
         />
       ) : null}
 
       {band === 5 ? (
-        <g fill="#fff6cc">
+        <g fill="#dae9f1">
           <circle cx="12" cy="16" r="1.8" />
           <circle cx="52" cy="16" r="1.8" />
           <circle cx="32" cy="56" r="1.8" />

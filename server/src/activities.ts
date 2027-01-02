@@ -1,4 +1,5 @@
 import { one, q, tx } from './db';
+import { periodStart } from './leaderboards';
 import { notify } from './notify';
 import { HttpError } from './utils';
 
@@ -194,8 +195,8 @@ export async function activityState(userId: string, activity: ActivityKey): Prom
   };
 }
 
-/** Top spenders of the consumption activity (paid room gifts only). */
-export async function consumptionLeaders(limit = 10) {
+/** Top spenders of the consumption activity (confirmed diamond room gifts only). */
+export async function consumptionLeaders(limit = 10, period: RankingPeriod = 'all') {
   const rows = await q<{
     id: string;
     display_name: string;
@@ -209,10 +210,11 @@ export async function consumptionLeaders(limit = 10) {
        JOIN users u ON u.id = t.user_id
       WHERE t.type = 'gift_send' AND t.amount < 0
         AND gs.currency = 'diamond' AND gs.room_id IS NOT NULL
+        AND ($2::timestamptz IS NULL OR t.created_at >= $2::timestamptz)
       GROUP BY u.id
       ORDER BY SUM(-t.amount) DESC
       LIMIT $1`,
-    [limit]
+    [limit, periodStart(period)]
   );
   return rows.map((row, index) => ({
     rank: index + 1,
@@ -224,8 +226,8 @@ export async function consumptionLeaders(limit = 10) {
   }));
 }
 
-/** Top members by paid recharge — the same ledger the recharge progress reads. */
-export async function rechargeLeaders(limit = 3) {
+/** Top members by confirmed recharge — the same ledger the recharge progress reads. */
+export async function rechargeLeaders(limit = 3, period: RankingPeriod = 'all') {
   const rows = await q<{
     id: string;
     display_name: string;
@@ -237,10 +239,11 @@ export async function rechargeLeaders(limit = 3) {
        FROM payment_orders po
        JOIN users u ON u.id = po.user_id
       WHERE po.status = 'paid'
+        AND ($2::timestamptz IS NULL OR COALESCE(po.paid_at, po.created_at) >= $2::timestamptz)
       GROUP BY u.id
       ORDER BY SUM(po.coins) DESC
       LIMIT $1`,
-    [limit]
+    [limit, periodStart(period)]
   );
   return rows.map((row, index) => ({
     rank: index + 1,
@@ -333,41 +336,114 @@ export const SECTION_DEFAULTS: Record<SectionKey, { title: string; subtitle: str
   consumption: ACTIVITY_META.consumption,
 };
 
+export type RankingPeriod = 'day' | 'week' | 'month' | 'all';
+
+export const RANKING_PERIODS: RankingPeriod[] = ['day', 'week', 'month', 'all'];
+
+/** One section's own ranking rules — never shared with the other two. */
+export interface SectionRules {
+  period: RankingPeriod;
+  /** How many places the podium lists (3 by default). */
+  limit: number;
+}
+
+export const DEFAULT_SECTION_RULES: Record<SectionKey, SectionRules> = {
+  recharge: { period: 'all', limit: 3 },
+  consumption: { period: 'all', limit: 3 },
+  leaderboards: { period: 'all', limit: 3 },
+};
+
+export function normalizeRules(raw: unknown, key: SectionKey): SectionRules {
+  const fallback = DEFAULT_SECTION_RULES[key];
+  const body = (raw ?? {}) as Record<string, unknown>;
+  const period = RANKING_PERIODS.includes(String(body.period) as RankingPeriod)
+    ? (String(body.period) as RankingPeriod)
+    : fallback.period;
+  const parsed = Number(body.limit);
+  const limit = Number.isFinite(parsed) ? Math.min(50, Math.max(1, Math.trunc(parsed))) : fallback.limit;
+  return { period, limit };
+}
+
 export interface ActivitySection {
   key: SectionKey;
   title: string;
   subtitle: string;
   imageUrl: string | null;
+  enabled: boolean;
+  startsAt: string | null;
+  endsAt: string | null;
+  rules: SectionRules;
+  /** Switched on AND inside its own date window right now. */
+  active: boolean;
 }
 
-/** Admin-edited header of each section (falls back to the built-in copy). */
+/** Admin-edited header + configuration of each section (falls back to defaults). */
 export async function activitySections(): Promise<ActivitySection[]> {
-  const rows = await q<{ activity: SectionKey; title: string; subtitle: string; image_url: string | null }>(
-    'SELECT activity, title, subtitle, image_url FROM activity_sections'
-  );
+  const rows = await q<{
+    activity: SectionKey;
+    title: string;
+    subtitle: string;
+    image_url: string | null;
+    is_enabled: boolean;
+    starts_at: string | null;
+    ends_at: string | null;
+    rules: unknown;
+  }>('SELECT activity, title, subtitle, image_url, is_enabled, starts_at, ends_at, rules FROM activity_sections');
   const byKey = new Map(rows.map((row) => [row.activity, row]));
+  const now = Date.now();
   return SECTION_KEYS.map((key) => {
     const row = byKey.get(key);
     const fallback = SECTION_DEFAULTS[key];
+    const startsAt = row?.starts_at ? new Date(row.starts_at).toISOString() : null;
+    const endsAt = row?.ends_at ? new Date(row.ends_at).toISOString() : null;
+    const enabled = row?.is_enabled !== false;
+    const started = !startsAt || new Date(startsAt).getTime() <= now;
+    const notEnded = !endsAt || new Date(endsAt).getTime() >= now;
     return {
       key,
       title: row?.title || fallback.title,
       subtitle: row?.subtitle || fallback.subtitle,
       imageUrl: row?.image_url ?? null,
+      enabled,
+      startsAt,
+      endsAt,
+      rules: normalizeRules(row?.rules, key),
+      active: enabled && started && notEnded,
     };
   });
 }
 
-/** Everything the activity screen needs, in one read. */
+export async function sectionConfig(key: SectionKey): Promise<ActivitySection> {
+  const sections = await activitySections();
+  return sections.find((section) => section.key === key)!;
+}
+
+/** One activity page: only its own section, its own ladder and its own ranking. */
+export async function activityPage(userId: string, key: ActivityKey) {
+  const section = await sectionConfig(key);
+  const [activity, leaders] = await Promise.all([
+    activityState(userId, key),
+    key === 'recharge'
+      ? rechargeLeaders(section.rules.limit, section.rules.period)
+      : consumptionLeaders(section.rules.limit, section.rules.period),
+  ]);
+  return { section, activity, leaders };
+}
+
+/** Everything the home row needs, in one read (kept for the existing callers). */
 export async function activitiesOverview(userId: string) {
-  const [recharge, consumption, leaders, sections, topRecharge, topConsumption] = await Promise.all([
+  const [recharge, consumption, sections] = await Promise.all([
     activityState(userId, 'recharge'),
     activityState(userId, 'consumption'),
-    consumptionLeaders(10),
     activitySections(),
-    // Each activity keeps its own ranking — never mixed with the other one.
-    rechargeLeaders(3),
-    consumptionLeaders(3),
+  ]);
+  const rechargeSection = sections.find((section) => section.key === 'recharge')!;
+  const consumptionSection = sections.find((section) => section.key === 'consumption')!;
+  // Each activity keeps its own ranking rules — never mixed with the other one.
+  const [topRecharge, topConsumption, leaders] = await Promise.all([
+    rechargeLeaders(rechargeSection.rules.limit, rechargeSection.rules.period),
+    consumptionLeaders(consumptionSection.rules.limit, consumptionSection.rules.period),
+    consumptionLeaders(10),
   ]);
   return { recharge, consumption, leaders, sections, topRecharge, topConsumption };
 }

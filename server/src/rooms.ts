@@ -6,6 +6,7 @@ import { isOnline } from './realtime';
 import { activeRoomFrames } from './roomFrames';
 import { roomLevelInfo } from './roomLevels';
 import { isRoomMember, roomCapacity, roomLikeState, roomStaff } from './roomMembers';
+import { royalTierSql } from './royalTiers';
 import {
   FRAME_FIELDS,
   RANK_FIELDS,
@@ -92,6 +93,7 @@ export interface MicRow {
   vip_bubble_url?: string | null;
   vip_source?: string | null;
   vip_expires_at?: string | null;
+  royal_tier?: number | null;
 }
 
 export interface SeatUser {
@@ -106,6 +108,8 @@ export interface SeatUser {
   vip: import('./progression').VipInfo | null;
   /** Royal title earned from an activity chest (shown under the seat name). */
   title: string | null;
+  /** The crown tier the member wears (0 = ROYAL 0 — no crown). */
+  royalTier: number;
 }
 
 /** Short numeric room code shown in the stage header (stable, derived from the id). */
@@ -153,6 +157,7 @@ export function serializeMic(row: MicRow, meId: string) {
         level: Number(row.level ?? 1) || 1,
         vip: vipFromRow(row),
         title: row.user_title ?? null,
+        royalTier: Number(row.royal_tier ?? 0),
       }
     : null;
   return {
@@ -170,9 +175,11 @@ export function serializeMic(row: MicRow, meId: string) {
 const MIC_SELECT = `
   SELECT m.id, m.room_id, m.position, m.label, m.kind, m.is_locked, m.muted, m.user_id, m.joined_at,
          u.username, u.level, u.display_name, u.avatar_url, u.title AS user_title,
-         ${FRAME_FIELDS}, ${RANK_FIELDS}, ${VIP_FIELDS}
+         ${FRAME_FIELDS}, ${RANK_FIELDS}, ${VIP_FIELDS},
+         ${royalTierSql('u')} AS royal_tier
   FROM room_mics m
   LEFT JOIN users u ON u.id = m.user_id
+  LEFT JOIN user_royal_state s ON s.user_id = u.id
   ${frameJoins('u')}
   ${rankJoins('u')}
   ${vipJoins('u')}`;
@@ -410,12 +417,26 @@ export async function roomRoles(roomId: string): Promise<RoomRoleEntry[]> {
 }
 
 export async function listRooms(userId?: string | null) {
-  const rows = await q<RoomRow & { mic_count: string; occupied: string; saved: boolean }>(
+  const rows = await q<
+    RoomRow & {
+      mic_count: string;
+      occupied: string;
+      saved: boolean;
+      member: boolean;
+      members: string;
+      owner_name: string | null;
+      owner_avatar: string | null;
+    }
+  >(
     `SELECT r.*,
        (SELECT count(*)::text FROM room_mics m WHERE m.room_id = r.id) AS mic_count,
        (SELECT count(*)::text FROM room_mics m WHERE m.room_id = r.id AND m.user_id IS NOT NULL) AS occupied,
-       EXISTS (SELECT 1 FROM saved_rooms s WHERE s.room_id = r.id AND s.user_id = $1::uuid) AS saved
+       EXISTS (SELECT 1 FROM saved_rooms s WHERE s.room_id = r.id AND s.user_id = $1::uuid) AS saved,
+       EXISTS (SELECT 1 FROM room_members rm WHERE rm.room_id = r.id AND rm.user_id = $1::uuid) AS member,
+       (SELECT count(*)::text FROM room_members rm WHERE rm.room_id = r.id) AS members,
+       u.display_name AS owner_name, u.avatar_url AS owner_avatar
      FROM rooms r
+     LEFT JOIN users u ON u.id = r.owner_id
      WHERE r.is_active = true
      ORDER BY r.sort_order ASC, r.created_at ASC`,
     [userId ?? null]
@@ -424,8 +445,13 @@ export async function listRooms(userId?: string | null) {
     ...serializeRoom(row),
     micCount: Number(row.mic_count),
     occupied: Number(row.occupied),
+    members: Number(row.members),
     mine: Boolean(userId && row.created_by === userId),
     saved: Boolean(row.saved),
+    /** Already walked into this room — the «غرفي» tab on the home screen. */
+    member: Boolean(row.member),
+    ownerName: row.owner_name || '',
+    ownerAvatarUrl: row.owner_avatar,
   }));
 }
 
@@ -459,6 +485,8 @@ export interface RoomMessageRow {
   username: string | null;
   avatar_url: string | null;
   is_announcement: boolean;
+  level?: number | null;
+  royal_tier?: number | null;
   rank_key?: string | null;
   rank_name_ar?: string | null;
   rank_name_en?: string | null;
@@ -466,6 +494,17 @@ export interface RoomMessageRow {
   rank_tier?: number | null;
   rank_color?: string | null;
   rank_badge_url?: string | null;
+  vip_tier?: number | null;
+  vip_name_ar?: string | null;
+  vip_name_en?: string | null;
+  vip_color?: string | null;
+  vip_title_ar?: string | null;
+  vip_title_en?: string | null;
+  vip_badge_url?: string | null;
+  vip_frame_url?: string | null;
+  vip_bubble_url?: string | null;
+  vip_source?: string | null;
+  vip_expires_at?: string | Date | null;
   gift_send_id: string | null;
   gift_coins: string | null;
   gift_recipient_coins: string | null;
@@ -491,7 +530,10 @@ export function serializeRoomMessage(row: RoomMessageRow) {
     body: row.body,
     type: row.type,
     isAnnouncement: Boolean(row.is_announcement),
+    level: Number(row.level ?? 0),
+    royalTier: Number(row.royal_tier ?? 0),
     rank: rankFromRow(row),
+    vip: vipFromRow(row),
     createdAt: row.created_at,
     gift: row.gift_send_id
       ? {
@@ -514,7 +556,8 @@ export function serializeRoomMessage(row: RoomMessageRow) {
 
 const ROOM_MESSAGE_SELECT = `
   SELECT rm.id, rm.room_id, rm.user_id, rm.body, rm.type, rm.created_at, rm.is_announcement,
-         u.display_name, u.username, u.avatar_url, ${RANK_FIELDS},
+         u.display_name, u.username, u.avatar_url, u.level, ${RANK_FIELDS}, ${VIP_FIELDS},
+         ${royalTierSql('u')} AS royal_tier,
          gs.id AS gift_send_id, gs.coins AS gift_coins, gs.recipient_coins AS gift_recipient_coins,
          gs.quantity AS gift_quantity, gs.currency AS gift_currency,
          gs.gift_name AS gift_send_name, g.slug AS gift_slug, g.name AS gift_name,
@@ -522,7 +565,9 @@ const ROOM_MESSAGE_SELECT = `
          g.cover_url AS gift_cover_url, g.rarity AS gift_rarity
   FROM room_messages rm
   JOIN users u ON u.id = rm.user_id
+  LEFT JOIN user_royal_state s ON s.user_id = u.id
   ${rankJoins('u')}
+  ${vipJoins('u')}
   LEFT JOIN gift_sends gs ON gs.id = rm.gift_send_id
   LEFT JOIN gifts g ON g.id = gs.gift_id`;
 

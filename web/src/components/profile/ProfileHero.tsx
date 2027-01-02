@@ -9,6 +9,7 @@
  * the tiles come from `GET /api/profile/functions`. Nothing here writes a
  * balance: the Diamond and Gold cards only display `me.wallet`.
  */
+import { useState } from 'react';
 import type { Me } from '../../lib/auth';
 import { assetUrl } from '../../lib/api';
 import { useI18n } from '../../lib/i18n';
@@ -18,8 +19,14 @@ import { LookMedia, NameCard } from '../Cosmetics';
 import { rankName } from '../RankBadge';
 import { LevelBadge, formatXp } from '../ProgressionBadges';
 import { GenderBadge } from '../GenderPicker';
+import { PrimaryBadgeChip } from '../badges/PrimaryBadgeChip';
 import { countryFlag, countryName } from '../../lib/countries';
+import { useRoyalTiers } from '../../lib/royalTiers';
+import { RoyalCrown } from '../RoyalCrown';
+import { RoyalBadge } from '../RoyalBadge';
+import { RoyalCrownSheet } from '../RoyalCrownSheet';
 import { ProfileFunctions, type ProfileFunction } from './ProfileFunctions';
+import { RoyalPointsCard } from './RoyalPointsCard';
 import {
   CrownSvg,
   EditSvg,
@@ -80,6 +87,9 @@ export function ProfileHero({
 }) {
   const { t, lang } = useI18n();
   const toast = useToast();
+  /* تاج الرويال: المستوى الحقيقي من الخادم، والضغط عليه يفتح خانه التاج. */
+  const royal = useRoyalTiers();
+  const [crownOpen, setCrownOpen] = useState(false);
   /* Wings, halo and aura belong to the royal administration identity only and
      are switched on per position from the admin panel («المؤثرات»). */
   const showEffects = Boolean(me.adminLook?.effectsEnabled);
@@ -294,6 +304,8 @@ export function ProfileHero({
             {vip?.frameImageUrl ? (
               <img className="vip-avatar-frame" src={assetUrl(vip.frameImageUrl)} alt="" />
             ) : null}
+            {/* تاج الرويال الأصلي أسفل الصورة — شفاف بلا أي غلاف، والضغط عليه يفتح خانه التاج */}
+            <RoyalCrown className="is-profile" onClick={() => setCrownOpen(true)} />
           </span>
         </button>
 
@@ -302,10 +314,22 @@ export function ProfileHero({
             <b className={`rpv2-name${nameStyle?.design ? ` name-style-${nameStyle.design}` : ''}`}>
               {me.user.displayName}
             </b>
+            {/* شارة ROYAL بجانب الاسم — بنفس فكرة شارة VIP */}
+            <RoyalBadge tier={royal?.tier} size={30} />
             <GenderBadge gender={me.user.gender} size={13} />
+            <PrimaryBadgeChip userId={me.user.id} size={19} />
             {me.user.verified ? (
               <span className="rpv2-verified" title={t('verified')} aria-label={t('verified')}>
                 <Icon name="check" size={11} />
+              </span>
+            ) : null}
+            {me.user.identityVerified ? (
+              <span
+                className="rpv2-verified is-gold"
+                title="حساب موثّق — توثيق الهوية معتمد"
+                aria-label="حساب موثّق"
+              >
+                <Icon name="crown" size={11} />
               </span>
             ) : null}
           </span>
@@ -316,7 +340,7 @@ export function ProfileHero({
           </button>
           <div className="rpv2-tags">
             <span className="rpv2-tag is-level">
-              <LevelBadge level={level} size={18} color={me.level?.badgeColor ?? '#ffd75e'} />
+              <LevelBadge level={level} size={18} color={me.level?.badgeColor ?? '#8abbd3'} />
               Lv. {level}
             </span>
             <span className={`rpv2-tag is-vip${vip ? '' : ' is-empty'}`}>
@@ -510,6 +534,9 @@ export function ProfileHero({
         ))}
       </div>
 
+      {/* 9b — «رويال»: نقاط الشحن التي تجمعها ورويال الذي فتحته */}
+      <RoyalPointsCard />
+
       {/* 10 — the four profile actions */}
       <div className="rp-actions">
         <button className="rp-action" type="button" onClick={onAchievements}>
@@ -538,6 +565,10 @@ export function ProfileHero({
         </button>
       </div>
 
+      <RoyalCrownSheet
+        tier={crownOpen ? royal?.tier ?? null : null}
+        onClose={() => setCrownOpen(false)}
+      />
     </section>
   );
 }
