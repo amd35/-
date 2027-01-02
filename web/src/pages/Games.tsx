@@ -1,75 +1,197 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../lib/api';
 import { useAuth } from '../lib/auth';
+import { useRealtime } from '../lib/realtime';
 import { visibleInterval } from '../lib/timers';
-import { Icon, Sheet } from '../lib/ui';
+import { Icon, Sheet, useToast } from '../lib/ui';
 import { AppShell } from '../components/AppShell';
 import { GameCard } from '../components/games/GameCard';
+import { GamesAchievements } from '../components/games/GamesAchievements';
+import { GamesRooms, GamesSizePicker } from '../components/games/GamesLobby';
+import { GamesTasks } from '../components/games/GamesTasks';
 import { GamesTopBar } from '../components/games/GamesTopBar';
-import { HUB_GAMES, type GameCounts } from '../components/games/hubGames';
+import { RoyalDiceShowcase } from '../components/games/RoyalDiceShowcase';
 import { YallaPhoneLogo } from '../components/games/YallaPhoneLogo';
+import { LudoMatchmaking } from '../components/ludo/LudoMatchmaking';
 import SupportCenter from '../components/support/SupportCenter';
+import {
+  claimHubTask,
+  claimLoginReward,
+  loadGamesHub,
+  loadGamesLive,
+  type GamesHubOverview,
+  type GamesLive,
+  type HubRoom,
+  type HubTask,
+} from '../lib/gamesHub';
 
 /**
- * «الألعاب» — the premium games stage of YALLA PHONE, built on the reference board:
- * the member bar, the VIP welcome strip, the wordmark, the GAMES header with «All Games»,
- * the six game cards with their own photographs, then the task center strip.
+ * «الألعاب» — the royal games stage of YALLA PHONE.
  *
- * Every card opens the real screen of its game and the counters are the live numbers the
- * server reports (`GET /api/games`); a game whose engine does not exist yet says «قريباً»
- * instead of offering a button that goes nowhere. The page only reads the account.
+ * Order: the member bar, the wordmark, «المهام والجوائز» (the reward center's tasks
+ * and the three games' missions with their real progress and claim buttons), the
+ * achievements, the seat-size picker, the game cards, the waiting rooms and the
+ * published royal die.
+ *
+ * Every number and every button is real: the counters come from `GET /api/games`,
+ * the cards and sections from the administration's published board
+ * (`GET /api/games/hub`), a claim goes to the route that owns that reward, and a
+ * game without an engine says «قريباً» instead of opening a dead screen. The page
+ * only reads the account — no balance, price or result is ever written here.
  */
-
-const TASK_TILES = [
-  { tab: 'daily', label: 'Daily Tasks', icon: 'check' },
-  { tab: 'achievements', label: 'Achievements', icon: 'trophy' },
-  { tab: 'rewards', label: 'Rewards', icon: 'gift' },
-  { tab: 'events', label: 'Events', icon: 'calendar' },
-] as const;
-
 export default function Games() {
   const navigate = useNavigate();
   const { me } = useAuth();
-  const [counts, setCounts] = useState<GameCounts>({});
-  const [claimable, setClaimable] = useState(0);
+  const toast = useToast();
+  const { on } = useRealtime();
+
+  const [hub, setHub] = useState<GamesHubOverview | null>(null);
+  const [live, setLive] = useState<GamesLive | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [size, setSize] = useState(2);
+  const [search, setSearch] = useState(false);
   const [allOpen, setAllOpen] = useState(false);
   const [supportOpen, setSupportOpen] = useState(false);
 
-  /** Live tables and seated members per game — the hub never invents a number. */
-  const loadCounts = useCallback(async () => {
-    const live = await api<GameCounts>('/games').catch(() => null);
-    if (live) setCounts(live);
-  }, []);
+  /** The whole board: cards, tasks, achievements, login ladder and counters. */
+  const loadHub = useCallback(async () => {
+    try {
+      setHub(await loadGamesHub());
+    } catch (error) {
+      toast.push((error as Error).message, 'error');
+    } finally {
+      setLoading(false);
+    }
+  }, [toast]);
 
-  /** How many tasks are finished and still unclaimed (drives the strip's badge). */
-  const loadTasks = useCallback(async () => {
-    const rewards = await api<{ tasks: { completed: boolean; claimed: boolean }[] }>('/rewards').catch(
-      () => null
-    );
-    if (rewards) setClaimable(rewards.tasks.filter((task) => task.completed && !task.claimed).length);
+  /** Only the live part: open tables, seated members and waiting rooms. */
+  const loadLive = useCallback(async () => {
+    try {
+      setLive(await loadGamesLive());
+    } catch {
+      /* a dropped poll leaves the last real numbers on screen */
+    }
   }, []);
 
   useEffect(() => {
-    void loadCounts();
-    void loadTasks();
-  }, [loadCounts, loadTasks]);
+    void loadHub();
+    void loadLive();
+  }, [loadHub, loadLive]);
 
-  useEffect(() => visibleInterval(() => void loadCounts(), 30000), [loadCounts]);
+  // The counters refresh while the member looks at the board, and never in the background.
+  useEffect(() => visibleInterval(() => void loadLive(), 20000), [loadLive]);
+
+  // A published change from the panel reaches every open screen.
+  useEffect(() => on('games:hub', () => void loadHub()), [on, loadHub]);
+
+  const fee = useMemo(() => hub?.games.find((game) => game.key === 'ludo')?.entryFee ?? 0, [hub]);
+  const rooms = live?.rooms ?? hub?.rooms ?? [];
+  const games = hub?.games ?? [];
+
+  const go = useCallback(
+    async (request: () => Promise<{ matchId: string }>, label: string) => {
+      if (busy) return;
+      setBusy(label);
+      try {
+        const result = await request();
+        navigate(`/ludo/${result.matchId}`);
+      } catch (error) {
+        toast.push((error as Error).message, 'error');
+      } finally {
+        setBusy(null);
+      }
+    },
+    [busy, navigate, toast]
+  );
+
+  const quickMatch = () => {
+    if (busy) return;
+    setBusy('quick');
+    void api<{ matchId: string }>('/ludo/quick', {
+      method: 'POST',
+      body: { maxPlayers: size, fee },
+    })
+      .then((result) => navigate(`/ludo/${result.matchId}`))
+      .catch((error: Error) => toast.push(error.message, 'error'))
+      .finally(() => setBusy(null));
+  };
+
+  const createRoom = () => {
+    void go(
+      () => api('/ludo/rooms', { method: 'POST', body: { mode: 'public', maxPlayers: size, fee } }),
+      'create'
+    );
+  };
+
+  const joinRoom = async (room: HubRoom) => {
+    if (busy) return;
+    setBusy(`join-${room.id}`);
+    try {
+      await api(room.game === 'ludo' ? `/ludo/rooms/${room.id}/join` : `/jackaroo/rooms/${room.id}/join`, {
+        method: 'POST',
+      });
+      navigate(room.game === 'ludo' ? `/ludo/${room.id}` : `/jackaroo/${room.id}`);
+    } catch (error) {
+      toast.push((error as Error).message, 'error');
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const claimTask = async (task: HubTask) => {
+    if (busy) return;
+    setBusy(task.id);
+    try {
+      await claimHubTask(task);
+      toast.push(`تم استلام ${task.reward} ${task.currency === 'gold' ? 'ذهب' : 'ماس'}`, 'success');
+      await loadHub();
+    } catch (error) {
+      toast.push((error as Error).message, 'error');
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const claimLogin = async () => {
+    if (busy) return;
+    setBusy('login');
+    try {
+      await claimLoginReward();
+      toast.push('تم استلام مكافأة اليوم', 'success');
+      await loadHub();
+    } catch (error) {
+      toast.push((error as Error).message, 'error');
+    } finally {
+      setBusy(null);
+    }
+  };
 
   const name = me?.user.displayName ?? '';
   const verified = Boolean(me?.user.identityVerified || me?.user.verified);
   const royalLevel = me?.royalLevel ?? 0;
+  const effects = hub?.config.effects ?? { snow: true, stars: true };
 
   return (
     <AppShell title="الألعاب" active="games" bare>
-      <div className="gh-page" dir="rtl">
+      <div
+        className={`gh-page${effects.stars ? ' has-stars' : ''}${effects.snow ? ' has-snow' : ''}`}
+        dir="rtl"
+      >
+        {effects.snow ? (
+          <span className="gh-snow" aria-hidden="true">
+            {Array.from({ length: 18 }, (_, index) => (
+              <i key={index} style={{ ['--i' as string]: index }} />
+            ))}
+          </span>
+        ) : null}
+
         <GamesTopBar onSupport={() => setSupportOpen(true)} />
 
-        {/* the VIP welcome strip: real name, real royal level */}
         <button type="button" className="gh-welcome" onClick={() => navigate('/royal')}>
           <span className="gh-welcome-crown" aria-hidden="true">
-            <Icon name="crown" size={17} />
+            <Icon name="crown" size={16} />
           </span>
           <span className="gh-welcome-copy">
             <span className="gh-welcome-top" dir="ltr">
@@ -94,79 +216,108 @@ export default function Games() {
           <span className="gh-hero-tagline">PLAY · CHAT · CONNECT</span>
         </section>
 
-        <div className="gh-sec">
-          <span className="gh-sec-title">
-            <span className="gh-sec-icon" aria-hidden="true">
-              <Icon name="game" size={15} />
-            </span>
-            Games
-          </span>
-          <button type="button" className="gh-sec-all" onClick={() => setAllOpen(true)}>
-            All Games
-            <Icon name="arrowLeft" size={12} />
-          </button>
-        </div>
+        {loading && !hub ? (
+          <div className="gh-glass gh-loading">
+            <span className="gh-spin" aria-hidden="true" />
+            جاري تحميل قسم الألعاب…
+          </div>
+        ) : null}
 
-        <div className="gh-grid">
-          {HUB_GAMES.map((game) => (
-            <GameCard key={game.key} game={game} count={game.countKey ? counts[game.countKey] : undefined} />
-          ))}
-        </div>
+        {hub ? (
+          <>
+            <GamesTasks hub={hub} busy={busy} onClaim={(task) => void claimTask(task)} onLoginClaim={() => void claimLogin()} />
 
-        <nav className="gh-tasks" aria-label="مركز المهام">
-          {TASK_TILES.map((tile) => (
-            <button
-              key={tile.tab}
-              type="button"
-              className="gh-task"
-              onClick={() => navigate(`/tasks?tab=${tile.tab}`)}
-            >
-              <span className="gh-task-icon" aria-hidden="true">
-                <Icon name={tile.icon} size={16} />
-              </span>
-              {tile.label}
-              {tile.tab === 'daily' && claimable > 0 ? (
-                <span className="gh-task-badge">{claimable > 9 ? '9+' : claimable}</span>
-              ) : null}
-            </button>
-          ))}
-        </nav>
+            {hub.config.achievements.enabled ? <GamesAchievements achievements={hub.achievements} /> : null}
+
+            <GamesSizePicker
+              hub={hub}
+              size={size}
+              onSize={setSize}
+              onQuick={quickMatch}
+              onCreateRoom={createRoom}
+              onSearch={() => setSearch(true)}
+              busy={Boolean(busy)}
+            />
+
+            <section className="gh-block" aria-label="أنواع الألعاب">
+              <div className="gh-block-head">
+                <span className="gh-block-title">
+                  <span className="gh-sec-icon" aria-hidden="true">
+                    <Icon name="game" size={15} />
+                  </span>
+                  أنواع الألعاب
+                </span>
+                <button type="button" className="gh-sec-all" onClick={() => setAllOpen(true)}>
+                  كل الألعاب
+                  <Icon name="arrowLeft" size={12} />
+                </button>
+              </div>
+
+              <div className="gh-grid">
+                {games
+                  .filter((game) => game.enabled || game.to)
+                  .map((game) => (
+                    <GameCard key={game.key} game={game} />
+                  ))}
+              </div>
+            </section>
+
+            {hub.config.rooms.enabled ? (
+              <GamesRooms rooms={rooms} busy={Boolean(busy)} onJoin={(room) => void joinRoom(room)} />
+            ) : null}
+
+            <RoyalDiceShowcase />
+          </>
+        ) : null}
       </div>
 
       <Sheet open={allOpen} onClose={() => setAllOpen(false)} title="كل الألعاب">
         <div className="gh-all" dir="rtl">
-          {HUB_GAMES.map((game) => {
-            const count = game.countKey ? counts[game.countKey] : undefined;
+          {games.map((game) => {
+            const ready = game.status === 'ready' && Boolean(game.to) && game.enabled;
             return (
               <button
                 key={game.key}
                 type="button"
                 className="gh-all-row"
-                disabled={!game.to}
+                disabled={!ready}
                 onClick={() => {
                   setAllOpen(false);
-                  if (game.to) navigate(game.to);
+                  if (ready && game.to) navigate(game.to);
                 }}
               >
                 <img className="gh-all-cover" src={game.cover} alt="" loading="lazy" decoding="async" />
                 <span className="gh-all-copy">
                   <b>
-                    {game.name} · {game.ar}
+                    {game.nameAr} · {game.nameEn}
                   </b>
                   <span>
-                    {game.to
-                      ? count && count.players > 0
-                        ? `${count.players} لاعب متصل · ${count.rooms} غرفة مفتوحة`
+                    {ready
+                      ? game.players > 0
+                        ? `${game.players} لاعب متصل · ${game.rooms} غرفة مفتوحة`
                         : 'لا لاعبين الآن — كن أول من يفتح طاولة'
-                      : 'قريباً — اللعبة قيد التطوير'}
+                      : game.status === 'ready'
+                        ? 'متوقفة مؤقتاً من الإدارة'
+                        : 'قريباً — اللعبة قيد التطوير'}
                   </span>
                 </span>
-                <Icon name={game.to ? 'arrowLeft' : 'lock'} size={15} />
+                <Icon name={ready ? 'arrowLeft' : 'lock'} size={15} />
               </button>
             );
           })}
         </div>
       </Sheet>
+
+      <LudoMatchmaking
+        open={search}
+        maxPlayers={size}
+        fee={fee}
+        onClose={() => setSearch(false)}
+        onMatched={(matchId) => {
+          setSearch(false);
+          navigate(`/ludo/${matchId}`);
+        }}
+      />
 
       <SupportCenter open={supportOpen} onClose={() => setSupportOpen(false)} />
     </AppShell>

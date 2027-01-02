@@ -19,6 +19,7 @@ interface RoyalDiceSettingsForm {
   celebrateMs: number;
   soundEnabled: boolean;
   volume: number;
+  dragonOnSix: boolean;
   activeDesignId: string | null;
 }
 
@@ -92,6 +93,7 @@ export default function RoyalDiceTab() {
       celebrateMs: base.celebrateMs,
       soundEnabled: base.soundEnabled,
       volume: base.volume,
+      dragonOnSix: base.dragonOnSix,
       design: activeDesign ?? null,
       publishedAt: data?.published.publishedAt ?? null,
     };
@@ -224,6 +226,11 @@ export default function RoyalDiceTab() {
             checked={form.soundEnabled}
             onChange={(value) => setForm({ ...form, soundEnabled: value })}
             label="تشغيل الأصوات"
+          />
+          <Toggle
+            checked={form.dragonOnSix}
+            onChange={(value) => setForm({ ...form, dragonOnSix: value })}
+            label="تنين ذهبي متوهج على الرقم ٦"
           />
         </div>
 

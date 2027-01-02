@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { assetUrl } from '../../lib/api';
 import { playDiceLand } from '../../lib/ludoSound';
 import { playRoyalDiceSound, type RoyalDiceConfig } from '../../lib/royalDice';
+import { RoyalDiceDragon } from './RoyalDiceDragon';
 
 /**
  * «احتفال الرقم 6» — the royal celebration the administration uploads.
@@ -58,6 +59,11 @@ export function RoyalDiceSix({
             preload="auto"
             onEnded={() => done.current()}
           />
+        ) : config.dragonOnSix ? (
+          <span className="rds6-dragon-wrap">
+            <RoyalDiceDragon />
+            <span className="rds6-ring" />
+          </span>
         ) : (
           <span className="rds6-burst">
             <i className="rds6-gem" />

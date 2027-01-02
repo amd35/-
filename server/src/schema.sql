@@ -5092,3 +5092,24 @@ CREATE TABLE IF NOT EXISTS royal_dice_history (
   created_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS royal_dice_history_created_idx ON royal_dice_history (created_at DESC);
+
+-- ---------------------------------------------------------------------------
+-- «إعدادات قسم الألعاب» (the games hub board)
+--   games_hub_settings  one row of JSON: the game cards, the section switches and
+--                       the reward overrides the admin publishes from the panel.
+--                       It holds no rule, price or result: entry fees stay in
+--                       `ludo_settings` / `game_settings`, and every number the
+--                       member sees is computed from the real game tables.
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS games_hub_settings (
+  id boolean PRIMARY KEY DEFAULT true CHECK (id),
+  config jsonb NOT NULL DEFAULT '{}'::jsonb,
+  version integer NOT NULL DEFAULT 1,
+  published_at timestamptz,
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+INSERT INTO games_hub_settings (id) VALUES (true) ON CONFLICT (id) DO NOTHING;
+
+-- «احتفال التنين» على الرقم 6: the built-in golden dragon, used when the design
+-- has no celebration video of its own. The result is never affected.
+ALTER TABLE royal_dice_settings ADD COLUMN IF NOT EXISTS dragon_on_six boolean NOT NULL DEFAULT true;

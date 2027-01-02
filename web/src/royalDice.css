@@ -144,7 +144,54 @@
   animation: rds6In 0.5s ease-out;
 }
 
-/* no uploaded video: a drawn royal burst so a 6 always feels like a 6 */
+/* no uploaded video: the drawn golden dragon (admin switch «تنين ذهبي على ٦») */
+.rds6-dragon-wrap {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: min(56vw, 240px);
+  aspect-ratio: 1;
+  animation: rds6DragonIn 0.55s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+
+.rds6-dragon {
+  position: relative;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 0 18px color-mix(in srgb, var(--gold) 65%, transparent));
+  animation: rds6DragonRoar 1.4s ease-in-out 0.55s infinite;
+}
+
+@keyframes rds6DragonIn {
+  0% { opacity: 0; transform: scale(0.45) rotate(-8deg); }
+  70% { opacity: 1; transform: scale(1.08) rotate(2deg); }
+  100% { opacity: 1; transform: scale(1) rotate(0deg); }
+}
+
+@keyframes rds6DragonRoar {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-4px) scale(1.035); }
+}
+
+.rds6-dragon-mane {
+  animation: rds6Mane 1.8s ease-in-out infinite;
+  transform-origin: 120px 120px;
+}
+
+@keyframes rds6Mane {
+  0%, 100% { opacity: 0.75; transform: scale(0.98); }
+  50% { opacity: 1; transform: scale(1.03); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rds6-dragon-wrap,
+  .rds6-dragon,
+  .rds6-dragon-mane {
+    animation: none;
+  }
+}
+
+/* no uploaded video and the dragon switched off: a drawn royal burst */
 .rds6-burst {
   position: relative;
   display: grid;

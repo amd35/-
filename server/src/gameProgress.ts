@@ -17,6 +17,7 @@
 
 import type { PoolClient } from 'pg';
 import { one, q, tx } from './db';
+import { progressOverrides } from './gamesHubSettings';
 import { requestRef } from './progression';
 import { moveGold } from './wallet';
 import { HttpError, iraqDateStr } from './utils';
@@ -164,6 +165,39 @@ const MISSIONS: Record<GameKey, MissionDef[]> = {
 
 function missionsFor(game: GameKey): MissionDef[] {
   return MISSIONS[game];
+}
+
+/**
+ * The code's own missions and achievements, for the games panel: the admin edits a
+ * reward against these keys, and the claim reads the published override. Nothing is
+ * duplicated in the client.
+ */
+export function missionCatalog() {
+  return GAME_KEYS.flatMap((game) =>
+    missionsFor(game).map((mission) => ({
+      game,
+      gameName: GAME_META[game].name,
+      key: mission.key,
+      title: mission.title,
+      period: mission.period,
+      target: mission.target,
+      reward: mission.reward,
+      points: mission.points,
+    }))
+  );
+}
+
+export function achievementCatalog() {
+  return GAME_KEYS.flatMap((game) =>
+    achievementsFor(game).map((achievement) => ({
+      game,
+      gameName: GAME_META[game].name,
+      key: achievement.key,
+      title: achievement.title,
+      target: achievement.target,
+      points: achievement.points,
+    }))
+  );
 }
 
 /* ------------------------------------------------------------------ periods */
@@ -398,7 +432,8 @@ async function unlockedAchievementKeys(userId: string, game: GameKey): Promise<S
 async function unlockAchievements(
   userId: string,
   game: GameKey,
-  counters: GameCounters
+  counters: GameCounters,
+  points: Record<string, number> = {}
 ): Promise<Set<string>> {
   const unlocked = await unlockedAchievementKeys(userId, game);
   for (const achievement of achievementsFor(game)) {
@@ -406,7 +441,10 @@ async function unlockAchievements(
     const value = achievement.metric === 'played' ? counters.played : counters.won;
     if (value < achievement.target) continue;
     try {
-      await awardGameProgress(userId, game, 'achievement', achievement.key, 0, achievement.points);
+      // The administration can re-price an achievement from the games panel; the
+      // override is read here so the points paid are the published ones.
+      const worth = points[`${game}:${achievement.key}`] ?? achievement.points;
+      await awardGameProgress(userId, game, 'achievement', achievement.key, 0, worth);
       unlocked.add(achievement.key);
     } catch (error) {
       console.error('[game-progress] achievement award failed', achievement.key, (error as Error).message);
@@ -423,7 +461,8 @@ export async function gameProgressOverview(userId: string, game: string): Promis
   const day = iraqDateStr();
   const week = baghdadWeekStart(day);
   const counters = await gameCounters(userId, key, day, week);
-  const unlocked = await unlockAchievements(userId, key, counters);
+  const overrides = await progressOverrides();
+  const unlocked = await unlockAchievements(userId, key, counters, overrides.points);
 
   const [progressRow, claims] = await Promise.all([
     one<{ xp: number; points: number }>(
@@ -446,7 +485,7 @@ export async function gameProgressOverview(userId: string, game: string): Promis
       period: mission.period,
       target: mission.target,
       progress: Math.min(progress, mission.target),
-      reward: mission.reward,
+      reward: overrides.rewards[`${key}:${mission.key}`] ?? mission.reward,
       currency: 'gold',
       claimed: claimedSet.has(`${mission.key}|${periodKey(mission.period, day, week)}`),
     };
@@ -460,7 +499,7 @@ export async function gameProgressOverview(userId: string, game: string): Promis
       hint: achievement.hint,
       target: achievement.target,
       progress: Math.min(progress, achievement.target),
-      points: achievement.points,
+      points: overrides.points[`${key}:${achievement.key}`] ?? achievement.points,
       unlocked: unlocked.has(achievement.key),
     };
   });
@@ -511,20 +550,24 @@ export async function claimGameMission(
   }
 
   const period = periodKey(mission.period, day, week);
+  // The published reward wins, so the claim pays exactly what the hub showed.
+  const overrides = await progressOverrides();
+  const reward = overrides.rewards[`${key}:${mission.key}`] ?? mission.reward;
+  const points = overrides.points[`${key}:${mission.key}`] ?? mission.points;
   await tx(async (c) => {
     const inserted = await c.query(
       `INSERT INTO game_mission_claims (user_id, game, mission_key, period_key, gold, points)
        VALUES ($1, $2, $3, $4, $5, $6)
        ON CONFLICT (user_id, game, mission_key, period_key) DO NOTHING
        RETURNING user_id`,
-      [userId, key, mission.key, period, mission.reward, mission.points]
+      [userId, key, mission.key, period, reward, points]
     );
     if (!inserted.rowCount) {
       throw new HttpError(409, 'تم استلام مكافأة هذه المهمة', 'mission_claimed');
     }
     await moveGold(c, {
       userId,
-      amount: mission.reward,
+      amount: reward,
       type: 'game_mission',
       refType: 'game_mission',
       // A stable reference per (member, game, mission, period): even a replayed
@@ -532,7 +575,7 @@ export async function claimGameMission(
       refId: requestRef(`game-mission:${userId}:${key}:${mission.key}:${period}`),
       meta: { game: key, mission: mission.key, period, title: mission.title },
     });
-    await awardGameProgressTx(c, userId, key, 'mission', `${mission.key}:${period}`, 0, mission.points);
+    await awardGameProgressTx(c, userId, key, 'mission', `${mission.key}:${period}`, 0, points);
   });
 
   const overview = await gameProgressOverview(userId, key);

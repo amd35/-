@@ -41,6 +41,8 @@ export interface RoyalDiceSettings {
   celebrateMs: number;
   soundEnabled: boolean;
   volume: number;
+  /** «تنين ذهبي متوهج» on a 6 — drawn only when the design has no video. */
+  dragonOnSix: boolean;
   activeDesignId: string | null;
 }
 
@@ -68,6 +70,7 @@ export const ROYAL_DICE_DEFAULTS = {
   celebrateMs: 4200,
   soundEnabled: true,
   volume: 70,
+  dragonOnSix: true,
 } as const;
 
 const LIMITS = {
@@ -142,6 +145,7 @@ interface SettingsRow {
   celebrate_ms: number;
   sound_enabled: boolean;
   volume: number;
+  dragon_on_six: boolean;
   active_design_id: string | null;
 }
 
@@ -155,6 +159,7 @@ export async function getRoyalDiceSettings(): Promise<RoyalDiceSettings> {
     celebrateMs: Number(row?.celebrate_ms ?? ROYAL_DICE_DEFAULTS.celebrateMs),
     soundEnabled: row?.sound_enabled ?? ROYAL_DICE_DEFAULTS.soundEnabled,
     volume: Number(row?.volume ?? ROYAL_DICE_DEFAULTS.volume),
+    dragonOnSix: row?.dragon_on_six ?? ROYAL_DICE_DEFAULTS.dragonOnSix,
     activeDesignId: row?.active_design_id ?? null,
   };
 }
@@ -166,6 +171,7 @@ export async function updateRoyalDiceSettings(patch: Record<string, unknown>): P
   if ('enabled' in patch) next.enabled = Boolean(patch.enabled);
   if ('threeD' in patch) next.threeD = Boolean(patch.threeD);
   if ('soundEnabled' in patch) next.soundEnabled = Boolean(patch.soundEnabled);
+  if ('dragonOnSix' in patch) next.dragonOnSix = Boolean(patch.dragonOnSix);
   if ('size' in patch) next.size = clampInt(patch.size, ...LIMITS.size, current.size);
   if ('spinMs' in patch) next.spinMs = clampInt(patch.spinMs, ...LIMITS.spinMs, current.spinMs);
   if ('celebrateMs' in patch) {
@@ -182,7 +188,8 @@ export async function updateRoyalDiceSettings(patch: Record<string, unknown>): P
   await q(
     `UPDATE royal_dice_settings
         SET enabled = $1, three_d = $2, size = $3, spin_ms = $4, celebrate_ms = $5,
-            sound_enabled = $6, volume = $7, active_design_id = $8, updated_at = now()
+            sound_enabled = $6, volume = $7, active_design_id = $8, dragon_on_six = $9,
+            updated_at = now()
       WHERE id = true`,
     [
       next.enabled,
@@ -193,6 +200,7 @@ export async function updateRoyalDiceSettings(patch: Record<string, unknown>): P
       next.soundEnabled,
       next.volume,
       next.activeDesignId,
+      next.dragonOnSix,
     ]
   );
   return next;
@@ -279,6 +287,7 @@ function payloadFrom(settings: RoyalDiceSettings, design: RoyalDiceDesign | null
     celebrateMs: settings.celebrateMs,
     soundEnabled: settings.soundEnabled,
     volume: settings.volume,
+    dragonOnSix: settings.dragonOnSix,
     design: design ? designView(design) : null,
     publishedAt: new Date().toISOString(),
   };
@@ -331,7 +340,8 @@ export async function restoreRoyalDice(historyId: number, actor: string): Promis
   await q(
     `UPDATE royal_dice_settings
         SET enabled = $1, three_d = $2, size = $3, spin_ms = $4, celebrate_ms = $5,
-            sound_enabled = $6, volume = $7, active_design_id = $8, updated_at = now()
+            sound_enabled = $6, volume = $7, active_design_id = $8, dragon_on_six = $9,
+            updated_at = now()
       WHERE id = true`,
     [
       Boolean(payload.enabled),
@@ -342,6 +352,7 @@ export async function restoreRoyalDice(historyId: number, actor: string): Promis
       Boolean(payload.soundEnabled),
       clampInt(payload.volume, ...LIMITS.volume, ROYAL_DICE_DEFAULTS.volume),
       payload.design?.id ?? null,
+      payload.dragonOnSix === undefined ? true : Boolean(payload.dragonOnSix),
     ]
   );
   return payload;
@@ -357,7 +368,8 @@ export async function resetRoyalDice(actor: string): Promise<RoyalDicePayload> {
   await q(
     `UPDATE royal_dice_settings
         SET enabled = $1, three_d = $2, size = $3, spin_ms = $4, celebrate_ms = $5,
-            sound_enabled = $6, volume = $7, active_design_id = NULL, updated_at = now()
+            sound_enabled = $6, volume = $7, active_design_id = NULL, dragon_on_six = true,
+            updated_at = now()
       WHERE id = true`,
     [
       defaults.enabled,
@@ -388,6 +400,7 @@ function normalizePayload(input: unknown): RoyalDicePayload {
     celebrateMs: clampInt(raw.celebrateMs, ...LIMITS.celebrateMs, ROYAL_DICE_DEFAULTS.celebrateMs),
     soundEnabled: raw.soundEnabled === undefined ? ROYAL_DICE_DEFAULTS.soundEnabled : Boolean(raw.soundEnabled),
     volume: clampInt(raw.volume, ...LIMITS.volume, ROYAL_DICE_DEFAULTS.volume),
+    dragonOnSix: raw.dragonOnSix === undefined ? ROYAL_DICE_DEFAULTS.dragonOnSix : Boolean(raw.dragonOnSix),
     design: design && design.id
       ? {
           id: String(design.id),

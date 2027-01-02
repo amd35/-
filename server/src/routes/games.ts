@@ -1,48 +1,37 @@
 import { Router } from 'express';
-import { requireAuth } from '../auth';
-import { q } from '../db';
+import { reqUser, requireAuth } from '../auth';
+import { gamesHubOverview, liveGameCounts, openHubRooms } from '../gamesHub';
 import { asyncHandler } from '../utils';
 
 /**
- * «قسم الألعاب» — the live numbers of the games hub.
+ * «قسم الألعاب» — the live numbers of the games hub and the one payload the hub
+ * screen renders.
  *
- * The hub only ever prints what the tables really hold: how many tables are open and
- * how many members are seated in them right now for each game that has an engine.
- * A game without an engine is simply absent, so the client can show it as «قريباً»
- * instead of inventing players for it.
+ * The hub only ever prints what the tables really hold: how many tables are open,
+ * how many members are seated in them and which tables are still waiting for a
+ * player. A game without an engine is simply absent, so the client can show it as
+ * «قريباً» instead of inventing players for it.
  */
 
 const router = Router();
 router.use(requireAuth());
 
-interface GameCount {
-  rooms: number;
-  players: number;
-}
-
-/** Open tables and the distinct members seated in them, for one game's tables. */
-async function liveCount(matches: string, players: string): Promise<GameCount> {
-  const rows = await q<{ rooms: number; players: number }>(
-    `SELECT COUNT(DISTINCT m.id)::int AS rooms, COUNT(DISTINCT p.user_id)::int AS players
-       FROM ${matches} m
-       LEFT JOIN ${players} p ON p.match_id = m.id
-      WHERE m.status IN ('waiting', 'playing')`
-  );
-  const first = rows[0];
-  return { rooms: Number(first?.rooms ?? 0), players: Number(first?.players ?? 0) };
-}
-
-/** `{ ludo: { rooms, players }, jackaroo: …, carrom: … }` — live, never cached. */
+/** `{ ludo: { rooms, players }, jackaroo: …, carrom: …, rooms: [...] }` — live, never cached. */
 router.get(
   '/',
-  asyncHandler(async (_req, res) => {
-    const [ludo, jackaroo, carrom] = await Promise.all([
-      liveCount('ludo_matches', 'ludo_players'),
-      liveCount('jackaroo_matches', 'jackaroo_players'),
-      liveCount('game_matches', 'game_players'),
-    ]);
+  asyncHandler(async (req, res) => {
+    const [counts, rooms] = await Promise.all([liveGameCounts(), openHubRooms(reqUser(req).id)]);
     res.set('Cache-Control', 'no-store');
-    res.json({ ludo, jackaroo, carrom });
+    res.json({ ...counts, rooms });
+  })
+);
+
+/** Everything the hub renders: cards, live counters, rooms, tasks, achievements, login. */
+router.get(
+  '/hub',
+  asyncHandler(async (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    res.json(await gamesHubOverview(reqUser(req).id));
   })
 );
 

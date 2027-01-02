@@ -28,6 +28,8 @@ export interface RoyalDiceConfig {
   celebrateMs: number;
   soundEnabled: boolean;
   volume: number;
+  /** «تنين ذهبي متوهج» on a 6 — drawn when the design has no video of its own. */
+  dragonOnSix: boolean;
   design: RoyalDiceDesignView | null;
   publishedAt: string | null;
 }
@@ -41,6 +43,7 @@ export const ROYAL_DICE_FALLBACK: RoyalDiceConfig = {
   celebrateMs: 4200,
   soundEnabled: true,
   volume: 70,
+  dragonOnSix: true,
   design: null,
   publishedAt: null,
 };
@@ -64,6 +67,7 @@ function normalize(input: Partial<RoyalDiceConfig> | null): RoyalDiceConfig {
     soundEnabled:
       raw.soundEnabled === undefined ? ROYAL_DICE_FALLBACK.soundEnabled : Boolean(raw.soundEnabled),
     volume: Math.max(0, Math.min(100, Math.round(Number(raw.volume ?? ROYAL_DICE_FALLBACK.volume)))),
+    dragonOnSix: raw.dragonOnSix === undefined ? true : Boolean(raw.dragonOnSix),
     design: design
       ? {
           id: String(design.id),

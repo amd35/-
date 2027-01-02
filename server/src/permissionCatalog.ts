@@ -275,6 +275,10 @@ export const ADMIN_PATH_PERMISSIONS: { prefix: string; permissions: string[] }[]
   { prefix: '/api/admin/sessions', permissions: ['manage_sessions'] },
   { prefix: '/api/admin/game', permissions: ['manage_games'] },
   { prefix: '/api/admin/ludo', permissions: ['manage_games'] },
+  // «إدارة قسم الألعاب» — the hub board itself (cards, sections, reward overrides
+  // and the two real entry fees). Longest prefix wins, so it never falls through
+  // to the carrom entry above.
+  { prefix: '/api/admin/games-hub', permissions: ['manage_games'] },
   // ROYAL DICE is its own grant on purpose: the general admin (`*`) owns it, and
   // no other administrator or staff member may touch the dice artwork, the video
   // or the celebration until the general admin hands them this exact key.

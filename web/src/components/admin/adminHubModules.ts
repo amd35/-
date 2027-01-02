@@ -97,6 +97,13 @@ export const ADMIN_HUB_GROUPS: AdminHubGroup[] = [
     icon: 'game',
     tone: 'violet',
     items: [
+      {
+        tab: 'games-hub',
+        label: 'قسم الألعاب',
+        hint: 'بطاقات • مهام وإنجازات • رسوم • غرف • نرد',
+        icon: 'game',
+        permission: 'manage_games',
+      },
       { tab: 'game', label: 'لعبة كيرم', hint: 'إعدادات اللعبة والجوائز', icon: 'game', permission: 'manage_games' },
       { tab: 'ludo', label: 'لعبة لودو', hint: 'اللوحات والقطع والمتجر', icon: 'layers', permission: 'manage_games' },
       {
