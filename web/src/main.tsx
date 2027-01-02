@@ -55,6 +55,8 @@ import './roomGlass.css';
 // «فقاعات الدردشة» — the room chat's luxury bubbles.
 import './chatBubbles.css';
 import './royalTiers.css';
+// «النرد الملكي» — the flat die, the 6 celebration and ROYAL DICE CONTROL.
+import './royalDice.css';
 
 // Opening the app always lands on the main screen. The browser (and the Android
 // WebView) restores the last URL of the previous session, which could be a bottom-nav

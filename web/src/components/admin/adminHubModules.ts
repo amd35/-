@@ -36,7 +36,7 @@ export const ADMIN_HUB_GROUPS: AdminHubGroup[] = [
     items: [
       { tab: 'users', label: 'المستخدمون والحسابات', hint: 'بحث • تعديل • حظر وفك حظر • تفعيل', icon: 'users', permission: 'manage_users' },
       { tab: 'ranks', label: 'المشرفون والموظفون', hint: 'الرتب • منح وسحب • سجل الإدارة', icon: 'star', permission: 'manage_ranks' },
-      { tab: 'permissions', label: 'الوظائف والصلاحيات', hint: '50 صلاحية • منح وسحب • سجل', icon: 'lock', permission: 'manage_permissions' },
+      { tab: 'permissions', label: 'الوظائف والصلاحيات', hint: 'كل الصلاحيات • منح وسحب • سجل', icon: 'lock', permission: 'manage_permissions' },
       { tab: 'staff', label: 'إدارة الموظفين والمناصب', hint: '30 منصباً • 360 صلاحية • مهام وسجلات', icon: 'users', permission: 'manage_ranks' },
       { tab: 'badges', label: 'إدارة الأوسمة', hint: '1060 وساماً • منح وسحب • الندرة', icon: 'star', permission: 'manage_ranks' },
       { tab: 'premium-ids', label: 'أرقام ID المميزة', hint: 'أرقام قصيرة للحسابات', icon: 'card', permission: 'manage_premium_ids' },
@@ -99,6 +99,13 @@ export const ADMIN_HUB_GROUPS: AdminHubGroup[] = [
     items: [
       { tab: 'game', label: 'لعبة كيرم', hint: 'إعدادات اللعبة والجوائز', icon: 'game', permission: 'manage_games' },
       { tab: 'ludo', label: 'لعبة لودو', hint: 'اللوحات والقطع والمتجر', icon: 'layers', permission: 'manage_games' },
+      {
+        tab: 'royal-dice',
+        label: 'ROYAL DICE CONTROL',
+        hint: 'نرد ملكي • أوجه وصور • فيديو ٦ • مؤثرات',
+        icon: 'game',
+        permission: 'manage_royal_dice',
+      },
       { tab: 'families', label: 'العائلات وألعاب الرهن', hint: 'الترتيب وإعدادات الرهان', icon: 'users', permission: 'manage_families' },
       { tab: 'ai-girls', label: 'شخصيات الذكاء الاصطناعي', hint: 'الشخصيات والمكالمات الذكية', icon: 'video', permission: 'manage_games' },
     ],

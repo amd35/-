@@ -48,6 +48,7 @@ import AiGirlsTab from '../components/admin/AiGirlsTab';
 import GameTab from '../components/admin/GameTab';
 import BetGamesTab from '../components/admin/BetGamesTab';
 import LudoTab from '../components/admin/LudoTab';
+import RoyalDiceTab from '../components/admin/RoyalDiceTab';
 import ActivitiesTab from '../components/admin/ActivitiesTab';
 import SessionsTab from '../components/admin/SessionsTab';
 import FamiliesTab from '../components/admin/FamiliesTab';
@@ -108,6 +109,7 @@ const TABS = [
   { id: 'bet-games', label: 'ألعاب الرهان 🎰', icon: 'game' },
   { id: 'interactive', label: 'INTERACTIVE MANAGEMENT 🌐', icon: 'users' },
   { id: 'ludo', label: 'لعبة لودو 🎲', icon: 'game' },
+  { id: 'royal-dice', label: 'ROYAL DICE CONTROL 🎲', icon: 'game' },
   { id: 'room-cup', label: 'إدارة كأس الغرف والأرباح', icon: 'star' },
   { id: 'room-frames', label: 'إدارة الإطارات', icon: 'frame' },
   { id: 'orders', label: 'طلبات الشحن', icon: 'card' },
@@ -438,6 +440,7 @@ export default function Admin() {
         {tab === 'bet-games' ? <BetGamesTab /> : null}
         {tab === 'interactive' ? <InteractiveTab /> : null}
         {tab === 'ludo' ? <LudoTab /> : null}
+        {tab === 'royal-dice' ? <RoyalDiceTab /> : null}
         {tab === 'room-cup' ? <RoomCupTab /> : null}
         {tab === 'room-frames' ? <RoomFramesTab /> : null}
         {tab === 'orders' ? <OrdersTab /> : null}

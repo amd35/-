@@ -2140,3 +2140,51 @@ Administrators rearrange a room's mic seats permanently, without touching the pe
   colours (a seeded member's message arrived live over the socket), typing in the compose box, sending
   and the in-bubble delete all worked (6 → 5 rows), no console errors and no horizontal overflow.
   The admin tab itself was not opened automatically (it needs the admin password).
+
+## «النرد الملكي» — ROYAL DICE (admin-controlled luxury dice)
+- **The result is never ours.** The number still comes from `rollLudoDice` (`server/src/ludo.ts`,
+  `crypto.randomInt`) and from the board state the server owns. `server/src/royalDice.ts` only stores how a
+  throw *looks*; nothing in the dice tables is read by the rules, by billing or by a payout. Never let the
+  client send a face/result, and never make a design affect a roll.
+- **Two layers, on purpose.** `royal_dice_settings` + `royal_dice_designs` are what the admin edits;
+  `royal_dice_published` is the single snapshot the game reads. «حفظ التعديلات» writes the first two,
+  «نشر التعديلات» (`publishRoyalDice`) writes the snapshot — so a design can be prepared without players
+  seeing it. `royal_dice_history` is the append-only audit **and** the backup: every publish/restore/reset and
+  every design change appends the full published payload with the acting admin's name, so
+  `POST /api/admin/royal-dice/restore/:id` is a real rollback of what players see (it also rewrites the
+  settings row, so the panel matches). `reset` returns the shipped defaults without deleting saved designs.
+- **API.** Public `GET /api/royal-dice` (`routes/royalDice.ts`, no auth, `Cache-Control: public, max-age=30`)
+  returns the normalised payload; `server/src/royalDice.ts` also keeps a 30 s in-process cache, dropped by
+  `invalidateRoyalDiceCache()` on every publish/restore/reset. Admin `routes/adminRoyalDice.ts`
+  (`/api/admin/royal-dice`): `GET /` (settings + designs + published + history + defaults), `PUT /settings`,
+  `POST|PATCH|DELETE /designs[/:id]`, `POST /upload`, `POST /publish`, `POST /restore/:id`, `POST /reset`.
+- **Permission.** `ADMIN_PATH_PERMISSIONS` maps `/api/admin/royal-dice` to the one key `manage_royal_dice`
+  (catalog: admin tier, `section: 'games'`, **no parent** on purpose). The general admin holds `*`; any other
+  administrator or staff member is refused until the general admin grants that exact key — that is the rule
+  «لا يستطيع أي مشرف آخر تغيير صور النرد أو الفيديو إلا بصلاحية».
+- **Files.** `royalDiceUpload` (`routes/uploads.ts`) accepts PNG/JPG/WebP/GIF, MP4/WebM and
+  MP3/M4A/OGG/WAV/AAC up to 80 MB into the persistent `uploads` volume; the URL is what the design stores.
+  Uploaded files are **not** unlinked on a design edit/delete — the published snapshot may still reference
+  them — so clearing a slot clears the URL, not the file.
+- **Client.** `web/src/lib/royalDice.ts` (`useRoyalDice()`, 60 s module cache + one in-flight promise, and
+  `playRoyalDiceSound()`). `LudoDice3D` gained `faceImages` (index 0 = face 1), `spinMs` and `flat`;
+  `components/ludo/RoyalDiceSix.tsx` is the celebration (`pointer-events: none`, no dimmed backdrop, muted
+  video + the admin's own sound file, self-dismiss after `celebrateMs`). `LudoMatch.tsx` passes the published
+  size/spin/faces, plays the uploaded throw sound instead of the synthesised one when it exists, and opens the
+  celebration **once per real throw**: the trigger is the server's own `state.rolls` counter, guarded by
+  `seenRoll`, so a re-read, a re-render or a repeated 6 can never replay it. 1–5 never celebrate.
+- **Panel.** `/admin?tab=royal-dice` → «ROYAL DICE CONTROL 🎲» (`components/admin/RoyalDiceTab.tsx` +
+  `RoyalDiceDesignForm.tsx`, styles `web/src/royalDice.css`): enable/disable, 3D switch, sound switch, size
+  (28–140), spin (200–2000 ms), celebration (0.8–15 s), volume, the active design, a live preview with
+  «معاينة الرمي» / «معاينة احتفال ٦», the designs list (6 faces + full artwork + video + two sounds, edit,
+  delete, select), publish, and the history with a «استعادة» button per entry. The hub lists it under
+  «الألعاب والمحتوى» only for a holder of `manage_royal_dice`.
+- **Verified.** API (throwaway accounts, deleted afterwards): a normal member gets `403`; a flagged admin
+  uploads a PNG (`201`), creates a design, saves `size 84 / spin 900 / threeD false`, publishes (the public
+  payload serves exactly that, face URLs included), publishes a second version and restores the older one —
+  the public payload really reverts (`96 → 70`). In the preview: the panel renders with its sliders, the
+  design picker, the live dice and the log; «معاينة احتفال ٦» shows the celebration layer; and on a real free
+  table against the computer player the die measured `--dice-size: 84px` with the uploaded artwork as its
+  face background. `src/tests/e2e.ts` 89/89 and both type checks are clean. The celebration in a live match
+  was **not** observed (a 6 is the server's random throw) — it is proven through the panel's preview of the
+  same component. Test design, uploads, table and the temporary admin flag were all removed afterwards.

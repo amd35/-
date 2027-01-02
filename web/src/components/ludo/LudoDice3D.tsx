@@ -35,6 +35,16 @@ const PIPS: Record<number, [number, number][]> = {
 /** The die must keep tumbling at least this long, even on a fast response. */
 const MIN_TUMBLE_MS = 620;
 
+/** Nine cells of a face, the thrown number's pips lit. */
+function pipsFor(value: number) {
+  return Array.from({ length: 9 }, (_, index) => {
+    const row = Math.floor(index / 3) + 1;
+    const column = (index % 3) + 1;
+    const pip = (PIPS[value] ?? PIPS[1]).some(([r, c]) => r === row && c === column);
+    return <span key={index} className={`ludo-dice3d-pip ${pip ? 'on' : ''}`} />;
+  });
+}
+
 interface Props {
   /** Dice value the server rolled — the face always settles on exactly this number. */
   value: number | null;
@@ -49,6 +59,15 @@ interface Props {
   disabled?: boolean;
   mini?: boolean;
   onClick?: () => void;
+  /**
+   * ROYAL DICE: one artwork per face, index 0 = the face showing 1 (an empty slot
+   * keeps the drawn face). Purely visual — the number always comes from `value`.
+   */
+  faceImages?: string[];
+  /** Tumble duration in ms (the admin's «سرعة الدوران»). */
+  spinMs?: number;
+  /** The admin's «حركة 3D» switch off: the same die drawn flat. */
+  flat?: boolean;
 }
 
 export function LudoDice3D({
@@ -62,12 +81,16 @@ export function LudoDice3D({
   disabled = false,
   mini = false,
   onClick,
+  faceImages,
+  spinMs,
+  flat = false,
 }: Props) {
   const [shown, setShown] = useState<number>(value ?? 1);
   const [tumbling, setTumbling] = useState(false);
   const [landing, setLanding] = useState(false);
   const rollStart = useRef(0);
   const timer = useRef<number | null>(null);
+  const tumbleMs = Math.max(200, Math.min(2000, Math.round(spinMs ?? MIN_TUMBLE_MS)));
 
   useEffect(() => {
     if (rolling) {
@@ -80,8 +103,8 @@ export function LudoDice3D({
       setTumbling(false);
       return undefined;
     }
-    const elapsed = rollStart.current ? performance.now() - rollStart.current : MIN_TUMBLE_MS;
-    const wait = Math.max(0, MIN_TUMBLE_MS - elapsed);
+    const elapsed = rollStart.current ? performance.now() - rollStart.current : tumbleMs;
+    const wait = Math.max(0, tumbleMs - elapsed);
     timer.current = window.setTimeout(() => {
       setShown(value);
       setTumbling(false);
@@ -91,7 +114,7 @@ export function LudoDice3D({
     return () => {
       if (timer.current) window.clearTimeout(timer.current);
     };
-  }, [rolling, value]);
+  }, [rolling, value, tumbleMs]);
 
   const style = {
     '--dice-size': `${size}px`,
@@ -100,36 +123,55 @@ export function LudoDice3D({
     '--dice-dark': art.dark ?? '#54849c',
     '--dice-glow': art.glow ?? '#88badd',
     '--dice-seat': seatColor ?? '#88badd',
+    '--dice-spin': `${tumbleMs}ms`,
     // An admin-uploaded dice face is painted on every side; the pips still read on top.
     ...(art.image ? { ['--dice-art' as string]: `url(${assetUrl(art.image) ?? art.image})` } : {}),
   } as React.CSSProperties;
 
-  const artClass = art.image ? ' has-face-art' : '';
+  const faceArt = (faceValue: number): string | undefined => {
+    const url = faceImages?.[faceValue - 1];
+    if (!url) return undefined;
+    return `url(${assetUrl(url) ?? url})`;
+  };
+  const artClass = art.image || faceImages?.some(Boolean) ? ' has-face-art' : '';
 
   const cube = (
     <span
       className={`ludo-dice3d-cube ${tumbling ? 'tumbling' : ''} ${landing ? 'landing' : ''}`}
       style={{ transform: FACE_ROTATION[shown] ?? FACE_ROTATION[1] }}
     >
-      {FACES.map((face) => (
-        <span key={face.value} className="ludo-dice3d-face" style={{ transform: face.placement }}>
-          {Array.from({ length: 9 }, (_, index) => {
-            const row = Math.floor(index / 3) + 1;
-            const column = (index % 3) + 1;
-            const pip = PIPS[face.value].some(([r, c]) => r === row && c === column);
-            return <span key={index} className={`ludo-dice3d-pip ${pip ? 'on' : ''}`} />;
-          })}
-        </span>
-      ))}
+      {FACES.map((face) => {
+        const image = faceArt(face.value);
+        return (
+          <span
+            key={face.value}
+            className="ludo-dice3d-face"
+            style={{ transform: face.placement, backgroundImage: image }}
+          >
+            {pipsFor(face.value)}
+          </span>
+        );
+      })}
+    </span>
+  );
+
+  /** «حركة 3D» off: the same face, the same number, no cube rotation. */
+  const flatFace = (
+    <span
+      className={`ludo-dice3d-flat ${tumbling ? 'tumbling' : ''} ${landing ? 'landing' : ''}`}
+      style={{ backgroundImage: faceArt(shown) }}
+    >
+      {pipsFor(shown)}
     </span>
   );
 
   const skinClass = `style-${art.style ?? 'classic'}`;
+  const body = flat ? flatFace : cube;
 
   if (mini) {
     return (
-      <span className={`ludo-dice3d mini ${skinClass}${artClass}`} style={style} aria-hidden="true">
-        {cube}
+      <span className={`ludo-dice3d mini ${skinClass}${artClass}${flat ? ' is-flat' : ''}`} style={style} aria-hidden="true">
+        {body}
       </span>
     );
   }
@@ -137,13 +179,13 @@ export function LudoDice3D({
   return (
     <button
       type="button"
-      className={`ludo-dice3d ${skinClass} ${ready ? 'ready' : ''}${artClass}`}
+      className={`ludo-dice3d ${skinClass} ${ready ? 'ready' : ''}${artClass}${flat ? ' is-flat' : ''}`}
       style={style}
       onClick={onClick}
       disabled={disabled}
       aria-label="رمي النرد"
     >
-      {cube}
+      {body}
       {tumbling ? (
         <span
           className={`ludo-dice3d-roll style-${rollArt?.style ?? 'classic'}`}

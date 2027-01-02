@@ -7,6 +7,7 @@ import { visibleInterval } from '../lib/timers';
 import { Avatar, formatCoins, Icon, Sheet, Spinner, useToast } from '../lib/ui';
 import { LudoBoard } from '../components/ludo/LudoBoard';
 import { LudoDice3D } from '../components/ludo/LudoDice3D';
+import { RoyalDiceSix } from '../components/ludo/RoyalDiceSix';
 import { LudoVsScreen } from '../components/ludo/LudoVsScreen';
 import { LudoWinEffects } from '../components/ludo/LudoWinEffects';
 import type { LudoFxEvent } from '../components/ludo/LudoFxLayer';
@@ -19,6 +20,7 @@ import { RoyalCrownSheet } from '../components/RoyalCrownSheet';
 import { appLink, copyInvite } from '../lib/invite';
 import { useLudoVoice } from '../lib/ludoVoice';
 import { playCapture, playDiceLand, playDiceRoll, playHome, playMove, playWin } from '../lib/ludoSound';
+import { playRoyalDiceSound, royalDiceSize, useRoyalDice } from '../lib/royalDice';
 import {
   cellFor,
   LUDO_COLOR_HEX,
@@ -100,6 +102,14 @@ export default function LudoMatch() {
   /** A piece that several thrown numbers could move: which number should it walk with? */
   const [valuePick, setValuePick] = useState<{ piece: number; values: number[] } | null>(null);
   const [fx, setFx] = useState<LudoFxEvent[]>([]);
+  /**
+   * ROYAL DICE: the published look the administration controls. It is only a skin —
+   * every number still comes from the server's own throw below.
+   */
+  const royalDice = useRoyalDice();
+  /** A real 6 opens the royal celebration once; its id is what keeps it from repeating. */
+  const [sixEvent, setSixEvent] = useState<number | null>(null);
+  const sixId = useRef(0);
   const fxId = useRef(0);
   const playersRef = useRef<LudoPlayer[]>([]);
   const reactionId = useRef(0);
@@ -159,11 +169,17 @@ export default function LudoMatch() {
     setFaces((current) => ({ ...current, [rollBy]: value }));
     if (first) return;
     setRollingColor(rollBy);
+    // Only a real 6 celebrates, and only once per throw: `rolls` is the server's own
+    // counter, so re-reading the board or a re-render can never replay the celebration.
+    if (value === 6 && royalDice.enabled) {
+      sixId.current += 1;
+      setSixEvent(sixId.current);
+    }
     // The settle timer lives in a ref: a later render must not cancel it, or the
     // die would keep tumbling and never show its number.
     if (rollTimer.current) window.clearTimeout(rollTimer.current);
     rollTimer.current = window.setTimeout(() => setRollingColor(null), 620);
-  }, [state?.rolls, state?.rollBy, state?.dice, state?.last?.dice]);
+  }, [state?.rolls, state?.rollBy, state?.dice, state?.last?.dice, royalDice.enabled]);
 
   useEffect(
     () => () => {
@@ -406,7 +422,10 @@ export default function LudoMatch() {
     if (busy || !canRoll) return;
     setBusy(true);
     setRolling(true);
-    playDiceRoll();
+    // The admin's own dice sound wins; the synthesised clatter is only the fallback.
+    if (royalDice.soundEnabled && !playRoyalDiceSound(royalDice.design?.rollSoundUrl, royalDice.volume)) {
+      playDiceRoll();
+    }
     const startedAt = performance.now();
     try {
       const result = await api<{
@@ -446,7 +465,9 @@ export default function LudoMatch() {
     if (busy || !myTurn || !pending.length) return;
     setBusy(true);
     setRolling(true);
-    playDiceRoll();
+    if (royalDice.soundEnabled && !playRoyalDiceSound(royalDice.design?.rollSoundUrl, royalDice.volume)) {
+      playDiceRoll();
+    }
     try {
       const result = await api<{
         state: LudoState;
@@ -628,7 +649,10 @@ export default function LudoMatch() {
               rolling={rollingColor === player.color}
               art={player.skin.dice}
               seatColor={LUDO_COLOR_HEX[player.color]}
-              size={30}
+              size={royalDice.enabled ? Math.round(royalDiceSize(royalDice) * 0.52) : 30}
+              faceImages={royalDice.design?.faces}
+              spinMs={royalDice.spinMs}
+              flat={!royalDice.threeD}
             />
           </span>
         ) : null}
@@ -854,7 +878,10 @@ export default function LudoMatch() {
                       art={diceSkin}
                       rollArt={turnPlayer?.skin.roll ?? mySkin.roll}
                       seatColor={LUDO_COLOR_HEX[myColor ?? 'green']}
-                      size={54}
+                      size={royalDice.enabled ? royalDiceSize(royalDice) : 54}
+                      faceImages={royalDice.design?.faces}
+                      spinMs={royalDice.spinMs}
+                      flat={!royalDice.threeD}
                       ready={canRoll}
                       disabled={!canRoll || busy}
                       onClick={() => void roll()}
@@ -1107,6 +1134,8 @@ export default function LudoMatch() {
       </Sheet>
 
       <RoyalCrownSheet tier={crownTier} onClose={() => setCrownTier(null)} />
+
+      <RoyalDiceSix event={sixEvent} config={royalDice} onDone={() => setSixEvent(null)} />
     </div>
   );
 }

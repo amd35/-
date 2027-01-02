@@ -101,6 +101,37 @@ export const adUpload = multer({
   },
 });
 
+// ROYAL DICE: the six faces and the full artwork (PNG/WebP/GIF), the 6 celebration
+// video (MP4/WebM) and the dice sounds (MP3/M4A/OGG/WAV/AAC) — one endpoint for
+// every slot the admin can fill, stored on the persistent `uploads` volume.
+const DICE_ALLOWED = new Set([
+  '.png',
+  '.jpg',
+  '.jpeg',
+  '.webp',
+  '.gif',
+  '.mp4',
+  '.webm',
+  '.mp3',
+  '.m4a',
+  '.ogg',
+  '.wav',
+  '.aac',
+]);
+
+export const royalDiceUpload = multer({
+  storage,
+  limits: { fileSize: 80 * 1024 * 1024 },
+  fileFilter: (_req, file, cb) => {
+    const ext = path.extname(file.originalname).toLowerCase();
+    if (!DICE_ALLOWED.has(ext)) {
+      cb(new HttpError(400, 'صور PNG/WebP أو فيديو MP4/WebM أو صوت MP3/M4A/OGG/WAV فقط', 'unsupported_file'));
+      return;
+    }
+    cb(null, true);
+  },
+});
+
 const router = Router();
 
 router.post(

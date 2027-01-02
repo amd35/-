@@ -111,6 +111,13 @@ export const GRANTABLE_PERMISSIONS: PermissionDef[] = [
   { key: 'manage_royal', label: 'النظام الملكي', group: 'admin', section: 'royal', parent: 'manage_vip' },
   { key: 'manage_love', label: 'ROYAL LOVE', group: 'admin', section: 'love', parent: 'manage_vip' },
   { key: 'manage_games', label: 'الألعاب والمحتوى', group: 'admin', section: 'games' },
+  {
+    key: 'manage_royal_dice',
+    label: 'النرد الملكي (ROYAL DICE)',
+    group: 'admin',
+    section: 'games',
+    hint: 'صور النرد وأوجهه وفيديو الرقم 6 ومؤثراته — يمنحه الأدمن العام فقط',
+  },
   { key: 'manage_families', label: 'العائلات وألعاب الرهن', group: 'admin', section: 'families', parent: 'manage_games' },
 
   /* ------------------------------------------------------------- سوبر أدمن (8) */
@@ -268,6 +275,10 @@ export const ADMIN_PATH_PERMISSIONS: { prefix: string; permissions: string[] }[]
   { prefix: '/api/admin/sessions', permissions: ['manage_sessions'] },
   { prefix: '/api/admin/game', permissions: ['manage_games'] },
   { prefix: '/api/admin/ludo', permissions: ['manage_games'] },
+  // ROYAL DICE is its own grant on purpose: the general admin (`*`) owns it, and
+  // no other administrator or staff member may touch the dice artwork, the video
+  // or the celebration until the general admin hands them this exact key.
+  { prefix: '/api/admin/royal-dice', permissions: ['manage_royal_dice'] },
   { prefix: '/api/admin/bet-games', permissions: ['manage_families', 'manage_games'] },
   { prefix: '/api/admin/families', permissions: ['manage_families', 'manage_games'] },
   { prefix: '/api/admin/ai-girls', permissions: ['manage_games'] },

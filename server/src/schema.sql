@@ -5039,3 +5039,56 @@ CREATE TABLE IF NOT EXISTS royal_tier_claims (
   created_at timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (user_id, tier)
 );
+
+-- ═══ ROYAL DICE (النرد الملكي) ═══════════════════════════════════════════════
+-- The dice RESULT is never stored here: the game server rolls it (`server/src/ludo.ts`).
+-- These tables only decide how a throw looks — faces, artwork, the 6 celebration video
+-- and its sounds — so a design can never change the number a player gets.
+--
+--   royal_dice_settings   the admin's operational controls (one row, id = true)
+--   royal_dice_designs    every saved design: 6 faces, full artwork, video, sounds
+--   royal_dice_published  the ONE payload every client reads (a snapshot, not a join)
+--   royal_dice_history    append-only audit + backup: each publish/restore/reset keeps
+--                         the full payload, so «استعادة التصميم السابق» is a real rollback
+CREATE TABLE IF NOT EXISTS royal_dice_settings (
+  id boolean PRIMARY KEY DEFAULT true CHECK (id),
+  enabled boolean NOT NULL DEFAULT true,
+  three_d boolean NOT NULL DEFAULT true,
+  size integer NOT NULL DEFAULT 58,
+  spin_ms integer NOT NULL DEFAULT 620,
+  celebrate_ms integer NOT NULL DEFAULT 4200,
+  sound_enabled boolean NOT NULL DEFAULT true,
+  volume integer NOT NULL DEFAULT 70,
+  active_design_id uuid,
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+INSERT INTO royal_dice_settings (id) VALUES (true) ON CONFLICT (id) DO NOTHING;
+
+CREATE TABLE IF NOT EXISTS royal_dice_designs (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  name text NOT NULL,
+  faces jsonb NOT NULL DEFAULT '[]'::jsonb,
+  image text,
+  video_url text,
+  roll_sound_url text,
+  six_sound_url text,
+  is_active boolean NOT NULL DEFAULT true,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS royal_dice_published (
+  id boolean PRIMARY KEY DEFAULT true CHECK (id),
+  payload jsonb NOT NULL,
+  published_at timestamptz NOT NULL DEFAULT now(),
+  published_by text
+);
+
+CREATE TABLE IF NOT EXISTS royal_dice_history (
+  id bigserial PRIMARY KEY,
+  action text NOT NULL,
+  actor text,
+  payload jsonb NOT NULL DEFAULT '{}'::jsonb,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS royal_dice_history_created_idx ON royal_dice_history (created_at DESC);
